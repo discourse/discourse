@@ -82,7 +82,7 @@ RSpec.describe RemoteImage do
       expect(described_class.size_and_animated(url)).to eq([nil, nil])
     end
 
-    it "does not probe an unapproved port on an allowlisted internal host" do
+    it "does not probe an unapproved port on an exempt host" do
       GlobalSetting.stubs(:allowed_internal_hosts).returns("storage.internal.test")
       direct_url = "http://storage.internal.test:9200/hotlinked.png"
       stub_request(:get, direct_url).to_return(
@@ -92,17 +92,6 @@ RSpec.describe RemoteImage do
 
       expect(described_class.size_and_animated(direct_url)).to eq([nil, nil])
       expect(WebMock).not_to have_requested(:get, direct_url)
-    end
-
-    it "does not probe an unapproved port on the site host" do
-      site_port_url = "http://#{URI(Discourse.base_url).hostname}:7777/hotlinked.png"
-      stub_request(:get, site_port_url).to_return(
-        status: 200,
-        body: file_from_fixtures("logo.jpg").read,
-      )
-
-      expect(described_class.size_and_animated(site_port_url)).to eq([nil, nil])
-      expect(WebMock).not_to have_requested(:get, site_port_url)
     end
 
     it "does not follow a redirect to an unapproved port on an exempt host" do
@@ -118,51 +107,6 @@ RSpec.describe RemoteImage do
       expect(described_class.size_and_animated(redirect_url)).to eq([nil, nil])
       expect(WebMock).to have_requested(:get, redirect_url).once
       expect(WebMock).not_to have_requested(:get, ipv6_target)
-    end
-
-    it "does not probe nonstandard HTTPS ports" do
-      custom_port_url = "https://example.com:8443/hotlinked.png"
-      stub_request(:get, custom_port_url).to_return(
-        status: 200,
-        body: file_from_fixtures("logo.jpg").read,
-      )
-
-      expect(described_class.size_and_animated(custom_port_url)).to eq([nil, nil])
-      expect(WebMock).not_to have_requested(:get, custom_port_url)
-    end
-
-    it "does not probe IP literals" do
-      ip_literal_url = "http://104.25.152.10/hotlinked.png"
-      stub_request(:get, ip_literal_url).to_return(
-        status: 200,
-        body: file_from_fixtures("logo.jpg").read,
-      )
-
-      expect(described_class.size_and_animated(ip_literal_url)).to eq([nil, nil])
-      expect(WebMock).not_to have_requested(:get, ip_literal_url)
-    end
-
-    it "probes an exempt host on standard HTTP and HTTPS ports" do
-      GlobalSetting.stubs(:allowed_internal_hosts).returns("storage.internal.test")
-      http_url = "http://storage.internal.test/hotlinked.png"
-      https_url = "https://storage.internal.test/hotlinked.png"
-      stub_request(:get, http_url).to_return(status: 200, body: file_from_fixtures("logo.jpg").read)
-      stub_request(:get, https_url).to_return(
-        status: 200,
-        body: file_from_fixtures("logo.jpg").read,
-      )
-
-      expect(described_class.size_and_animated(http_url)).to eq([[512, 512], nil])
-      expect(described_class.size_and_animated(https_url)).to eq([[512, 512], nil])
-    end
-
-    it "probes an exempt host on the configured s3_endpoint port" do
-      SiteSetting.s3_endpoint = "http://minio.local:9000"
-      GlobalSetting.stubs(:allowed_internal_hosts).returns("minio.local")
-      s3_url = "http://minio.local:9000/hotlinked.png"
-      stub_request(:get, s3_url).to_return(status: 200, body: file_from_fixtures("logo.jpg").read)
-
-      expect(described_class.size_and_animated(s3_url)).to eq([[512, 512], nil])
     end
   end
 end

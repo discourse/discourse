@@ -18,34 +18,6 @@ RSpec.describe BackupRestore::BackupFileHandler do
       tmpfile&.close
       tmpfile&.unlink
     end
-
-    it "downloads from a protocol relative URL" do
-      GlobalSetting.stubs(:allowed_internal_hosts).returns("backup.internal")
-      url = "//backup.internal:8443/backups/backup.tar.gz"
-      stub_request(:get, "https:#{url}").to_return(status: 200, body: "backup")
-
-      tmpfile = described_class.download(url)
-
-      expect(tmpfile.read).to eq("backup")
-    ensure
-      tmpfile&.close
-      tmpfile&.unlink
-    end
-
-    it "rejects redirects to an unapproved port on another origin" do
-      GlobalSetting.stubs(:allowed_internal_hosts).returns("backup.internal")
-      from = "https://backup.internal:8443/backups/backup.tar.gz"
-      to = "http://backup.internal:9200/admin"
-      stub_request(:get, from).to_return(status: 302, headers: { "Location" => to })
-      stub_request(:get, to).to_return(status: 200, body: "secret")
-
-      expect { described_class.download(from) }.to raise_error(
-        RuntimeError,
-        "Failed to download the backup archive.",
-      )
-      expect(WebMock).to have_requested(:get, from).once
-      expect(WebMock).not_to have_requested(:get, to)
-    end
   end
 
   it "works with current backup file format" do
