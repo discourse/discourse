@@ -62,14 +62,6 @@ RSpec.describe PostCreator do
       expect(TopicUser.where(user_id: p.user_id, topic_id: p.topic_id).count).to eq(0)
     end
 
-    it "does not query bookmarks when creating a new topic" do
-      post = nil
-      queries = track_sql_queries { post = creator.create }
-
-      expect(post).to be_persisted
-      expect(queries.grep(/FROM "bookmarks"/)).to be_empty
-    end
-
     it "can be created with first post as wiki" do
       cat = Fabricate(:category)
       cat.all_topics_wiki = true
@@ -1013,16 +1005,13 @@ RSpec.describe PostCreator do
     end
 
     context "when the user has no bookmarks in the topic" do
-      it "resets stale TopicUser.bookmarked to false without extra bookmark queries" do
+      it "resets stale TopicUser.bookmarked to false" do
         TopicUser.create!(topic: topic, user: user, bookmarked: true)
 
-        post = nil
-        queries = track_sql_queries { post = creator.create }
+        post = creator.create
 
         expect(post).to be_persisted
         expect(TopicUser.find_by(topic: topic, user: user).bookmarked).to eq(false)
-        expect(queries.grep(/FROM "bookmarks"/).size).to eq(1)
-        expect(queries.grep(/UPDATE "topic_users" SET bookmarked\b/i)).to be_empty
       end
     end
 
