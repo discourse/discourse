@@ -51,6 +51,8 @@ RSpec.describe Chat::AutoJoinChannels do
     end
 
     context "when a duplicate key error occurs" do
+      fab!(:channel) { Fabricate(:category_channel, auto_join_users: true) }
+
       before { allow(DB).to receive(:query_array).and_raise(PG::UniqueViolation) }
 
       it { is_expected.to fail_with_exception(PG::UniqueViolation) }
