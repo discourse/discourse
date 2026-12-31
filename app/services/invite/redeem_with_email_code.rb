@@ -24,6 +24,7 @@ class Invite::RedeemWithEmailCode
 
     validates :invite_key, presence: true
     validates :name, length: { maximum: 255 }
+    validates :username, length: { maximum: UsernameValidator::MAX_RAW_CHARS }, allow_nil: true
   end
 
   model :invite
