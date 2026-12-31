@@ -203,12 +203,17 @@ describe OAuth2BasicAuthenticator do
           expect(result.user_field_values).to eq({})
         end
 
-        it "joins array values with commas" do
-          body = { account: { email: "newemail@example.com", department: %w[Eng Ops] } }.to_json
+        it "keeps each array element as its own value" do
+          body = {
+            account: {
+              email: "newemail@example.com",
+              department: ["Eng, South", "Ops"],
+            },
+          }.to_json
           stub_request(:get, SiteSetting.oauth2_user_json_url).to_return(status: 200, body: body)
 
           result = authenticator.after_authenticate(auth)
-          expect(result.user_field_values).to eq(user_field.id.to_s => "Eng,Ops")
+          expect(result.user_field_values).to eq(user_field.id.to_s => ["Eng, South", "Ops"])
         end
       end
 

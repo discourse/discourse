@@ -38,6 +38,28 @@ class UserField < ActiveRecord::Base
     !optional?
   end
 
+  def accepts_value?(value)
+    accepted_values([value]).any?
+  end
+
+  def accepted_values(values)
+    candidates =
+      Array
+        .wrap(values)
+        .select { |value| value.is_a?(String) && value.length <= self.class.max_length }
+    return [] if candidates.empty?
+
+    case field_type
+    when "dropdown", "multiselect"
+      option_values = user_field_options.map(&:value).to_set
+      candidates.select { |value| option_values.include?(value) }
+    when "number"
+      candidates.select { |value| !self.class.cast_number(value).nil? }
+    else
+      candidates
+    end
+  end
+
   def queue_index_search
     Jobs.enqueue(:index_user_fields_for_search, user_field_id: id)
   end
