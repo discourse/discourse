@@ -94,26 +94,38 @@ export interface GroupFields {
 /** Show payloads supply tag objects; the tag chooser also writes names. */
 export type GroupTag = { id: number; name: string; slug: string } | string;
 
-type NotificationLevel =
-  | "muted"
-  | "regular"
-  | "watching"
-  | "tracking"
-  | "watching_first_post";
+/** The fields holding the categories a group sets a default notification level for. */
+const DEFAULT_CATEGORY_FIELDS = [
+  "muted_category_ids",
+  "regular_category_ids",
+  "watching_category_ids",
+  "tracking_category_ids",
+  "watching_first_post_category_ids",
+] as const;
+
+/** The fields holding the tags a group sets a default notification level for. */
+const DEFAULT_TAG_FIELDS = [
+  "muted_tags",
+  "regular_tags",
+  "watching_tags",
+  "tracking_tags",
+  "watching_first_post_tags",
+] as const;
+
+type DefaultCategoryField = (typeof DEFAULT_CATEGORY_FIELDS)[number];
+type DefaultTagField = (typeof DEFAULT_TAG_FIELDS)[number];
 
 /** Empty selections use the API's category, tag and association sentinels. */
 export type GroupSaveAttrs = Omit<
   GroupFields,
-  | `${NotificationLevel}_tags`
-  | `${NotificationLevel}_category_ids`
-  | "associated_group_ids"
+  DefaultTagField | DefaultCategoryField | "associated_group_ids"
 > & {
   name: string | undefined;
   primary_group: boolean;
   associated_group_ids?: (number | null)[];
   owner_usernames?: string | null;
-} & Partial<Record<`${NotificationLevel}_tags`, string[]>> &
-  Partial<Record<`${NotificationLevel}_category_ids`, (number | undefined)[]>>;
+} & Partial<Record<DefaultTagField, string[]>> &
+  Partial<Record<DefaultCategoryField, (number | undefined)[]>>;
 
 export interface GroupSaveResult {
   success: string;
@@ -589,33 +601,26 @@ export default class Group extends RestModel {
         this.allow_unknown_sender_topic_replies,
     };
 
-    ["muted", "regular", "watching", "tracking", "watching_first_post"].forEach(
-      (s) => {
-        let prop = (
-          s === "watching_first_post"
-            ? "watchingFirstPostCategories"
-            : s + "Categories"
-        ) as
-          | "watchingFirstPostCategories"
-          | `${Exclude<NotificationLevel, "watching_first_post">}Categories`;
+    for (const field of DEFAULT_CATEGORY_FIELDS) {
+      // Sends the stored ids, not the categories the browser has loaded: the server deletes
+      // every default the list leaves out.
+      const ids = this[field];
 
-        let categories = this.get(prop);
-
-        if (categories) {
-          attrs[(s + "_category_ids") as `${NotificationLevel}_category_ids`] =
-            categories.length > 0 ? categories.map((c) => c.get("id")) : [-1];
-        }
-
-        let tags = this.get((s + "_tags") as `${NotificationLevel}_tags`);
-
-        if (tags) {
-          attrs[(s + "_tags") as `${NotificationLevel}_tags`] =
-            tags.length > 0
-              ? tags.map((t) => (typeof t === "object" ? t.name : t))
-              : [""];
-        }
+      if (ids) {
+        attrs[field] = ids.length > 0 ? [...ids] : [-1];
       }
-    );
+    }
+
+    for (const field of DEFAULT_TAG_FIELDS) {
+      const tags = this[field];
+
+      if (tags) {
+        attrs[field] =
+          tags.length > 0
+            ? tags.map((t) => (typeof t === "object" ? t.name : t))
+            : [""];
+      }
+    }
 
     let agIds = this.associated_group_ids;
     if (agIds) {

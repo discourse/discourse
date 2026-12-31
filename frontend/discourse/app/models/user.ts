@@ -8,7 +8,6 @@ import { getOwner, setOwner } from "@ember/owner";
 import { trackedArray } from "@ember/reactive/collections";
 import { cancel, type Timer } from "@ember/runloop";
 import { service } from "@ember/service";
-import { camelize } from "@ember/string";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import type { MomentInput } from "moment";
@@ -580,6 +579,15 @@ export function extendTextSizeCookie() {
 }
 
 const isForever = (dt: MomentInput) => moment().diff(dt, "years") < -100;
+
+/** The fields holding the categories a user sets a notification level for. */
+const NOTIFICATION_CATEGORY_FIELDS = [
+  "muted_category_ids",
+  "regular_category_ids",
+  "watched_category_ids",
+  "tracked_category_ids",
+  "watched_first_post_category_ids",
+] as const;
 
 let userFields = [
   "allowed_pm_usernames",
@@ -1483,29 +1491,23 @@ export default class User extends RestModel.extend(Evented) {
 
     const updatedState: Partial<UserFields> = {};
 
-    ["muted", "regular", "watched", "tracked", "watched_first_post"].forEach(
-      (categoryNotificationLevel) => {
-        if (
-          fields === undefined ||
-          fields.includes(`${categoryNotificationLevel}_category_ids`)
-        ) {
-          const categories = this.get(
-            `${camelize(categoryNotificationLevel)}Categories`
-          ) as Category[] | undefined;
-
-          if (categories) {
-            const ids = categories.map((c) => c.get("id")!);
-            updatedState[
-              `${categoryNotificationLevel}_category_ids` as "muted_category_ids"
-            ] = ids;
-            // HACK: Empty arrays are not sent in the request, we use [-1],
-            // an invalid category ID, that will be ignored by the server.
-            data[`${categoryNotificationLevel}_category_ids`] =
-              ids.length === 0 ? [-1] : ids;
-          }
-        }
+    for (const field of NOTIFICATION_CATEGORY_FIELDS) {
+      if (fields !== undefined && !fields.includes(field)) {
+        continue;
       }
-    );
+
+      // Sends the stored ids, not the categories the browser has loaded: the server deletes
+      // every setting the list leaves out.
+      const stored = this[field];
+
+      if (stored) {
+        const ids = [...stored];
+        updatedState[field] = ids;
+        // HACK: Empty arrays are not sent in the request, we use [-1],
+        // an invalid category ID, that will be ignored by the server.
+        data[field] = ids.length === 0 ? [-1] : ids;
+      }
+    }
 
     [
       "muted_tags",
