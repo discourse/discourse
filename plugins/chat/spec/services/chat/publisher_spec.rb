@@ -312,6 +312,15 @@ describe Chat::Publisher do
   describe ".publish_new!" do
     let(:staged_id) { 999 }
 
+    it "leaves reactions available to later readers of the message" do
+      message = Chat::Message.find(message_1.id)
+      reaction = Fabricate(:chat_message_reaction, chat_message: message_1)
+
+      described_class.publish_new!(channel, message, staged_id)
+
+      expect(message.reactions).to contain_exactly(reaction)
+    end
+
     context "when the message is not a thread reply" do
       it "publishes to the new_messages_message_bus_channel" do
         messages =

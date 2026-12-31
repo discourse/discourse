@@ -41,16 +41,27 @@ module Chat
     end
 
     def self.publish_new!(chat_channel, chat_message, staged_id)
-      publish_message_update!(chat_channel, chat_message, :sent, staged_id: staged_id)
+      serialized_message = serialize_new_message(chat_message)
+      tracked_message = message_for_unread_tracking(chat_message, serialized_message)
+
+      publish_message_update!(
+        chat_channel,
+        chat_message,
+        :sent,
+        serialized_message:,
+        staged_id: staged_id,
+      )
 
       if !thread_visible_to_channel?(chat_message)
-        publish_new_message_indicator(chat_channel, chat_message) if chat_message.broadcasted?
+        if chat_message.broadcasted?
+          publish_new_message_indicator(chat_channel, chat_message, tracked_message:)
+        end
         return
       end
 
       if !chat_message.thread_reply? || chat_message.broadcasted? ||
            !allow_publish_to_thread?(chat_channel, chat_message)
-        publish_new_message_indicator(chat_channel, chat_message)
+        publish_new_message_indicator(chat_channel, chat_message, tracked_message:)
       end
 
       if chat_message.thread_reply? && allow_publish_to_thread?(chat_channel, chat_message)
@@ -61,7 +72,7 @@ module Chat
             channel_id: chat_channel.id,
             thread_id: chat_message.thread_id,
             force_thread: chat_message.thread&.force,
-            message: serialize_message_for_unread_tracking(chat_message),
+            message: tracked_message,
           },
           permissions(chat_channel),
         )
@@ -71,14 +82,18 @@ module Chat
     end
 
     # Drives channel-level unread badges for messages visible in the channel stream.
-    def self.publish_new_message_indicator(chat_channel, chat_message)
+    def self.publish_new_message_indicator(
+      chat_channel,
+      chat_message,
+      tracked_message: message_for_unread_tracking(chat_message)
+    )
       MessageBus.publish(
         new_messages_message_bus_channel(chat_channel.id),
         {
           type: "channel",
           channel_id: chat_channel.id,
           thread_id: chat_message.thread_id,
-          message: serialize_message_for_unread_tracking(chat_message),
+          message: tracked_message,
         },
         permissions(chat_channel),
       )
@@ -162,9 +177,10 @@ module Chat
       message,
       type,
       targets: calculate_publish_targets(channel, message),
+      serialized_message: serialize_message(message),
       **attributes
     )
-      payload = serialize_message_with_type(message, type, attributes)
+      payload = { chat_message: serialized_message, type: type }.merge(attributes)
       if thread_visible_to_channel?(message)
         publish_to_targets!(targets, channel, payload)
         return
@@ -348,11 +364,7 @@ module Chat
     end
 
     def self.serialize_message_with_type(chat_message, type, options = {})
-      Chat::MessageSerializer
-        .new(chat_message, { scope: anonymous_guardian, root: :chat_message })
-        .as_json
-        .merge(type: type)
-        .merge(options)
+      { chat_message: serialize_message(chat_message), type: type }.merge(options)
     end
 
     def self.user_tracking_state_message_bus_channel(user_id)
@@ -585,13 +597,32 @@ module Chat
 
     private
 
-    def self.serialize_message_for_unread_tracking(chat_message)
-      Chat::MessageSerializer
-        .new(chat_message, { scope: anonymous_guardian, root: false })
-        .as_json
-        .merge(created_at: chat_message.created_at.iso8601(3))
+    def self.serialize_message(chat_message)
+      Chat::MessageSerializer.new(chat_message, { scope: anonymous_guardian, root: false }).as_json
     end
-    private_class_method :serialize_message_for_unread_tracking
+    private_class_method :serialize_message
+
+    def self.serialize_new_message(chat_message)
+      associations =
+        %i[user_mentions reactions revisions pinned_message chat_webhook_event]
+          .map { |name| chat_message.association(name) }
+          .reject(&:loaded?)
+      associations.each do |association|
+        association.target = association.reflection.collection? ? [] : nil
+      end
+      serialize_message(chat_message)
+    ensure
+      associations&.each(&:reset)
+    end
+    private_class_method :serialize_new_message
+
+    def self.message_for_unread_tracking(
+      chat_message,
+      serialized_message = serialize_message(chat_message)
+    )
+      serialized_message.merge(created_at: chat_message.created_at.iso8601(3))
+    end
+    private_class_method :message_for_unread_tracking
 
     def self.permissions(channel)
       if channel.category_channel? && channel.read_restricted?
