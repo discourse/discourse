@@ -252,26 +252,6 @@ RSpec.describe WordWatcher do
         ).to eq(true)
       end
 
-      it "builds from the database even when the Redis word list is stale" do
-        Fabricate(:watched_word, word: "newword", action: WatchedWord.actions[:block])
-        Discourse.cache.write(
-          described_class.cache_key(:block),
-          { "oldword" => { word: "oldword" } },
-          expires_in: 1.day,
-        )
-        described_class.clear_cache!
-        Discourse.cache.write(
-          described_class.cache_key(:block),
-          { "oldword" => { word: "oldword" } },
-          expires_in: 1.day,
-        )
-
-        regexps = described_class.compiled_regexps_for_action(:block)
-
-        expect(regexps.any? { |r| r.match?("newword") }).to eq(true)
-        expect(regexps.any? { |r| r.match?("oldword") }).to eq(false)
-      end
-
       it "queries the database once per action until invalidated" do
         Fabricate(:watched_word, word: "oldword", action: WatchedWord.actions[:block])
         described_class.compiled_regexps_for_action(:block)

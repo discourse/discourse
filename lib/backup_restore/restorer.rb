@@ -66,6 +66,7 @@ module BackupRestore
       @system.disable_readonly_mode
 
       clear_category_cache
+      clear_validation_caches
       clear_stats
       reload_translations
 
@@ -151,6 +152,13 @@ module BackupRestore
       log "Clearing category cache..."
       Category.reset_topic_ids_cache
       Category.clear_subcategory_ids
+    end
+
+    def clear_validation_caches
+      log "Clearing validation caches..."
+      ScreenedEmail.clear_cache!
+      ScreenedIpAddress.clear_cache!
+      WordWatcher.clear_cache!
     end
 
     def clear_emoji_cache

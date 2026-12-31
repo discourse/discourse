@@ -53,5 +53,17 @@ RSpec.describe "Multisite SiteSettings", type: :multisite do
 
       expect(cache1.hash).to eq("default" => true)
     end
+
+    it "clears all site buckets locally without publishing via clear_local!" do
+      cache1["default"] = true
+      test_multisite_connection("second") { cache1["second"] = true }
+
+      messages =
+        MessageBus.track_publish(DistributedCache::Manager::CHANNEL_NAME) { cache1.clear_local! }
+
+      expect(messages).to be_empty
+      expect(cache1.hash).to be_empty
+      test_multisite_connection("second") { expect(cache1.hash).to be_empty }
+    end
   end
 end
