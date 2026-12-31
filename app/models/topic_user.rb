@@ -132,9 +132,22 @@ class TopicUser < ActiveRecord::Base
         attrs_sql = attrs_array.map { |t| "#{t[0]} = ?" }.join(", ")
         vals = attrs_array.map { |t| t[1] }
 
-        rows = TopicUser.where(topic_id: topic_id, user_id: user_id).update_all([attrs_sql, *vals])
+        scope = TopicUser.where(topic_id:, user_id:)
+        # Reassigning an existing tracked level must not evict a historical unread.
+        promoted =
+          attrs[:notification_level].to_i >= notification_levels[:tracking] &&
+            attrs[:notifications_reason_id] != notification_reasons[:created_post] &&
+            scope.lock("FOR NO KEY UPDATE").pick(:notification_level).to_i <
+              notification_levels[:tracking]
 
+        rows = scope.update_all([attrs_sql, *vals])
         create_missing_record(user_id, topic_id, attrs) if rows == 0
+
+        # Posting already advances topics.updated_at in the same transaction.
+        read_changed = attrs[:last_read_post_number] && !attrs[:last_posted_at]
+        if read_changed || (promoted && rows > 0)
+          UserStat.repair_unread_checkpoint!(user_id:, topic_id:)
+        end
       end
 
       if attrs[:notification_level]
@@ -300,19 +313,26 @@ class TopicUser < ActiveRecord::Base
            else
               tu.notification_level
            end
-    FROM topic_users tu
-    join topics t on t.id = tu.topic_id
+    FROM (
+      -- Use the last committed read position even if another tab is advancing it.
+      SELECT id, last_read_post_number, total_msecs_viewed, notification_level, notifications_reason_id
+      FROM topic_users
+      WHERE topic_id = :topic_id AND user_id = :user_id
+      FOR NO KEY UPDATE
+    ) tu
+    join topics t on t.id = :topic_id
     join users u on u.id = :user_id
     join user_options uo on uo.user_id = :user_id
-    WHERE
-         tu.topic_id = topic_users.topic_id AND
-         tu.user_id = topic_users.user_id AND
-         tu.topic_id = :topic_id AND
-         tu.user_id = :user_id
+    WHERE topic_users.id = tu.id
     RETURNING
       topic_users.notification_level,
       tu.notification_level old_level,
       tu.last_read_post_number,
+      topic_users.notification_level >= :tracking AND
+        (tu.notification_level < :tracking OR tu.last_read_post_number IS NULL OR
+         topic_users.last_read_post_number < tu.last_read_post_number) AND
+        topic_users.last_read_post_number < GREATEST(t.highest_post_number, t.highest_staff_post_number)
+        AND t.archetype <> 'private_message' AS needs_repair,
       t.archetype
     SQL
 
@@ -341,7 +361,14 @@ class TopicUser < ActiveRecord::Base
         whisperer: user.whisperer?,
       }
 
-      rows = DB.query(UPDATE_TOPIC_USER_SQL, args)
+      rows =
+        transaction do
+          result = DB.query(UPDATE_TOPIC_USER_SQL, args)
+          if result.first&.needs_repair
+            UserStat.repair_unread_checkpoint!(user_id: user.id, topic_id:)
+          end
+          result
+        end
 
       if rows.length == 1
         before = rows[0].old_level.to_i
@@ -386,7 +413,12 @@ class TopicUser < ActiveRecord::Base
         user.update_posts_read!(new_posts_read, mobile: opts[:mobile])
 
         begin
-          DB.exec(INSERT_TOPIC_USER_SQL, args)
+          transaction do
+            inserted = DB.exec(INSERT_TOPIC_USER_SQL, args)
+            if inserted > 0 && args[:new_status] >= args[:tracking]
+              UserStat.repair_unread_checkpoint!(user_id: user.id, topic_id:)
+            end
+          end
         rescue PG::UniqueViolation
           # if record is inserted between two statements this can happen
           # we retry once to avoid failing the req

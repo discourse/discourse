@@ -56,6 +56,33 @@ RSpec.describe TopicTimestampChanger do
       end
     end
 
+    it "invalidates unread checkpoints for affected tracked readers when backdating" do
+      freeze_time
+      unread_reader = Fabricate(:user)
+      caught_up_reader = Fabricate(:user)
+      regular_reader = Fabricate(:user)
+
+      Fabricate(:topic_user_tracking, user: unread_reader, topic:, last_read_post_number: 1)
+      Fabricate(:topic_user_tracking, user: caught_up_reader, topic:, last_read_post_number: 2)
+      Fabricate(:topic_user_regular, user: regular_reader, topic:, last_read_post_number: 1)
+
+      [unread_reader, caught_up_reader, regular_reader].each do |reader|
+        UserStat.refresh_unread_checkpoint(reader.id)
+      end
+
+      TopicTimestampChanger.new(topic:, timestamp: 2.days.ago.to_f).change!
+      expect(unread_reader.user_stat.reload.unread_checkpoint_at).to be_present
+
+      new_timestamp = 2.years.ago
+      TopicTimestampChanger.new(topic:, timestamp: new_timestamp.to_f).change!
+
+      expect(topic.reload.updated_at).to eq_time(new_timestamp)
+      expect(unread_reader.user_stat.reload.unread_checkpoint_at).to be_nil
+      expect(caught_up_reader.user_stat.reload.unread_checkpoint_at).to be_present
+      expect(regular_reader.user_stat.reload.unread_checkpoint_at).to be_present
+      expect(TopicQuery.new(unread_reader).list_unread.topics).to eq([topic])
+    end
+
     it "deletes the stats cache" do
       Discourse.redis.set About.stats_cache_key, "X"
 

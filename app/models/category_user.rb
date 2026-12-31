@@ -85,12 +85,13 @@ class CategoryUser < ActiveRecord::Base
   end
 
   def self.auto_track(opts = {})
-    builder = DB.build <<~SQL
+    builder = UserStat.tracking_update_builder(<<~SQL, topic_touched: opts[:topic_touched])
       UPDATE topic_users tu
       SET notification_level = :tracking,
           notifications_reason_id = :auto_track_category
       FROM topics t, category_users cu
       /*where*/
+      RETURNING tu.user_id, tu.last_read_post_number IS NOT NULL AS needs_invalidation
     SQL
 
     builder.where <<~SQL
@@ -113,16 +114,16 @@ class CategoryUser < ActiveRecord::Base
     user_ids = opts[:user_ids] || opts[:user_id]
     builder.where("tu.user_id IN (:user_ids)", user_ids:) if user_ids.present?
 
-    builder.exec(
+    builder.query_single(
       tracking: notification_levels[:tracking],
       regular: notification_levels[:regular],
       auto_track_category: TopicUser.notification_reasons[:auto_track_category],
       user_changed: TopicUser.notification_reasons[:user_changed],
-    )
+    ).first
   end
 
   def self.auto_watch(opts = {})
-    builder = DB.build <<~SQL
+    builder = UserStat.tracking_update_builder(<<~SQL, topic_touched: opts[:topic_touched])
       UPDATE topic_users tu
       SET notification_level =
         CASE WHEN should_track THEN :tracking
@@ -137,6 +138,7 @@ class CategoryUser < ActiveRecord::Base
       FROM (
         SELECT tu1.topic_id,
                tu1.user_id,
+               tu1.notification_level = :regular AS was_regular,
                CASE WHEN cu.user_id IS NULL AND tu1.notification_level = :watching AND tu1.notifications_reason_id = :auto_watch_category THEN true ELSE false END should_track,
                CASE WHEN cu.user_id IS NOT NULL AND tu1.notification_level in (:regular, :tracking) THEN true ELSE false END should_watch
         FROM topic_users tu1
@@ -146,6 +148,8 @@ class CategoryUser < ActiveRecord::Base
       ) as X
 
       /*where*/
+      RETURNING tu.user_id,
+                X.should_watch AND X.was_regular AND tu.last_read_post_number IS NOT NULL AS needs_invalidation
     SQL
 
     builder.where("X.topic_id = tu.topic_id AND X.user_id = tu.user_id")
@@ -167,13 +171,13 @@ class CategoryUser < ActiveRecord::Base
       builder.where2("tu1.user_id IN (:user_ids)", user_ids:)
     end
 
-    builder.exec(
+    builder.query_single(
       watching: notification_levels[:watching],
       tracking: notification_levels[:tracking],
       regular: notification_levels[:regular],
       auto_watch_category: TopicUser.notification_reasons[:auto_watch_category],
       user_changed: TopicUser.notification_reasons[:user_changed],
-    )
+    ).first
   end
 
   def self.ensure_consistency!

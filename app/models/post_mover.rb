@@ -788,14 +788,13 @@ class PostMover
 
   def update_last_post_stats
     post = destination_topic.ordered_posts.where.not(post_type: Post.types[:whisper]).last
+    attrs = { updated_at: Time.now }
     if post && @post_ids_after_move.include?(post.id)
-      attrs = {}
       attrs[:last_posted_at] = post.created_at
       attrs[:last_post_user_id] = post.user_id
       attrs[:bumped_at] = Time.now
-      attrs[:updated_at] = Time.now
-      destination_topic.update_columns(attrs)
     end
+    destination_topic.update_columns(attrs)
   end
 
   def update_upload_security_status

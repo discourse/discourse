@@ -229,10 +229,9 @@ class TopicTrackingState
     MessageBus.publish(unread_channel_key(user_id), message.as_json, user_ids: [user_id])
   end
 
-  def self.new_filter_sql
-    where_clause_sql(
-      TopicQuery.new_filter(Topic, treat_as_new_topic_clause_sql: treat_as_new_topic_clause),
-    ) + " AND topics.created_at > :min_new_topic_date" + " AND dismissed_topic_users.id IS NULL"
+  def self.new_filter_sql(start_date_sql = treat_as_new_topic_clause)
+    where_clause_sql(TopicQuery.new_filter(Topic, treat_as_new_topic_clause_sql: start_date_sql)) +
+      " AND topics.created_at > :min_new_topic_date" + " AND dismissed_topic_users.id IS NULL"
   end
 
   def self.unread_filter_sql(whisperer: false)
@@ -275,6 +274,8 @@ class TopicTrackingState
   # This code needs to be VERY efficient as it is triggered via the message bus and may steal
   #  cycles from usual requests
   def self.report(user, topic_id = nil)
+    return [] unless user.user_option
+
     tag_ids = muted_tag_ids(user)
     sql = new_and_unread_sql(topic_id, user, tag_ids)
     sql = tags_included_wrapped_sql(sql)
@@ -285,11 +286,11 @@ class TopicTrackingState
         {
           user_id: user.id,
           topic_id: topic_id,
+          new_topic_start_date: user.user_option.treat_as_new_topic_start_date(for_tracking: true),
           min_new_topic_date: Time.at(SiteSetting.min_new_topics_time).to_datetime,
           max_topics: TopicTrackingState::MAX_TOPICS,
-          user_first_unread_at: user.user_stat.first_unread_at,
           logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
-        }.merge(treat_as_new_topic_params),
+        },
       )
 
     report
@@ -376,17 +377,15 @@ class TopicTrackingState
 
     filter_old_unread_sql =
       if filter_old_unread
-        " topics.updated_at >= :user_first_unread_at AND "
+        "#{UserStat.unread_checkpoint_filter_sql(user.id)} AND"
       else
         ""
       end
 
-    new =
-      if skip_new
-        "1=0"
-      else
-        new_filter_sql
-      end
+    # Bind one timestamp for both branches. A per-row expression makes PostgreSQL
+    # overestimate the New branch and scan years of topics.
+    start_date_sql = ":new_topic_start_date::timestamp"
+    new = skip_new ? "1=0" : new_filter_sql(start_date_sql)
 
     category_topic_id_column_select =
       if SiteSetting.show_category_definitions_in_topic_lists
@@ -407,15 +406,7 @@ class TopicTrackingState
            c.id as category_id,
            #{category_topic_id_column_select}
            tu.notification_level,
-           GREATEST(
-              CASE
-              WHEN COALESCE(uo.new_topic_duration_minutes, :default_duration) = :always THEN u.created_at
-              WHEN COALESCE(uo.new_topic_duration_minutes, :default_duration) = :last_visit THEN COALESCE(
-                u.previous_visit_at,u.created_at
-              )
-              ELSE (:now::timestamp - INTERVAL '1 MINUTE' * COALESCE(uo.new_topic_duration_minutes, :default_duration))
-              END, u.created_at, :min_date
-           ) AS treat_as_new_topic_start_date"
+           #{start_date_sql} AS treat_as_new_topic_start_date"
 
     category_filter =
       if admin
@@ -491,7 +482,6 @@ class TopicTrackingState
       SELECT #{select_sql}
       FROM topics
       JOIN users u on u.id = :user_id
-      JOIN user_options AS uo ON uo.user_id = u.id
       JOIN categories c ON c.id = topics.category_id
       LEFT JOIN topic_users tu ON tu.topic_id = topics.id AND tu.user_id = u.id
       #{skip_new ? "" : "LEFT JOIN dismissed_topic_users ON dismissed_topic_users.topic_id = topics.id AND dismissed_topic_users.user_id = :user_id"}
@@ -592,12 +582,17 @@ class TopicTrackingState
   end
 
   def self.report_count_by_type(user, type:)
+    return 0 unless user.user_option
+
     tag_ids = muted_tag_ids(user)
+    new_topic_start_date =
+      user.user_option.treat_as_new_topic_start_date(for_tracking: true) if type == "new"
     sql =
       report_raw_sql(
         topic_id: nil,
         skip_unread: type == "new",
         skip_new: type == "unread",
+        filter_old_unread: type == "unread",
         skip_order: true,
         staff: user.staff?,
         admin: user.admin?,
@@ -612,11 +607,11 @@ class TopicTrackingState
       {
         user_id: user.id,
         topic_id: nil,
+        new_topic_start_date:,
         min_new_topic_date: Time.at(SiteSetting.min_new_topics_time).to_datetime,
         max_topics: TopicTrackingState::MAX_TOPICS,
-        user_first_unread_at: user.user_stat.first_unread_at,
         logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
-      }.merge(treat_as_new_topic_params),
+      },
     ).count
   end
 
