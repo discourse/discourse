@@ -24,6 +24,16 @@ class EmailLoginCode::Redeem
     end
 
     validates :name, length: { maximum: 255 }
+<<<<<<< refs/backport/target
+=======
+    validates :password, length: { maximum: User.max_password_length }, allow_nil: true
+    validates :username, length: { maximum: UsernameValidator::MAX_RAW_CHARS }, allow_nil: true
+  end
+
+  options do
+    attribute :generated_username, :boolean, default: false
+    attribute :generated_username_login_code_id, :integer
+>>>>>>> refs/backport/source
   end
 
   model :login_code
