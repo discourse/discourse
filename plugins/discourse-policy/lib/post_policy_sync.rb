@@ -11,10 +11,11 @@ module DiscoursePolicy
       policy = policy_node(doc)
       return if policy.nil? || after_quote?(policy)
 
-      previous_policies = cooked_fragment(previous_raw).css(".policy")
-      return if previous_policies.any? { |previous| previous.to_h == policy.to_h }
+      previous_doc = cooked_fragment(previous_raw)
+      return if previous_doc.css(".policy").any? { |previous| previous.to_h == policy.to_h }
 
-      new(doc:, post:, submitted: true).call
+      sync = new(doc:, post:, submitted: true)
+      sync.call if sync.applied?(policy_node(previous_doc))
     rescue StandardError => error
       post.association(:post_policy).reset
       Discourse.warn_exception(error, message: "Failed to apply the policy in post #{post.id}")
@@ -119,6 +120,16 @@ module DiscoursePolicy
         post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
         post.save_custom_fields
       end
+    end
+
+    def applied?(policy_node)
+      return true if policy_node.nil?
+
+      policy = post.post_policy
+      return false if (extract_group_ids(policy_node) - policy&.groups.to_a.map(&:id)).any?
+
+      target_group = find_target_group(policy_node)
+      !can_manage_group?(post.user, target_group) || target_group.id == policy&.add_users_to_group
     end
 
     private

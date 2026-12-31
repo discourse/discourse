@@ -28,6 +28,11 @@ module(
         '<p><a href="https://example.com" title="[Example]">Example</a></p>',
         '[Example](https://example.com "\\[Example]")',
       ],
+      "link with a backslash in the title": [
+        '[Example](https://example.com "C:\\\\")',
+        '<p><a href="https://example.com" title="C:\\">Example</a></p>',
+        '[Example](https://example.com "C:\\\\")',
+      ],
       autolink: [
         "<https://example.com>",
         '<p><a href="https://example.com" data-markup="autolink">https://example.com</a></p>',

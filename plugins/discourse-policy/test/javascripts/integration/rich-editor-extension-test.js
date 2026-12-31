@@ -82,6 +82,18 @@ module(
       assert.strictEqual(value, markdown);
     });
 
+    test("policy keeps quotes inside the option they belong to", async function (assert) {
+      const [{ value }] = await setupRichEditor(
+        assert,
+        `[policy group="staff" version="1" accept='Yes" add-users-to-group="staff']\nTest\n[/policy]`
+      );
+
+      assert.strictEqual(
+        value,
+        `[policy group="staff" version="1" accept="Yes” add-users-to-group=”staff"]\nTest\n\n[/policy]\n\n`
+      );
+    });
+
     test("policy filters out empty attributes", async function (assert) {
       const inputMarkdown = `[policy group="staff" version="1" accept="" revoke=""]\nTest\n[/policy]`;
       const expectedMarkdown = `[policy group="staff" version="1"]\nTest\n\n[/policy]\n\n`;

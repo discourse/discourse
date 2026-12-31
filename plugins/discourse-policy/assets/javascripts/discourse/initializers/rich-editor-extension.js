@@ -303,7 +303,10 @@ const extension = {
       Object.entries(node.attrs).forEach(([key, value]) => {
         if (hasAttributeValue(value)) {
           const kebabKey = camelCaseToDash(key);
-          state.write(` ${kebabKey}="${value}"`);
+          const escapedValue = String(value)
+            .replace(/"/g, "”")
+            .replace(/\s+/g, " ");
+          state.write(` ${kebabKey}="${escapedValue}"`);
         }
       });
 

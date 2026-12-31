@@ -236,7 +236,7 @@ const extension = {
       const extras = node.attrs.extras ? `|${node.attrs.extras}` : "";
       const escapedSrc = src.replace(/[\(\)]/g, "\\$&");
       const title = node.attrs.title
-        ? ' "' + node.attrs.title.replace(/["[]/g, "\\$&") + '"'
+        ? ' "' + node.attrs.title.replace(/[\\"[]/g, "\\$&") + '"'
         : "";
 
       state.write(

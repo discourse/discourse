@@ -372,6 +372,16 @@ describe DiscoursePolicy::PolicyController do
     expect(policy.reload.add_users_to_group).to eq(correct_group.id)
   end
 
+  it "removes a policy when an edit removes it from the post" do
+    policy_post = create_post(user: moderator, raw: raw, user_submitted: true)
+    sign_in(moderator)
+
+    put "/posts/#{policy_post.id}.json", params: { post: { raw: "Text without a policy" } }
+
+    expect(response.status).to eq(200)
+    expect(PostPolicy.exists?(post: policy_post)).to eq(false)
+  end
+
   describe "policy validation" do
     fab!(:admin)
     fab!(:editor, :trust_level_4)

@@ -179,6 +179,23 @@ describe DiscoursePolicy do
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
+      it "ignores a policy that was never applied, even when an edit changes its options" do
+        post = create_post(user: admin, raw: policy_raw.sub("group=", "other=1 group="))
+
+        post.revise(admin, { raw: policy_raw }, user_submitted: true)
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
+      it "ignores a quoted policy after an edit removes the quote" do
+        post =
+          create_post(user: admin, raw: "[quote]\n#{policy_raw}\n[/quote]", user_submitted: true)
+
+        post.revise(admin, { raw: policy_raw }, user_submitted: true)
+
+        expect(PostPolicy.exists?(post: post)).to eq(false)
+      end
+
       it "ignores a policy placed after a quote" do
         post =
           create_post(
