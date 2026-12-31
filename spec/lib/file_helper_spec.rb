@@ -12,7 +12,48 @@ RSpec.describe FileHelper do
   end
 
   describe "download" do
+<<<<<<< refs/backport/target
     it "correctly raises an OpenURI HTTP error if it gets a 404 even with redirect" do
+=======
+    it "downloads the entire file at the caller's limit above the default HTTP cap" do
+      WebMock.enable!(except: [:final_destination])
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
+      size = 6.megabytes
+      gzip = ActiveSupport::Gzip.compress("x" * (size - 1) + "z")
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write(
+            "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: #{gzip.bytesize}\r\n\r\n",
+          )
+          client.write(gzip)
+        ensure
+          client&.close
+        end
+
+      url = "http://example.com:#{server.addr[1]}/image.jpg"
+      file =
+        FileHelper.download(
+          url,
+          max_file_size: size,
+          tmp_file_name: "image",
+          allowed_origins: [url],
+        )
+
+      expect(file.size).to eq(size)
+      file.seek(-1, IO::SEEK_END)
+      expect(file.read).to eq("z")
+    ensure
+      file&.close!
+      responder&.kill&.join
+      server&.close
+      WebMock.enable!
+    end
+
+    it "correctly raises an HTTP error if it gets a 404 even with redirect" do
+>>>>>>> refs/backport/source
       url = "http://fourohfour.com/404"
       stub_request(:get, url).to_return(status: 404, body: "404")
 
@@ -110,6 +151,24 @@ RSpec.describe FileHelper do
           "//eviltrout.com/trout.png",
           max_file_size: 10_000,
           tmp_file_name: "trouttmp",
+        )
+
+      expect(Base64.encode64(tmpfile.read)).to eq(Base64.encode64(png))
+    ensure
+      tmpfile&.close
+      tmpfile&.unlink
+    end
+
+    it "normalizes protocol relative allowed_origins entries" do
+      url = "//eviltrout.com:8443/trout.png"
+      stub_request(:get, "https:#{url}").to_return(status: 200, body: png)
+
+      tmpfile =
+        FileHelper.download(
+          url,
+          max_file_size: 10_000,
+          tmp_file_name: "trouttmp",
+          allowed_origins: [URI(url)],
         )
 
       expect(Base64.encode64(tmpfile.read)).to eq(Base64.encode64(png))

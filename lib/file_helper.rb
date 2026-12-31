@@ -99,7 +99,12 @@ class FileHelper
     read_timeout: 5,
     skip_rate_limit: false,
     verbose: false,
+<<<<<<< refs/backport/target
     validate_uri: true,
+=======
+    allowed_origins: nil,
+    read_timeout: nil,
+>>>>>>> refs/backport/source
     total_timeout: nil,
     retain_on_max_file_size_exceeded: false,
     include_port_in_host_header: false,
@@ -107,6 +112,12 @@ class FileHelper
   )
     url = "https:" + url if url.start_with?("//")
     raise Discourse::InvalidParameters.new(:url) unless url =~ %r{\Ahttps?://}
+
+    allowed_origins =
+      Array(allowed_origins).map do |origin|
+        origin_str = origin.to_s
+        origin_str.start_with?("//") ? "https:#{origin_str}" : origin
+      end
 
     tmp = nil
 
@@ -116,8 +127,12 @@ class FileHelper
         max_redirects: follow_redirect ? 5 : 0,
         skip_rate_limit: skip_rate_limit,
         verbose: verbose,
+<<<<<<< refs/backport/target
         validate_uri: validate_uri,
         timeout: read_timeout,
+=======
+        allowed_origins: allowed_origins,
+>>>>>>> refs/backport/source
         include_port_in_host_header: include_port_in_host_header,
         headers: extra_headers,
         total_timeout: total_timeout,

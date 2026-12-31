@@ -141,6 +141,7 @@ module DiscourseMcp
         body = +""
         status = nil
         content_type = nil
+<<<<<<< refs/backport/target
         FinalDestination
           .new(uri.to_s, validate_uri: true, max_redirects: 3, timeout: 5)
           .get do |response, chunk, _resolved_uri|
@@ -150,6 +151,19 @@ module DiscourseMcp
             raise Discourse::InvalidAccess if body.bytesize > MAX_METADATA_BYTES
           end
         if status != 200 || !content_type.to_s.match?(%r{\Aapplication/(?:[a-z0-9.+-]+\+)?json\b}i)
+=======
+        completed =
+          FinalDestination
+            .new(uri.to_s, max_redirects: 0)
+            .get do |response, chunk, _resolved_uri|
+              status = response.code.to_i
+              content_type = response["Content-Type"]
+              body << chunk if chunk
+              raise Discourse::InvalidAccess if body.bytesize > MAX_METADATA_BYTES
+            end
+        if !completed || status != 200 ||
+             !content_type.to_s.match?(%r{\Aapplication/(?:[a-z0-9.+-]+\+)?json\b}i)
+>>>>>>> refs/backport/source
           raise Discourse::InvalidAccess
         end
 
