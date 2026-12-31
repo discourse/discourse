@@ -97,6 +97,44 @@ RSpec.describe TagUser do
   end
 
   describe "change" do
+    it "includes historical unread topics when watching a tag" do
+      user = Fabricate(:user)
+      tag = Fabricate(:tag)
+      topic = Fabricate(:topic, tags: [tag], highest_post_number: 2, updated_at: 2.years.ago)
+      Fabricate(:topic_user_regular, user:, topic:, last_read_post_number: 1)
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      TagUser.change(user.id, tag.id, watching)
+
+      expect(user.user_stat.reload.unread_checkpoint_at).to be_nil
+      expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+
+      UserStat.refresh_unread_checkpoint(user.id)
+      expect { TagUser.auto_watch(user_id: user.id) }.not_to change {
+        user.user_stat.reload.unread_checkpoint_at
+      }
+    end
+
+    it "advances topic.updated_at on retag without invalidating readers' unread checkpoints" do
+      reader = Fabricate(:user)
+      editor = Fabricate(:admin)
+      tag = Fabricate(:tag)
+      TagUser.create!(user: reader, tag:, notification_level: watching)
+      post = Fabricate(:post)
+      topic = post.topic
+      Fabricate(:post, topic:)
+      topic.update_columns(updated_at: 2.years.ago)
+      Fabricate(:topic_user_regular, user: reader, topic:, last_read_post_number: 1)
+      UserStat.refresh_unread_checkpoint(reader.id)
+      checkpoint_at = reader.user_stat.reload.unread_checkpoint_at
+
+      expect(PostRevisor.new(post, topic).revise!(editor, tags: [tag.name])).to eq(true)
+
+      expect(topic.reload.updated_at).to be >= checkpoint_at
+      expect(reader.user_stat.reload.unread_checkpoint_at).to eq_time(checkpoint_at)
+      expect(TopicQuery.new(reader).list_unread.topics).to eq([topic])
+    end
+
     it "watches or tracks on change" do
       user = Fabricate(:user)
       tag = Fabricate(:tag)

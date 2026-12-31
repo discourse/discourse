@@ -9,7 +9,9 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import bodyClass from "discourse/helpers/body-class";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { SEND_SHORTCUT_META_ENTER } from "discourse/lib/constants";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
@@ -39,6 +41,7 @@ export default class DockedComposer extends Component {
 
   @tracked dragOffset = 0;
   @tracked reply = "";
+  @tracked replyActivity = null;
   @tracked uploads = trackedArray();
 
   /** @type {HTMLElement | null} */
@@ -197,6 +200,11 @@ export default class DockedComposer extends Component {
     if (value !== this.#lastTypedValue) {
       this.#typingTime += 100;
       this.#lastTypedValue = value;
+      if (this.args.reportReplyPresence && this.args.topicId) {
+        this.replyActivity = value.trim()
+          ? { topicId: this.args.topicId }
+          : null;
+      }
     }
     this.reply = value;
     this.persistDraft(value);
@@ -371,6 +379,7 @@ export default class DockedComposer extends Component {
   #resetTypingTime(value = "") {
     this.#lastTypedValue = value;
     this.#typingTime = 0;
+    this.replyActivity = null;
   }
 
   <template>
@@ -487,6 +496,15 @@ export default class DockedComposer extends Component {
           </div>
         {{/if}}
 
+        {{#if (and @reportReplyPresence @topicId)}}
+          <PluginOutlet
+            @name="docked-composer-reply-presence"
+            @outletArgs={{lazyHash
+              topicId=@topicId
+              replyActivity=this.replyActivity
+            }}
+          />
+        {{/if}}
         {{yield}}
       </div>
     {{/if}}

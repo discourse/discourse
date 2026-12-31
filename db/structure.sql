@@ -14499,7 +14499,10 @@ CREATE TABLE public.user_stats (
     digest_attempted_at timestamp without time zone,
     post_edits_count integer,
     draft_count integer DEFAULT 0 NOT NULL,
-    pending_posts_count integer DEFAULT 0 NOT NULL
+    pending_posts_count integer DEFAULT 0 NOT NULL,
+    unread_checkpoint_at timestamp(6) without time zone,
+    unread_checkpoint_refreshed_at timestamp(6) without time zone,
+    historical_unread_topic_ids integer[]
 );
 
 
@@ -27920,6 +27923,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230081144'),
+('20261230044150'),
 ('20261229124847'),
 ('20261222132154'),
 ('20261221082728'),

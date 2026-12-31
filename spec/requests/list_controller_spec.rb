@@ -29,14 +29,16 @@ RSpec.describe ListController do
       sign_in(user)
       category = Fabricate(:category)
       matches = Fabricate.times(31, :topic, user: admin, category: category)
-      unread = Fabricate(:topic, user: admin, category: category, highest_post_number: 2)
-      Fabricate(
-        :topic_user,
-        user: user,
-        topic: unread,
-        last_read_post_number: 1,
-        notification_level: 2,
-      )
+      unread, older =
+        [2.weeks.ago, 3.weeks.ago].map do |date|
+          topic =
+            Fabricate(:topic, user: admin, category:, highest_post_number: 2, updated_at: date)
+          Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+          topic
+        end
+      stub_const(UserStat, :HISTORICAL_UNREAD_LIMIT, 1) do
+        UserStat.refresh_unread_checkpoint(user.id)
+      end
       Fabricate(:topic, user: admin, category: category, closed: true)
       Fabricate(:topic, user: admin)
 
@@ -49,8 +51,12 @@ RSpec.describe ListController do
           unread.id,
         )
       end
-      expect(response.parsed_body["topic_list"]["topics"].map { |entry| entry["id"] }).to eq(
-        [unread.id],
+      expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([unread.id])
+
+      get "/filter.json", params: { q: "category:#{category.slug} in:new-replies" }
+      expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to contain_exactly(
+        unread.id,
+        older.id,
       )
     end
 

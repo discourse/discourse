@@ -305,6 +305,17 @@ module DiscourseAi
         ) { true }
 
         plugin.add_to_serializer(
+          :topic_view,
+          :is_external_bot_pm,
+          include_condition: -> do
+            include_is_bot_pm? &&
+              AiAgent.find_by_id_from_cache(
+                object.topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD],
+              )&.external_bot?
+          end,
+        ) { true }
+
+        plugin.add_to_serializer(
           :post,
           :llm_name,
           include_condition: -> do

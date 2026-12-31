@@ -458,6 +458,12 @@ class Topic < ActiveRecord::Base
       inherit_slow_mode_from_category
     end
 
+    # A tag-only save can promote readers without changing any topic column.
+    if tags_changed && persisted?
+      self.updated_at = Time.zone.now
+      updated_at_will_change!
+    end
+
     self.locale = nil if locale.blank?
   end
 
@@ -473,8 +479,8 @@ class Topic < ActiveRecord::Base
       SearchIndexer.queue_post_reindex(id)
 
       if tags_changed
-        TagUser.auto_watch(topic_id: id)
-        TagUser.auto_track(topic_id: id)
+        TagUser.auto_watch(topic_id: id, topic_touched: true)
+        TagUser.auto_track(topic_id: id, topic_touched: true)
         self.tags_changed = false
       end
     end
@@ -1060,11 +1066,14 @@ class Topic < ActiveRecord::Base
 
     return highest + 1 if post_type == Post.types[:small_action]
 
+    now = Time.zone.now
+
     if post_type == Post.types[:whisper]
-      result = DB.query_single(<<~SQL, highest, topic_id)
+      result = DB.query_single(<<~SQL, highest:, topic_id:, now:)
         UPDATE topics
-        SET highest_staff_post_number = ? + 1
-        WHERE id = ?
+        SET highest_staff_post_number = :highest + 1,
+            updated_at = GREATEST(updated_at, :now)
+        WHERE id = :topic_id
         RETURNING highest_staff_post_number
       SQL
       return result.first.to_i
@@ -1072,10 +1081,11 @@ class Topic < ActiveRecord::Base
       reply_sql = opts[:reply] ? ", reply_count = reply_count + 1" : ""
       posts_sql = opts[:post] ? ", posts_count = posts_count + 1" : ""
 
-      result = DB.query_single(<<~SQL, highest:, topic_id:)
+      result = DB.query_single(<<~SQL, highest:, topic_id:, now:)
         UPDATE topics
         SET highest_staff_post_number = :highest + 1,
-            highest_post_number = :highest + 1
+            highest_post_number = :highest + 1,
+            updated_at = GREATEST(updated_at, :now)
             #{reply_sql}
             #{posts_sql}
         WHERE id = :topic_id
@@ -1120,6 +1130,9 @@ class Topic < ActiveRecord::Base
       )
       UPDATE topics
       SET
+        updated_at = CASE WHEN X.highest_staff_post_number > topics.highest_staff_post_number
+                            OR Y.highest_post_number > topics.highest_post_number
+                          THEN CURRENT_TIMESTAMP ELSE topics.updated_at END,
         highest_staff_post_number = X.highest_staff_post_number,
         highest_post_number = Y.highest_post_number,
         last_posted_at = Y.last_posted_at,
@@ -1141,21 +1154,23 @@ class Topic < ActiveRecord::Base
 
   # If a post is deleted we have to update our highest post counters and last post information
   def self.reset_highest(topic_id)
-    result = DB.query_single(<<~SQL, topic_id:)
+    result = DB.query_single(<<~SQL, topic_id:, now: Time.zone.now)
+      WITH highest AS (
+        SELECT COALESCE(MAX(post_number), 0) AS staff_number,
+               COALESCE(MAX(post_number) FILTER (WHERE #{public_post_types_sql}), 0) AS public_number
+        FROM posts
+        WHERE topic_id = :topic_id AND deleted_at IS NULL AND #{staff_post_types_sql}
+      )
       UPDATE topics
       SET
-        highest_staff_post_number = (
-          SELECT COALESCE(MAX(post_number), 0) FROM posts
-          WHERE topic_id = :topic_id AND
-                deleted_at IS NULL AND
-                #{staff_post_types_sql}
-        ),
-        highest_post_number = (
-          SELECT COALESCE(MAX(post_number), 0) FROM posts
-          WHERE topic_id = :topic_id AND
-                deleted_at IS NULL AND
-                #{public_post_types_sql}
-        ),
+        -- Clamping a reader to the public maximum can expose a trailing
+        -- whisper if they regain access, even when neither maximum rose.
+        updated_at = CASE WHEN highest.staff_number > highest.public_number
+                            OR highest.staff_number > highest_staff_post_number
+                            OR highest.public_number > highest_post_number
+                          THEN GREATEST(updated_at, :now) ELSE updated_at END,
+        highest_staff_post_number = highest.staff_number,
+        highest_post_number = highest.public_number,
         posts_count = (
           SELECT count(*) FROM posts
           WHERE deleted_at IS NULL AND
@@ -1182,18 +1197,34 @@ class Topic < ActiveRecord::Base
           ORDER BY created_at desc
           LIMIT 1
         ), last_post_user_id)
+      FROM highest
       WHERE id = :topic_id
-      RETURNING highest_post_number
+      RETURNING highest_post_number, highest_staff_post_number
     SQL
 
-    highest = result.first.to_i
+    highest = result[0].to_i
+    highest_staff = result[1].to_i
 
-    DB.exec(<<~SQL, highest:, topic_id:)
-      UPDATE topic_users
-         SET last_read_post_number = :highest
-       WHERE topic_id = :topic_id
-         AND last_read_post_number > :highest
-    SQL
+    if highest_staff > highest
+      # Do not roll back readers who have already read the trailing whispers.
+      DB.exec(<<~SQL, highest:, highest_staff:, topic_id:)
+        WITH clamped AS (
+          SELECT id, CASE WHEN user_id IN (#{User.whisperers.select(:id).to_sql})
+                          THEN :highest_staff ELSE :highest END AS max_read
+          FROM topic_users
+          WHERE topic_id = :topic_id AND last_read_post_number > :highest
+        )
+        UPDATE topic_users tu
+           SET last_read_post_number = clamped.max_read
+          FROM clamped
+         WHERE tu.id = clamped.id AND tu.last_read_post_number > clamped.max_read
+      SQL
+    else
+      TopicUser
+        .where(topic_id:)
+        .where("last_read_post_number > ?", highest)
+        .update_all(last_read_post_number: highest)
+    end
 
     highest
   end
@@ -1229,8 +1260,8 @@ class Topic < ActiveRecord::Base
 
         # when a topic changes category we may have to start watching it
         # if we happen to have read state for it
-        CategoryUser.auto_watch(category_id: new_category.id, topic_id: id)
-        CategoryUser.auto_track(category_id: new_category.id, topic_id: id)
+        CategoryUser.auto_watch(category_id: new_category.id, topic_id: id, topic_touched: true)
+        CategoryUser.auto_track(category_id: new_category.id, topic_id: id, topic_touched: true)
 
         skip_alert = silent || SiteSetting.disable_category_edit_notifications
 

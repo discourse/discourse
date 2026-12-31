@@ -90,6 +90,36 @@ RSpec.describe CategoryUser do
     expect(TopicUser.get(topic, user).notification_level).to eq(regular)
   end
 
+  it "preserves the unread checkpoint when watching a category only promotes tracked topics" do
+    category = Fabricate(:category)
+    topic = Fabricate(:topic, category:, highest_post_number: 2, updated_at: 2.years.ago)
+    Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+    UserStat.refresh_unread_checkpoint(user.id)
+    checkpoint_at = user.user_stat.reload.unread_checkpoint_at
+
+    CategoryUser.set_notification_level_for_category(user, watching, category.id)
+
+    expect(user.user_stat.reload.unread_checkpoint_at).to eq_time(checkpoint_at)
+    expect(TopicUser.get(topic, user).notification_level).to eq(watching)
+    expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+  end
+
+  it "keeps readers' unread checkpoints when a topic moves into a watched category" do
+    new_category = Fabricate(:category)
+    CategoryUser.create!(user:, category: new_category, notification_level: watching)
+    topic = Fabricate(:topic, highest_post_number: 2, updated_at: 2.years.ago)
+    Fabricate(:topic_user_regular, user:, topic:, last_read_post_number: 1)
+    UserStat.refresh_unread_checkpoint(user.id)
+    checkpoint_at = user.user_stat.reload.unread_checkpoint_at
+
+    expect(topic.change_category_to_id(new_category.id)).to eq(true)
+
+    expect(topic.reload.updated_at).to be >= checkpoint_at
+    expect(user.user_stat.reload.unread_checkpoint_at).to eq_time(checkpoint_at)
+    expect(TopicUser.get(topic, user).notification_level).to eq(watching)
+    expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+  end
+
   it "allows updating notification level" do
     category = Fabricate(:category)
 

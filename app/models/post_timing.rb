@@ -97,8 +97,8 @@ class PostTiming < ActiveRecord::Base
 
       if topic.private_message?
         set_minimum_first_unread_pm!(topic: topic, user_id: user.id, date: topic.updated_at)
-      else
-        set_minimum_first_unread!(user_id: user.id, date: topic.updated_at)
+      elsif last_read
+        UserStat.repair_unread_checkpoint!(user_id: user.id, topic_id: topic.id)
       end
     end
   end
@@ -121,15 +121,12 @@ class PostTiming < ActiveRecord::Base
           )
         end
 
-      topics = Topic.where(id: topic_ids)
-
-      if (date = topics.listable_topics.minimum(:updated_at))
-        set_minimum_first_unread!(user_id:, date:)
-      end
-
-      topics.private_messages.find_each do |topic|
-        set_minimum_first_unread_pm!(topic:, user_id:, date: topic.updated_at)
-      end
+      Topic
+        .where(id: topic_ids)
+        .private_messages
+        .find_each do |topic|
+          set_minimum_first_unread_pm!(topic:, user_id:, date: topic.updated_at)
+        end
     end
   end
 
@@ -153,15 +150,6 @@ class PostTiming < ActiveRecord::Base
       WHERE gu.user_id = Y.user_id AND gu.group_id = Y.group_id
       SQL
     end
-  end
-
-  def self.set_minimum_first_unread!(user_id:, date:)
-    DB.exec(<<~SQL, date: date, user_id: user_id)
-      UPDATE user_stats
-      SET first_unread_at = :date
-      WHERE first_unread_at > :date AND
-            user_id = :user_id
-    SQL
   end
 
   MAX_READ_TIME_PER_BATCH = 60 * 1000.0

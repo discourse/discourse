@@ -57,12 +57,15 @@ class DiscourseIpInfo
         end
       end
 
+    allowed_origins =
+      GlobalSetting.maxmind_mirror_url.present? ? [GlobalSetting.maxmind_mirror_url] : []
+
     gz_file =
       FileHelper.download(
         url,
         max_file_size: 100.megabytes,
         tmp_file_name: "#{name}.gz",
-        validate_uri: false,
+        allowed_origins:,
         follow_redirect: true,
         extra_headers:,
         total_timeout: 1.hour,

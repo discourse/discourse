@@ -416,7 +416,10 @@ class UserMerger
       ],
     )
 
-    update_user_id(:topic_users, conditions: "x.topic_id = y.topic_id")
+    TopicUser.transaction do
+      update_user_id(:topic_users, conditions: "x.topic_id = y.topic_id")
+      UserStat.invalidate_unread_checkpoint!(@target_user.id)
+    end
 
     update_user_id(:topic_views, conditions: "x.topic_id = y.topic_id")
 

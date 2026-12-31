@@ -187,13 +187,16 @@ RSpec.describe PostTiming do
       }.not_to change { post.reload.reads }
     end
 
-    it "updates first unread for a user correctly when topic is public" do
-      post.topic.update!(updated_at: 10.minutes.ago)
-      PostTiming.process_timings(post.user, post.topic_id, 1, [[post.post_number, 100]])
+    it "makes a historical topic unread again without discarding the checkpoint" do
+      user = Fabricate(:user)
+      topic = Fabricate(:topic, highest_post_number: 2, updated_at: 2.years.ago)
+      Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 2)
+      UserStat.refresh_unread_checkpoint(user.id)
 
-      PostTiming.destroy_last_for(post.user, topic_id: post.topic_id)
+      PostTiming.destroy_last_for(user, topic:)
 
-      expect(post.user.user_stat.reload.first_unread_at).to eq_time(post.topic.updated_at)
+      expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+      expect(user.user_stat.reload.unread_checkpoint_at).to be_present
     end
 
     it "updates first unread for a user correctly when topic is a pm" do
@@ -207,8 +210,9 @@ RSpec.describe PostTiming do
     end
 
     it "updates first unread for a user correctly when topic is a group pm" do
-      topic = Fabricate(:private_message_topic, updated_at: 10.minutes.ago)
-      post = Fabricate(:post, topic: topic)
+      topic = Fabricate(:private_message_topic)
+      post = Fabricate(:post, topic:)
+      topic.update!(updated_at: 10.minutes.ago)
       user = Fabricate(:user)
       group = Fabricate(:group)
       group.add(user)
@@ -263,8 +267,9 @@ RSpec.describe PostTiming do
     end
 
     it "updates first unread for a user correctly when topic is a group pm" do
-      topic = Fabricate(:private_message_topic, updated_at: 10.minutes.ago)
+      topic = Fabricate(:private_message_topic)
       post = Fabricate(:post, topic:)
+      topic.update!(updated_at: 10.minutes.ago)
       user = Fabricate(:user)
       group = Fabricate(:group)
       group.add(user)

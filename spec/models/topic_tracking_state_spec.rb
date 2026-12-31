@@ -1126,6 +1126,46 @@ RSpec.describe TopicTrackingState do
       include_examples "reporting logged in category topics", granular_permissions_enabled: true
     end
 
+    it "returns empty tracking data until missing user options are restored" do
+      user.user_option.destroy!
+      user.reload
+
+      expect(TopicTrackingState.report(user)).to be_empty
+      expect(TopicTrackingState.report_count_by_type(user, type: "unread")).to eq(0)
+    end
+
+    it "uses account creation until a separate last-seen update advances the visit boundary" do
+      user.update_columns(created_at: 1.week.ago, previous_visit_at: nil)
+      user.user_option.update!(new_topic_duration_minutes: User::NewTopicDuration::LAST_VISIT)
+      user.user_stat.update!(new_since: 1.hour.ago)
+      old_topic = Fabricate(:topic, created_at: 2.days.ago)
+
+      expect(TopicTrackingState.report(user).map(&:topic_id)).to eq([old_topic.id])
+
+      user.update_columns(previous_visit_at: 5.days.ago, last_seen_at: 1.day.ago)
+      User.find(user.id).update_last_seen!(force: true)
+
+      expect(TopicTrackingState.report(user)).to be_empty
+      expect(TopicTrackingState.report_count_by_type(user, type: "new")).to eq(0)
+    end
+
+    it "rechecks whisper access for historical candidates" do
+      SiteSetting.whispers_allowed_groups = whisperers_group.id.to_s
+      old_topic =
+        Fabricate(
+          :topic,
+          highest_post_number: 1,
+          highest_staff_post_number: 2,
+          updated_at: 2.years.ago,
+        )
+      Fabricate(:topic_user_tracking, user:, topic: old_topic, last_read_post_number: 1)
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      expect(TopicTrackingState.report(user)).to be_empty
+      whisperers_group.add(user)
+      expect(TopicTrackingState.report(User.find(user.id)).map(&:topic_id)).to eq([old_topic.id])
+    end
+
     it "correctly reports topics with staff posts" do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
       create_post(raw: "this is a test post", topic: topic, user: post.user)

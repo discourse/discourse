@@ -752,9 +752,9 @@ class PostRevisor
       end
     end
 
-    # we don't want to increment post count on user merge
+    # Taking the editor's user_stats lock before topic_users can deadlock with a read.
     if @post_successfully_saved && @editor.id != Discourse::SYSTEM_USER_ID
-      @editor.increment_post_edits_count
+      DB.after_commit { @editor.increment_post_edits_count }
     end
 
     # post owner changed
