@@ -127,12 +127,19 @@ module Chat
     end
 
     def fetch_membership(guardian:, channel:)
-      channel.membership_for(guardian.user)&.tap { |membership| membership.chat_channel = channel }
+      channel
+        .membership_for(guardian.user)
+        &.tap do |membership|
+          membership.chat_channel = channel
+          membership.user = guardian.user
+        end
     end
 
-    def fetch_reply(params:)
+    def fetch_reply(params:, channel:)
       return if params.in_reply_to_id.blank?
-      Chat::Message.find_by(id: params.in_reply_to_id)
+      Chat::Message
+        .find_by(id: params.in_reply_to_id)
+        &.tap { |reply| reply.chat_channel = channel if reply.chat_channel_id == channel.id }
     end
 
     def ensure_reply_consistency(channel:, params:, reply:)
@@ -141,7 +148,13 @@ module Chat
     end
 
     def fetch_thread(params:, reply:, channel:, options:)
-      return Chat::Thread.find_by(id: params.thread_id) if params.thread_id.present?
+      if params.thread_id.present?
+        return(
+          Chat::Thread
+            .find_by(id: params.thread_id)
+            &.tap { |thread| thread.channel = channel if thread.channel_id == channel.id }
+        )
+      end
       return unless reply
       reply.thread ||
         reply.build_thread(
@@ -301,6 +314,9 @@ module Chat
       message_to_publish = message_instance
       if !message_instance.channel_stream?
         message_to_publish = membership.last_read_message || message_instance
+        if message_to_publish.chat_channel_id == channel.id
+          message_to_publish.chat_channel = channel
+        end
       end
       Chat::Publisher.publish_user_tracking_state!(guardian.user, channel, message_to_publish)
     end

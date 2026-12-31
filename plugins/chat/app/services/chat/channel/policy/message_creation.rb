@@ -12,6 +12,8 @@ class Chat::Channel::Policy::MessageCreation < Service::PolicyBase
     delegate :username, to: :target, allow_nil: true, private: true
 
     def call
+      channel.chatable.users.load
+
       if !guardian.can_create_channel_message?(channel) ||
            !guardian.can_send_direct_message?(channel) || !guardian.allowing_direct_messages?
         return false
