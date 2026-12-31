@@ -27,7 +27,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     visit("/admin/users")
 
     expect(page).to have_css(".mobile-tab-bar-back")
-    expect(page).to have_css(".d-header .mobile-tab-bar-title", text: "All users")
+    expect(page).to have_css(".d-header .mobile-tab-bar-title", text: "Users")
     expect(page).to have_no_css(".d-page-header__title", visible: :visible)
 
     find(".mobile-tab-bar-back").click

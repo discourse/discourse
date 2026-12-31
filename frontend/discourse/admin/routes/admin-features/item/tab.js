@@ -172,4 +172,11 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
       ? this.router.replaceWith(target)
       : this.router.replaceWith("adminFeatures.item.index");
   }
+
+  // A phone's header names the feature, as its tabs name the tab.
+  @action
+  _collectTitleTokens(tokens) {
+    tokens.pageTitle = this.currentModel?.item.name;
+    return super._collectTitleTokens(tokens);
+  }
 }

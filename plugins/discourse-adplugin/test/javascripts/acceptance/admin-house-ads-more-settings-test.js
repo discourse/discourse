@@ -63,6 +63,11 @@ acceptance("Admin | House ads | More settings", function (needs) {
       document.title.startsWith("House ads - Ads - Admin - "),
       document.title
     );
+    assert.strictEqual(
+      this.owner.lookup("service:document-title").pageTitle,
+      "Ads",
+      "the phone's header names the feature"
+    );
   });
 
   // parity: plugin-adplugin.house-ads.settings.more-settings
