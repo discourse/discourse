@@ -144,7 +144,7 @@ RSpec.describe TopicOgImageGenerator do
     end
   end
 
-  describe "#build_svg (via send)" do
+  describe "#build_svg" do
     it "includes the topic title limited to two lines" do
       generator = described_class.new(topic)
       svg = generator.__send__(:build_svg)

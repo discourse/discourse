@@ -578,8 +578,7 @@ before do
 end
 
 after do
-  UpcomingChanges::ConditionalDisplay.singleton_class.send(
-    :remove_method,
+  UpcomingChanges::ConditionalDisplay.singleton_class.remove_method(
     :should_display_enable_upload_debug_mode?,
   )
 end
