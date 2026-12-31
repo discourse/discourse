@@ -39,7 +39,13 @@ module Chat
       return true if !message.thread_id
       return false if !message.thread
 
-      thread_visible_to_channel_for_thread?(message.thread)
+      visible = thread_visible_to_channel_for_thread?(message.thread)
+      if message.thread.channel
+        message.association(:chat_channel).target = message.thread.channel
+      else
+        message.association(:chat_channel).reset
+      end
+      visible
     end
 
     def self.publish_new!(chat_channel, chat_message, staged_id)

@@ -933,6 +933,9 @@ RSpec.describe Chat::UpdateMessage do
             ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
               described_class.call(
                 guardian: guardian,
+                options: {
+                  process_inline: false,
+                },
                 params: {
                   message_id: message.id,
                   channel_id: message.chat_channel_id,
@@ -944,14 +947,60 @@ RSpec.describe Chat::UpdateMessage do
 
         expect(enabled).to eq(true)
         expect(events.map(&:channel)).not_to include("/chat/#{public_chat_channel.id}")
-        thread_events =
+        edit_events =
           events.select do |e|
-            e.channel == "/chat/#{public_chat_channel.id}/thread/#{message.thread_id}"
+            e.channel == "/chat/#{public_chat_channel.id}/thread/#{message.thread_id}" &&
+              e.data["type"] == "edit"
           end
-        expect(thread_events).not_to be_empty
-        expect(thread_events).to all(have_attributes(group_ids: nil))
-        expect(thread_events.flat_map(&:user_ids)).to include(admin1.id)
-        expect(thread_events.flat_map(&:user_ids)).not_to include(user1.id)
+        expect(edit_events.size).to eq(1)
+        expect(edit_events.first.group_ids).to be_nil
+        expect(edit_events.first.user_ids).to include(admin1.id)
+        expect(edit_events.first.user_ids).not_to include(user1.id)
+        expect(edit_events.first.data["chat_message"]["thread_id"]).to eq(message.thread_id)
+      end
+
+      it "routes an ordinary reply edit to the thread if channel threading is enabled before publishing" do
+        public_chat_channel.update!(threading_enabled: false)
+
+        enabled = false
+        callback =
+          lambda do |*, payload|
+            if !enabled && payload[:sql]&.include?('UPDATE "chat_messages"') &&
+                 payload[:sql].include?("live edit before threading")
+              enabled = true
+              Chat::UpdateChannel.call(
+                guardian: admin1.guardian,
+                params: {
+                  channel_id: public_chat_channel.id,
+                  threading_enabled: true,
+                },
+              )
+            end
+          end
+
+        events =
+          MessageBus.track_publish do
+            ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+              described_class.call(
+                guardian: guardian,
+                options: {
+                  process_inline: false,
+                },
+                params: {
+                  message_id: message.id,
+                  channel_id: message.chat_channel_id,
+                  message: "live edit before threading",
+                },
+              )
+            end
+          end
+
+        expect(enabled).to eq(true)
+        edit_events = events.select { |e| e.data.is_a?(Hash) && e.data["type"] == "edit" }
+        expect(edit_events.map(&:channel)).to eq(
+          ["/chat/#{public_chat_channel.id}/thread/#{message.thread_id}"],
+        )
+        expect(edit_events.first.data["chat_message"]["thread_id"]).to eq(message.thread_id)
       end
     end
 
