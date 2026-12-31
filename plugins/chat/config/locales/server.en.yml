@@ -429,13 +429,17 @@ en:
       catalog_names:
         list_chat_channels: "List chat channels"
         get_chat_messages: "Get chat messages"
+        send_chat_message: "Send chat message"
     ai_bot:
       tool_summary:
         chat_channel_list: "List chat channels"
         discourse_get_chat_messages: "Get chat messages"
+        chat_message_create: "Send chat message"
       tool_help:
         chat_channel_list: "List chat channels you follow"
         discourse_get_chat_messages: "Read messages from a chat channel"
+        chat_message_create: "Send a message to a chat channel"
       tool_description:
         chat_channel_list: "Listed chat channels"
         discourse_get_chat_messages: "Read chat messages"
+        chat_message_create: "Sent a chat message"

@@ -40,7 +40,7 @@ class UserOption < ActiveRecord::Base
   before_save :update_hide_profile_and_presence
   before_create :set_defaults
 
-  after_save :update_tracked_topics
+  after_update :update_tracked_topics
 
   scope :human_users, -> { where("user_id > 0") }
 
