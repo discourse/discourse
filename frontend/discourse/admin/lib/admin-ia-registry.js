@@ -114,19 +114,22 @@ function withoutUnloadedTabs(item) {
     : item;
 }
 
-// Whether saving these settings turned on a plugin whose pages aren't here: its
-// code only comes with a page load while it's on.
-export function bringsPluginPages(saved) {
-  const switches = PreloadStore.get("adminFeatures")?.pluginSwitches ?? {};
-  const turnedOn = Object.keys(switches).filter(
-    (plugin) => String(saved[switches[plugin]]) === "true"
-  );
-  return (
-    turnedOn.length > 0 &&
-    (PreloadStore.get("adminIa")?.features ?? []).some(({ tabs = [] }) =>
-      tabs.some((tab) => turnedOn.includes(tab.plugin) && !tabRouteLoaded(tab))
+// Whether saving these settings turned on a plugin whose pages aren't here, or
+// turned off one whose pages are: its code comes and goes with a page load.
+export function changesPluginPages(saved) {
+  return (PreloadStore.get("adminIa")?.features ?? []).some(({ tabs = [] }) =>
+    tabs.some(
+      (tab) =>
+        (pluginTurned(true, tab, saved) && !tabRouteLoaded(tab)) ||
+        (pluginTurned(false, tab, saved) && tab.route && tabRouteLoaded(tab))
     )
   );
+}
+
+export function pluginTurned(on, tab, saved) {
+  const value =
+    saved[PreloadStore.get("adminFeatures")?.pluginSwitches?.[tab.plugin]];
+  return value !== undefined && (String(value) === "true") === on;
 }
 
 // The Advanced list comes last, wherever a plugin places it (post 104).

@@ -1,6 +1,10 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
-import { bringsPluginPages } from "discourse/admin/lib/admin-ia-registry";
+import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
+import {
+  changesPluginPages,
+  pluginTurned,
+} from "discourse/admin/lib/admin-ia-registry";
 import {
   isChangeOn,
   switchableChanges,
@@ -15,6 +19,7 @@ import {
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import { humanizeList } from "discourse/lib/text";
+import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 
 // Spike: current values of the settings that switch features on and off,
@@ -106,7 +111,7 @@ export default class AdminFeatureToggles extends Service {
   // Settings that were saved elsewhere, by name: in a form, or by a page's own
   // switch. One can be a switch, or what a switch was missing.
   saved(settings) {
-    if (bringsPluginPages(settings)) {
+    if (changesPluginPages(settings)) {
       this.session.requiresRefresh = true;
     }
     const switched = Object.entries(settings).filter(([name]) =>
@@ -123,28 +128,38 @@ export default class AdminFeatureToggles extends Service {
     return this.recheckSetup();
   }
 
-  // Turning a plugin on loads the page again to bring its tabs, unless that
-  // would lose unsaved changes. Saved on the way out, it's the next page that
-  // loads again.
+  // Turning a plugin on or off loads the page again, as its tabs come or go,
+  // unless that would lose unsaved changes. Saved on the way out, it's the next
+  // page that loads again.
   loadPluginPages(saved, { leaving = false } = {}) {
     if (
-      !bringsPluginPages(saved) ||
+      !changesPluginPages(saved) ||
       this.siteSettingChangeTracker.hasUnsavedChanges
     ) {
       return;
     }
     if (!leaving) {
-      reload();
+      const url = this.#urlInstead(this.router.currentRoute, saved);
+      url ? DiscourseURL.redirectTo(url) : reload();
       return;
     }
+    const leave = (transition) => {
+      const url = this.#urlInstead(transition.to, saved);
+      if (url) {
+        transition.abort();
+        DiscourseURL.redirectTo(url);
+      }
+    };
     // Asking what to do with the changes aborted the way out, which counts as a
     // route change too.
     const arrived = ({ isAborted }) => {
       if (!isAborted) {
+        this.router.off("routeWillChange", leave);
         this.router.off("routeDidChange", arrived);
         reload();
       }
     };
+    this.router.on("routeWillChange", leave);
     this.router.on("routeDidChange", arrived);
   }
 
@@ -230,6 +245,15 @@ export default class AdminFeatureToggles extends Service {
       this.needsSetupReasons = result.needs_setup;
     } catch {
       // Without it every switch can be tried; the server still refuses.
+    }
+  }
+
+  // The server has no pages for a plugin that was turned off, so its feature's
+  // opens instead.
+  #urlInstead(route, saved) {
+    const found = featureTabForRoute(route);
+    if (found?.tab.route && pluginTurned(false, found.tab, saved)) {
+      return `/admin/features/${found.item.id}`;
     }
   }
 
