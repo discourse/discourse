@@ -70,9 +70,12 @@ module("Integration | Component | DaCategoriesField", function (hooks) {
     Site.current().set("categories", [loaded]);
     Site.current().set("loadedCategoryIds", new Set([1]));
     pretender.get("/categories/find", (request) => {
+      // Like the endpoint, it answers every category it was asked for.
       const asked = [request.queryParams.ids].flat().map(Number);
       return response({
-        categories: asked.includes(remote.id) ? [remote] : [],
+        categories: [loaded, remote]
+          .filter((category) => asked.includes(category.id))
+          .map(({ id, name, slug }) => ({ id, name, slug })),
       });
     });
     this.field = new AutomationFabricators(getOwner(this)).field({

@@ -40,9 +40,12 @@ module(
       Site.current().set("categories", [loaded, picked]);
       Site.current().set("loadedCategoryIds", new Set([1, 2]));
       pretender.get("/categories/find", (request) => {
+        // Like the endpoint, it answers every category it was asked for.
         const asked = [request.queryParams.ids].flat().map(Number);
         return response({
-          categories: asked.includes(remote.id) ? [remote] : [],
+          categories: [loaded, picked, remote]
+            .filter((category) => asked.includes(category.id))
+            .map(({ id, name, slug }) => ({ id, name, slug })),
         });
       });
       let saved;
