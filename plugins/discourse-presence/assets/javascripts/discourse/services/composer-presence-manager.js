@@ -4,41 +4,65 @@ import { isTesting } from "discourse/lib/environment";
 
 const KEEP_ALIVE = 10 * 1000; // 10 seconds
 
-export default class ComposerPresenceManager extends Service {
-  @service currentUser;
-  @service presence;
+class ComposerPresenceTracker {
+  #currentUser;
+  #presence;
+  #channel;
+  #autoLeaveTimer;
+
+  constructor(currentUser, presence) {
+    this.#currentUser = currentUser;
+    this.#presence = presence;
+  }
 
   notifyState(name, replying = true, keepAlive = KEEP_ALIVE) {
-    if (!replying) {
+    if (
+      !replying ||
+      !this.#currentUser ||
+      this.#currentUser.user_option.hide_presence
+    ) {
       this.leave();
       return;
     }
 
-    if (this.currentUser.user_option.hide_presence) {
-      return;
-    }
-
-    if (this._name !== name) {
+    if (this.#channel?.name !== name) {
       this.leave();
 
-      this._name = name;
-      this._channel = this.presence.getChannel(name);
-      this._channel.enter();
+      this.#channel = this.#presence.getChannel(name);
+      this.#channel.enter();
+    }
 
-      if (!isTesting()) {
-        this._autoLeaveTimer = debounce(this, this.leave, keepAlive);
-      }
+    if (!isTesting()) {
+      this.#autoLeaveTimer = debounce(this, this.leave, keepAlive);
     }
   }
 
   leave() {
-    if (this._autoLeaveTimer) {
-      cancel(this._autoLeaveTimer);
-      this._autoLeaveTimer = null;
+    if (this.#autoLeaveTimer) {
+      cancel(this.#autoLeaveTimer);
+      this.#autoLeaveTimer = null;
     }
 
-    this._channel?.leave();
-    this._channel = null;
-    this._name = null;
+    this.#channel?.leave();
+    this.#channel = null;
+  }
+}
+
+export default class ComposerPresenceManager extends Service {
+  @service currentUser;
+  @service presence;
+
+  #tracker;
+
+  createTracker() {
+    return new ComposerPresenceTracker(this.currentUser, this.presence);
+  }
+
+  notifyState(...args) {
+    (this.#tracker ??= this.createTracker()).notifyState(...args);
+  }
+
+  leave() {
+    this.#tracker?.leave();
   }
 }
