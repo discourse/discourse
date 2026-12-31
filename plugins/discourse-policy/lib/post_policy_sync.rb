@@ -2,7 +2,8 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    QUOTE_TAG = /\[(?:quote\b|chat\b[^\]]*quote\s*=)|<details class=.ai-quote/i
+    QUOTE_TAG =
+      %r{\[(?:quote[\s\p{Z}\uFEFF=\]]|chat\b[^\n]*quote\s*=|details\b[^\n]*\sai\])|<details\b[^>]*ai-quote|\]\(https://slack\.com/archives/}i
     OPTIONS = %w[
       data-group
       data-groups
@@ -19,15 +20,18 @@ module DiscoursePolicy
 
       doc = cooked_fragment(post.raw)
       policy = options(policy_node(doc))
-      return if policy.nil? || policy != options(policy_node(typed_fragment(post.raw)))
+      return if policy.nil? || !typed?(raw: post.raw, policy:)
 
       previous_doc = cooked_fragment(previous_raw)
       previous_policy = policy_node(previous_doc)
       return if options(previous_policy) == policy
-      return if count_policies(doc, policy) <= count_policies(previous_doc, policy)
 
       sync = new(doc:, post:, submitted: true)
-      sync.call if [previous_policy, options(previous_policy)].all? { sync.applied?(it) }
+      if count_policies(doc, policy) <= count_policies(previous_doc, policy)
+        return sync.clear_policy
+      end
+
+      sync.call if sync.applied?(previous_policy)
     rescue StandardError => error
       post.association(:post_policy).reset
       Discourse.warn_exception(error, message: "Failed to apply the policy in post #{post.id}")
@@ -45,26 +49,30 @@ module DiscoursePolicy
     end
 
     def self.options(policy_node)
-      policy_node&.each_with_object({}) do |(name, value), options|
-        option = OPTIONS.find { |known| known.delete("-") == name.delete("-_.") }
-        options[option] = value.tr('"', "”").squish if option && value.present?
-      end
+      policy_node
+        &.to_h
+        &.slice(*OPTIONS)
+        &.transform_values { |value| value.gsub("&lt;", "<").tr('"', "”").squish }
+        &.compact_blank
     end
 
     def self.count_policies(doc, policy)
       doc.css(".policy").count { |node| options(node) == policy }
     end
 
-    def self.typed_fragment(raw)
-      text_before_quotes = raw.split(QUOTE_TAG, 2).first
-      cooked_fragment("#{text_before_quotes.gsub("<", "&lt;")}\n[/policy]")
+    def self.typed?(raw:, policy:)
+      text = "#{raw.split(QUOTE_TAG, 2).first}\n[/policy]"
+
+      [text, text.gsub("<", "&lt;")].all? do |typed_text|
+        options(policy_node(cooked_fragment(typed_text))) == policy
+      end
     end
 
     def self.cooked_fragment(text)
       Nokogiri::HTML5.fragment(PrettyText.cook(text))
     end
 
-    private_class_method :new, :options, :count_policies, :typed_fragment, :cooked_fragment
+    private_class_method :new, :options, :count_policies, :typed?, :cooked_fragment
 
     def initialize(doc:, post:, submitted:)
       @doc = doc
@@ -153,6 +161,16 @@ module DiscoursePolicy
 
       target_group = find_target_group(policy_node)
       !can_manage_group?(post.user, target_group) || target_group.id == policy&.add_users_to_group
+    end
+
+    def clear_policy
+      return if post.blank?
+
+      if post.custom_fields[DiscoursePolicy::HAS_POLICY] || post.post_policy&.persisted?
+        post.custom_fields.delete(DiscoursePolicy::HAS_POLICY)
+        post.save_custom_fields
+        PostPolicy.where(post_id: post.id).destroy_all
+      end
     end
 
     private
@@ -296,16 +314,6 @@ module DiscoursePolicy
         node[name] = value
       else
         node.remove_attribute(name)
-      end
-    end
-
-    def clear_policy
-      return if post.blank?
-
-      if post.custom_fields[DiscoursePolicy::HAS_POLICY] || post.post_policy&.persisted?
-        post.custom_fields.delete(DiscoursePolicy::HAS_POLICY)
-        post.save_custom_fields
-        PostPolicy.where(post_id: post.id).destroy_all
       end
     end
   end

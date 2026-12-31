@@ -88,7 +88,7 @@ after_initialize do
   on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.reconcile(doc:, post:) }
 
   on(:post_moved) do |new_post, _original_topic_id, old_post|
-    if new_post.id != old_post.id && !old_post.wiki? && (policy = old_post.post_policy)
+    if old_post && new_post.id != old_post.id && !old_post.wiki? && (policy = old_post.post_policy)
       new_post.post_policy = policy.dup.tap { |copy| copy.groups = policy.groups }
       new_post.upsert_custom_fields(DiscoursePolicy::HAS_POLICY => true)
     end

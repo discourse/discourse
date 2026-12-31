@@ -1,3 +1,16 @@
+const OPTIONS = [
+  "accept",
+  "add-users-to-group",
+  "group",
+  "groups",
+  "private",
+  "reminder",
+  "renew",
+  "renew-start",
+  "revoke",
+  "version",
+];
+
 const rule = {
   tag: "policy",
 
@@ -11,8 +24,10 @@ const rule = {
     // defaults to version 1 of the policy
     info.attrs.version ||= 1;
 
-    for (let key of Object.keys(info.attrs).sort()) {
-      token.attrs.push([`data-${key}`, info.attrs[key]]);
+    for (const key of OPTIONS) {
+      if (info.attrs[key]) {
+        token.attrs.push([`data-${key}`, info.attrs[key]]);
+      }
     }
 
     return true;

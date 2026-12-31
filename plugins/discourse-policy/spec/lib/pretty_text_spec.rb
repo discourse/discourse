@@ -38,6 +38,16 @@ describe PrettyText do
     expect(PrettyText.cook(raw)).to match_html(cooked)
   end
 
+  it "leaves out options that a policy does not have" do
+    raw = "[policy group=team add_users_to_group=staff -group=staff other=1]\nI agree\n[/policy]"
+
+    expect(PrettyText.cook(raw)).to match_html(<<~HTML.strip)
+      <div class="policy" data-group="team" data-version="1">
+      <p>I agree</p>
+      </div>
+    HTML
+  end
+
   it "sets the custom attribute on posts with policies" do
     SiteSetting.create_policy_allowed_groups = "1|2|10"
 
