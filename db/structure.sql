@@ -21147,6 +21147,13 @@ CREATE INDEX idx_chat_messages_by_thread_id_not_deleted ON public.chat_messages 
 
 
 --
+-- Name: idx_chat_messages_chat_channel_id_id_not_deleted; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_chat_messages_chat_channel_id_id_not_deleted ON public.chat_messages USING btree (chat_channel_id, id) WHERE (deleted_at IS NULL);
+
+
+--
 -- Name: idx_chat_messages_thread_id_id_user_id_not_deleted; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27807,6 +27814,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231001334'),
 ('20261229124847'),
 ('20261222132154'),
 ('20261221082728'),
