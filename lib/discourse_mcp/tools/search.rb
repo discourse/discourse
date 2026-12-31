@@ -17,24 +17,34 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        query = arguments.fetch("query").to_s
-        limit = arguments.fetch("max_results", 10)
-        results =
-          ::Search.execute(
-            query,
-            guardian: request_context.guardian,
-            exclude_private_messages: !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
-          )
-        topics = results.posts.filter_map(&:topic).uniq(&:id).first(limit + 1)
-        has_more = topics.length > limit
-        topics = topics.first(limit)
         ToolHelpers.text_and_structured(
+          search!(
+            arguments.fetch("query").to_s,
+            guardian: request_context.guardian,
+            max_results: arguments.fetch("max_results", 10),
+            exclude_private_messages: !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+          ),
+        )
+      end
+
+      def self.search!(query, guardian:, max_results: 10, exclude_private_messages: true)
+        results = execute(query, guardian:, exclude_private_messages:)
+        topics = results.posts.filter_map(&:topic).uniq(&:id).first(max_results + 1)
+        has_more = topics.length > max_results
+        topics = topics.first(max_results)
+        {
           results: topics.map { |topic| topic.slice(:id, :slug, :title).symbolize_keys },
           meta: {
             total: topics.length,
             has_more:,
           },
-        )
+        }
+      end
+
+      def self.execute(query, guardian:, exclude_private_messages: true, search_type: nil)
+        options = { guardian:, exclude_private_messages: }
+        options[:search_type] = search_type if search_type
+        ::Search.execute(query, **options)
       end
     end
 

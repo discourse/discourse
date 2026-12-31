@@ -489,7 +489,7 @@ module(
       assert.dSelect(selectRoot()).hasNoSearchField();
     });
 
-    test("@multiple submits an array of the options' own values", async function (assert) {
+    test("@multiple submits an array of the options' own values, within @minimum and @maximum", async function (assert) {
       let data = { foo: ["3"] };
       const mutateData = (x) => (data = x);
 
@@ -497,7 +497,12 @@ module(
         <template>
           <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
             <form.Field @name="foo" @title="Fruits" @type="select" as |field|>
-              <field.Control @multiple={{true}} @options={{FRUITS}} />
+              <field.Control
+                @maximum={{2}}
+                @minimum={{2}}
+                @multiple={{true}}
+                @options={{FRUITS}}
+              />
             </form.Field>
           </Form>
         </template>
@@ -509,8 +514,22 @@ module(
       assert
         .dSelect(selectRoot())
         .hasNoNoneOption("a multiple field has no none option");
+      assert
+        .dSelect(selectRoot())
+        .hasMessage(
+          "limit",
+          i18n("d_select.minimum", { count: 2 }),
+          "below @minimum it asks for more"
+        );
 
       await dSelect(selectRoot()).select(1);
+      assert
+        .dSelect(selectRoot())
+        .hasMessage(
+          "limit",
+          i18n("d_select.maximum", { count: 2 }),
+          "at @maximum it says so"
+        );
       await formKit().submit();
 
       assert.deepEqual(data.foo, [3, 1]);
@@ -934,7 +953,7 @@ module(
       assert.dom(selectRoot("baz")).exists("an option with an icon setting");
     });
 
-    test("@multiple draws the multi-select and submits the options' own values", async function (assert) {
+    test("@multiple draws the multi-select and submits the options' own values, up to @maximum", async function (assert) {
       let data = { foo: ["3", 9] };
       const mutateData = (x) => (data = x);
 
@@ -942,7 +961,11 @@ module(
         <template>
           <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
             <form.Field @name="foo" @title="Fruits" @type="select" as |field|>
-              <field.Control @multiple={{true}} @options={{FRUITS}} />
+              <field.Control
+                @maximum={{3}}
+                @multiple={{true}}
+                @options={{FRUITS}}
+              />
             </form.Field>
           </Form>
         </template>
@@ -958,12 +981,13 @@ module(
 
       await picker.expand();
       await picker.selectRowByValue(1);
+      await picker.selectRowByValue(2);
       await formKit().submit();
 
       assert.deepEqual(
         data.foo,
         [3, 9, 1],
-        "own types, keeping a held value that isn't an option"
+        "own types, keeping a held value that isn't an option, and nothing past @maximum"
       );
     });
   }
@@ -1021,7 +1045,7 @@ module(
       assert.strictEqual(data.foo, "en");
     });
 
-    test("@multiple goes to the recipe", async function (assert) {
+    test("@multiple, @minimum and @maximum go to the recipe", async function (assert) {
       let data = { foo: ["fr"] };
       const mutateData = (x) => (data = x);
 
@@ -1035,6 +1059,8 @@ module(
               as |field|
             >
               <field.Control
+                @maximum={{2}}
+                @minimum={{2}}
                 @multiple={{true}}
                 @recipe={{component DSelectLocale}}
               />
@@ -1043,7 +1069,23 @@ module(
         </template>
       );
 
+      await dSelect(selectRoot()).open();
+      assert
+        .dSelect(selectRoot())
+        .hasMessage(
+          "limit",
+          i18n("d_select.minimum", { count: 2 }),
+          "below @minimum it asks for more"
+        );
+
       await dSelect(selectRoot()).select("en");
+      assert
+        .dSelect(selectRoot())
+        .hasMessage(
+          "limit",
+          i18n("d_select.maximum", { count: 2 }),
+          "at @maximum it says so"
+        );
       await formKit().submit();
 
       assert.deepEqual(data.foo, ["fr", "en"]);
@@ -1184,7 +1226,8 @@ module(
      */
     async function deprecationsFiredBy(steps) {
       const fired = [];
-      const record = (message, options) => fired.push(options?.id);
+      const record = (message, options) =>
+        fired.push({ id: options?.id, url: options?.url });
       const warnStub = sinon.stub(console, "warn");
       const counterStub = sinon.stub(
         DeprecationCounter.prototype,
@@ -1224,9 +1267,15 @@ module(
 
       assert.deepEqual(
         fired.filter(
-          (id) => id === "discourse.legacy-select.form-kit-option-yield"
+          ({ id }) => id === "discourse.legacy-select.form-kit-option-yield"
         ),
-        ["discourse.legacy-select.form-kit-option-yield"]
+        [
+          {
+            id: "discourse.legacy-select.form-kit-option-yield",
+            url: "https://meta.discourse.org/t/-/420984",
+          },
+        ],
+        "once, linking to the upgrade topic"
       );
     });
 
@@ -1244,7 +1293,9 @@ module(
       );
 
       assert.false(
-        fired.includes("discourse.legacy-select.form-kit-option-yield")
+        fired.some(
+          ({ id }) => id === "discourse.legacy-select.form-kit-option-yield"
+        )
       );
     });
   }

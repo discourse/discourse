@@ -183,6 +183,10 @@ module DiscourseAi
           )
         end
 
+        def incomplete_reason
+          nil
+        end
+
         def final_log_update(log)
           # for people that need to override
         end
@@ -286,12 +290,16 @@ module DiscourseAi
             return
           end
 
-          log.stop_reason = output_stop_reason&.to_s&.slice(0, 50).presence
           # Cancellation is a user action, not an incomplete completion.
-          return if cancelled || call_status != :success
+          return if cancelled
+
+          log.stop_reason = output_stop_reason&.to_s&.slice(0, 50).presence
+          return if call_status != :success
 
           log.completion_state =
-            if !@visible_output
+            if incomplete_reason && !output_limit_reached?
+              AiApiAuditLog::CompletionState::FAILED
+            elsif !@visible_output
               AiApiAuditLog::CompletionState::EMPTY
             elsif output_limit_reached?
               AiApiAuditLog::CompletionState::TRUNCATED

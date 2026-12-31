@@ -21,11 +21,23 @@ module Boards
       attribute :notes
       attribute :after_card_id, :integer
       attribute :assigned_to_name, :string
+      attribute :attachment_upload_ids, :array
+      attribute :removed_attachment_upload_ids, :array
       attribute :tag_ids, :array
       attribute :tag_names, :array
 
       validates :board_id, presence: true
       validates :id, presence: true
+
+      validate do
+        if topic_id.present? && attachment_changes?
+          errors.add(:base, I18n.t("boards.errors.attachments_require_floater"))
+        end
+      end
+
+      def attachment_changes?
+        attachment_upload_ids.present? || removed_attachment_upload_ids.present?
+      end
     end
 
     model :board
@@ -38,6 +50,7 @@ module Boards
       policy :can_see_card_topic
       policy :notes_within_length_limit
       model :column
+      policy :accepts_attachment_changes
       step :capture_original_state
       step :resolve_promotion
       step :update_attributes
@@ -75,6 +88,10 @@ module Boards
       context[:original_column_id] = card.column_id
       context[:adopted_floater_id] = nil
       context[:notes_changed] = false
+    end
+
+    def accepts_attachment_changes(card:, params:)
+      card.floater? || !params.attachment_changes?
     end
 
     def fetch_column(board:, card:, params:)
@@ -200,6 +217,15 @@ module Boards
       apply_column_changes!(card.topic, column, guardian, options) if column_changed_for_topic_card
 
       card.save!
+      if context[:promoted]
+        card.clear_attachments!
+      else
+        card.update_attachments!(
+          user: guardian.user,
+          add: params.attachment_upload_ids,
+          remove: params.removed_attachment_upload_ids,
+        )
+      end
       if column_changed
         context[:column_changed_details] = {
           from: board.columns.find_by(id: original_column_id)&.title,

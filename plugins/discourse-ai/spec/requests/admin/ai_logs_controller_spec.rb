@@ -73,6 +73,7 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
         [AiApiAuditLog::CompletionState::EMPTY, 200, 100, "empty"],
         [AiApiAuditLog::CompletionState::TRUNCATED, 200, 100, "truncated"],
         [AiApiAuditLog::CompletionState::EMPTY, 500, 100, "failed"],
+        [AiApiAuditLog::CompletionState::FAILED, 200, 100, "failed"],
       ].map do |state, status, tokens, outcome|
         [
           Fabricate(
@@ -97,7 +98,13 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
         "stop_reason" => "length",
       )
     end
-    historical_success, historical_positive, historical_failure, empty, truncated, failed_empty =
+    historical_success,
+    historical_positive,
+    historical_failure,
+    empty,
+    truncated,
+    failed_empty,
+    failed_completion =
       records.map(&:first)
     get index_path, params: { outcome: "empty" }
     expect(response.parsed_body["logs"].map { |log| log["id"] }).to eq([empty.id])
@@ -114,6 +121,7 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
     expect(response.parsed_body["logs"].map { |log| log["id"] }).to contain_exactly(
       historical_failure.id,
       failed_empty.id,
+      failed_completion.id,
     )
   end
 

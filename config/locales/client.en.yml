@@ -418,6 +418,7 @@ en:
       facebook: "Share on Facebook"
       email: "Send via email"
       url: "Copy and share URL"
+      private_context: "Sharing to social platforms is not permitted for private content."
 
     word_connector:
       comma: ", "
@@ -2446,8 +2447,9 @@ en:
         save: "Save"
         title: "Passkeys"
         short_description: "Passkeys are password replacements that validate your identity biometrically (e.g. touch, faceID) or via a device PIN/password."
-        added_date: "Added %{date}"
-        last_used_date: "Last Used %{date}"
+        # %{when} already includes its preposition: "just now", "4 mins ago", "on Dec 3"
+        added_when: "Added %{when}"
+        last_used_when: "Last used %{when}"
         never_used: "Never Used"
         not_allowed_error: "The passkey registration process either timed out, was cancelled or is not allowed."
         already_added_error: "You have already registered this passkey. You don’t have to register it again."
@@ -6570,7 +6572,8 @@ en:
         search_full_page: "Open full page admin search"
 
     badges:
-      granted_on: "Granted %{date}"
+      # %{when} already includes its preposition: "just now", "4 mins ago", "on Dec 3"
+      granted_when: "Granted %{when}"
       others_count:
         one: "Granted to others %{count} time"
         other: "Granted to others %{count} times"

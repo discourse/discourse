@@ -34,6 +34,7 @@ export default class ChatChannelsManager extends Service {
 
   @tracked userHasThreads = false;
   #pendingStarredUpdates = trackedSet();
+  #heldSidebarPriority = null;
   @tracked _cached = trackedObject();
 
   @cached
@@ -613,7 +614,29 @@ export default class ChatChannelsManager extends Service {
     );
   }
 
+  // The channel being viewed keeps the priority it was opened with, so reading
+  // it doesn't move it in the list until the user leaves.
   #sidebarChannelPriority(channel) {
+    const isHeld = this.#heldSidebarPriority?.channelId === channel.id;
+
+    if (!this.#isActiveSidebarChannel(channel)) {
+      if (isHeld) {
+        this.#heldSidebarPriority = null;
+      }
+      return this.#currentSidebarPriority(channel);
+    }
+
+    if (!isHeld) {
+      this.#heldSidebarPriority = {
+        channelId: channel.id,
+        priority: this.#currentSidebarPriority(channel),
+      };
+    }
+
+    return this.#heldSidebarPriority.priority;
+  }
+
+  #currentSidebarPriority(channel) {
     if (channel.currentUserMembership?.muted) {
       return 2;
     }

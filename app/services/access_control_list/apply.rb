@@ -73,6 +73,7 @@ class AccessControlList::Apply
   transaction do
     step :lock_target
     model :current_acl
+    policy :can_see_added_groups
     model :initial_owner, optional: true
     policy :has_initial_owner
     policy :owners_are_permitted
@@ -138,6 +139,17 @@ class AccessControlList::Apply
 
     Group.where(id: group_ids).count == group_ids.length &&
       User.where(id: user_ids).count == user_ids.length
+  end
+
+  def can_see_added_groups(params:, guardian:, current_acl:)
+    requested_group_ids =
+      params.acl_entries.filter_map { |entry| entry.id if entry.type == :group }.uniq
+    added_group_ids = requested_group_ids - current_acl.group_lookup.keys
+
+    Group
+      .where(id: added_group_ids)
+      .visible_groups(guardian.user, nil, include_pseudogroups: true)
+      .count == added_group_ids.length
   end
 
   def fetch_replacement(params:, acl_target:, current_acl:, initial_owner:)

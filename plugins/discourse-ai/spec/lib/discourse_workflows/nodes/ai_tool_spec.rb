@@ -38,8 +38,8 @@ RSpec.describe DiscourseWorkflows::Nodes::AiTool::V1 do
       "builtin:users",
       "builtin:random_picker",
       "builtin:tags",
-      "builtin:search",
-      "builtin:read",
+      "builtin:discourse_search",
+      "builtin:discourse_read_topic",
       "builtin:discourse_read_post",
       reference,
     )

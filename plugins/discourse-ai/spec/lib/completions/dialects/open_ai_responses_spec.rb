@@ -135,6 +135,34 @@ RSpec.describe DiscourseAi::Completions::Dialects::OpenAiResponses do
       )
     end
 
+    it "preserves next_message_phase on assistant messages without emitting empty reasoning nodes" do
+      prompt = DiscourseAi::Completions::Prompt.new("You are a bot")
+      prompt.push(type: :user, content: "Answer")
+      prompt.push(
+        type: :model,
+        content: "Final answer",
+        thinking_provider_info: {
+          open_ai_responses: {
+            next_message_id: "msg_2",
+            next_message_phase: "final_answer",
+          },
+        },
+      )
+
+      translated = described_class.new(prompt, llm_model).translate
+
+      expect(translated.drop(2)).to eq(
+        [
+          {
+            role: "assistant",
+            id: "msg_2",
+            phase: "final_answer",
+            content: [{ type: "output_text", text: "Final answer" }],
+          },
+        ],
+      )
+    end
+
     it "replays Responses API output items for native web search" do
       output_items = [
         {

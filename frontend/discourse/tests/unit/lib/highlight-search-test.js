@@ -37,4 +37,12 @@ module("Unit | Utility | highlight-search", function (hooks) {
       "it should highlight the terms correctly"
     );
   });
+
+  test("ignores search filters", function (assert) {
+    fixture().innerHTML = "<p>This is some text to highlight</p>";
+
+    highlightSearch(fixture(), "some text #bug order:latest");
+
+    assert.dom(`.${CLASS_NAME}`, fixture()).hasText("some text");
+  });
 });

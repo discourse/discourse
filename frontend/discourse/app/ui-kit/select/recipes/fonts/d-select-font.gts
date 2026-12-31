@@ -102,10 +102,10 @@ export default class DSelectFont extends Component<DSelectFontSignature> {
       @invalid={{@invalid}}
       @kind="select-font"
       @kindTexts={{this.kindTexts}}
+      @markerIcon={{@markerIcon}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @options={{this.options}}
-      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @valueField={{if @valueField @valueField "value"}}

@@ -390,7 +390,7 @@ export class PagedSource {
     const previous = this.#state.query;
     previous.startedAbort?.abort();
     const query = new PagedQuery();
-    // Typing before the new source's first page lands must not bring the old rows back.
+    // Typing before the new source's first page lands must not make the old rows pickable.
     query.replacesRows =
       !!opts.contextChanged ||
       (previous.replacesRows && previous.settledReveal == null);

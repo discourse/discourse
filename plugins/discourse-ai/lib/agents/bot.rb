@@ -136,6 +136,7 @@ module DiscourseAi
         end
         update_blk ||= proc {}
         context.partial_raw_context = nil
+        context.incomplete_reason = nil
 
         context.cancel_manager ||= DiscourseAi::Completions::CancelManager.new
         current_llm = llm
@@ -356,6 +357,7 @@ module DiscourseAi
                 feature_name: context.feature_name,
                 partial_tool_calls: allow_partial_tool_calls,
                 output_thinking: true,
+                on_incomplete: ->(reason) { context.incomplete_reason = reason },
                 work_generation_admitted: true,
                 cancel_manager: context.cancel_manager,
                 **generation_options,
@@ -421,7 +423,6 @@ module DiscourseAi
                   tool_halted = true if !chain_next_response
                 else
                   next if tool_halted
-                  needs_newlines = true
                   if partial.is_a?(DiscourseAi::Completions::ToolCall)
                     if context.tool_discovery && !partial.partial?
                       unavailable_tool_names << partial.name
@@ -447,6 +448,7 @@ module DiscourseAi
                         end
                       end
                     else
+                      needs_newlines = true
                       if partial.is_a?(DiscourseAi::Completions::StructuredOutput)
                         update_blk.call(partial, nil, :structured_output)
                       else
@@ -478,6 +480,14 @@ module DiscourseAi
                 .partition { |entry| !entry.is_a?(Array) || entry[2] != "tool" }
                 .flatten(1)
             end
+          end
+
+          if context.incomplete_reason
+            if !tool_found && context.incomplete_reason == :truncated
+              text = DiscourseAi::Completions::Llm.text_from_response(result)
+              raw_context << [text, bot_user&.username] if text.present?
+            end
+            break
           end
 
           if !tool_found && defer_forced_tool && !fallback_force_required && !final_answer_requested
@@ -526,7 +536,7 @@ module DiscourseAi
           prompt.push(type: :user, content: discovery_retry_hint) if discovery_retry_hint
         end
 
-        if (tool_discovery_failed || recovering_tool_discovery) &&
+        if !context.incomplete_reason && (tool_discovery_failed || recovering_tool_discovery) &&
              !context.cancel_manager.cancelled? &&
              DiscourseAi::Completions::Llm.text_from_response(result).blank?
           text = I18n.t("discourse_ai.ai_bot.tool_discovery_failed")
@@ -953,14 +963,9 @@ module DiscourseAi
             end
           end
 
-        if show_placeholder
-          tool_details = build_placeholder(tool.summary, tool.details, custom_raw: tool.custom_raw)
-          update_blk.call(tool_details, nil, :thinking)
-        elsif tool.custom_raw.present?
-          # we also rendered a placeholder for custom raw. Place something generic there
-          tool_details = build_placeholder(tool.summary, tool.details, custom_raw: "")
-          update_blk.call(tool_details, nil, :thinking)
-          update_blk.call(tool.custom_raw, nil, :custom_raw)
+        if show_placeholder || tool.custom_raw.present?
+          update_blk.call(build_placeholder(tool.summary, tool.details), nil, :thinking)
+          update_blk.call(tool.custom_raw, nil, :custom_raw) if tool.custom_raw.present?
         end
 
         result
@@ -1018,16 +1023,8 @@ module DiscourseAi
         associated_llm
       end
 
-      def build_placeholder(summary, details, custom_raw: nil)
-        # No nested details blocks - just output as plain text within thinking block
-        placeholder = +"**#{summary}**\n#{details}\n\n"
-
-        if custom_raw
-          placeholder << custom_raw
-          placeholder << "\n\n"
-        end
-
-        placeholder
+      def build_placeholder(summary, details)
+        "**#{summary}**\n#{details}\n\n"
       end
     end
   end

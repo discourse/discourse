@@ -78,12 +78,15 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
         topic: Fabricate(:topic, user: admin),
         messages: [],
       )
-    # public profile data, and category writes that need approval
+    # public profile data, and public writes that need approval
     allowed = %w[
       DiscourseAi::Agents::Tools::GetCurrentUser
       DiscourseAi::Agents::Tools::CreateCategory
       DiscourseAi::Agents::Tools::EditCategory
     ]
+    if defined?(::DiscourseSolved) && DiscourseAi::Agents::Tools::MarkAsSolved.available_on_site?
+      allowed << "DiscourseAi::Agents::Tools::MarkAsSolved"
+    end
 
     visible =
       DiscourseAi::Agents::Agent

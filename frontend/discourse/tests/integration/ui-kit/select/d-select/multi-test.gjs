@@ -180,21 +180,22 @@ module(
         .dom("[role='option'][aria-selected='true']")
         .exists({ count: 1 }, "the picked row is flagged selected");
       assert
-        .dom(
-          "[role='option'][aria-selected='true'] .d-select__option-selected-icon"
-        )
+        .dom("[role='option'][aria-selected='true'] .d-select__option-marker")
         .exists("the selected row carries a check");
 
       await click("[role='option'][aria-selected='false']");
       assert.dom(".d-select__chip").exists({ count: 2 });
     });
 
-    test("removing a chip deselects it", async function (assert) {
+    test("clicking anywhere on a chip removes it", async function (assert) {
       await render(<template><MultiHost @value={{array 1 2}} /></template>);
       assert.dom(".d-select__chip").exists({ count: 2 });
 
-      await click(".d-select__chip .d-select__chip-remove");
+      await click(".d-select__chip .d-select__chip-label");
       assert.dom(".d-select__chip").exists({ count: 1 }, "one chip removed");
+      assert
+        .dom("[role='combobox']")
+        .hasAttribute("aria-expanded", "false", "the click opens no list");
     });
 
     test("with motion on, a removed chip stays out of reach of keys and assistive technology until its exit ends", async function (assert) {
@@ -673,7 +674,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("a static trigger's chips are display-only", async function (assert) {
+    test("a static trigger's chips are display-only, and a click on one opens the list", async function (assert) {
       await render(
         <template>
           <DSelect
@@ -693,6 +694,14 @@ module(
         .doesNotExist(
           "no remove buttons are nested in the select-only combobox"
         );
+
+      await click(".d-select__chip .d-select__chip-label");
+      assert
+        .dom(".d-select__chip")
+        .exists({ count: 2 }, "the click removes nothing");
+      assert
+        .dom("[role='combobox']")
+        .hasAttribute("aria-expanded", "true", "the click opens the list");
     });
   }
 );
@@ -712,7 +721,7 @@ module(
 
       const tick = (state) =>
         find(
-          `[role='option'][aria-selected='${state}'] .d-select__option-selected-icon .d-icon-far-square-check`
+          `[role='option'][aria-selected='${state}'] .d-select__option-marker .d-icon-far-square-check`
         );
       assert
         .dom("[role='option'][aria-selected='false'] .d-icon-far-square")
@@ -728,7 +737,7 @@ module(
         "an unselected row hides its tick"
       );
       assert
-        .dom(".d-select__option-selected-icon svg")
+        .dom(".d-select__option-marker svg")
         .hasAttribute(
           "aria-hidden",
           "true",
@@ -747,14 +756,58 @@ module(
       assert.strictEqual(getComputedStyle(unselected).opacity, "1");
     });
 
-    test("a consumer @selectedIcon keeps its show-when-selected behaviour", async function (assert) {
+    test("a @markerIcon pair marks every row, and shows its selected glyph on held rows", async function (assert) {
+      const pair = { selected: "far-circle-dot", unselected: "far-circle" };
+
+      for (const multiple of [false, true]) {
+        await render(
+          <template>
+            <DSelect
+              @markerIcon={{pair}}
+              @multiple={{multiple}}
+              @options={{ITEMS}}
+              @value={{if multiple (array 1) 1}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
+
+        const glyph = (state, icon) =>
+          find(
+            `[role='option'][aria-selected='${state}'] .d-select__option-marker.--pair .d-icon-${icon}`
+          );
+        assert.dom(glyph(false, "far-circle")).exists(`multiple: ${multiple}`);
+        assert.strictEqual(
+          getComputedStyle(glyph(true, "far-circle-dot")).opacity,
+          "1",
+          `multiple: ${multiple}: a held row shows the selected glyph`
+        );
+        assert.strictEqual(
+          getComputedStyle(glyph(false, "far-circle-dot")).opacity,
+          "0",
+          `multiple: ${multiple}: another row hides it`
+        );
+        assert.strictEqual(
+          getComputedStyle(glyph(true, "far-circle")).opacity,
+          "0",
+          `multiple: ${multiple}: a held row hides the unselected glyph, so any pair works`
+        );
+        assert
+          .dom(".d-select__option-marker .d-icon-far-square")
+          .doesNotExist(
+            `multiple: ${multiple}: the pair replaces the checkbox`
+          );
+      }
+    });
+
+    test("a consumer @markerIcon keeps its show-when-selected behaviour", async function (assert) {
       await render(
         <template>
           <DSelect
             @identifier="test-select"
+            @markerIcon="star"
             @multiple={{true}}
             @options={{ITEMS}}
-            @selectedIcon="star"
             @value={{array 1}}
           />
         </template>
@@ -762,7 +815,7 @@ module(
       await click("[role='combobox']");
 
       assert
-        .dom(".d-select__option-selected-icon.--checkbox")
+        .dom(".d-select__option-marker.--pair")
         .doesNotExist("a supplied glyph is not replaced by the checkbox pair");
       assert
         .dom("[role='option'][aria-selected='true'] .d-icon-star")
@@ -1842,13 +1895,19 @@ module(
     ];
 
     test("action rows carry no selection marker in a multi- or single-select", async function (assert) {
-      for (const { name, multiple, value } of [
+      for (const { name, multiple, value, markerIcon } of [
         { name: "multi-select", multiple: true, value: undefined },
-        { name: "single-select", multiple: undefined, value: 1 },
+        {
+          name: "single-select",
+          multiple: undefined,
+          value: 1,
+          markerIcon: "check",
+        },
       ]) {
         await render(
           <template>
             <DSelect
+              @markerIcon={{markerIcon}}
               @multiple={{multiple}}
               @options={{ROWS}}
               @value={{value}}
@@ -1858,16 +1917,12 @@ module(
         await click("[role='combobox']");
 
         assert
-          .dom(
-            "[role='option'][data-value='act'] .d-select__option-selected-icon"
-          )
+          .dom("[role='option'][data-value='act'] .d-select__option-marker")
           .doesNotExist(
             `${name}: an action never becomes a value, so it has no checkbox`
           );
         assert
-          .dom(
-            "[role='option'][data-value='1'] .d-select__option-selected-icon"
-          )
+          .dom("[role='option'][data-value='1'] .d-select__option-marker")
           .exists(`${name}: an ordinary row keeps its checkbox`);
       }
     });
@@ -2018,6 +2073,59 @@ module(
         room >= text,
         `the placeholder fits inside the input (${room}px for ${text}px)`
       );
+    });
+
+    test("with motion on, a removal below the maximum shows the add-more placeholder only once the removed chip is gone", async function (assert) {
+      slowMotion();
+      try {
+        const held = tracked([1, 2]);
+        const onChange = (next) => (held.value = next);
+        await render(
+          <template>
+            <div style="width: 24em">
+              <DSelect
+                @maximum={{2}}
+                @multiple={{true}}
+                @onChange={{onChange}}
+                @options={{FRUITS}}
+                @texts={{hash addMorePlaceholder=LONG}}
+                @value={{held.value}}
+              />
+            </div>
+          </template>
+        );
+        const input = find(".d-select__trigger .d-select__input");
+        const height = chipsRow().offsetHeight;
+        assert
+          .dom(input)
+          .doesNotHaveAttribute("placeholder", "the field is at its maximum");
+
+        await click(
+          ".d-select__chip[data-name='Banana'] .d-select__chip-remove"
+        );
+        await settledAfterFrame();
+        assert
+          .dom(".d-select__chip.--exiting")
+          .exists("the removed chip is still exiting");
+        assert
+          .dom(input)
+          .doesNotHaveAttribute(
+            "placeholder",
+            "the field keeps the prompt it had while the chip exits"
+          );
+        assert.strictEqual(
+          chipsRow().offsetHeight,
+          height,
+          "so the input does not wrap beside the exiting chip"
+        );
+
+        await finishExits();
+        assert
+          .dom(input)
+          .hasAttribute("placeholder", LONG, "then the prompt appears");
+      } finally {
+        normalMotion();
+      }
     });
 
     test("a placeholder wider than the row is capped at the row", async function (assert) {
@@ -2229,6 +2337,7 @@ module(
       );
 
       await click(chipButton(1));
+      await click(".d-select__chip[data-value='1'] .d-select__chip-label");
       assert.deepEqual(held.value, [1, 2], "nothing was removed");
       assert.dom(".d-select__chip").exists({ count: 2 });
     });

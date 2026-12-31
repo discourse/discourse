@@ -80,7 +80,12 @@ export default <template>
               >
                 <div class="granted-on">
                   {{trustHTML
-                    (i18n "badges.granted_on" date=(dFormatDate ub.granted_at))
+                    (i18n
+                      "badges.granted_when"
+                      when=(dFormatDate
+                        ub.granted_at format="medium-with-ago-and-on"
+                      )
+                    )
                   }}
                 </div>
 

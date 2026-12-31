@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .sidebar-section-link.live-sidebar-link {
   .sidebar-section-link-suffix {
     font-size: var(--font-down-2);
@@ -1212,6 +1214,10 @@
   }
 }
 
+.live-call-menu__keep-camera.--checked .d-icon {
+  color: var(--tertiary);
+}
+
 .live-invite-modal {
   .d-modal__body {
     display: flex;
@@ -1310,6 +1316,14 @@
 }
 
 .live-obs-stream-modal {
+  @include viewport.from(sm) {
+    --modal-max-width: 44rem;
+
+    .d-modal__container {
+      width: min(44rem, calc(100vw - 2rem));
+    }
+  }
+
   .d-modal__body {
     display: flex;
     flex-direction: column;
@@ -1353,6 +1367,71 @@
     color: var(--primary-medium);
     font-size: var(--font-down-1);
     font-weight: 600;
+  }
+
+  &__tabs {
+    .d-tabs__strip {
+      border-bottom: 1px solid var(--primary-low);
+      margin-block-end: var(--space-3);
+    }
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  &__encoding {
+    gap: 0.75rem;
+  }
+
+  &__encoding-intro {
+    margin: 0;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+
+  &__encoding-path,
+  &__encoding-note {
+    margin: 0;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__settings {
+    margin: 0;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
+    overflow: hidden;
+  }
+
+  &__setting {
+    display: grid;
+    grid-template-columns: minmax(10rem, 11.5rem) minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    padding: 0.45rem 0.75rem;
+    font-size: var(--font-down-1);
+
+    & + & {
+      border-top: 1px solid var(--primary-very-low);
+    }
+
+    @include viewport.until(sm) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__setting-name {
+    margin: 0;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  &__setting-value {
+    margin: 0;
+    color: var(--primary-high);
+    overflow-wrap: anywhere;
   }
 
   &__field {

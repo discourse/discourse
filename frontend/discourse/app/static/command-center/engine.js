@@ -261,10 +261,17 @@ export function sanitizeItem(item) {
   const hasValidChildren = hasChildrenArray && sanitizedChildren.length > 0;
   const hasGetChildren = typeof item.getChildren === "function";
   const hasPerform = typeof item.perform === "function";
+  const hasPanel = Boolean(item.panel?.component);
   const safeUrl =
     item.url == null ? undefined : sanitizeCommandUrl(item.url) || undefined;
 
-  if (!safeUrl && !hasPerform && !hasValidChildren && !hasGetChildren) {
+  if (
+    !safeUrl &&
+    !hasPerform &&
+    !hasValidChildren &&
+    !hasGetChildren &&
+    !hasPanel
+  ) {
     if (item.url != null || hasChildrenArray) {
       return null;
     }
@@ -464,6 +471,7 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
       group: "recent",
       groupLabel: undefined,
       prioritized: false,
+      lowPriority: false,
       modes: ["default"],
       labelSegments: [{ text: liveItem.label || "", match: false }],
     });
@@ -695,7 +703,10 @@ export function getSyncItems({
       ...item,
       score: match.score + bonus,
       matchTier: effectiveMatchTier(item, match.matchTier),
-      labelSegments: highlightSegments(item.label, match.labelRanges),
+      labelSegments:
+        item.group !== "search"
+          ? highlightSegments(item.label, match.labelRanges)
+          : [{ text: item.label || "", match: false }],
     });
   }
 
@@ -748,9 +759,10 @@ function formatAsyncProviderItems(
           frecencyBonus(item.id, store.counts) +
           (item.prioritized ? 20 : 0),
         matchTier: match ? effectiveMatchTier(item, match.matchTier) : 0,
-        labelSegments: match
-          ? highlightSegments(item.label, match.labelRanges)
-          : [{ text: item.label || "", match: false }],
+        labelSegments:
+          match && item.group !== "search"
+            ? highlightSegments(item.label, match.labelRanges)
+            : [{ text: item.label || "", match: false }],
       });
     } else {
       items.push({
@@ -809,7 +821,10 @@ export function filterStaleAsyncItems(
         frecencyBonus(item.id, store.counts) +
         (item.prioritized ? 20 : 0),
       matchTier: effectiveMatchTier(item, match.matchTier),
-      labelSegments: highlightSegments(item.label, match.labelRanges),
+      labelSegments:
+        item.group !== "search"
+          ? highlightSegments(item.label, match.labelRanges)
+          : [{ text: item.label || "", match: false }],
     });
   }
 
@@ -981,8 +996,22 @@ export function groupItems(
     }
   }
 
+  const lowPriorityGroups = new Set();
+
   for (const [groupKey, group] of groupsMap.entries()) {
     const isPrioritized = prioritizedGroups.has(groupKey);
+    const hasLowPriority = group.items.some((entry) =>
+      Boolean(entry.lowPriority)
+    );
+    if (
+      groupKey !== "recent" &&
+      groupKey !== "search" &&
+      !isPrioritized &&
+      group.items.length > 0 &&
+      group.items.every((entry) => Boolean(entry.lowPriority))
+    ) {
+      lowPriorityGroups.add(groupKey);
+    }
     const hasScoredItem = group.items.some(
       (entry) => typeof entry.score === "number"
     );
@@ -994,6 +1023,13 @@ export function groupItems(
           Number(Boolean(b.prioritized)) - Number(Boolean(a.prioritized));
         if (prioDiff !== 0) {
           return prioDiff;
+        }
+      }
+      if (hasLowPriority) {
+        const lowDiff =
+          Number(Boolean(a.lowPriority)) - Number(Boolean(b.lowPriority));
+        if (lowDiff !== 0) {
+          return lowDiff;
         }
       }
       return (b.score || 0) - (a.score || 0);
@@ -1014,11 +1050,11 @@ export function groupItems(
       lockedItems.sort(
         (a, b) => lockedItemOrder.get(a.id) - lockedItemOrder.get(b.id)
       );
-      if (isPrioritized || hasScoredItem) {
+      if (isPrioritized || hasLowPriority || hasScoredItem) {
         newItems.sort(compareUnlockedItems);
       }
       group.items = [...lockedItems, ...newItems];
-    } else if (isPrioritized || hasScoredItem) {
+    } else if (isPrioritized || hasLowPriority || hasScoredItem) {
       group.items.sort(compareUnlockedItems);
     }
   }
@@ -1033,8 +1069,11 @@ export function groupItems(
     if (prioritizedGroups.has(key)) {
       return 0;
     }
-    if (key === "search") {
+    if (lowPriorityGroups.has(key)) {
       return 2;
+    }
+    if (key === "search") {
+      return 3;
     }
     return 1;
   };
@@ -1042,6 +1081,10 @@ export function groupItems(
     group.items.reduce((best, item) => Math.max(best, item.matchTier || 0), 0);
 
   return Array.from(groupsMap.values()).sort((a, b) => {
+    if ((a.key === "search") !== (b.key === "search")) {
+      return a.key === "search" ? 1 : -1;
+    }
+
     const aLocked = lockedGroupOrder.has(a.key);
     const bLocked = lockedGroupOrder.has(b.key);
 

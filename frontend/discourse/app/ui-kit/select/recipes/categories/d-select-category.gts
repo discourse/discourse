@@ -41,6 +41,7 @@ interface DSelectCategorySignature {
     | "ariaRequired"
     | "maximum"
     | "maxVisibleChips"
+    | "minimum"
     | "clearMode"
     | "disabled"
     | "ariaLabelledBy"
@@ -429,14 +430,15 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
       @resolveValues={{this.resolveValues}}
-      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedIds}}

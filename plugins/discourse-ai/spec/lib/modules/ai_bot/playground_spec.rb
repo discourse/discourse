@@ -71,6 +71,305 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     AiAgent.agent_cache.flush!
   end
 
+  it "publishes a terminal tool's custom reply even with thinking enabled" do
+    agent =
+      AiAgent.find(
+        DiscourseAi::Agents::Agent.system_agents.fetch(DiscourseAi::Agents::ShortSummarizer),
+      )
+    agent.update!(show_thinking: true)
+    summary_bot =
+      DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
+    summary = "Developers share tips on formatting summaries."
+    call =
+      DiscourseAi::Completions::ToolCall.new(
+        name: "set_topic_summary",
+        id: "summary_1",
+        parameters: {
+          summary:,
+        },
+      )
+    DiscourseAi::Completions::Llm.with_prepared_responses([call]) do
+      reply = described_class.new(summary_bot).reply_to(third_post, stream_reply: false)
+      expect(reply.raw).to end_with("</details>\n\n#{summary}")
+    end
+  end
+
+  it "keeps visible text alongside a tool when another provider returns an empty follow-up" do
+    agent = Fabricate(:ai_agent, tools: ["ListCategories"], show_thinking: false)
+    agent_bot =
+      DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
+    call = DiscourseAi::Completions::ToolCall.new(name: "discourse_category_list", id: "list")
+    answer = "The meeting is scheduled for Tuesday."
+    DiscourseAi::Completions::Llm.with_prepared_responses([[answer, call], ""]) do
+      reply = described_class.new(agent_bot).reply_to(third_post, stream_reply: false)
+      expect(reply.raw.strip).to eq(answer)
+      expect(reply.post_custom_prompt.custom_prompt.last.first).to eq(answer)
+    end
+  end
+
+  describe "#reply_to with Responses" do
+    fab!(:model) do
+      Fabricate(:llm_model, provider: "open_ai", url: "https://api.openai.com/v1/responses")
+    end
+    fab!(:agent) { Fabricate(:ai_agent, tools: ["ListCategories"], show_thinking: true) }
+    let(:bot) do
+      DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: model)
+    end
+    let(:commentary) do
+      {
+        type: "message",
+        id: "msg_1",
+        role: "assistant",
+        phase: "commentary",
+        content: [{ type: "output_text", text: "{}" }],
+      }
+    end
+    let(:call) do
+      {
+        type: "function_call",
+        id: "fc_1",
+        call_id: "call_1",
+        name: "discourse_category_list",
+        arguments: "{}",
+      }
+    end
+    let(:search) do
+      { type: "web_search_call", id: "ws_1", action: { type: "search", query: "Categories" } }
+    end
+    let(:reasoning) { { type: "reasoning", id: "rs_1", encrypted_content: "first", summary: [] } }
+    let(:after_search) { reasoning.merge(id: "rs_2", encrypted_content: "second") }
+    let(:tool_stream) do
+      stream(
+        { type: "response.output_item.done", item: reasoning },
+        { type: "response.output_item.added", item: commentary.merge(content: []) },
+        { type: "response.output_text.delta", item_id: commentary[:id], delta: "{}" },
+        { type: "response.output_item.done", item: commentary },
+        { type: "response.output_item.done", item: search },
+        { type: "response.output_item.done", item: after_search },
+        { type: "response.output_item.added", item: call.merge(arguments: "") },
+        { type: "response.output_item.done", item: call },
+        { type: "response.completed", response: { status: "completed" } },
+      )
+    end
+
+    def incomplete(reason)
+      {
+        type: "response.incomplete",
+        response: {
+          status: "incomplete",
+          incomplete_details: {
+            reason:,
+          },
+        },
+      }
+    end
+
+    def stream(*events)
+      events.map { |event| "data: #{event.to_json}\n\n" }.join
+    end
+
+    it "replays commentary and the tool exchange once without posting commentary" do
+      agent.update!(show_thinking: false)
+      answer =
+        stream(
+          {
+            type: "response.output_item.added",
+            output_index: 0,
+            item: {
+              type: "message",
+              id: "msg_2",
+              phase: "final_answer",
+            },
+          },
+          {
+            type: "response.output_text.delta",
+            output_index: 0,
+            item_id: "msg_2",
+            delta: "The answer",
+          },
+          { type: "response.completed", response: { status: "completed" } },
+        )
+      inputs = []
+      stub_request(:post, model.url).to_return do |request|
+        inputs << JSON.parse(request.body, symbolize_names: true)[:input]
+        { body: inputs.size == 1 ? tool_stream : answer }
+      end
+
+      reply = playground.reply_to(third_post, stream_reply: false)
+
+      expect(reply.raw).to eq("The answer")
+      expect(reply.post_custom_prompt.custom_prompt.map { |entry| entry[2] }).to eq(
+        ["tool_call", "tool", nil],
+      )
+      expect(reply.post_custom_prompt.custom_prompt.last[4]).to be_nil
+      follow_up = Fabricate(:post, topic: pm, user: user, raw: "Tell me more")
+      playground.reply_to(follow_up, stream_reply: false)
+
+      expect(inputs.size).to eq(3)
+      inputs
+        .drop(1)
+        .each do |input|
+          items = input.select { |item| item[:type] }
+          expect(items).to match(
+            [
+              reasoning,
+              commentary,
+              search,
+              after_search,
+              call,
+              a_hash_including(type: "function_call_output", call_id: call[:call_id]),
+            ],
+          )
+        end
+    end
+
+    it "does not create a post from tool details when the follow-up has no final answer" do
+      answer = stream({ type: "response.completed", response: { status: "completed" } })
+      stub_request(:post, model.url).to_return({ body: tool_stream }, { body: answer })
+
+      expect { playground.reply_to(third_post, stream_reply: false) }.not_to change(Post, :count)
+    end
+
+    it "does not post or forward an incomplete answer after a tool call" do
+      answer =
+        stream(
+          { type: "response.output_text.delta", delta: "Partial answer" },
+          incomplete("max_messages"),
+        )
+      stub_request(:post, model.url).to_return({ body: tool_stream }, { body: answer })
+      forwarded = +""
+
+      expect {
+        playground.reply_to(third_post, stream_reply: false) { |text| forwarded << text }
+      }.not_to change(Post, :count)
+      expect(forwarded).to be_empty
+      expect(AiApiAuditLog.last).to have_attributes(
+        stop_reason: "max_messages",
+        completion_state: AiApiAuditLog::CompletionState::TRUNCATED,
+      )
+    end
+
+    it "keeps approval cards but not partial text when the follow-up is incomplete" do
+      agent.update!(tools: ["CloseTopic"], require_approval: true)
+      close =
+        call.merge(
+          name: "close_topic",
+          arguments: { topic_id: pm.id, closed: true, reason: "Resolved" }.to_json,
+        )
+      request =
+        stream(
+          { type: "response.output_item.added", item: close.merge(arguments: "") },
+          { type: "response.output_item.done", item: close },
+          { type: "response.completed", response: { status: "completed" } },
+        )
+      partial = "Unfinished answer"
+      answer =
+        stream({ type: "response.output_text.delta", delta: partial }, incomplete("max_messages"))
+      stub_request(:post, model.url).to_return({ body: request }, { body: answer })
+
+      reply = playground.reply_to(third_post, stream_reply: false)
+
+      reviewable = ReviewableAiToolAction.sole
+      expect(reply.raw).to include("data-ai-tool-approval-reviewable-id='#{reviewable.id}'")
+      expect(reply.raw).not_to include(partial)
+      expect(reply.post_custom_prompt.custom_prompt.map { |entry| entry[2] }).to eq(
+        ["tool_call", "tool", nil],
+      )
+      expect(reply.post_custom_prompt.custom_prompt.last.first).to eq(reply.raw)
+    end
+
+    it "keeps the card when the next completion exceeds the credit limit" do
+      agent.update!(tools: ["CloseTopic"], require_approval: true)
+      close =
+        DiscourseAi::Completions::ToolCall.new(
+          name: "close_topic",
+          id: "close",
+          parameters: {
+            topic_id: pm.id,
+            closed: true,
+            reason: "Resolved",
+          },
+        )
+      error = LlmCreditAllocation::CreditLimitExceeded.new("Credit limit exceeded", allocation: nil)
+      DiscourseAi::Completions::Llm.with_prepared_responses([close, error]) do
+        playground.reply_to(third_post, stream_reply: false)
+      end
+      reply = pm.posts.order(:post_number).last
+      expect(reply.raw).to include(
+        "data-ai-tool-approval-reviewable-id='#{ReviewableAiToolAction.sole.id}'",
+      )
+    end
+
+    it "labels a token-limited public answer instead of silently dropping it" do
+      source = Fabricate(:post, user: user)
+      text = "Here are the first two steps."
+      answer =
+        stream({ type: "response.output_text.delta", delta: text }, incomplete("max_output_tokens"))
+      stub_request(:post, model.url).to_return(body: answer)
+
+      reply = playground.reply_to(source)
+
+      expect(reply.raw).to eq("#{text}\n\n#{I18n.t("discourse_ai.ai_bot.reply_truncated")}")
+    end
+
+    it "finishes a commentary-only PM with a retry notice rather than a blank post" do
+      answer =
+        stream(
+          { type: "response.output_item.added", item: commentary.merge(content: []) },
+          { type: "response.output_text.delta", item_id: commentary[:id], delta: "{}" },
+          { type: "response.output_item.done", item: commentary },
+          incomplete("max_messages"),
+        )
+      stub_request(:post, model.url).to_return(body: answer)
+
+      reply = playground.reply_to(third_post)
+
+      expect(reply.reload.raw).to eq(I18n.t("discourse_ai.ai_bot.reply_incomplete"))
+    end
+
+    it "shows an incomplete reply notice when the stream ends without a final event" do
+      answer = stream({ type: "response.output_text.delta", delta: "Unfinished" })
+      stub_request(:post, model.url).to_return(body: answer)
+
+      reply = playground.reply_to(third_post)
+
+      expect(reply.reload.raw).to eq(I18n.t("discourse_ai.ai_bot.reply_incomplete"))
+    end
+
+    it "does not publish failed response text as a completed answer" do
+      answer =
+        stream(
+          { type: "response.output_text.delta", delta: "Unfinished" },
+          { type: "response.failed", response: { status: "failed" } },
+        )
+      stub_request(:post, model.url).to_return(body: answer)
+
+      expect { playground.reply_to(third_post, stream_reply: false) }.not_to change(Post, :count)
+      expect(AiApiAuditLog.last).to have_attributes(stop_reason: "failed", response_status: 200)
+      expect(AiApiAuditLog.failed_requests).to include(AiApiAuditLog.last)
+    end
+
+    it "never executes or follows up on an unfinished tool call" do
+      answer =
+        stream(
+          { type: "response.output_item.done", item: reasoning },
+          {
+            type: "response.output_item.added",
+            item: call.merge(arguments: "", status: "in_progress"),
+          },
+          { type: "response.function_call_arguments.delta", delta: "{" },
+          incomplete("max_output_tokens"),
+        )
+      stub_request(:post, model.url).to_return(body: answer)
+
+      reply = playground.reply_to(third_post)
+
+      expect(WebMock).to have_requested(:post, model.url).once
+      expect(reply.post_custom_prompt).to be_nil
+      expect(reply.raw).to eq(I18n.t("discourse_ai.ai_bot.reply_incomplete"))
+    end
+  end
+
   describe "#reply_to context preservation" do
     it "preserves the full tool-heavy PM turn without unnecessary compaction" do
       first_post.update!(raw: "Remember QUARTZ-OTTER-731")
@@ -938,7 +1237,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         source.update!(raw: "Record: amber inventory checked. " * 1500)
         call =
           DiscourseAi::Completions::ToolCall.new(
-            name: "read",
+            name: "discourse_read_topic",
             parameters: {
               topic_id: source.topic_id,
             },
@@ -1254,6 +1553,35 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         expect(approval_messages.map(&:thread_id)).to contain_exactly(
           message.thread_id,
           message.thread_id,
+        )
+      end
+
+      it "posts the queued chat approval even if the follow-up runs out of credits" do
+        target = Fabricate(:user)
+        agent.update!(tools: ["SuspendUser"], require_approval: true)
+        call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "suspend_user",
+            id: "suspend",
+            parameters: {
+              username: target.username,
+              duration_days: 3,
+              reason: "spam",
+            },
+          )
+        error =
+          LlmCreditAllocation::CreditLimitExceeded.new("Credit limit exceeded", allocation: nil)
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, error]) do
+          ChatSDK::Message.create(channel_id: dm_channel.id, raw: "Suspend user", guardian:)
+        end
+
+        messages = Chat::Message.where(chat_channel: dm_channel)
+        expect(messages.pluck(:message)).to include(
+          I18n.t("discourse_ai.llm_credit_allocation.limit_exceeded_user", reset_time: ""),
+        )
+        approval = messages.where.not(blocks: nil).sole
+        expect(approval.blocks.first["elements"].first["action_id"]).to eq(
+          "ai_tool_approval::approve::#{ReviewableAiToolAction.sole.id}",
         )
       end
 
@@ -2237,7 +2565,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     it "supports multiple function calls" do
       tool_call1 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "testing various things",
@@ -2246,7 +2574,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
       tool_call2 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "another search",
@@ -2273,7 +2601,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
       response1 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "testing various things",
@@ -2294,7 +2622,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     it "does not include placeholders in conversation context but includes all completions" do
       response1 =
         DiscourseAi::Completions::ToolCall.new(
-          name: "search",
+          name: "discourse_search",
           id: "search",
           parameters: {
             search_query: "testing various things",
@@ -2464,6 +2792,22 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
   describe "#canceling a completions" do
     after { DiscourseAi::AiBot::PostStreamer.on_callback = nil }
+
+    it "preserves the old answer if a retry is cancelled during thinking" do
+      original = "Answer before retry"
+      reply =
+        DiscourseAi::Completions::Llm.with_prepared_responses([original]) do
+          playground.reply_to(third_post)
+        end
+      cancel_manager = DiscourseAi::Completions::CancelManager.new
+      DiscourseAi::AiBot::PostStreamer.on_callback = ->(_callback) { cancel_manager.cancel! }
+      thinking = DiscourseAi::Completions::Thinking.new(message: "Considering the question")
+      DiscourseAi::Completions::Llm.with_prepared_responses([thinking]) do
+        playground.reply_to(third_post, existing_reply_post: reply, cancel_manager: cancel_manager)
+      end
+      expect(cancel_manager).to be_cancelled
+      expect(reply.reload.raw).to eq(original)
+    end
 
     it "cancels a completion halfway through" do
       body = <<~STRING.strip
@@ -2921,7 +3265,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
           when :tools
             [
               DiscourseAi::Completions::ToolCall.new(
-                name: "read",
+                name: "discourse_read_topic",
                 parameters: {
                   topic_id: source.topic_id,
                   post_numbers: [1],
@@ -3012,7 +3356,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       data = Fabricate(:post, raw: "Important tool evidence " * 5000)
       call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "read",
+          name: "discourse_read_topic",
           parameters: {
             topic_id: data.topic_id,
             post_numbers: [1],
@@ -3063,7 +3407,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       data = Fabricate(:post, raw: "Important tool evidence " * 5000)
       call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "read",
+          name: "discourse_read_topic",
           parameters: {
             topic_id: data.topic_id,
             post_numbers: [1],
@@ -3106,6 +3450,22 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     end
     fab!(:bot_reply) do
       Fabricate(:post, topic: public_topic, user: bot_user, raw: "This is the first answer")
+    end
+
+    it "posts only the credit error when an approval continuation runs out of credits" do
+      error = LlmCreditAllocation::CreditLimitExceeded.new("Credit limit exceeded", allocation: nil)
+      DiscourseAi::Completions::Llm.with_prepared_responses([error]) do
+        playground.reply_to(
+          prompt_post,
+          existing_reply_post: bot_reply,
+          append_to_existing_reply: true,
+        )
+      end
+
+      reply = public_topic.posts.order(:post_number).last
+      expect(reply.raw).to eq(
+        I18n.t("discourse_ai.llm_credit_allocation.limit_exceeded_user", reset_time: ""),
+      )
     end
 
     it "revises the existing reply keeping a revision instead of creating a duplicate post" do

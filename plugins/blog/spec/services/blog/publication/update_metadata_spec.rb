@@ -31,6 +31,33 @@ RSpec.describe Blog::Publication::UpdateMetadata do
       it { is_expected.to fail_to_find_a_model(:topic) }
     end
 
+    context "when the caller cannot see the topic" do
+      fab!(:acting_user) { writer }
+      fab!(:message, :private_message_topic)
+
+      let(:params) { super().merge(topic_id: message.id) }
+
+      it { is_expected.to fail_to_find_a_model(:topic) }
+    end
+
+    context "when the original topic is hidden from the writer of its working copy" do
+      fab!(:acting_user) { writer }
+      fab!(:topic) { Fabricate(:topic_with_op, category:, user: acting_user) }
+
+      before do
+        prepare_blog_draft(publication, writer)
+        topic.update!(category: Fabricate(:private_category, group: Group[:staff]))
+      end
+
+      it { is_expected.to run_successfully }
+
+      context "when the caller can see but not edit the working copy" do
+        fab!(:acting_user) { Fabricate(:user, groups: [writers], refresh_auto_groups: true) }
+
+        it { is_expected.to fail_to_find_a_model(:topic) }
+      end
+    end
+
     context "when the blog is not ready" do
       before { SiteSetting.prevent_anons_from_downloading_files = true }
 
@@ -43,8 +70,10 @@ RSpec.describe Blog::Publication::UpdateMetadata do
       it { is_expected.to fail_with_an_invalid_model(:publication) }
     end
 
-    context "when a contributor edits someone else's article" do
+    context "when a contributor sends invalid metadata for someone else's article" do
       fab!(:acting_user) { writer }
+
+      let(:metadata) { { author: "nobody-here", co_authors: topic.user.username } }
 
       it { is_expected.to fail_a_policy(:can_edit_article) }
     end
@@ -77,6 +106,17 @@ RSpec.describe Blog::Publication::UpdateMetadata do
           "published_at" => publication.published_at.as_json,
         )
       end
+    end
+
+    context "with a published article whose original draft was deleted" do
+      let(:params) { super().merge(topic_id: publication.discussion_topic_id) }
+
+      before do
+        publish_blog_draft(publication, acting_user)
+        topic.trash!
+      end
+
+      it { is_expected.to fail_a_policy(:can_edit_article) }
     end
 
     context "with search metadata on a published article" do

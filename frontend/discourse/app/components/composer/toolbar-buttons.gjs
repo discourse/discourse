@@ -93,10 +93,8 @@ export default class ComposerToolbarButtons extends Component {
             />
           {{else if button.popupMenu}}
             <ToolbarPopupMenuOptions
-              @class={{dConcatClass
-                button.className
-                (if (this.isButtonActive button) "--active")
-              }}
+              @active={{this.isButtonActive button}}
+              @class={{button.className}}
               @content={{(button.popupMenu.options)}}
               @context={{@data.context}}
               @header={{button.popupMenu.header}}

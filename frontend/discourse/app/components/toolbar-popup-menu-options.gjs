@@ -165,7 +165,11 @@ export default class ToolbarPopupMenuOptions extends Component {
       @onRegisterApi={{this.onRegisterApi}}
       @onShow={{@onOpen}}
       @placement="bottom"
-      @triggerClass={{dConcatClass "toolbar__button" @class}}
+      @triggerClass={{dConcatClass
+        "toolbar__button"
+        @class
+        (if @active "--active")
+      }}
     >
       <:trigger>
         {{dIcon (this.getIcon this.args)}}

@@ -288,7 +288,9 @@ export default class LiveParticipantSidebarContextMenu extends Component {
 
   @action
   toggleSpotlight() {
-    this.args.data.onSpotlight(this.participant.id);
+    this.args.data.onSpotlight(
+      this.args.data.spotlightKey ?? this.participant.id
+    );
     this.args.close();
   }
 

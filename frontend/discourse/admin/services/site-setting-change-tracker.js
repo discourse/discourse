@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { trackedSet } from "@ember/reactive/collections";
 import Service, { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import "discourse/admin/lib/setting-field-types";
 import { apiKeyIpConfirmation } from "discourse/admin/lib/api-key-ip-confirmation";
 import { DEFAULT_TEXT_SIZES } from "discourse/admin/lib/constants";
@@ -214,9 +215,11 @@ export default class SiteSettingChangeTracker extends Service {
   async confirmTransition() {
     await new Promise((resolve) => {
       this.dialog.confirm({
-        message: i18n("admin.site_settings.dirty_banner", {
-          count: this.count,
-        }),
+        message: trustHTML(
+          i18n("admin.site_settings.dirty_banner", {
+            count: this.count,
+          })
+        ),
         confirmButtonLabel: this.saveLabel,
         cancelButtonLabel: this.discardLabel,
         didConfirm: async () => {

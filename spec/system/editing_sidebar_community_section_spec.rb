@@ -54,6 +54,7 @@ RSpec.describe "Editing Sidebar Community Section" do
     expect(modal).to be_visible
 
     SiteSetting.navigation_menu = "sidebar"
+    SiteSetting.enable_command_center = false
     SidebarSection
       .where(title: "Community")
       .first

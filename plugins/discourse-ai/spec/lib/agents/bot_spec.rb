@@ -94,7 +94,11 @@ RSpec.describe DiscourseAi::Agents::Bot do
         [time, discover, categories, "Done"],
       ) do |_, _, prompts|
         expect(agent_bot.reply(context).last.first).to eq("Done")
-        expect(prompts.first.tools.map(&:name)).to include("tool_discovery", "search", "time")
+        expect(prompts.first.tools.map(&:name)).to include(
+          "tool_discovery",
+          "discourse_search",
+          "time",
+        )
         expect(prompts.first.tools.map(&:name)).not_to include(
           "discourse_list_group_membership_requests",
         )
@@ -251,7 +255,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         topic = Fabricate(:post, raw: topic_raw).topic
         calls << DiscourseAi::Completions::ToolCall.new(
           id: "read#{i}",
-          name: "read",
+          name: "discourse_read_topic",
           parameters: {
             topic_id: topic.id,
           },
@@ -773,7 +777,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         context.tool_progress_callback = ->(tool, message) { progress << [tool.name, message] }
         tool_call =
           DiscourseAi::Completions::ToolCall.new(
-            name: "search",
+            name: "discourse_search",
             id: "search",
             parameters: {
               search_query: "tags",
@@ -784,7 +788,9 @@ RSpec.describe DiscourseAi::Agents::Bot do
           bot.reply(context) { |_partial| }
         end
 
-        expect(progress).to eq([["search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]])
+        expect(progress).to eq(
+          [["discourse_search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]],
+        )
       end
 
       it "tells the context callback when a tool starts, before it runs" do
@@ -798,7 +804,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         context.tool_progress_callback = ->(tool, _message) { events << [:progress, tool.name] }
         tool_call =
           DiscourseAi::Completions::ToolCall.new(
-            name: "search",
+            name: "discourse_search",
             id: "search",
             parameters: {
               search_query: "tags",
@@ -811,8 +817,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
         expect(events).to eq(
           [
-            [:started, "search", I18n.t("discourse_ai.ai_bot.tool_summary.search")],
-            [:progress, "search"],
+            [:started, "discourse_search", I18n.t("discourse_ai.ai_bot.tool_summary.search")],
+            [:progress, "discourse_search"],
           ],
         )
       end
@@ -845,7 +851,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         search_call =
           DiscourseAi::Completions::ToolCall.new(
             id: "search-1",
-            name: "search",
+            name: "discourse_search",
             parameters: {
               search_query: "distinctive phrase",
             },
@@ -881,7 +887,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         first_tool_call =
           DiscourseAi::Completions::ToolCall.new(
             id: "call_1",
-            name: "search",
+            name: "discourse_search",
             parameters: {
               search_query: "distinctive phrase",
             },
@@ -889,7 +895,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         second_tool_call =
           DiscourseAi::Completions::ToolCall.new(
             id: "call_2",
-            name: "search",
+            name: "discourse_search",
             parameters: {
               search_query: "rephrased distinctive phrase",
             },
@@ -1715,7 +1721,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           { setting_name: "discourse_connect_secret", value: secret_value, reason: "Testing" },
           bot_user: test_bot_user,
           llm: bot.llm,
-          context: DiscourseAi::Agents::BotContext.new(user: admin),
+          context: private_conversation_context(admin),
         )
 
       result = nil
@@ -1748,7 +1754,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
       agent_class = mandatory_approval_agent.class_instance
       bot = described_class.as(admin, agent: agent_class.new, model: fake)
-      context = DiscourseAi::Agents::BotContext.new(user: admin)
+      context = private_conversation_context(admin)
       tools = [
         DiscourseAi::Agents::Tools::SuspendUser.new(
           { username: target_user.username, duration_days: 3, reason: "Testing" },

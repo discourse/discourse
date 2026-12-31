@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import {
+  click,
   render,
   settled,
   setupOnerror,
@@ -323,6 +324,26 @@ module(
           .hasNoCreateOption("the call site alone is not enough");
       });
 
+      test("before anything loads, the skeleton draws as many bars as a search returns", async function (assert) {
+        this.siteSettings.max_tag_search_results = 3;
+        pretender.get(
+          "/tags/filter/search",
+          () => response({ results: ROWS }),
+          300
+        );
+        const onChange = () => {};
+        await render(
+          <template>
+            <DSelectTag @multiple={{true}} @onChange={{onChange}} />
+          </template>
+        );
+
+        const opening = click("[role='combobox']");
+        await dSelect().waitForLoadingList();
+        assert.dSelect().hasSkeletonRows(3);
+        await opening;
+      });
+
       test("the site tag limit caps by default and false lifts it", async function (assert) {
         stubSearch();
         this.siteSettings.max_tags_per_topic = 1;
@@ -637,6 +658,20 @@ module(
         const [tags] = onChange.lastCall.args;
         assert.strictEqual(tags[0], held, "the held object passes through");
         assert.deepEqual(tags[1], ROWS[0], "the picked row is the server row");
+      });
+
+      test("a held tag's chip is no taller than the field's text", async function (assert) {
+        const held = { id: 2, name: "ui" };
+
+        await render(
+          <template><TagFieldHost @tags={{array held}} /></template>
+        );
+
+        assert.strictEqual(
+          dSelect().chipElement(2).getBoundingClientRect().height,
+          dSelect().searchField().getBoundingClientRect().height,
+          "picking a tag doesn't make the field taller"
+        );
       });
 
       test("a forbidden term offers no create row", async function (assert) {

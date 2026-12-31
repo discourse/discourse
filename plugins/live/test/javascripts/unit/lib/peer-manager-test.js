@@ -300,6 +300,127 @@ module("Live | Unit | Lib | peer-manager", function (hooks) {
     );
   });
 
+  test("alignScreenVideoTransceiverForAnswer adopts the second video m-line and migrates the orphaned screen track", async function (assert) {
+    const cameraTrack = { id: "camera", kind: "video" };
+    const screenTrack = { id: "screen", kind: "video" };
+
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      getLocalVideoTrack: () => cameraTrack,
+      getLocalScreenVideoTrack: () => screenTrack,
+      sendSignal: () => Promise.resolve(),
+      flushQueuedSignals: () => Promise.resolve(),
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+    await Promise.resolve();
+
+    const preAllocatedCamera = PeerManager.videoTransceiverFor(pc);
+    const preAllocatedScreen = PeerManager.screenVideoTransceiverFor(pc);
+    assert.strictEqual(
+      preAllocatedCamera.sender.track,
+      cameraTrack,
+      "attaches local camera track to the camera slot"
+    );
+    assert.strictEqual(
+      preAllocatedScreen.sender.track,
+      screenTrack,
+      "attaches local screen track to the screen slot"
+    );
+
+    const makeSender = (track = null) => ({
+      track,
+      async replaceTrack(newTrack) {
+        this.track = newTrack;
+      },
+    });
+    const negotiatedCamera = {
+      mid: "1",
+      direction: "recvonly",
+      sender: makeSender(),
+      receiver: { track: { id: "remote-cam", kind: "video" } },
+    };
+    const negotiatedScreen = {
+      mid: "3",
+      direction: "recvonly",
+      sender: makeSender(),
+      receiver: { track: { id: "remote-screen", kind: "video" } },
+    };
+    pc.getTransceivers().push(negotiatedCamera, negotiatedScreen);
+
+    assert.strictEqual(
+      PeerManager.videoKindForTransceiver(pc, negotiatedCamera),
+      "camera",
+      "classifies first associated video m-line as camera before alignment"
+    );
+    assert.strictEqual(
+      PeerManager.videoKindForTransceiver(pc, negotiatedScreen),
+      "screen",
+      "classifies second associated video m-line as screen before alignment"
+    );
+
+    PeerManager.alignVideoTransceiverForAnswer(pc);
+    PeerManager.alignScreenVideoTransceiverForAnswer(pc);
+    await Promise.resolve();
+
+    assert.strictEqual(negotiatedCamera.direction, "sendrecv");
+    assert.strictEqual(negotiatedCamera.sender.track, cameraTrack);
+    assert.strictEqual(preAllocatedCamera.sender.track, null);
+    assert.strictEqual(PeerManager.videoTransceiverFor(pc), negotiatedCamera);
+
+    assert.strictEqual(negotiatedScreen.direction, "sendrecv");
+    assert.strictEqual(negotiatedScreen.sender.track, screenTrack);
+    assert.strictEqual(preAllocatedScreen.sender.track, null);
+    assert.strictEqual(
+      PeerManager.screenVideoTransceiverFor(pc),
+      negotiatedScreen
+    );
+    assert.true(
+      PeerManager.hasNegotiatedScreenVideo(pc),
+      "recognizes the negotiated screen video slot"
+    );
+  });
+
+  test("alignScreenVideoTransceiverForAnswer leaves single-video offers from older clients alone", async function (assert) {
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      sendSignal: () => Promise.resolve(),
+      flushQueuedSignals: () => Promise.resolve(),
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+    const preAllocatedScreen = PeerManager.screenVideoTransceiverFor(pc);
+
+    const negotiatedCamera = {
+      mid: "1",
+      direction: "recvonly",
+      sender: { track: null, async replaceTrack() {} },
+      receiver: { track: { id: "remote-cam", kind: "video" } },
+    };
+    pc.getTransceivers().push(negotiatedCamera);
+
+    PeerManager.alignVideoTransceiverForAnswer(pc);
+    PeerManager.alignScreenVideoTransceiverForAnswer(pc);
+
+    assert.strictEqual(
+      PeerManager.screenVideoTransceiverFor(pc),
+      preAllocatedScreen,
+      "keeps the pre-allocated transceiver unassociated"
+    );
+    assert.false(
+      PeerManager.hasNegotiatedScreenVideo(pc),
+      "reports that the older peer did not negotiate a dedicated screen slot"
+    );
+  });
+
   test("diagnosticsFor reports ICE candidate errors for the current connection", async function (assert) {
     const manager = (this.manager = new PeerManager({
       getIceServers: () => [],
@@ -356,13 +477,19 @@ module("Live | Unit | Lib | peer-manager", function (hooks) {
         { kind: "audio", direction: "sendrecv" },
         { kind: "video", direction: "sendrecv" },
         { kind: "audio", direction: "sendrecv" },
+        { kind: "video", direction: "sendrecv" },
       ],
-      "reserves mic audio first, followed by video and screen audio"
+      "reserves mic audio first, followed by camera video, screen audio, and screen video"
     );
     assert.strictEqual(
       PeerManager.screenAudioTransceiverFor(pc),
       transceivers[2],
       "keeps screen audio on the second audio transceiver, not the mic slot"
+    );
+    assert.strictEqual(
+      PeerManager.screenVideoTransceiverFor(pc),
+      transceivers[3],
+      "keeps screen video on the second video transceiver, not the camera slot"
     );
     assert.strictEqual(
       PeerManager.micSenderFor(pc),
