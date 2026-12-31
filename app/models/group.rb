@@ -857,6 +857,13 @@ class Group < ActiveRecord::Base
 
   def self.refresh_automatic_groups_for_user!(user)
     automatic_group_ids = auto_groups_between(:admins, :trust_level_4)
+    groups_by_id = Group.where(id: automatic_group_ids).index_by(&:id)
+
+    if groups_by_id.size < automatic_group_ids.size
+      (automatic_group_ids - groups_by_id.keys).each do |group_id|
+        groups_by_id[group_id] = self[AUTO_GROUP_IDS[group_id]]
+      end
+    end
 
     desired_group_ids = desired_trust_level_groups(user.trust_level)
     desired_group_ids << AUTO_GROUPS[:admins] if user.admin?
@@ -870,17 +877,13 @@ class Group < ActiveRecord::Base
     to_add = desired_group_ids - current_group_ids
 
     if to_remove.present? || to_add.present?
-      groups_by_id = Group.where(id: to_remove + to_add).index_by(&:id)
-
       Group.transaction do
         to_remove.each do |group_id|
           GroupUser.find_by!(user_id: user.id, group_id:).destroy!
-          (groups_by_id[group_id] || self[AUTO_GROUP_IDS[group_id]]).trigger_user_removed_event(
-            user,
-          )
+          groups_by_id[group_id].trigger_user_removed_event(user)
         end
         to_add.each do |group_id|
-          group = groups_by_id[group_id] || self[AUTO_GROUP_IDS[group_id]]
+          group = groups_by_id[group_id]
           group.group_users.create!(user:)
           group.trigger_user_added_event(user, true)
         end
@@ -912,8 +915,8 @@ class Group < ActiveRecord::Base
             group.group_users.create!(user_id: user_id)
           end
         group.trigger_user_added_event(user || group_user.user, true)
-      elsif (name = AUTO_GROUP_IDS[id])
-        refresh_automatic_group!(name)
+      else
+        refresh_automatic_group!(AUTO_GROUP_IDS[id])
       end
     end
   end
