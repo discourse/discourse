@@ -41,15 +41,12 @@ class QuoteComparer
   def visible_parent_post
     return if @quoting_post.blank? || @topic_id.blank? || @post_number.blank?
 
-    parent_post =
-      Post.includes(topic: %i[category shared_draft]).find_by(
-        topic_id: @topic_id,
-        post_number: @post_number,
-      )
+    parent_post = Post.find_by(topic_id: @topic_id, post_number: @post_number)
     return if parent_post.blank? || parent_post.hidden?
     return parent_post if Guardian.new.can_see_post?(parent_post)
-    return if !post_type_visible?(parent_post)
-    return parent_post if same_audience_topic?(parent_post.topic)
+
+    same_topic = @quoting_post.topic.present? && parent_post.topic_id == @quoting_post.topic_id
+    return parent_post if same_topic && post_type_visible?(parent_post)
 
     nil
   end
@@ -57,19 +54,5 @@ class QuoteComparer
   def post_type_visible?(parent_post)
     Topic.visible_post_types.include?(parent_post.post_type) ||
       (@quoting_post.whisper? && parent_post.whisper?)
-  end
-
-  def same_audience_topic?(parent_topic)
-    return false if parent_topic.blank?
-    return true if Guardian.new.can_see_topic?(parent_topic)
-
-    quoting_topic = @quoting_post.topic
-    return false if quoting_topic.blank?
-    return true if quoting_topic.id == parent_topic.id
-
-    !quoting_topic.private_message? && !parent_topic.private_message? &&
-      parent_topic.shared_draft.nil? && quoting_topic.category_id.present? &&
-      quoting_topic.category_id == parent_topic.category_id &&
-      !(parent_topic.category&.email_in.present? && parent_topic.category.email_in_allow_strangers)
   end
 end

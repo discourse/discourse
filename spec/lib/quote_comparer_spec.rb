@@ -109,56 +109,34 @@ RSpec.describe QuoteComparer do
       expect(modified).to be_modified
     end
 
-    it "compares posts within the same restricted category and treats other contexts as missing" do
+    it "compares posts within the same restricted topic and treats other contexts as missing" do
       group = Fabricate(:group)
       member = Fabricate(:user, group_ids: [group.id])
       category = Fabricate(:private_category, group:)
-      other_category = Fabricate(:private_category, group:)
-      stranger_category =
-        Fabricate(
-          :private_category,
-          group:,
-          email_in: "support@example.com",
-          email_in_allow_strangers: true,
-        )
       hidden =
         Fabricate(:post, raw: "hidden text", user: member, topic: Fabricate(:topic, category:))
-      same_category_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
-      other_category_post =
-        Fabricate(:post, user: member, topic: Fabricate(:topic, category: other_category))
-      stranger_post =
-        Fabricate(:post, raw: "ticket text", topic: Fabricate(:topic, category: stranger_category))
-      other_stranger_post = Fabricate(:post, topic: Fabricate(:topic, category: stranger_category))
+      other_topic_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
+      same_topic_reply = Fabricate(:post, user: member, topic: hidden.topic)
 
-      [quoting_post, other_category_post].each do |source_post|
+      [quoting_post, other_topic_post].each do |source_post|
         comparer =
           QuoteComparer.new(hidden.topic_id, hidden.post_number, "wrong", quoting_post: source_post)
         expect(comparer).to be_missing
         expect(comparer).not_to be_modified
       end
 
-      from_same_category =
+      from_same_topic =
         QuoteComparer.new(
           hidden.topic_id,
           hidden.post_number,
           "wrong",
-          quoting_post: same_category_post,
+          quoting_post: same_topic_reply,
         )
-      expect(from_same_category).not_to be_missing
-      expect(from_same_category).to be_modified
-
-      from_stranger_category =
-        QuoteComparer.new(
-          stranger_post.topic_id,
-          stranger_post.post_number,
-          "ticket",
-          quoting_post: other_stranger_post,
-        )
-      expect(from_stranger_category).to be_missing
-      expect(from_stranger_category).not_to be_modified
+      expect(from_same_topic).not_to be_missing
+      expect(from_same_topic).to be_modified
     end
 
-    it "treats hidden, deleted, shared draft, and whisper posts as missing to broader audiences" do
+    it "treats hidden, deleted, and whisper posts as missing to broader audiences" do
       topic = Fabricate(:post).topic
       whisper =
         Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper], raw: "secret")
@@ -166,15 +144,11 @@ RSpec.describe QuoteComparer do
       whisper_reply = Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper])
       hidden_post = Fabricate(:post, raw: "hidden text", hidden: true)
       deleted_post = Fabricate(:post, raw: "deleted text", deleted_at: 1.minute.ago)
-      draft_topic = Fabricate(:topic, category: topic.category)
-      Fabricate(:shared_draft, topic: draft_topic, category: topic.category)
-      draft_post = Fabricate(:post, topic: draft_topic, raw: "draft text")
 
       [
         [whisper, regular_reply],
         [hidden_post, regular_reply],
         [deleted_post, regular_reply],
-        [draft_post, regular_reply],
       ].each do |target, source|
         comparer = QuoteComparer.new(target.topic_id, target.post_number, "x", quoting_post: source)
         expect(comparer).to be_missing
