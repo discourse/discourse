@@ -36,7 +36,7 @@ class UserOption < ActiveRecord::Base
   ]
 
   self.primary_key = :user_id
-  belongs_to :user, inverse_of: :user_option
+  belongs_to :user
   attr_accessor :skip_tracked_topics_update
   before_save :update_hide_profile_and_presence
   before_create :set_defaults
@@ -94,11 +94,6 @@ class UserOption < ActiveRecord::Base
   validate :hidden_composer_toolbar_buttons_are_bounded,
            if: :will_save_change_to_hidden_composer_toolbar_buttons?
 
-  def composition_mode=(val)
-    @composition_mode_explicitly_set = !val.nil?
-    super
-  end
-
   def set_defaults
     self.mailing_list_mode = SiteSetting.default_email_mailing_list_mode
     self.mailing_list_mode_frequency = SiteSetting.default_email_mailing_list_mode_frequency
@@ -134,7 +129,7 @@ class UserOption < ActiveRecord::Base
     self.hide_presence = SiteSetting.default_hide_presence
     self.sidebar_link_to_filtered_list = SiteSetting.default_sidebar_link_to_filtered_list
     self.sidebar_show_count_of_new_items = SiteSetting.default_sidebar_show_count_of_new_items
-    if !@composition_mode_explicitly_set
+    if composition_mode.nil? || !composition_mode_came_from_user?
       self.composition_mode = SiteSetting.default_composition_mode
     end
     self.watched_precedence_over_muted = SiteSetting.default_watched_precedence_over_muted

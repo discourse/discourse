@@ -8,7 +8,7 @@ class UserPassword < ActiveRecord::Base
 
   belongs_to :user, required: true
 
-  validates :user_id, uniqueness: true, if: -> { user_id.present? && will_save_change_to_user_id? }
+  validates :user_id, uniqueness: true, if: -> { user_id.present? }
   validate :password_validator
   before_save :ensure_password_is_hashed
   after_save :clear_raw_password

@@ -26,7 +26,6 @@ Fabricator(:user, class_name: :user) do
       user.build_user_option(
         composition_mode: transients[:composition_mode],
         timezone: transients[:timezone],
-        skip_tracked_topics_update: true,
       )
     end
   end

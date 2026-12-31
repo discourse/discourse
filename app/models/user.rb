@@ -63,15 +63,15 @@ class User < ActiveRecord::Base
            class_name: "ReviewableQueuedPost",
            foreign_key: :target_created_by_id
 
-  has_one :user_option, dependent: :destroy, inverse_of: :user
-  has_one :user_avatar, dependent: :destroy, inverse_of: :user
+  has_one :user_option, dependent: :destroy
+  has_one :user_avatar, dependent: :destroy
   has_one :primary_email,
           -> { where(primary: true) },
           class_name: "UserEmail",
           dependent: :destroy,
           autosave: true,
           validate: false
-  has_one :user_stat, dependent: :destroy, inverse_of: :user
+  has_one :user_stat, dependent: :destroy
   has_one :user_profile, dependent: :destroy, inverse_of: :user
   has_one :single_sign_on_record, dependent: :destroy
   has_one :anonymous_user_master,
@@ -189,6 +189,7 @@ class User < ActiveRecord::Base
   around_save :with_password_change_revocation,
               if: -> { @raw_password && persisted? },
               prepend: true
+  before_create :skip_initial_user_option_tracked_topics_update
   after_create :create_email_token
   after_create :create_user_stat
   after_create :create_user_option
@@ -2177,21 +2178,19 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
-    if association(:user_option).loaded? && user_option
-      if user_option.new_record?
-        user_option.user_id ||= id
-        user_option.skip_tracked_topics_update = true
-        user_option.save!
-      end
-    else
-      option = UserOption.new(user_id: id, skip_tracked_topics_update: true)
-      option.association(:user).target = self
-      option.save!
-    end
+    return if association(:user_option).loaded? && user_option
+
+    option = UserOption.new(user_id: id, skip_tracked_topics_update: true)
+    option.association(:user).target = self
+    option.save!
   end
 
   def create_email_token
-    email_tokens.create!(email: email, scope: EmailToken.scopes[:signup], skip_expire_tokens: true)
+    email_tokens.create!(
+      email: email,
+      scope: EmailToken.scopes[:signup],
+      skip_expire_tokens: !association(:email_tokens).loaded? || email_tokens.empty?,
+    )
   end
 
   def add_trust_level
@@ -2298,8 +2297,6 @@ class User < ActiveRecord::Base
     # * default_tags_muted
     %w[watching watching_first_post tracking muted].each do |setting|
       tag_names = SiteSetting.get("default_tags_#{setting}").split("|")
-      next if tag_names.empty?
-
       now = Time.zone.now
 
       Tag
@@ -2376,6 +2373,12 @@ class User < ActiveRecord::Base
     avatar.association(:user).target = self
     avatar.save!
     association(:user_avatar).target = avatar
+  end
+
+  def skip_initial_user_option_tracked_topics_update
+    if association(:user_option).loaded? && user_option&.new_record?
+      user_option.skip_tracked_topics_update = true
+    end
   end
 
   def discard_unverified_credentials

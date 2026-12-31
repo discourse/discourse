@@ -3,7 +3,7 @@
 class UserAvatar < ActiveRecord::Base
   UPLOAD_ID_COLUMNS = %i[gravatar_upload_id custom_upload_id].freeze
 
-  belongs_to :user, inverse_of: :user_avatar
+  belongs_to :user
   belongs_to :gravatar_upload, class_name: "Upload"
   belongs_to :custom_upload, class_name: "Upload"
   has_many :upload_references, as: :target, dependent: :destroy
