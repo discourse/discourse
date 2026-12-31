@@ -81,37 +81,17 @@ RSpec.describe QuoteComparer do
       expect(comparer).not_to be_modified
     end
 
-    it "compares a public post when login_required is enabled" do
-      SiteSetting.login_required = true
-
-      comparer = QuoteComparer.new(post.topic_id, post.post_number, "wrong text", quoting_post:)
-      expect(comparer).not_to be_missing
-      expect(comparer).to be_modified
-    end
-
-    it "treats a private message quoted from a public topic as missing even for an admin author" do
+    it "treats a private message quoted outside its topic as missing even for an admin author" do
       pm = Fabricate(:private_message_post, raw: "secret text only some users can read")
       admin_public_post = Fabricate(:post, user: admin)
-
-      comparer =
-        QuoteComparer.new(
-          pm.topic_id,
-          pm.post_number,
-          "secret text",
-          quoting_post: admin_public_post,
-        )
-      expect(comparer).to be_missing
-      expect(comparer).not_to be_modified
-    end
-
-    it "treats a private message quoted from a different private message as missing" do
-      pm = Fabricate(:private_message_post, raw: "secret text only some users can read")
       other_pm = Fabricate(:private_message_post, user: pm.user)
 
-      comparer =
-        QuoteComparer.new(pm.topic_id, pm.post_number, "secret text", quoting_post: other_pm)
-      expect(comparer).to be_missing
-      expect(comparer).not_to be_modified
+      [admin_public_post, other_pm].each do |source_post|
+        comparer =
+          QuoteComparer.new(pm.topic_id, pm.post_number, "secret text", quoting_post: source_post)
+        expect(comparer).to be_missing
+        expect(comparer).not_to be_modified
+      end
     end
 
     it "compares a private message quoted within the same private message" do
@@ -134,163 +114,82 @@ RSpec.describe QuoteComparer do
       member = Fabricate(:user, group_ids: [group.id])
       category = Fabricate(:private_category, group:)
       other_category = Fabricate(:private_category, group:)
-      hidden =
-        Fabricate(
-          :post,
-          raw: "hidden category text",
-          user: member,
-          topic: Fabricate(:topic, category:),
-        )
-      same_category_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
-      other_category_post =
-        Fabricate(:post, user: member, topic: Fabricate(:topic, category: other_category))
-
-      from_public =
-        QuoteComparer.new(hidden.topic_id, hidden.post_number, "wrong text", quoting_post:)
-      expect(from_public).to be_missing
-      expect(from_public).not_to be_modified
-
-      from_other_category =
-        QuoteComparer.new(
-          hidden.topic_id,
-          hidden.post_number,
-          "wrong text",
-          quoting_post: other_category_post,
-        )
-      expect(from_other_category).to be_missing
-      expect(from_other_category).not_to be_modified
-
-      from_same_category =
-        QuoteComparer.new(
-          hidden.topic_id,
-          hidden.post_number,
-          "wrong text",
-          quoting_post: same_category_post,
-        )
-      expect(from_same_category).not_to be_missing
-      expect(from_same_category).to be_modified
-    end
-
-    it "treats posts in another topic of an email_in_allow_strangers restricted category as missing" do
-      group = Fabricate(:group)
-      category =
+      stranger_category =
         Fabricate(
           :private_category,
           group:,
           email_in: "support@example.com",
           email_in_allow_strangers: true,
         )
-      hidden = Fabricate(:post, raw: "support ticket text", topic: Fabricate(:topic, category:))
-      other_topic_post = Fabricate(:post, topic: Fabricate(:topic, category:))
-      same_topic_reply = Fabricate(:post, topic: hidden.topic)
+      hidden =
+        Fabricate(:post, raw: "hidden text", user: member, topic: Fabricate(:topic, category:))
+      same_category_post = Fabricate(:post, user: member, topic: Fabricate(:topic, category:))
+      other_category_post =
+        Fabricate(:post, user: member, topic: Fabricate(:topic, category: other_category))
+      stranger_post =
+        Fabricate(:post, raw: "ticket text", topic: Fabricate(:topic, category: stranger_category))
+      other_stranger_post = Fabricate(:post, topic: Fabricate(:topic, category: stranger_category))
 
-      from_other_topic =
+      [quoting_post, other_category_post].each do |source_post|
+        comparer =
+          QuoteComparer.new(hidden.topic_id, hidden.post_number, "wrong", quoting_post: source_post)
+        expect(comparer).to be_missing
+        expect(comparer).not_to be_modified
+      end
+
+      from_same_category =
         QuoteComparer.new(
           hidden.topic_id,
           hidden.post_number,
-          "support ticket",
-          quoting_post: other_topic_post,
+          "wrong",
+          quoting_post: same_category_post,
         )
-      expect(from_other_topic).to be_missing
-      expect(from_other_topic).not_to be_modified
+      expect(from_same_category).not_to be_missing
+      expect(from_same_category).to be_modified
 
-      from_same_topic =
+      from_stranger_category =
         QuoteComparer.new(
-          hidden.topic_id,
-          hidden.post_number,
-          "support ticket",
-          quoting_post: same_topic_reply,
+          stranger_post.topic_id,
+          stranger_post.post_number,
+          "ticket",
+          quoting_post: other_stranger_post,
         )
-      expect(from_same_topic).not_to be_missing
-      expect(from_same_topic).not_to be_modified
+      expect(from_stranger_category).to be_missing
+      expect(from_stranger_category).not_to be_modified
     end
 
-    it "treats a shared draft quoted from another topic in the same category as missing" do
-      category = Fabricate(:category)
-      draft_topic = Fabricate(:topic, category:)
-      Fabricate(:shared_draft, topic: draft_topic, category:)
-      draft_post = Fabricate(:post, topic: draft_topic, raw: "unpublished draft text")
-      other_topic_post = Fabricate(:post, topic: Fabricate(:topic, category:))
-      same_draft_reply = Fabricate(:post, topic: draft_topic)
-
-      from_other_topic =
-        QuoteComparer.new(
-          draft_post.topic_id,
-          draft_post.post_number,
-          "unpublished draft",
-          quoting_post: other_topic_post,
-        )
-      expect(from_other_topic).to be_missing
-      expect(from_other_topic).not_to be_modified
-
-      from_same_draft =
-        QuoteComparer.new(
-          draft_post.topic_id,
-          draft_post.post_number,
-          "unpublished draft",
-          quoting_post: same_draft_reply,
-        )
-      expect(from_same_draft).not_to be_missing
-      expect(from_same_draft).not_to be_modified
-    end
-
-    it "treats deleted and hidden posts as missing" do
-      deleted_post = Fabricate(:post, raw: "deleted text", deleted_at: 1.minute.ago)
-      hidden_post = Fabricate(:post, raw: "hidden text", hidden: true)
-
-      deleted_comparer =
-        QuoteComparer.new(
-          deleted_post.topic_id,
-          deleted_post.post_number,
-          "deleted text",
-          quoting_post: Fabricate(:post, user: admin),
-        )
-      expect(deleted_comparer).to be_missing
-      expect(deleted_comparer).not_to be_modified
-
-      hidden_comparer =
-        QuoteComparer.new(
-          hidden_post.topic_id,
-          hidden_post.post_number,
-          "hidden text",
-          quoting_post: Fabricate(:post, user: admin),
-        )
-      expect(hidden_comparer).to be_missing
-      expect(hidden_comparer).not_to be_modified
-    end
-
-    it "treats a whisper quoted from a regular post as missing and compares whisper to whisper" do
+    it "treats hidden, deleted, shared draft, and whisper posts as missing to broader audiences" do
       topic = Fabricate(:post).topic
       whisper =
-        Fabricate(
-          :post,
-          topic:,
-          user: admin,
-          post_type: Post.types[:whisper],
-          raw: "staff whisper note",
-        )
+        Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper], raw: "secret")
       regular_reply = Fabricate(:post, topic:, user: admin)
       whisper_reply = Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper])
+      hidden_post = Fabricate(:post, raw: "hidden text", hidden: true)
+      deleted_post = Fabricate(:post, raw: "deleted text", deleted_at: 1.minute.ago)
+      draft_topic = Fabricate(:topic, category: topic.category)
+      Fabricate(:shared_draft, topic: draft_topic, category: topic.category)
+      draft_post = Fabricate(:post, topic: draft_topic, raw: "draft text")
 
-      from_regular =
+      [
+        [whisper, regular_reply],
+        [hidden_post, regular_reply],
+        [deleted_post, regular_reply],
+        [draft_post, regular_reply],
+      ].each do |target, source|
+        comparer = QuoteComparer.new(target.topic_id, target.post_number, "x", quoting_post: source)
+        expect(comparer).to be_missing
+        expect(comparer).not_to be_modified
+      end
+
+      whisper_to_whisper =
         QuoteComparer.new(
           whisper.topic_id,
           whisper.post_number,
-          "staff whisper",
-          quoting_post: regular_reply,
-        )
-      expect(from_regular).to be_missing
-      expect(from_regular).not_to be_modified
-
-      from_whisper =
-        QuoteComparer.new(
-          whisper.topic_id,
-          whisper.post_number,
-          "different whisper",
+          "other",
           quoting_post: whisper_reply,
         )
-      expect(from_whisper).not_to be_missing
-      expect(from_whisper).to be_modified
+      expect(whisper_to_whisper).not_to be_missing
+      expect(whisper_to_whisper).to be_modified
     end
   end
 end

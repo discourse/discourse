@@ -46,11 +46,12 @@ class QuoteComparer
         topic_id: @topic_id,
         post_number: @post_number,
       )
-    return if parent_post.blank? || parent_post.hidden? || parent_post.topic.blank?
+    return if parent_post.blank? || parent_post.hidden?
+    return parent_post if Guardian.new.can_see_post?(parent_post)
     return if !post_type_visible?(parent_post)
-    return if !topic_visible_to_quoting_audience?(parent_post.topic)
+    return parent_post if same_audience_topic?(parent_post.topic)
 
-    parent_post
+    nil
   end
 
   def post_type_visible?(parent_post)
@@ -58,7 +59,8 @@ class QuoteComparer
       (@quoting_post.whisper? && parent_post.whisper?)
   end
 
-  def topic_visible_to_quoting_audience?(parent_topic)
+  def same_audience_topic?(parent_topic)
+    return false if parent_topic.blank?
     return true if Guardian.new.can_see_topic?(parent_topic)
 
     quoting_topic = @quoting_post.topic
@@ -68,10 +70,6 @@ class QuoteComparer
     !quoting_topic.private_message? && !parent_topic.private_message? &&
       parent_topic.shared_draft.nil? && quoting_topic.category_id.present? &&
       quoting_topic.category_id == parent_topic.category_id &&
-      !email_in_stranger_category?(parent_topic.category)
-  end
-
-  def email_in_stranger_category?(category)
-    category&.read_restricted? && category.email_in.present? && category.email_in_allow_strangers
+      !(parent_topic.category&.email_in.present? && parent_topic.category.email_in_allow_strangers)
   end
 end

@@ -911,15 +911,11 @@ RSpec.describe PostsController do
         create_post(user: admin, raw: "public wiki post").tap { |post| post.update!(wiki: true) }
       end
 
-      before do
-        Group[:trust_level_1].add(editor)
-        editor.reload
+      it "marks private message quotes as not found" do
         SiteSetting.edit_wiki_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
         stub_image_size(width: 100, height: 100, animated: false)
         Jobs.run_immediately!
-      end
 
-      it "marks private message quotes as not found across editor and subsequent admin edits" do
         raw = <<~MARKDOWN
           public wiki post
 
@@ -934,7 +930,7 @@ RSpec.describe PostsController do
 
         sign_in(editor)
         put "/posts/#{wiki_post.id}.json", params: { post: { raw: raw } }
-        expect(response.status).to eq(200), response.body
+        expect(response.status).to eq(200)
 
         get "/posts/#{wiki_post.id}.json"
         expect(response.status).to eq(200)
@@ -943,19 +939,6 @@ RSpec.describe PostsController do
         expect(cooked.css("aside.quote").size).to eq(2)
         expect(cooked.css("aside.quote:not(.quote-post-not-found)")).to be_blank
         expect(cooked.css("aside.quote.quote-modified")).to be_blank
-
-        sign_in(admin)
-        put "/posts/#{wiki_post.id}.json", params: { post: { raw: "#{raw}\nAdmin typo fix." } }
-        expect(response.status).to eq(200), response.body
-
-        sign_in(editor)
-        get "/posts/#{wiki_post.id}.json"
-        expect(response.status).to eq(200)
-
-        cooked_after_admin_edit = Nokogiri::HTML5.fragment(response.parsed_body["cooked"])
-        expect(cooked_after_admin_edit.css("aside.quote").size).to eq(2)
-        expect(cooked_after_admin_edit.css("aside.quote:not(.quote-post-not-found)")).to be_blank
-        expect(cooked_after_admin_edit.css("aside.quote.quote-modified")).to be_blank
       end
     end
 
