@@ -126,6 +126,30 @@ RSpec.describe Chat::UpdateMessageBroadcast do
         expect(thread_publish.data["type"]).to eq("edit")
         expect(indicator_publish.data[:type]).to eq("channel")
       end
+
+      it "does not publish to the channel if the original is trashed before publishing" do
+        moderator = Fabricate(:moderator)
+        trashed = false
+        callback =
+          lambda do |*, payload|
+            if !trashed && payload[:sql]&.include?('UPDATE "chat_messages"') &&
+                 payload[:sql].include?('"broadcasted"')
+              trashed = true
+              Chat::Message.find(thread.original_message_id).trash!(moderator)
+            end
+          end
+
+        events =
+          MessageBus.track_publish do
+            ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { result }
+          end
+
+        expect(trashed).to eq(true)
+        expect(events.map(&:channel)).to eq(["/chat/#{channel.id}/thread/#{thread.id}"])
+        expect(events.first.group_ids).to be_nil
+        expect(events.first.user_ids).to include(moderator.id)
+        expect(events.first.user_ids).not_to include(author.id)
+      end
     end
 
     context "when removing the broadcast" do

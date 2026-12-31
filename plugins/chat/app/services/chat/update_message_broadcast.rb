@@ -70,9 +70,11 @@ module Chat
     # The thread copy is refreshed in place so its broadcast state updates live.
     def publish_broadcast_change(message:, params:, channel:)
       if params.broadcast
-        Chat::Publisher.publish_to_channel!(
+        Chat::Publisher.publish_message_update!(
           channel,
-          Chat::Publisher.serialize_message_with_type(message, :sent),
+          message,
+          :sent,
+          targets: [Chat::Publisher.root_message_bus_channel(channel.id)],
         )
         Chat::Publisher.publish_new_message_indicator(channel, message)
       elsif Chat::Publisher.allow_publish_to_thread?(channel, message)

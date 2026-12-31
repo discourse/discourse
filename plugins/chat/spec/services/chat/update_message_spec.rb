@@ -867,6 +867,46 @@ RSpec.describe Chat::UpdateMessage do
           messages.find { |m| m.data["type"] == "update_thread_original_message" },
         ).to be_present
       end
+
+      it "restricts publication to moderators if the original is trashed before publishing" do
+        public_chat_channel.update!(threading_enabled: true)
+        message.update!(broadcasted: true)
+
+        trashed = false
+        callback =
+          lambda do |*, payload|
+            if !trashed && payload[:sql]&.include?('UPDATE "chat_messages"') &&
+                 payload[:sql].include?("edited before publish")
+              trashed = true
+              Chat::Message.find(message.thread.original_message_id).trash!(admin1)
+            end
+          end
+
+        events =
+          MessageBus.track_publish do
+            ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+              described_class.call(
+                guardian: guardian,
+                params: {
+                  message_id: message.id,
+                  channel_id: message.chat_channel_id,
+                  message: "edited before publish",
+                },
+              )
+            end
+          end
+
+        expect(trashed).to eq(true)
+        expect(events.map(&:channel)).not_to include("/chat/#{public_chat_channel.id}")
+        thread_events =
+          events.select do |e|
+            e.channel == "/chat/#{public_chat_channel.id}/thread/#{message.thread_id}"
+          end
+        expect(thread_events).not_to be_empty
+        expect(thread_events).to all(have_attributes(group_ids: nil))
+        expect(thread_events.flat_map(&:user_ids)).to include(admin1.id)
+        expect(thread_events.flat_map(&:user_ids)).not_to include(user1.id)
+      end
     end
 
     describe "watched words" do

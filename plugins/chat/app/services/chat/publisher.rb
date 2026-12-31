@@ -36,8 +36,11 @@ module Chat
     end
 
     def self.thread_visible_to_channel?(message)
-      !message.thread_id ||
-        (message.thread && anonymous_guardian.can_see_chat_thread?(message.thread))
+      return true if !message.thread_id
+      return false if !message.thread
+
+      message.thread.association(:original_message).reset
+      Chat::Message.uncached { anonymous_guardian.can_see_chat_thread?(message.thread) }
     end
 
     def self.publish_new!(chat_channel, chat_message, staged_id)
@@ -69,6 +72,8 @@ module Chat
 
     # Drives channel-level unread badges for messages visible in the channel stream.
     def self.publish_new_message_indicator(chat_channel, chat_message)
+      return if !thread_visible_to_channel?(chat_message)
+
       MessageBus.publish(
         new_messages_message_bus_channel(chat_channel.id),
         {
@@ -85,7 +90,7 @@ module Chat
       # The preview carries reply content to the whole channel audience, which
       # must not see it once the thread is hidden.
       thread.association(:original_message).reset
-      return if !anonymous_guardian.can_see_chat_thread?(thread)
+      return if !Chat::Message.uncached { anonymous_guardian.can_see_chat_thread?(thread) }
 
       preview =
         ::Chat::ThreadPreviewSerializer.new(
@@ -162,8 +167,8 @@ module Chat
       targets: calculate_publish_targets(channel, message),
       **attributes
     )
-      payload = serialize_message_with_type(message, type, attributes)
       if thread_visible_to_channel?(message)
+        payload = serialize_message_with_type(message, type, attributes)
         publish_to_targets!(targets, channel, payload)
         return
       end
@@ -174,6 +179,7 @@ module Chat
       user_ids = channel_moderator_ids(channel)
       return if user_ids.empty?
 
+      payload = serialize_message_with_type(message, type, attributes)
       publish_to_targets!([thread_target], channel, payload, permissions: { user_ids: user_ids })
     end
 

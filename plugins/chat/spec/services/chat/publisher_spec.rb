@@ -310,6 +310,27 @@ describe Chat::Publisher do
     expect(events.first.user_ids).to contain_exactly(participant.id)
   end
 
+  it "rechecks thread original visibility when the original was trashed after loading" do
+    moderator = Fabricate(:moderator)
+    channel.update!(threading_enabled: true)
+    thread = Fabricate(:chat_thread, channel: channel)
+    message_1.update!(thread: thread, broadcasted: true)
+    message_1.thread.original_message
+
+    Chat::Message.find(thread.original_message_id).trash!(moderator)
+
+    events =
+      MessageBus.track_publish do
+        described_class.publish_edit!(channel, message_1)
+        described_class.publish_new_message_indicator(channel, message_1)
+      end
+
+    expect(events.map(&:channel)).to eq(["/chat/#{channel.id}/thread/#{thread.id}"])
+    expect(events.first.group_ids).to be_nil
+    expect(events.first.user_ids).to include(moderator.id)
+    expect(events.first.user_ids).not_to include(message_1.user_id)
+  end
+
   describe ".publish_new!" do
     let(:staged_id) { 999 }
 
