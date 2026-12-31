@@ -189,13 +189,22 @@ module Email
       false
     end
 
-    def ensure_shallow_mime_structure!
-      pending = [[@mail, 1]]
+    def self.ensure_shallow_mime_structure!(mail)
+      pending = [[mail, 1]]
       part_count = 1
+      rfc822_count = 0
 
       until pending.empty?
         part, depth = pending.pop
         raise MaxMimeDepthExceededError if depth > MAX_MIME_DEPTH
+
+        if part.mime_type == "message/rfc822"
+          raise MaxMimeDepthExceededError if depth >= MAX_MIME_DEPTH
+          rfc822_count += 1
+          raise MaxMimePartsExceededError if rfc822_count > MAX_MIME_PARTS
+          pending << [Mail.new(part.body.encoded), depth + 1]
+          next
+        end
 
         next unless part.multipart?
 
@@ -211,7 +220,7 @@ module Email
       end
     end
 
-    def too_many_mime_parts?(part)
+    def self.too_many_mime_parts?(part)
       # Mirror Mail::Body#extract_parts, which splits on a bare `--` when the
       # boundary is missing or empty.
       boundary = part.boundary.to_s
@@ -224,6 +233,11 @@ module Email
           return true if count > MAX_MIME_PARTS
         end
       false
+    end
+    private_class_method :too_many_mime_parts?
+
+    def ensure_shallow_mime_structure!(mail = @mail)
+      self.class.ensure_shallow_mime_structure!(mail)
     end
 
     def create_incoming_email
@@ -1265,6 +1279,7 @@ module Email
       @embedded_email ||=
         if embedded_email_raw.present?
           mail = Mail.new(embedded_email_raw)
+          ensure_shallow_mime_structure!(mail)
           Email::Validator.ensure_valid_address_lists!(mail)
 
           if (get_all_recipients(@mail) | get_all_recipients(mail)).size >

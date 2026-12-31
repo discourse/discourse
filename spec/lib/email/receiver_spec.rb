@@ -38,6 +38,107 @@ RSpec.describe Email::Receiver do
         Email::Receiver.new(nested_mime_email(Email::Receiver::MAX_MIME_DEPTH - 1))
       }.to_not raise_error
     end
+
+    it "raises a MaxMimeDepthExceededError when message/rfc822 parts are nested too deeply" do
+      inner = +""
+      (Email::Receiver::MAX_MIME_DEPTH + 5).times { inner << "Content-Type: message/rfc822\n\n" }
+      inner << "Content-Type: text/plain\n\nhello\n"
+
+      raw = <<~EMAIL
+        From: two@foo.com
+        To: team@bar.com
+        Subject: Nested RFC822
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Message-ID: <nested-rfc822@foo.bar.mail>
+        MIME-Version: 1.0
+        Content-Type: multipart/mixed; boundary="outer"
+
+        --outer
+        #{inner}
+        --outer--
+      EMAIL
+
+      expect { Email::Receiver.new(raw) }.to raise_error(Email::Receiver::MaxMimeDepthExceededError)
+    end
+
+    it "rejects message/rfc822 parts hiding deep nesting behind transfer encodings or lone CR" do
+      levels = Email::Receiver::MAX_MIME_DEPTH + 5
+      qp_tree = +"Content-Type: multipart/mixed; boundary=3Dh0\n\n"
+      levels.times do |level|
+        qp_tree << "--3Dh#{level}\n"
+        if level == levels - 1
+          qp_tree << "Content-Type: text/plain\n\nhi\n"
+        else
+          qp_tree << "Content-Type: multipart/mixed; boundary=3Dh#{level + 1}\n\n"
+        end
+      end
+
+      plain_tree = +"Content-Type: multipart/mixed; boundary=h0\n\n"
+      levels.times do |level|
+        plain_tree << "--h#{level}\n"
+        if level == levels - 1
+          plain_tree << "Content-Type: text/plain\n\nhi\n"
+        else
+          plain_tree << "Content-Type: multipart/mixed; boundary=h#{level + 1}\n\n"
+        end
+      end
+
+      cr_header_tree = "Content-Type: text/plain\r\r#{plain_tree}"
+      cr_body_tree = plain_tree.sub("\n\n--h0\n", "\n\nhello\r--h0\n")
+
+      [
+        ["quoted-printable", qp_tree],
+        ["quoted_printable", qp_tree],
+        ["7bit", cr_body_tree],
+        ["8bit", cr_header_tree],
+        ["x-unknown", cr_header_tree],
+      ].each do |encoding, body|
+        raw = <<~EMAIL
+          From: two@foo.com
+          To: team@bar.com
+          Subject: Hidden RFC822
+          Date: Fri, 15 Jan 2016 00:12:43 +0100
+          Message-ID: <hidden-rfc822@foo.bar.mail>
+          MIME-Version: 1.0
+          Content-Type: multipart/mixed; boundary="outer"
+
+          --outer
+          Content-Type: message/rfc822
+          Content-Transfer-Encoding: #{encoding}
+
+          #{body}
+          --outer--
+        EMAIL
+
+        expect { Email::Receiver.new(raw) }.to raise_error(
+          Email::Receiver::MaxMimeDepthExceededError,
+        )
+      end
+    end
+
+    it "validates nested quoted-printable message/rfc822 parts in linear parses" do
+      layers = Email::Receiver::MAX_MIME_DEPTH - 2
+      nested = +"=3D" * layers + "20\n"
+      layers.times do
+        nested =
+          "Content-Type: message/rfc822\nContent-Transfer-Encoding: quoted-printable\n\n#{nested}"
+      end
+
+      raw = <<~EMAIL
+        From: two@foo.com
+        To: team@bar.com
+        Subject: Nested QP RFC822
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Message-ID: <nested-qp-rfc822@foo.bar.mail>
+        MIME-Version: 1.0
+        #{nested}
+      EMAIL
+
+      allow(Mail).to receive(:new).and_call_original
+
+      expect { Email::Receiver.new(raw) }.to_not raise_error
+      expect(Mail).to have_received(:new).at_most(layers + 2).times
+    end
   end
 
   describe "MIME structure width" do
@@ -65,6 +166,40 @@ RSpec.describe Email::Receiver do
       expect {
         Email::Receiver.new(wide_mime_email(Email::Receiver::MAX_MIME_PARTS - 1))
       }.to_not raise_error
+    end
+
+    it "raises a MaxMimePartsExceededError when a message/rfc822 part has too many MIME parts" do
+      embedded = wide_mime_email(Email::Receiver::MAX_MIME_PARTS + 10)
+      raw = <<~EMAIL
+        From: two@foo.com
+        To: team@bar.com
+        Subject: Wide RFC822
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Message-ID: <wide-rfc822@foo.bar.mail>
+        MIME-Version: 1.0
+        Content-Type: multipart/mixed; boundary="outer"
+
+        --outer
+        Content-Type: message/rfc822
+
+        #{embedded}
+        --outer--
+      EMAIL
+
+      expect { Email::Receiver.new(raw) }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
+    end
+
+    it "raises a MaxMimePartsExceededError when nested message/rfc822 parts exceed the parse budget" do
+      chain = +"Content-Type: text/plain\n\nhi\n"
+      12.times { chain = "Content-Type: message/rfc822\n\n#{chain}" }
+
+      raw = +"From: two@foo.com\nTo: team@bar.com\nSubject: Wide nested RFC822\n"
+      raw << "Date: Fri, 15 Jan 2016 00:12:43 +0100\nMessage-ID: <wide-nested@foo.bar.mail>\n"
+      raw << "MIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=\"outer\"\n\n"
+      100.times { raw << "--outer\n#{chain}" }
+      raw << "--outer--\n"
+
+      expect { Email::Receiver.new(raw) }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
     end
   end
 
