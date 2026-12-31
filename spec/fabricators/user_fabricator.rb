@@ -20,8 +20,7 @@ Fabricator(:user, class_name: :user) do
   after_build { |user, transients| user.trust_level = transients[:trust_level] || TrustLevel[1] }
 
   after_create do |user, transients|
-    if (transients[:refresh_auto_groups] || transients[:trust_level]) &&
-         User._create_callbacks.none? { |cb| cb.filter == :ensure_in_trust_level_group }
+    if transients[:refresh_auto_groups] || transients[:trust_level]
       Group.refresh_automatic_groups_for_user!(user, new_user: true)
     end
     SearchIndexer.disable if transients[:search_index]

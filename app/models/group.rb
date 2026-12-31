@@ -856,8 +856,6 @@ class Group < ActiveRecord::Base
   end
 
   def self.refresh_automatic_groups_for_user!(user, new_user: false)
-    automatic_group_ids = auto_groups_between(:admins, :trust_level_4)
-
     desired_group_ids = desired_trust_level_groups(user.trust_level)
     desired_group_ids << AUTO_GROUPS[:admins] if user.admin?
     desired_group_ids << AUTO_GROUPS[:moderators] if user.moderator?
@@ -867,6 +865,7 @@ class Group < ActiveRecord::Base
       to_remove = []
       to_add = desired_group_ids
     else
+      automatic_group_ids = auto_groups_between(:admins, :trust_level_4)
       current_group_ids =
         GroupUser.where(user_id: user.id, group_id: automatic_group_ids).pluck(:group_id)
       to_remove = current_group_ids - desired_group_ids
@@ -877,13 +876,17 @@ class Group < ActiveRecord::Base
       groups_by_id = load_automatic_groups(to_remove + to_add)
       mutated_user_columns =
         to_remove.include?(user.primary_group_id) || to_remove.include?(user.flair_group_id) ||
-          groups_by_id.values.any? { |group| mutates_user_columns?(group) }
+          groups_by_id.values.any? do |group|
+            group.title.present? || group.primary_group? ||
+              (group.grant_trust_level.present? && !group.grant_trust_level.zero?)
+          end
 
       Group.transaction do
         if to_remove.present?
           removed_group_users =
             GroupUser.where(user_id: user.id, group_id: to_remove).order(:id).lock.to_a
           removed_group_users.each(&:destroy!)
+          user.clear_group_caches
           removed_group_users.each do |group_user|
             groups_by_id[group_user.group_id].trigger_user_removed_event(user)
           end
@@ -895,15 +898,11 @@ class Group < ActiveRecord::Base
       end
 
       if mutated_user_columns
-        if DB.transaction_open?
-          DB.after_commit do
-            next if user.destroyed?
-            user.reload
-          rescue ActiveRecord::RecordNotFound
-            next
-          end
-        else
+        DB.after_commit do
+          next if user.destroyed?
           user.reload
+        rescue ActiveRecord::RecordNotFound
+          next
         end
       end
     end
@@ -912,9 +911,9 @@ class Group < ActiveRecord::Base
     user
   end
 
-  def self.user_trust_level_change!(user_id, trust_level, new_user: false)
-    user = user_id.is_a?(User) ? user_id : nil
-    user_id = user.id if user
+  def self.user_trust_level_change!(user_or_id, trust_level, new_user: false)
+    user = user_or_id.is_a?(User) ? user_or_id : nil
+    user_id = user ? user.id : user_or_id
 
     desired = desired_trust_level_groups(trust_level)
 
@@ -923,17 +922,9 @@ class Group < ActiveRecord::Base
       GroupUser.where(group_id: undesired, user_id: user_id).delete_all if undesired.present?
     end
 
-    added_group_ids =
-      add_automatic_groups_for_user!(user_or_id: user || user_id, group_ids: desired)
-    user.clear_group_caches if user
-    added_group_ids
+    add_automatic_groups_for_user!(user_or_id:, group_ids: desired)
+    user&.clear_group_caches
   end
-
-  def self.mutates_user_columns?(group)
-    group.title.present? || group.primary_group? ||
-      (group.grant_trust_level.present? && !group.grant_trust_level.zero?)
-  end
-  private_class_method :mutates_user_columns?
 
   def self.load_automatic_groups(group_ids)
     return {} if group_ids.empty?
@@ -951,76 +942,73 @@ class Group < ActiveRecord::Base
   private_class_method :load_automatic_groups
 
   def self.add_automatic_groups_for_user!(user_or_id:, group_ids:, groups_by_id: nil)
-    return [] if group_ids.empty?
+    return if group_ids.empty?
 
     user = user_or_id.is_a?(User) ? user_or_id : nil
     user_id = user ? user.id : user_or_id
     groups_by_id ||= load_automatic_groups(group_ids)
 
     ordered_groups = group_ids.filter_map { |group_id| groups_by_id[group_id] }
-    return [] if ordered_groups.empty?
+    return if ordered_groups.empty?
 
     notification_levels = ordered_groups.map { |group| group.default_notification_level || 3 }
+    added_groups = nil
 
-    added_group_ids =
-      DB.query_single(<<~SQL, user_id:, group_ids: ordered_groups.map(&:id), notification_levels:)
-          INSERT INTO group_users (group_id, user_id, notification_level, created_at, updated_at)
-          SELECT t.group_id, :user_id, t.notification_level, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-          FROM UNNEST(ARRAY[:group_ids]::int[], ARRAY[:notification_levels]::int[]) AS t(group_id, notification_level)
-          WHERE NOT EXISTS (
-            SELECT 1
-            FROM group_users gu
-            WHERE gu.group_id = t.group_id AND gu.user_id = :user_id
-          )
-          ON CONFLICT (group_id, user_id) DO NOTHING
-          RETURNING group_id
-        SQL
+    Group.transaction do
+      added_group_ids =
+        DB.query_single(<<~SQL, user_id:, group_ids: ordered_groups.map(&:id), notification_levels:)
+            INSERT INTO group_users (group_id, user_id, notification_level, created_at, updated_at)
+            SELECT t.group_id, :user_id, t.notification_level, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM UNNEST(ARRAY[:group_ids]::int[], ARRAY[:notification_levels]::int[]) AS t(group_id, notification_level)
+            WHERE NOT EXISTS (
+              SELECT 1
+              FROM group_users gu
+              WHERE gu.group_id = t.group_id AND gu.user_id = :user_id
+            )
+            ON CONFLICT (group_id, user_id) DO NOTHING
+            RETURNING group_id
+          SQL
 
-    return [] if added_group_ids.empty?
+      if added_group_ids.present?
+        added_group_id_set = added_group_ids.to_set
+        added_groups = ordered_groups.select { |group| added_group_id_set.include?(group.id) }
 
-    ActiveRecord::Base.connection.clear_query_cache
+        counted_group_ids =
+          added_groups.filter_map { |group| group.id if !group.hides_bot_members? || user_id > 0 }
+        DB.exec(<<~SQL, ids: counted_group_ids) if counted_group_ids.present?
+            UPDATE groups
+            SET user_count = user_count + 1
+            FROM (
+              SELECT id
+              FROM groups
+              WHERE id IN (:ids)
+              ORDER BY id
+              FOR NO KEY UPDATE
+            ) locked
+            WHERE groups.id = locked.id
+          SQL
 
-    added_group_id_set = added_group_ids.to_set
-    added_groups = ordered_groups.select { |group| added_group_id_set.include?(group.id) }
+        ActiveRecord::Base.connection.clear_query_cache
+        user&.clear_group_caches
 
-    DB.after_commit { sync_automatic_group_add_side_effects(added_groups:, user_id:, user:) }
+        DB.after_commit { sync_automatic_group_add_side_effects(added_groups:, user_id:, user:) }
+      end
+    end
+
+    return if added_groups.blank?
 
     event_user = user || User.find_by(id: user_id)
     added_groups.each { |group| group.trigger_user_added_event(event_user, true) } if event_user
-
-    added_group_ids
   end
   private_class_method :add_automatic_groups_for_user!
 
   def self.sync_automatic_group_add_side_effects(added_groups:, user_id:, user: nil)
-    counted_group_ids =
-      added_groups.filter_map { |group| group.id if !group.hides_bot_members? || user_id > 0 }
-    if counted_group_ids.present?
-      DB.exec(<<~SQL, ids: counted_group_ids)
-        UPDATE groups
-        SET user_count = user_count + 1
-        FROM (
-          SELECT id
-          FROM groups
-          WHERE id IN (:ids)
-          ORDER BY id
-          FOR NO KEY UPDATE
-        ) locked
-        WHERE groups.id = locked.id
-      SQL
-      ActiveRecord::Base.connection.clear_query_cache
-    end
-
     return if user&.destroyed?
 
     user_ids = [user_id]
     added_group_ids = added_groups.map(&:id)
 
-    added_groups.each do |group|
-      if mutates_user_columns?(group)
-        GroupManager.new(group).sync_user_attribute_side_effects(user_ids)
-      end
-    end
+    added_groups.each { |group| GroupManager.new(group).sync_user_attribute_side_effects(user_ids) }
 
     GroupUser.bulk_set_category_notifications_for_groups(group_ids: added_group_ids, user_ids:)
     GroupUser.bulk_set_tag_notifications_for_groups(group_ids: added_group_ids, user_ids:)
