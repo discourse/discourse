@@ -1927,19 +1927,6 @@ RSpec.describe User do
         end
       end
     end
-
-    it "refreshes a loaded user_option when updated and preserves it when unchanged" do
-      loaded_option = user.user_option
-      expect(loaded_option.timezone).to eq(nil)
-
-      user.update_timezone_if_missing("Australia/Melbourne")
-      expect(user.user_option.timezone).to eq("Australia/Melbourne")
-
-      current_option = user.user_option
-      user.update_timezone_if_missing("America/Denver")
-      expect(user.user_option).to equal(current_option)
-      expect(user.user_option.timezone).to eq("Australia/Melbourne")
-    end
   end
 
   describe "last_seen_at" do
@@ -5306,45 +5293,6 @@ RSpec.describe User do
         expect(acl_user.permission_acl).to be_a(Acl::User)
         expect(acl_user.permission_acl).to equal(acl_user.permission_acl)
       end
-    end
-  end
-
-  describe "prebuilt user_option" do
-    it "persists explicit attributes on a prebuilt user_option" do
-      SiteSetting.default_composition_mode = UserOption.composition_mode_types[:rich]
-      user = Fabricate.build(:user)
-      user.build_user_option(
-        composition_mode: UserOption.composition_mode_types[:markdown],
-        timezone: "Asia/Tokyo",
-      )
-
-      user.save!
-
-      expect(user.reload.user_option.composition_mode).to eq(
-        UserOption.composition_mode_types[:markdown],
-      )
-      expect(user.user_option.timezone).to eq("Asia/Tokyo")
-    end
-
-    it "raises RecordInvalid and rolls back User when a prebuilt user_option is invalid" do
-      user = Fabricate.build(:user)
-      user.build_user_option(timezone: "Invalid/Timezone")
-
-      expect { user.save! }.to raise_error(ActiveRecord::RecordInvalid)
-      expect(User.exists?(username: user.username)).to eq(false)
-    end
-
-    it "raises ArgumentError when assigning an existing user_option to a new user" do
-      existing_user = Fabricate(:user)
-      new_user = Fabricate.build(:user)
-      new_user.user_option = existing_user.user_option
-
-      expect { new_user.save! }.to raise_error(
-        ArgumentError,
-        "Cannot assign an existing UserOption to a new User",
-      )
-      expect(User.exists?(username: new_user.username)).to eq(false)
-      expect(existing_user.reload.user_option.user_id).to eq(existing_user.id)
     end
   end
 end

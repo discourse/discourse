@@ -44,8 +44,6 @@ class UserOption < ActiveRecord::Base
 
   scope :human_users, -> { where("user_id > 0") }
 
-  attribute :composition_mode, default: -> { SiteSetting.default_composition_mode }
-
   enum :default_calendar,
        { none_selected: 0, ics: 1, google: 2, outlook: 3, apple: 4 },
        scopes: false
@@ -130,6 +128,7 @@ class UserOption < ActiveRecord::Base
     self.hide_presence = SiteSetting.default_hide_presence
     self.sidebar_link_to_filtered_list = SiteSetting.default_sidebar_link_to_filtered_list
     self.sidebar_show_count_of_new_items = SiteSetting.default_sidebar_show_count_of_new_items
+    self.composition_mode = SiteSetting.default_composition_mode
     self.watched_precedence_over_muted = SiteSetting.default_watched_precedence_over_muted
 
     true
