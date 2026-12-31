@@ -1177,6 +1177,24 @@ describe DiscourseMcp::Tools::SaveDraft do
       )
     end.to raise_error(DiscourseMcp::ToolError, I18n.t("draft.too_many_drafts.title"))
   end
+
+  it "refuses invisible PM topic keys without revealing PM scope" do
+    pm = Fabricate(:private_message_topic)
+    allow(request_context).to receive(:ensure_scopes!)
+
+    ["topic_#{pm.id}", "topic_#{pm.id}_extra"].each do |draft_key|
+      expect do
+        described_class.call(
+          arguments: {
+            "draft_key" => draft_key,
+            "reply" => "Probe",
+          },
+          request_context:,
+        )
+      end.to raise_error(DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found"))
+    end
+    expect(request_context).not_to have_received(:ensure_scopes!)
+  end
 end
 
 describe DiscourseMcp::Tools::DeleteDraft do
@@ -1209,6 +1227,35 @@ describe DiscourseMcp::Tools::DeleteDraft do
 
     expect(result.dig(:structuredContent)).to eq(draft_key: Draft::NEW_TOPIC, deleted: true)
     expect(Draft.find_by(user:, draft_key: Draft::NEW_TOPIC)).to be_nil
+  end
+
+  it "allows deleting an owned draft after the topic is deleted and does not probe unowned PM keys" do
+    topic = Fabricate(:topic, user:)
+    draft_key = "topic_#{topic.id}"
+    sequence = Draft.set(user, draft_key, 0, { reply: "Orphaned draft" }.to_json)
+    topic.trash!(Discourse.system_user)
+
+    result =
+      described_class.call(
+        arguments: {
+          "draft_key" => draft_key,
+          "sequence" => sequence,
+        },
+        request_context:,
+      )
+    expect(result[:structuredContent]).to eq(draft_key:, deleted: true)
+    expect(Draft.find_by(user:, draft_key:)).to be_nil
+
+    pm = Fabricate(:private_message_topic)
+    allow(request_context).to receive(:ensure_scopes!)
+    described_class.call(
+      arguments: {
+        "draft_key" => "topic_#{pm.id}",
+        "sequence" => 0,
+      },
+      request_context:,
+    )
+    expect(request_context).not_to have_received(:ensure_scopes!)
   end
 end
 

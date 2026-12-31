@@ -83,9 +83,15 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
       DiscourseAi::Agents::Tools::GetCurrentUser
       DiscourseAi::Agents::Tools::CreateCategory
       DiscourseAi::Agents::Tools::EditCategory
+      DiscourseAi::Agents::Tools::CloseTopic
+      DiscourseAi::Agents::Tools::EditPost
     ]
     if defined?(::DiscourseSolved) && DiscourseAi::Agents::Tools::MarkAsSolved.available_on_site?
       allowed << "DiscourseAi::Agents::Tools::MarkAsSolved"
+    end
+    if defined?(::DiscourseReactions) &&
+         DiscourseReactions::AgentTools::SetPostReaction.available_on_site?
+      allowed << "DiscourseReactions::AgentTools::SetPostReaction"
     end
 
     visible =
