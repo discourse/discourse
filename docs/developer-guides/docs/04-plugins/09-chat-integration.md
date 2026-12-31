@@ -201,10 +201,10 @@ mattermost:
   create:
     created: "Rule created successfully"
     updated: "Rule updated successfully"
-    error: "Sorry, an error occured while creating that rule."
+    error: "Sorry, an error occurred while creating that rule."
   delete:
     success: "Rule deleted successfully"
-    error: "Sorry, an error occured while deleting that rule. Run `/discourse status` for a list of rules."
+    error: "Sorry, an error occurred while deleting that rule. Run `/discourse status` for a list of rules."
   not_found:
     tag: "The *%{name}* tag cannot be found."
     category: "The *%{name}* category cannot be found. Available categories: *%{list}*"
