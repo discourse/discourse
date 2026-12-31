@@ -51,14 +51,8 @@ class UserField < ActiveRecord::Base
 
     case field_type
     when "dropdown", "multiselect"
-<<<<<<< refs/backport/target
-      user_field_options.any? { |option| option.value == value }
-=======
       option_values = user_field_options.map(&:value).to_set
       candidates.select { |value| option_values.include?(value) }
-    when "number"
-      candidates.select { |value| !self.class.cast_number(value).nil? }
->>>>>>> refs/backport/source
     else
       candidates
     end
