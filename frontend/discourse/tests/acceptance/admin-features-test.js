@@ -207,6 +207,11 @@ acceptance("Admin - features, new navigation on", function (needs) {
       "/admin/features/appearance/branding/fonts"
     );
     assert.true(document.title.startsWith("Fonts - Branding - "));
+    assert.strictEqual(
+      this.owner.lookup("service:document-title").pageTitle,
+      "Branding",
+      "the phone's header names the feature"
+    );
   });
 
   test("a tab chosen by keyboard keeps the focus", async function (assert) {

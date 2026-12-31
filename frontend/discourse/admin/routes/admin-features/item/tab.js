@@ -134,4 +134,11 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
       );
     }
   }
+
+  // A phone's header names the feature, as its tabs name the tab.
+  @action
+  _collectTitleTokens(tokens) {
+    tokens.pageTitle = this.currentModel?.item.name;
+    return super._collectTitleTokens(tokens);
+  }
 }

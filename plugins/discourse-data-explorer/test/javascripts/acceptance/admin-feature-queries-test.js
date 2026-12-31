@@ -103,6 +103,11 @@ acceptance("Data explorer queries, new navigation on", function (needs) {
       document.title.startsWith("Queries - Data explorer - Admin - "),
       document.title
     );
+    assert.strictEqual(
+      this.owner.lookup("service:document-title").pageTitle,
+      "Data explorer",
+      "the phone's header names the feature"
+    );
   });
 
   test("a page naming the tab itself names it once in its breadcrumbs", async function (assert) {

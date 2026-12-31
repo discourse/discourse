@@ -234,12 +234,18 @@ export default class AdminRoute extends DiscourseRoute {
 
   // A page under a feature's tab (a webhook, a permalink) that has no title of
   // its own is named by the tab. A page named like its tab is named once.
+  // A phone's header names a tab's feature, as its tabs name the tab.
   @action
   _collectTitleTokens(tokens) {
     if (this.#newNavigation) {
-      const trail = !tokens.length && currentFeatureTrail(this);
-      const names = new Set(trail ? titleInFeature(trail) : tokens);
+      const trail = currentFeatureTrail(this);
+      const names = new Set(
+        trail && !tokens.length ? titleInFeature(trail) : tokens
+      );
       tokens.splice(0, tokens.length, ...names);
+      if (trail?.ownPage) {
+        tokens.pageTitle = trail.item.name;
+      }
     }
     return super._collectTitleTokens(tokens);
   }
