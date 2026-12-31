@@ -275,7 +275,7 @@ class PostsController < ApplicationController
     end
 
     # We don't need to validate edits to small action posts by staff
-    opts = {}
+    opts = { user_submitted: true }
     if post.post_type == Post.types[:small_action] && current_user.staff?
       post.skip_validation = true
     end

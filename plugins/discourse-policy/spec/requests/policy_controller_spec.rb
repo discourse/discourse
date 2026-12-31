@@ -20,7 +20,7 @@ describe DiscoursePolicy::PolicyController do
     MD
 
   it "allows users to accept/reject policy" do
-    post = create_post(raw: raw, user: moderator)
+    post = create_post(user_submitted: true, raw: raw, user: moderator)
 
     sign_in(user1)
     put "/policy/accept.json", params: { post_id: post.id }
@@ -71,7 +71,7 @@ describe DiscoursePolicy::PolicyController do
       private_category = Fabricate(:private_category, group: group_to_add)
       private_topic = Fabricate(:topic, category: private_category, user: moderator)
       private_post = Fabricate(:post, topic: private_topic, user: moderator, raw: "Restricted post")
-      policy_post = create_post(raw: <<~MD, user: moderator)
+      policy_post = create_post(user_submitted: true, raw: <<~MD, user: moderator)
             [policy group=#{group.name} add-users-to-group=#{group_to_add.name}]
             I always open **doors**!
             [/policy]
@@ -108,7 +108,7 @@ describe DiscoursePolicy::PolicyController do
     before { sign_in(user1) }
 
     it "returns pages of users who accepted" do
-      post = create_post(raw: raw, user: moderator)
+      post = create_post(user_submitted: true, raw: raw, user: moderator)
       PolicyUser.add!(user1, post.post_policy)
       PolicyUser.add!(user2, post.post_policy)
 
@@ -133,7 +133,7 @@ describe DiscoursePolicy::PolicyController do
     before { sign_in(user1) }
 
     it "returns pages of users who accepted" do
-      post = create_post(raw: raw, user: moderator)
+      post = create_post(user_submitted: true, raw: raw, user: moderator)
 
       get "/policy/not-accepted.json", params: { post_id: post.id, offset: 0 }
       expect(response.status).to eq(200)
@@ -201,7 +201,7 @@ describe DiscoursePolicy::PolicyController do
       MD
 
     it "denies non-admin access to accepted users for a private policy" do
-      post = create_post(raw: private_raw, user: moderator)
+      post = create_post(user_submitted: true, raw: private_raw, user: moderator)
       PolicyUser.add!(user1, post.post_policy)
 
       sign_in(user1)
@@ -210,7 +210,7 @@ describe DiscoursePolicy::PolicyController do
     end
 
     it "denies non-admin access to not_accepted users for a private policy" do
-      post = create_post(raw: private_raw, user: moderator)
+      post = create_post(user_submitted: true, raw: private_raw, user: moderator)
 
       sign_in(user1)
       get "/policy/not-accepted.json", params: { post_id: post.id, offset: 0 }
@@ -219,7 +219,7 @@ describe DiscoursePolicy::PolicyController do
 
     it "allows admin access to accepted users for a private policy" do
       group.add(admin)
-      post = create_post(raw: private_raw, user: moderator)
+      post = create_post(user_submitted: true, raw: private_raw, user: moderator)
       PolicyUser.add!(user1, post.post_policy)
 
       sign_in(admin)
@@ -230,7 +230,7 @@ describe DiscoursePolicy::PolicyController do
 
     it "allows admin access to not_accepted users for a private policy" do
       group.add(admin)
-      post = create_post(raw: private_raw, user: moderator)
+      post = create_post(user_submitted: true, raw: private_raw, user: moderator)
 
       sign_in(admin)
       get "/policy/not-accepted.json", params: { post_id: post.id, offset: 0 }
@@ -251,7 +251,7 @@ describe DiscoursePolicy::PolicyController do
         I always open **doors**!
         [/policy]
       MD
-      create_post(raw: raw, user: moderator)
+      create_post(user_submitted: true, raw: raw, user: moderator)
     end
 
     before do
@@ -350,27 +350,26 @@ describe DiscoursePolicy::PolicyController do
     end
   end
 
-  describe "group grants" do
-    fab!(:admin)
-    fab!(:target_group, :group)
+  it "saves a policy submitted in a new post and its later correction" do
+    wrong_group, correct_group = Fabricate.times(2, :group)
+    policy_raw = <<~MD
+      [policy group=#{group.name} add-users-to-group=#{wrong_group.name}]
+      I agree
+      [/policy]
+    MD
+    sign_in(Fabricate(:admin))
 
-    it "adds users to a group only when the policy is part of the new post" do
-      existing_post = create_post(user: admin)
-      granting_raw = <<~MD
-        [policy group=#{group.name} add-users-to-group=#{target_group.name}]
-        I agree
-        [/policy]
-      MD
-      sign_in(admin)
+    post "/posts.json", params: { raw: policy_raw, title: "This is a topic with a policy" }
+    policy = PostPolicy.find_by(post_id: response.parsed_body["id"])
+    expect(policy.add_users_to_group).to eq(wrong_group.id)
 
-      post "/posts.json", params: { raw: granting_raw, title: "This is a topic with a policy" }
-      new_policy = PostPolicy.find_by(post_id: response.parsed_body["id"])
-      put "/posts/#{existing_post.id}.json", params: { post: { raw: granting_raw } }
-
-      expect(response.status).to eq(200)
-      expect(new_policy.add_users_to_group).to eq(target_group.id)
-      expect(PostPolicy.exists?(post: existing_post)).to eq(false)
-    end
+    put "/posts/#{policy.post_id}.json",
+        params: {
+          post: {
+            raw: policy_raw.sub(wrong_group.name, correct_group.name),
+          },
+        }
+    expect(policy.reload.add_users_to_group).to eq(correct_group.id)
   end
 
   describe "policy validation" do
@@ -387,7 +386,7 @@ describe DiscoursePolicy::PolicyController do
 
     it "prevents a policy editor from redirecting a group grant to themselves" do
       SiteSetting.create_policy_allowed_groups = "#{audience_group.id}"
-      policy_post = create_post(user: admin, user_submitted: true, raw: <<~MD)
+      policy_post = create_post(user_submitted: true, user: admin, raw: <<~MD)
         [policy group=#{group.name} add-users-to-group=#{target_group.name}]
         I agree
         [/policy]
@@ -420,7 +419,7 @@ describe DiscoursePolicy::PolicyController do
 
     it "keeps the previous policy when processing an edit fails" do
       SiteSetting.create_policy_allowed_groups = "#{audience_group.id}"
-      policy_post = create_post(user: admin, user_submitted: true, raw: <<~MD)
+      policy_post = create_post(user_submitted: true, user: admin, raw: <<~MD)
         [policy group=#{group.name} add-users-to-group=#{target_group.name}]
         I agree
         [/policy]
@@ -436,9 +435,7 @@ describe DiscoursePolicy::PolicyController do
 
       expect(response.status).to eq(200)
 
-      expect { Jobs::ProcessPost.new.execute(post_id: policy_post.id, cook: true) }.to raise_error(
-        ActiveModel::RangeError,
-      )
+      Jobs::ProcessPost.new.execute(post_id: policy_post.id, cook: true)
 
       put "/policy/accept.json", params: { post_id: policy_post.id }
 
@@ -471,7 +468,7 @@ describe DiscoursePolicy::PolicyController do
   describe "wiki policy posts" do
     fab!(:admin)
 
-    let(:policy_post) { create_post(user: admin, raw: raw) }
+    let(:policy_post) { create_post(user_submitted: true, user: admin, raw: raw) }
 
     it "rejects making a policy post a wiki while allowing quoted policy markup" do
       sign_in(admin)
@@ -486,7 +483,7 @@ describe DiscoursePolicy::PolicyController do
         expect(policy_post.reload).not_to be_wiki
       end
 
-      quoted_policy_post = create_post(user: admin, raw: <<~MD)
+      quoted_policy_post = create_post(user_submitted: true, user: admin, raw: <<~MD)
         [quote="someone, post:1, topic:1"]
         #{raw}
         [/quote]
@@ -503,7 +500,7 @@ describe DiscoursePolicy::PolicyController do
 
     it "rejects accepting a pre-existing policy on a wiki post" do
       target_group = Fabricate(:group)
-      policy_post = create_post(user: admin, user_submitted: true, raw: <<~MD)
+      policy_post = create_post(user_submitted: true, user: admin, raw: <<~MD)
         [policy group=#{group.name} add-users-to-group=#{target_group.name}]
         I agree
         [/policy]

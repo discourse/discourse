@@ -39,7 +39,7 @@ describe DiscoursePolicy do
         [/policy]
       MD
 
-      post = create_post(raw: raw, user: Fabricate(:admin))
+      post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
       policy = PostPolicy.find_by(post: post)
 
       expect(policy.renew_days).to eq(renew_days)
@@ -52,8 +52,7 @@ describe DiscoursePolicy do
         [/policy]
       MD
 
-      post.update!(raw: updated_policy)
-      post.rebake!
+      post.revise(post.user, { raw: updated_policy }, user_submitted: true)
       policy = policy.reload
 
       expect(policy.renew_days).to eq(renew_days)
@@ -73,7 +72,7 @@ describe DiscoursePolicy do
           [/quote]
         MD
 
-        post = create_post(raw: raw, user: moderator)
+        post = create_post(user_submitted: true, raw: raw, user: moderator)
 
         expect(PostPolicy.find_by(post: post)).to be_nil
       end
@@ -112,8 +111,7 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(post.user, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(post_policy.add_users_to_group).to eq(group2.id)
@@ -128,8 +126,7 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(post.user, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(post_policy.add_users_to_group).to be_nil
@@ -142,8 +139,7 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(post.user, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(post_policy.add_users_to_group).to be_nil
@@ -159,55 +155,59 @@ describe DiscoursePolicy do
           [/policy]
         MD
 
-        post.update!(raw: updated_policy)
-        post.rebake!
+        post.revise(post.user, { raw: updated_policy }, user_submitted: true)
         post_policy.reload
 
         expect(group2.reload.users).to contain_exactly
       end
     end
 
-    context "when a policy adds users to a group" do
+    context "when nobody submitted the policy" do
       fab!(:admin)
-      fab!(:target_group, :group)
 
-      let(:granting_raw) { <<~MD }
-          [policy group=#{group.name} add-users-to-group=#{target_group.name}]
+      let(:policy_raw) { <<~MD }
+          [policy group=#{group.name}]
           I agree
           [/policy]
         MD
 
-      it "ignores the policy when the text was generated, even after the author edits it" do
-        post = create_post(user: admin, raw: granting_raw)
+      it "ignores a policy in generated text, even after the author edits the text around it" do
+        post = create_post(user: admin, raw: policy_raw)
 
-        post.revise(admin, { raw: "Introduction\n\n#{granting_raw}" })
+        post.revise(admin, { raw: "Introduction\n\n#{policy_raw}" }, user_submitted: true)
 
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
 
-      it "ignores the policy when the text quotes someone" do
+      it "ignores a policy placed after a quote" do
         post =
           create_post(
             user: admin,
-            raw: "[quote]\nText\n[/quote]\n\n#{granting_raw}",
+            raw: "[quote]\nText\n[/quote]\n\n#{policy_raw}",
             user_submitted: true,
           )
 
         expect(PostPolicy.exists?(post: post)).to eq(false)
       end
+    end
 
-      it "keeps the target group when the first post moves to a new topic" do
-        post = create_post(user: admin, raw: granting_raw, user_submitted: true)
+    it "keeps the policy when the first post moves to a new topic" do
+      target_group = Fabricate(:group)
+      admin = Fabricate(:admin)
+      post = create_post(user: admin, raw: <<~MD, user_submitted: true)
+        [policy group=#{group.name} add-users-to-group=#{target_group.name}]
+        I agree
+        [/policy]
+      MD
 
-        new_topic = post.topic.move_posts(admin, [post.id], title: "A new topic for the policy")
-        new_post = new_topic.first_post
-        new_post.rebake!
+      new_topic = post.topic.move_posts(admin, [post.id], title: "A new topic for the policy")
+      new_post = new_topic.first_post
+      new_post.rebake!
 
-        expect(new_post.reload.post_policy).to have_attributes(
-          add_users_to_group: target_group.id,
-          groups: [group],
-        )
-      end
+      expect(new_post.reload.post_policy).to have_attributes(
+        add_users_to_group: target_group.id,
+        groups: [group],
+      )
     end
 
     context "when a post is a wiki" do
@@ -225,7 +225,7 @@ describe DiscoursePolicy do
         wiki_post.revise(Discourse.system_user, { raw: policy_raw }, skip_validations: true)
         expect(wiki_post.reload.post_policy).to be_nil
 
-        policy_post = create_post(user: admin, raw: policy_raw)
+        policy_post = create_post(user_submitted: true, user: admin, raw: policy_raw)
         policy_post.update_column(:wiki, true)
         policy_post.rebake!
         expect(policy_post.reload.post_policy).to be_nil
@@ -251,7 +251,7 @@ describe DiscoursePolicy do
         expect(post.reload.post_policy).to be_nil
 
         audience_group = Fabricate(:group)
-        policy_post = create_post(user: admin, user_submitted: true, raw: policy_raw)
+        policy_post = create_post(user_submitted: true, user: admin, raw: policy_raw)
         policy_post.revise(moderator, { raw: "#{policy_raw}\nExtra line" })
 
         widened_raw =

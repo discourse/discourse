@@ -2,23 +2,33 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    def self.call(doc:, post:, allow_new_grant: false)
-      new(doc:, post:, allow_new_grant:).call
+    def self.call(doc:, post:, submitted: false)
+      new(doc:, post:, submitted:).call
     end
 
-    def initialize(doc:, post:, allow_new_grant:)
+    def self.policy_node(doc)
+      doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
+    end
+
+    def initialize(doc:, post:, submitted:)
       @doc = doc
       @post = post
-      @allow_new_grant = allow_new_grant
+      @submitted = submitted
     end
 
     def call
       return clear_policy unless eligible_post?
 
-      policy_node = extract_policy_node
+      policy_node = self.class.policy_node(doc)
       return clear_policy if policy_node.blank?
 
       existing_policy = post.post_policy
+
+      if !submitted
+        return clear_policy if existing_policy.nil?
+        return sync_policy_node_attributes(policy_node:, post_policy: existing_policy)
+      end
+
       editor = resolve_editor
       editor_allowed = allowed_user?(editor)
 
@@ -43,7 +53,7 @@ module DiscoursePolicy
         existing_policy.nil? || desired_add_users_to_group != existing_policy.add_users_to_group ||
           new_group_ids.sort != existing_ids.sort
 
-      if grant_changed && author_can_manage_target && !(editor_can_manage_target && allow_new_grant)
+      if grant_changed && author_can_manage_target && !editor_can_manage_target
         if existing_policy&.persisted?
           sync_policy_node_attributes(policy_node:, post_policy: existing_policy)
           return
@@ -62,12 +72,7 @@ module DiscoursePolicy
           add_to_group.id
         end
 
-      if !post.custom_fields[DiscoursePolicy::HAS_POLICY]
-        post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
-        post.save_custom_fields
-      end
-
-      PostPolicy.transaction do
+      PostPolicy.transaction(requires_new: true) do
         post_policy.post_policy_groups = new_relations
         post_policy.save!
         if group_removal
@@ -75,11 +80,16 @@ module DiscoursePolicy
           target_group.bulk_remove(user_ids) if user_ids.present?
         end
       end
+
+      if !post.custom_fields[DiscoursePolicy::HAS_POLICY]
+        post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
+        post.save_custom_fields
+      end
     end
 
     private
 
-    attr_reader :doc, :post, :allow_new_grant
+    attr_reader :doc, :post, :submitted
 
     def eligible_post?
       allowed_user?(post&.user) && !post.system_message? && !post.wiki?
@@ -91,10 +101,6 @@ module DiscoursePolicy
 
     def can_manage_group?(user, group)
       user.present? && group.present? && user.guardian.can_edit_group?(group)
-    end
-
-    def extract_policy_node
-      doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
     end
 
     def resolve_editor
