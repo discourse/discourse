@@ -40,6 +40,20 @@ RSpec.describe RateLimiter::LimitExceeded do
       expect((cache.keys - existing_keys).grep(/rate_limiter\.by_type\./)).to be_empty
     end
 
+    it "returns the generic message for invalid UTF-8 and non-UTF-8 encodings" do
+      invalid_utf8 = "bad\xFFtype".dup.force_encoding(Encoding::UTF_8)
+      utf16 = "create-like".encode(Encoding::UTF_16LE)
+
+      [invalid_utf8, utf16].each do |type|
+        expect(described_class.new(60, type).description).to eq(
+          I18n.t(
+            "rate_limiter.too_many_requests",
+            time_left: I18n.t("rate_limiter.minutes", count: 1),
+          ),
+        )
+      end
+    end
+
     context "with a site text override for the whole by_type namespace" do
       before do
         TranslationOverride.create!(
