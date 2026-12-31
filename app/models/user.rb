@@ -769,9 +769,9 @@ class User < ActiveRecord::Base
     @belonging_to_group_ids = nil
     @permission_acl = nil
     @whisperer = nil
-    association(:groups).reset if association(:groups).loaded?
-    association(:group_users).reset if association(:group_users).loaded?
-    association(:secure_categories).reset if association(:secure_categories).loaded?
+    association(:groups).reset if association_cached?(:groups)
+    association(:group_users).reset if association_cached?(:group_users)
+    association(:secure_categories).reset if association_cached?(:secure_categories)
   end
 
   def ignored_user_ids

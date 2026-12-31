@@ -1184,27 +1184,55 @@ RSpec.describe Group do
       expect(moderators_group.reload.user_count).to eq(initial_count)
     end
 
-    it "clears ActiveRecord query cache when adding automatic groups" do
+    it "clears ActiveRecord query cache when adding automatic groups and updating user_count" do
       user = Fabricate(:user, trust_level: TrustLevel[1])
+      tl4_id = Group::AUTO_GROUPS[:trust_level_4]
+      user.update_column(:trust_level, TrustLevel[4])
 
       ActiveRecord::Base.cache do
-        expect(user.belonging_to_group_ids).to contain_exactly(
-          *Group::AUTO_GROUPS.values_at(:trust_level_0, :trust_level_1),
-        )
+        initial_tl4_count = nil
 
-        user.update_column(:trust_level, TrustLevel[4])
-        described_class.refresh_automatic_groups_for_user!(user)
+        ActiveRecord::Base.transaction(requires_new: true) do
+          expect(user.belonging_to_group_ids).to contain_exactly(
+            *Group::AUTO_GROUPS.values_at(:trust_level_0, :trust_level_1),
+          )
 
-        expect(user.belonging_to_group_ids).to contain_exactly(
-          *Group::AUTO_GROUPS.values_at(
-            :trust_level_0,
-            :trust_level_1,
-            :trust_level_2,
-            :trust_level_3,
-            :trust_level_4,
-          ),
-        )
+          described_class.refresh_automatic_groups_for_user!(user)
+
+          expect(user.belonging_to_group_ids).to contain_exactly(
+            *Group::AUTO_GROUPS.values_at(
+              :trust_level_0,
+              :trust_level_1,
+              :trust_level_2,
+              :trust_level_3,
+              :trust_level_4,
+            ),
+          )
+
+          initial_tl4_count = Group.where(id: tl4_id).pick(:user_count)
+        end
+
+        expect(Group.where(id: tl4_id).pick(:user_count)).to eq(initial_tl4_count + 1)
       end
+    end
+
+    it "resets cached group_ids after refreshing automatic groups" do
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      expect(user.group_ids).to contain_exactly(
+        *Group::AUTO_GROUPS.values_at(:trust_level_0, :trust_level_1),
+      )
+
+      user.update_column(:trust_level, TrustLevel[3])
+      described_class.refresh_automatic_groups_for_user!(user)
+
+      expect(user.group_ids).to contain_exactly(
+        *Group::AUTO_GROUPS.values_at(
+          :trust_level_0,
+          :trust_level_1,
+          :trust_level_2,
+          :trust_level_3,
+        ),
+      )
     end
 
     it "does not advance group_users_id_seq on repeated trust level syncs" do

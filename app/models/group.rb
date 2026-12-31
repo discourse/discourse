@@ -989,7 +989,8 @@ class Group < ActiveRecord::Base
   def self.sync_automatic_group_add_side_effects(added_groups, user_id, user: nil)
     counted_group_ids =
       added_groups.filter_map { |group| group.id if !group.hides_bot_members? || user_id > 0 }
-    DB.exec(<<~SQL, ids: counted_group_ids) if counted_group_ids.present?
+    if counted_group_ids.present?
+      DB.exec(<<~SQL, ids: counted_group_ids)
         UPDATE groups
         SET user_count = user_count + 1
         FROM (
@@ -1001,6 +1002,8 @@ class Group < ActiveRecord::Base
         ) locked
         WHERE groups.id = locked.id
       SQL
+      ActiveRecord::Base.connection.clear_query_cache
+    end
 
     return if user&.destroyed?
 
