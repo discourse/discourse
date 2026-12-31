@@ -337,6 +337,9 @@ class GlobalSetting
       if key == :redis_port
         return ENV["DISCOURSE_REDIS_PORT"] if ENV["DISCOURSE_REDIS_PORT"]
       end
+      if key == :mini_racer_single_threaded && (value = ENV["DISCOURSE_MINI_RACER_SINGLE_THREADED"])
+        return resolve(value, default)
+      end
       default
     end
 
