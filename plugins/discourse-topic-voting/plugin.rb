@@ -289,4 +289,9 @@ after_initialize do
     availability: -> { SiteSetting.topic_voting_enabled },
     default_enabled: true,
   )
+
+  if defined?(DiscourseAi)
+    require_relative "lib/discourse_topic_voting/agent_tools"
+    DiscourseAi.register_tools([DiscourseTopicVoting::AgentTools::SetTopicVote], plugin: self)
+  end
 end

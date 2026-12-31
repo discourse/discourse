@@ -250,11 +250,12 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     end
 
     it "keeps approval cards but not partial text when the follow-up is incomplete" do
+      topic = Fabricate(:topic)
       agent.update!(tools: ["CloseTopic"], require_approval: true)
       close =
         call.merge(
-          name: "close_topic",
-          arguments: { topic_id: pm.id, closed: true, reason: "Resolved" }.to_json,
+          name: "discourse_set_topic_closed",
+          arguments: { topic_id: topic.id, closed: true, reason: "Resolved" }.to_json,
         )
       request =
         stream(
@@ -279,13 +280,14 @@ RSpec.describe DiscourseAi::AiBot::Playground do
     end
 
     it "keeps the card when the next completion exceeds the credit limit" do
+      topic = Fabricate(:topic)
       agent.update!(tools: ["CloseTopic"], require_approval: true)
       close =
         DiscourseAi::Completions::ToolCall.new(
-          name: "close_topic",
+          name: "discourse_set_topic_closed",
           id: "close",
           parameters: {
-            topic_id: pm.id,
+            topic_id: topic.id,
             closed: true,
             reason: "Resolved",
           },
