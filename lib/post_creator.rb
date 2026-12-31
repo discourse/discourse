@@ -103,7 +103,6 @@ class PostCreator
   def valid?
     @topic = nil
     @post = nil
-    @has_topic_bookmarks_topic_id = nil
     @has_topic_bookmarks = nil
 
     group_inbox_email = @opts[:via_email] && @opts[:is_group_inbox_message]
@@ -454,14 +453,11 @@ class PostCreator
   end
 
   def delete_owned_bookmarks
-    return if !@post.topic_id
-
-    topic = @topic&.id == @post.topic_id ? @topic : Topic.with_deleted.find(@post.topic_id)
-
-    return if !@opts[:import_mode] && (new_topic? || !has_topic_bookmarks?(topic.id))
+    return if !@topic || !@post.topic_id
+    return if !@opts[:import_mode] && (new_topic? || !has_topic_bookmarks?)
 
     BookmarkManager.new(@user).destroy_for_topic(
-      topic,
+      @topic,
       { auto_delete_preference: Bookmark.auto_delete_preferences[:on_owner_reply] },
       @opts,
     )
@@ -695,9 +691,7 @@ class PostCreator
       last_read_post_number: @post.post_number,
       last_posted_at: Time.zone.now,
     }
-    if !new_topic? && @post.user_id == @user.id && !has_topic_bookmarks?(@topic.id)
-      attrs[:bookmarked] = false
-    end
+    attrs[:bookmarked] = false if !new_topic? && !has_topic_bookmarks?
 
     TopicUser.change(@post.user_id, @topic.id, attrs)
 
@@ -728,10 +722,9 @@ class PostCreator
     end
   end
 
-  def has_topic_bookmarks?(topic_id)
-    if @has_topic_bookmarks_topic_id != topic_id
-      @has_topic_bookmarks_topic_id = topic_id
-      @has_topic_bookmarks = Bookmark.for_user_in_topic(@user.id, topic_id).exists?
+  def has_topic_bookmarks?
+    if @has_topic_bookmarks.nil?
+      @has_topic_bookmarks = Bookmark.for_user_in_topic(@user.id, @topic.id).exists?
     end
 
     @has_topic_bookmarks
