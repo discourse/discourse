@@ -218,16 +218,16 @@ class ApiKey < ActiveRecord::Base
   end
 
   def request_allowed?(env)
-    ip_allowed?(env) && scopes_allow?(env)
-  end
+    return false if !ip_allowed?(env)
 
-  def scopes_allow?(env)
     if RouteMatcher.new(methods: :get, actions: %w[session#scopes about#index]).match?(env: env)
       return true
     end
 
     api_key_scopes.blank? || api_key_scopes.any? { |s| s.permits?(env) }
   end
+
+  alias_method :allow?, :request_allowed?
 
   def expired?
     expires_at.present? && expires_at <= Time.current

@@ -323,6 +323,40 @@ describe Chat::Message do
   end
 
   describe ".cook" do
+    context "with hotlinked media blocked" do
+      before { SiteSetting.block_hotlinked_media = true }
+
+      it "blocks protocol-relative media" do
+        cooked = described_class.cook(<<~MD)
+            ![alt text|audio](//evil.example/audio.mp3)
+
+            ![alt text](//evil.example/image.png)
+
+            ![alt text|audio](https://example.com/audio.mp3)
+          MD
+
+        expect(cooked).not_to have_tag("[src^='//']")
+        expect(cooked).to have_tag(
+          "audio source",
+          with: {
+            PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/audio.mp3",
+          },
+        )
+        expect(cooked).to have_tag(
+          "img",
+          with: {
+            PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "//evil.example/image.png",
+          },
+        )
+        expect(cooked).to have_tag(
+          "audio source",
+          with: {
+            PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => "https://example.com/audio.mp3",
+          },
+        )
+      end
+    end
+
     context "with a /me command" do
       it "renders the action with the author's username" do
         cooked = described_class.cook("/me waves", author_username: "ducks")

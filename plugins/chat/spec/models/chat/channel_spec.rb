@@ -74,9 +74,9 @@ RSpec.describe Chat::Channel do
   end
 
   describe "#relative_url" do
-    context "when the slug is nil" do
+    context "when the slug is blank" do
       it "uses a - instead" do
-        category_channel_1.slug = nil
+        category_channel_1.slug = ""
         expect(category_channel_1.relative_url).to eq("/chat/c/-/#{category_channel_1.id}")
       end
     end
