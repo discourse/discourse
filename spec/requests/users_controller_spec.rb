@@ -7013,6 +7013,47 @@ RSpec.describe UsersController do
         expect(EmailToken.find_by(id: token.id)).to eq(nil)
       end
 
+      it "rate limits username case variants in the same bucket" do
+        RateLimiter.enable
+
+        5.times do |index|
+          put "/u/update-activation-email.json",
+              params: {
+                username: "CaseUser",
+                password: "invalid-password",
+                email: "updatedemail@example.com",
+              },
+              env: {
+                REMOTE_ADDR: "1.2.3.#{index}",
+              }
+          expect(response.status).to eq(403)
+        end
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: "caseuser",
+              password: "invalid-password",
+              email: "updatedemail@example.com",
+            },
+            env: {
+              REMOTE_ADDR: "1.2.3.99",
+            }
+        expect(response.status).to eq(429)
+      end
+
+      it "rejects array username parameters" do
+        put "/u/update-activation-email.json",
+            params: {
+              username: ["@", inactive_user.email, "other"],
+              password: "qwerqwer123",
+              email: "updatedemail@example.com",
+            },
+            as: :json
+
+        expect(response.status).to eq(403)
+        expect(inactive_user.reload.email).not_to eq("updatedemail@example.com")
+      end
+
       context "when the user is approved" do
         let(:approved_user) do
           Fabricate(
