@@ -4,7 +4,10 @@ module Documentation
   class CategoryIndexManager
     include Service::Base
 
-    options { attribute :expected_index_topic_id, :integer }
+    options do
+      attribute :expected_index_topic_id, :integer
+      attribute :publish_changes, :boolean, default: true
+    end
 
     params do
       attribute :category_id, :integer
@@ -37,7 +40,7 @@ module Documentation
     end
 
     only_if(:topic_index_assigned) { step :schedule_refresh }
-    only_if(:index_changed) { step :publish_changes }
+    only_if(:should_publish_changes) { step :publish_changes }
 
     private
 
@@ -120,8 +123,8 @@ module Documentation
       index_change == :assign && assigning_topic_mode(params:)
     end
 
-    def index_changed(index_change:)
-      index_change != :unchanged
+    def should_publish_changes(index_change:, options:)
+      options.publish_changes && index_change != :unchanged
     end
   end
 end

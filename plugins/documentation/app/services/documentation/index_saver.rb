@@ -4,6 +4,8 @@ module Documentation
   class IndexSaver
     include Service::Base
 
+    options { attribute :publish_changes, :boolean, default: true }
+
     params do
       attribute :category_id, :integer
       attribute :sections
@@ -188,7 +190,7 @@ module Documentation
       end
     end
 
-    only_if(:index_changed) { step :publish_changes }
+    only_if(:should_publish_changes) { step :publish_changes }
     model :index_structure, :build_response, optional: true
 
     private
@@ -258,8 +260,8 @@ module Documentation
       Action::WriteSidebarSections.call(index: saved_index, sections: built_sections, hidden_links:)
     end
 
-    def index_changed(built_sections:, index:)
-      built_sections.present? || index&.destroyed?
+    def should_publish_changes(built_sections:, index:, options:)
+      options.publish_changes && (built_sections.present? || index&.destroyed?)
     end
 
     def publish_changes(category:)
