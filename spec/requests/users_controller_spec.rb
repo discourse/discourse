@@ -6302,6 +6302,52 @@ RSpec.describe UsersController do
         expect(EmailToken.find_by(id: token.id)).to eq(nil)
       end
 
+      it "does not store the raw username in the rate limiter key" do
+        RateLimiter.enable
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: "a" * 50_000,
+              password: "invalid-password",
+              email: "updatedemail@example.com",
+            },
+            as: :json
+
+        expect(response.status).to eq(403)
+
+        keys = Discourse.redis.without_namespace.keys("*activate-edit-email-hr-username-*")
+        expect(keys).to be_present
+        expect(keys.sum(&:bytesize)).to be < 500
+      end
+
+      it "rate limits username case variants in the same bucket" do
+        RateLimiter.enable
+
+        5.times do |index|
+          put "/u/update-activation-email.json",
+              params: {
+                username: "CaseUser",
+                password: "invalid-password",
+                email: "updatedemail@example.com",
+              },
+              env: {
+                REMOTE_ADDR: "1.2.3.#{index}",
+              }
+          expect(response.status).to eq(403)
+        end
+
+        put "/u/update-activation-email.json",
+            params: {
+              username: "caseuser",
+              password: "invalid-password",
+              email: "updatedemail@example.com",
+            },
+            env: {
+              REMOTE_ADDR: "1.2.3.99",
+            }
+        expect(response.status).to eq(429)
+      end
+
       context "when the user is approved" do
         let(:approved_user) do
           Fabricate(

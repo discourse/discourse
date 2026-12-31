@@ -152,6 +152,25 @@ RSpec.describe Users::DiscourseIdController do
         post "/auth/discourse_id/revoke.json", params: { signature:, identifier:, timestamp: }
         expect(response.status).to eq(429)
       end
+
+      it "does not store the anonymous identifier in the rate limiter key" do
+        SiteSetting.enable_discourse_id = false
+        identifier = "attack-#{"a" * 200_000}"
+
+        post "/auth/discourse_id/revoke.json",
+             params: {
+               signature: "invalid",
+               identifier:,
+               timestamp: Time.now.to_i,
+             },
+             as: :json
+
+        expect(response.status).to eq(400)
+
+        keys = Discourse.redis.without_namespace.keys("*discourse_id_revoke*")
+        expect(keys).to be_present
+        expect(keys.sum(&:bytesize)).to be < 500
+      end
     end
   end
 end
