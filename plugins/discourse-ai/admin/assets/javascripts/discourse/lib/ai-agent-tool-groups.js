@@ -5,6 +5,10 @@ const TOOL_GROUPS = {
     "CreateArtifact",
     "ReadArtifact",
     "UpdateArtifact",
+    "CreateTopic",
+    "CreatePost",
+    "UpdateTopic",
+    "SetPostDeleted",
     "MarkAsSolved",
     "SetPostReaction",
     "SetTopicVote",
@@ -54,6 +58,7 @@ const TOOL_GROUPS = {
   moderation: [
     "AddReviewableNote",
     "CloseTopic",
+    "SetTopicPin",
     "DeleteTopic",
     "EditPost",
     "FlagPost",
