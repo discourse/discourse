@@ -63,6 +63,7 @@ export default class DiscourseConnectLoginPopup extends Service {
       features: `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
       onSuccess: () => this._reload(),
       cancelOnReturn: true,
+      closeOnTimeout: false,
     });
     if (!opened && !prepare) {
       return false;

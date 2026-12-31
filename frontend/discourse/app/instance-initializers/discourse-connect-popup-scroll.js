@@ -24,6 +24,13 @@ export default {
     const router = owner.lookup("service:router");
     router.one("routeDidChange", () => {
       schedule("afterRender", () => {
+        const topicRoute = router.currentRoute?.find(
+          (route) => route.name === "topic"
+        );
+        // Topic post windows change pixel offsets; let core position the post.
+        if (topicRoute && topicRoute.attributes?.posts_count !== 1) {
+          return;
+        }
         if (
           position.url === window.location.href &&
           Date.now() - position.at < 60_000

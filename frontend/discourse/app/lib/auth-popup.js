@@ -18,7 +18,16 @@ export default class AuthPopup {
     return false;
   }
 
-  open(url, { features, onSuccess, onTimeout, cancelOnReturn = false } = {}) {
+  open(
+    url,
+    {
+      features,
+      onSuccess,
+      onTimeout,
+      cancelOnReturn = false,
+      closeOnTimeout = true,
+    } = {}
+  ) {
     if (this.focus()) {
       return true;
     }
@@ -56,7 +65,7 @@ export default class AuthPopup {
       } catch {}
     }
     attempt.timeout = setTimeout(() => {
-      this.stop();
+      this.stop({ closeWindow: closeOnTimeout });
       onTimeout?.();
     }, MAX_WAIT_MS);
     return true;
@@ -118,7 +127,7 @@ export default class AuthPopup {
     attempt.interval = setInterval(() => this.#poll(attempt), POLL_INTERVAL_MS);
   }
 
-  stop() {
+  stop({ closeWindow = true } = {}) {
     const attempt = this.#attempt;
     this.#attempt = null;
     if (attempt) {
@@ -129,7 +138,9 @@ export default class AuthPopup {
       window.removeEventListener("focus", attempt.onFocus);
       document.removeEventListener("visibilitychange", attempt.onFocus);
       try {
-        attempt.popup.close();
+        if (closeWindow) {
+          attempt.popup.close();
+        }
       } catch {}
     }
   }

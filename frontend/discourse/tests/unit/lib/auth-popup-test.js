@@ -122,6 +122,51 @@ module("Unit | Lib | auth-popup", function (hooks) {
     assert.strictEqual(this.clock.countTimers(), 0);
   });
 
+  test("a session response after a non-closing timeout cannot complete the attempt", async function (assert) {
+    const timeout = sinon.stub();
+    this.popup.open("/login", {
+      onSuccess: this.success,
+      onTimeout: timeout,
+      closeOnTimeout: false,
+    });
+    await this.clock.tickAsync(296_000);
+    pretender.get("/session/current.json", () => response({}), 2000);
+    this.popup.startPolling();
+    await this.clock.tickAsync(4000);
+    assert.true(timeout.calledOnce, "the attempt times out during the request");
+    await this.clock.tickAsync(1010);
+    assert.true(
+      this.success.notCalled,
+      "the late response cannot log in the parent"
+    );
+    assert.true(this.window.close.notCalled, "the provider remains open");
+    assert.strictEqual(this.clock.countTimers(), 0, "polling remains stopped");
+  });
+
+  for (const completion of ["stop", "success"]) {
+    test(`non-closing timeout policy still closes on ${completion}`, async function (assert) {
+      this.popup.open("/login", {
+        onSuccess: this.success,
+        closeOnTimeout: false,
+      });
+      this.popup.startPolling();
+      if (completion === "stop") {
+        this.popup.stop();
+      } else {
+        pretender.get("/session/current.json", () => response({}));
+        await this.clock.tickAsync(3010);
+      }
+      await this.clock.tickAsync(1000);
+      assert.strictEqual(
+        this.success.callCount,
+        completion === "success" ? 1 : 0,
+        "only success is reported"
+      );
+      assert.true(this.window.close.calledOnce, "the popup is closed");
+      assert.strictEqual(this.clock.countTimers(), 0, "all timers are cleared");
+    });
+  }
+
   test("late preparation cannot navigate a replacement window", async function (assert) {
     let finish;
     this.popup.open("about:blank");

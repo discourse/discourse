@@ -55,6 +55,45 @@ module("Unit | Service | discourse-connect-login-popup", function (hooks) {
     );
   });
 
+  test("timeout releases polling and listeners without closing the provider", async function (assert) {
+    const channel = { close: sinon.stub() };
+    sinon.stub(window, "BroadcastChannel").returns(channel);
+    const removeFocus = sinon.spy(window, "removeEventListener");
+    const removeVisibility = sinon.spy(document, "removeEventListener");
+    pretender.get("/session/current.json", () => response(404, {}));
+
+    this.service.start();
+    await this.clock.tickAsync(299_500);
+    this.window.closed = true;
+    window.dispatchEvent(new Event("focus"));
+    this.window.closed = false;
+    await this.clock.tickAsync(510);
+
+    assert.true(this.window.close.notCalled, "the provider is not closed");
+    assert.true(channel.close.calledOnce, "the notification channel is closed");
+    assert.true(
+      removeFocus.calledWith("focus"),
+      "the focus listener is removed"
+    );
+    assert.true(
+      removeVisibility.calledWith("visibilitychange"),
+      "the visibility listener is removed"
+    );
+    assert.strictEqual(this.clock.countTimers(), 0, "all timers are cleared");
+
+    const requests = pretender.handledRequests.length;
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    channel.onmessage();
+    await this.clock.tickAsync(6000);
+    assert.strictEqual(
+      pretender.handledRequests.length,
+      requests,
+      "no further session checks run"
+    );
+    assert.true(this.reload.notCalled, "timeout does not reload the page");
+  });
+
   test("setting off and non-client sites keep redirects", function (assert) {
     this.settings.discourse_connect_login_popup = false;
     assert.false(this.service.start());
