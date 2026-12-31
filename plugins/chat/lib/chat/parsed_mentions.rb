@@ -5,8 +5,21 @@ module Chat
     def initialize(message)
       @message = message
 
-      mentions = parse_mentions(message)
-      group_mentions = parse_group_mentions(message)
+      cooked = message.cooked
+      may_have_mentions =
+        cooked.is_a?(String) && (cooked.include?("mention") || cooked.include?("&#"))
+
+      if !may_have_mentions
+        @has_global_mention = false
+        @has_here_mention = false
+        @parsed_direct_mentions = []
+        @parsed_group_mentions = []
+        return
+      end
+
+      doc = cooked_stripped(message)
+      mentions = doc.css(".mention").map(&:text)
+      group_mentions = doc.css(".mention-group").map(&:text)
 
       @has_global_mention = mentions.include?("@all")
       @has_here_mention = mentions.include?("@here")
@@ -35,10 +48,13 @@ module Chat
     end
 
     def direct_mentions
+      return User.none if @parsed_direct_mentions.empty?
       chat_users.where(username_lower: @parsed_direct_mentions)
     end
 
     def group_mentions
+      return User.none if @parsed_group_mentions.empty?
+
       group_ids = groups_to_mention.pluck(:id)
       group_user_ids = GroupUser.where(group_id: group_ids).pluck(:user_id)
       chat_users.where(id: group_user_ids)
@@ -73,6 +89,8 @@ module Chat
     end
 
     def visible_groups
+      return Group.none if @parsed_group_mentions.empty?
+
       @visible_groups ||=
         Group.where("LOWER(name) IN (?)", @parsed_group_mentions).visible_groups(@message.user)
     end
@@ -93,16 +111,10 @@ module Chat
     end
 
     def mentionable_groups
+      return Group.none if @parsed_group_mentions.empty?
+
       @mentionable_groups ||=
         Group.mentionable(@message.user, include_public: false).where(id: visible_groups.map(&:id))
-    end
-
-    def parse_mentions(message)
-      cooked_stripped(message).css(".mention").map(&:text)
-    end
-
-    def parse_group_mentions(message)
-      cooked_stripped(message).css(".mention-group").map(&:text)
     end
 
     def cooked_stripped(message)

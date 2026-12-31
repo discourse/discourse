@@ -452,6 +452,8 @@ module Chat
     end
 
     def upsert_mentions
+      return if parsed_mentions.count.zero? && !chat_mentions.exists?
+
       upsert_user_mentions
       upsert_group_mentions
       create_or_delete_all_mention
@@ -519,6 +521,8 @@ module Chat
     end
 
     def delete_mentions(mention_type, target_ids)
+      return if target_ids.empty?
+
       chat_mentions.where(type: mention_type, target_id: target_ids).destroy_all
     end
 
