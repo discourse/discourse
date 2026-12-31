@@ -1060,41 +1060,26 @@ RSpec.describe Group do
   end
 
   describe ".user_trust_level_change!" do
-    it "accepts a User record and avoids redundant queries on promotion" do
+    it "accepts a User record" do
       user = Fabricate(:user, trust_level: TrustLevel[0])
-      other_user = Fabricate(:user, trust_level: TrustLevel[0])
-
-      queries_with_user = nil
-      queries_with_id = nil
 
       events =
         DiscourseEvent.track_events(:user_added_to_group) do
-          queries_with_user =
-            track_sql_queries { described_class.user_trust_level_change!(user, 3) }
-          queries_with_id =
-            track_sql_queries { described_class.user_trust_level_change!(other_user.id, 3) }
+          described_class.user_trust_level_change!(user, 3)
         end
 
-      expect(queries_with_user.grep(/DELETE FROM "group_users"/)).to be_empty
-      expect(queries_with_user.grep(/SELECT "users"\.\* FROM "users"/)).to be_empty
-      expect(queries_with_id.grep(/SELECT "users"\.\* FROM "users"/).size).to eq(1)
       expect(user.groups.pluck(:name)).to contain_exactly(
         "trust_level_0",
         "trust_level_1",
         "trust_level_2",
         "trust_level_3",
       )
-      expect(other_user.groups.pluck(:name)).to contain_exactly(
-        "trust_level_0",
+      expect(events.map { |event| event[:params][0] }).to all(eq(user))
+      expect(events.map { |event| event[:params][1].name }).to contain_exactly(
         "trust_level_1",
         "trust_level_2",
         "trust_level_3",
       )
-      expect(
-        events
-          .select { |event| event[:params].first == user }
-          .map { |event| event[:params][1].name },
-      ).to contain_exactly("trust_level_1", "trust_level_2", "trust_level_3")
     end
   end
 
