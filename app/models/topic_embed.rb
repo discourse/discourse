@@ -186,7 +186,7 @@ class TopicEmbed < ActiveRecord::Base
   def self.find_remote(url)
     url = UrlHelper.normalized_encode(url)
     URI.parse(url) # ensure url parses, will raise if not
-    fd = FinalDestination.new(url, validate_uri: true, max_redirects: 5, follow_canonical: true)
+    fd = FinalDestination.new(url, max_redirects: 5, follow_canonical: true)
 
     uri = fd.resolve
     return if uri.blank?

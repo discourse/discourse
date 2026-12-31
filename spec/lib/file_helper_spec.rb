@@ -118,6 +118,24 @@ RSpec.describe FileHelper do
       tmpfile&.unlink
     end
 
+    it "normalizes protocol relative allowed_origins entries" do
+      url = "//eviltrout.com:8443/trout.png"
+      stub_request(:get, "https:#{url}").to_return(status: 200, body: png)
+
+      tmpfile =
+        FileHelper.download(
+          url,
+          max_file_size: 10_000,
+          tmp_file_name: "trouttmp",
+          allowed_origins: [URI(url)],
+        )
+
+      expect(Base64.encode64(tmpfile.read)).to eq(Base64.encode64(png))
+    ensure
+      tmpfile&.close
+      tmpfile&.unlink
+    end
+
     describe "when max_file_size is exceeded" do
       it "returns nil" do
         tmpfile =

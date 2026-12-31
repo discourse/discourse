@@ -35,6 +35,7 @@ class ApplicationController < ActionController::Base
   end
 
   around_action :ensure_dont_cache_page
+  before_action :check_api_key_scopes
   before_action :check_readonly_mode
   before_action :handle_theme
   before_action :set_current_user_for_logs
@@ -387,6 +388,7 @@ class ApplicationController < ActionController::Base
     else
       begin
         # 404 pages won't have the session and theme_keys without these:
+        check_api_key_scopes
         current_user
         handle_theme
       rescue Discourse::InvalidAccess
@@ -424,6 +426,10 @@ class ApplicationController < ActionController::Base
         Rails.logger.warn("Required plugin '#{plugin_name}' not found")
       end
     end
+  end
+
+  def check_api_key_scopes
+    current_user_provider.try(:check_api_key_scopes)
   end
 
   def set_current_user_for_logs
@@ -1009,6 +1015,7 @@ class ApplicationController < ActionController::Base
 
     @current_user =
       begin
+        check_api_key_scopes
         current_user
       rescue StandardError
         nil
