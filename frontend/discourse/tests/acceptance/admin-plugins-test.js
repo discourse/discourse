@@ -212,6 +212,14 @@ acceptance("Admin - Plugins - new navigation", function (needs) {
       },
     };
     server.get("/admin/plugins/chat.json", () => helper.response(chat));
+    server.get("/admin/plugins/no-feature.json", () =>
+      helper.response({
+        id: "no-feature",
+        name: "no-feature",
+        humanized_name: "No feature",
+        has_settings: true,
+      })
+    );
     server.get("/admin/plugins", () => helper.response({ plugins: [chat] }));
     server.get("/admin/config/site_settings.json", () =>
       helper.response({
@@ -236,6 +244,16 @@ acceptance("Admin - Plugins - new navigation", function (needs) {
     assert.dom(".admin-feature-item .d-page-header__title").hasText("Chat");
     assert.dom('[data-setting="chat_enabled"]').exists();
     assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+  });
+
+  test("a phone's header names the feature, or the plugin without one", async function (assert) {
+    const documentTitle = this.owner.lookup("service:document-title");
+
+    await visit("/admin/plugins/chat/settings");
+    assert.strictEqual(documentTitle.pageTitle, "Chat");
+
+    await visit("/admin/plugins/no-feature/settings");
+    assert.strictEqual(documentTitle.pageTitle, "No feature");
   });
 
   test("a plugin's Settings button on the Plugins list opens its feature tab", async function (assert) {
