@@ -31,4 +31,11 @@ declare module "discourse/models/reviewable" {
   }
 }
 
+declare module "discourse/models/topic" {
+  interface TopicFields {
+    /** Present on external bot PMs, regardless of the viewer's agent access. */
+    is_external_bot_pm?: true;
+  }
+}
+
 export {};
