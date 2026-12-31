@@ -860,7 +860,7 @@ discourse_ai:
     default: 3
     min: 1
     max: 100
-    admin_tab: llms-and-usage/settings
+    admin_tab: spam/ai-spam-detection
     admin_level: advanced
   ai_spam_detection_max_trust_level:
     default: 1
@@ -871,7 +871,7 @@ discourse_ai:
       - 2
       - 3
       - 4
-    admin_tab: llms-and-usage/settings
+    admin_tab: spam/ai-spam-detection
     admin_level: advanced
   ai_reviewable_action_suggestions_enabled:
     default: false

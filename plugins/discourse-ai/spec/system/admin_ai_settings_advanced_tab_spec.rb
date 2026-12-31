@@ -14,5 +14,10 @@ describe "AI settings on admin Advanced tabs" do
 
     expect(page).to have_css(".row.setting[data-setting='ai_ask_ai_external_sources']")
     expect(page).to have_no_css("[data-setting='ai_discover_agent']")
+
+    visit("/admin/features/moderation/spam/advanced")
+
+    expect(page).to have_css(".row.setting[data-setting='ai_spam_detection_max_trust_level']")
+    expect(page).to have_no_css("[data-setting='ai_spam_detection_enabled']")
   end
 end
