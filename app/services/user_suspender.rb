@@ -25,12 +25,13 @@ class UserSuspender
     end
   end
 
-  def self.unsuspend(user, by_user:)
+  def self.unsuspend(user, by_user:, reviewable_id: nil)
     user.with_lock(requires_new: true) do
       return if user.suspended_till.nil?
 
       user.update!(suspended_at: nil, suspended_till: nil)
-      StaffActionLogger.new(by_user).log_user_unsuspend(user)
+      log_opts = reviewable_id ? { reviewable_id: } : {}
+      StaffActionLogger.new(by_user).log_user_unsuspend(user, log_opts)
 
       DiscourseEvent.trigger(:user_unsuspended, user: user, by_user: by_user)
     end
