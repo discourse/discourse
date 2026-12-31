@@ -19,6 +19,7 @@ const TOOL_GROUPS = {
     "ListEvents",
     "ListChatChannels",
     "GetChatMessages",
+    "SendChatMessage",
     "ReadDocumentationIndex",
     "ListUnindexedDocumentationTopics",
     "EditDocumentationIndex",
