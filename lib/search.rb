@@ -1912,6 +1912,8 @@ class Search
   end
 
   def leading_topics_sql(query, type_filter)
+    return if @search_context.is_a?(User)
+
     if @order == :latest && !@in_title
       latest_topics_sql(query)
     elsif !@order && type_filter != "private_messages" && enough_title_matches?
