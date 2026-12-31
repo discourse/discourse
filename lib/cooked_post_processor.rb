@@ -69,7 +69,7 @@ class CookedPostProcessor
 
   def post_process_quotes
     @doc
-      .css("aside.quote")
+      .css("aside.quote[data-username]")
       .each do |q|
         post_number = q["data-post"]
         topic_id = q["data-topic"]
