@@ -6,6 +6,8 @@ module SiteSettingExtension
 
   SiteSettingChangeResult = Struct.new(:previous_value, :new_value)
   InvalidSettingAccess = Class.new(StandardError)
+  MISSING_VALUE = Object.new.freeze
+  private_constant :MISSING_VALUE
 
   delegate :description, :keywords, :placeholder, to: SiteSettings::LabelFormatter
 
@@ -1080,14 +1082,25 @@ module SiteSettingExtension
   end
 
   def diff_hash(new_hash, old)
+    return [], [] if new_hash == old
+
     changes = []
     deletions = []
+    additions = 0
 
     new_hash.each do |name, value|
-      changes << [name, value] if !old.has_key?(name) || old[name] != value
+      old_value = old.fetch(name, MISSING_VALUE)
+      if MISSING_VALUE.equal?(old_value)
+        additions += 1
+        changes << [name, value]
+      elsif old_value != value
+        changes << [name, value]
+      end
     end
 
-    old.each { |name, value| deletions << [name, value] unless new_hash.has_key?(name) }
+    if old.size + additions != new_hash.size
+      old.each { |name, value| deletions << [name, value] unless new_hash.key?(name) }
+    end
 
     [changes, deletions]
   end
@@ -1171,6 +1184,7 @@ module SiteSettingExtension
           klass = type_supervisor.get_enum_class(name)
           klass if klass.respond_to?(:wrap)
         end
+      mandatory_cache_key = :"#{name}_mandatory"
 
       define_singleton_method clean_name do |scoped_to = nil|
         if themeable[clean_name]
@@ -1189,29 +1203,26 @@ module SiteSettingExtension
           end
         end
 
-        if plugins[name]
-          plugin = Discourse.plugins_by_name[plugins[name]]
+        if (plugin_name = plugins[name])
+          plugin = Discourse.plugins_by_name[plugin_name]
           return false if !plugin.configurable? && plugin.enabled_site_setting == name
         end
 
-        refresh! if current[name].nil?
+        # Will either be the value the admin changed the site setting to
+        # in the DB/provider, or the default value, which may also be affected
+        # by an upcoming change.
+        if (value = current[name]).nil?
+          refresh!
+          value = current[name]
+        end
 
-        value =
-          if UpcomingChanges.exists?(name)
-            UpcomingChanges.enabled?(name)
-          else
-            # Will either be the value the admin changed the site setting to
-            # in the DB/provider, or the default value, which may also be affected
-            # by an upcoming change.
-            current[name]
-          end
+        value = UpcomingChanges.enabled?(name) if UpcomingChanges.exists?(name)
 
         if (mandatory = mandatory_values[name])
-          m_key = :"#{name}_mandatory"
-          entry = parsed_settings_cache[m_key]
+          entry = parsed_settings_cache[mandatory_cache_key]
           return entry[2].dup if entry && entry[0] == mandatory && entry[1] == value
           merged = (mandatory.split("|") | value.to_s.split("|")).join("|").freeze
-          parsed_settings_cache[m_key] = [mandatory, value, merged]
+          parsed_settings_cache[mandatory_cache_key] = [mandatory, value, merged]
           return merged.dup
         end
 
@@ -1340,17 +1351,15 @@ module SiteSettingExtension
   #     title: "My awesome forum"
   #   }
   def fetch_setting_hash_from_provider
-    Hash[
-      *provider
-        .all
-        .map do |setting|
-          [
-            setting.name.to_sym,
-            type_supervisor.to_rb_value(setting.name, setting.value, setting.data_type),
-          ]
-        end
-        .flatten
-    ]
+    provider
+      .all
+      .each_with_object({}) do |setting, hash|
+        hash[setting.name.to_sym] = type_supervisor.to_rb_value(
+          setting.name,
+          setting.value,
+          setting.data_type,
+        )
+      end
   end
 
   def apply_upcoming_change_default_overrides_for!(name, upcoming_change_enabled:)

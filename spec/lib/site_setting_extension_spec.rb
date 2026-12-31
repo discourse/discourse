@@ -184,6 +184,38 @@ RSpec.describe SiteSettingExtension do
     end
   end
 
+  describe "#diff_hash" do
+    it "returns empty arrays for equal hashes" do
+      changes, deletions = settings.send(:diff_hash, { a: 1, b: nil }, { a: 1, b: nil })
+      expect(changes).to eq([])
+      expect(deletions).to eq([])
+    end
+
+    it "detects sparse value changes without reporting deletions" do
+      changes, deletions = settings.send(:diff_hash, { a: 1, b: 3 }, { a: 1, b: 2 })
+      expect(changes).to eq([[:b, 3]])
+      expect(deletions).to eq([])
+    end
+
+    it "distinguishes added nil values from existing nil values" do
+      changes, deletions = settings.send(:diff_hash, { a: nil, b: nil }, { a: nil })
+      expect(changes).to eq([[:b, nil]])
+      expect(deletions).to eq([])
+    end
+
+    it "detects both additions and deletions on equal-sized key replacement" do
+      changes, deletions = settings.send(:diff_hash, { a: 1, c: 3 }, { a: 1, b: 2 })
+      expect(changes).to eq([[:c, 3]])
+      expect(deletions).to eq([[:b, 2]])
+    end
+
+    it "detects key deletions" do
+      changes, deletions = settings.send(:diff_hash, { a: 1 }, { a: 1, b: 2 })
+      expect(changes).to eq([])
+      expect(deletions).to eq([[:b, 2]])
+    end
+  end
+
   describe "#client_settings_hash" do
     it "memoizes the hash until a setting changes" do
       settings.setting(:string_type, "haha", client: true)
