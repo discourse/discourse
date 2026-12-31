@@ -5,6 +5,21 @@ require_relative "shared_context_for_backup_restore"
 RSpec.describe BackupRestore::BackupFileHandler do
   include_context "with shared backup restore context"
 
+  describe ".download" do
+    it "downloads from an allowlisted internal host on a nonstandard port" do
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("backup.internal")
+      url = "https://backup.internal:8443/backups/backup.tar.gz"
+      stub_request(:get, url).to_return(status: 200, body: "backup")
+
+      tmpfile = described_class.download(url)
+
+      expect(tmpfile.read).to eq("backup")
+    ensure
+      tmpfile&.close
+      tmpfile&.unlink
+    end
+  end
+
   it "works with current backup file format" do
     expect_decompress_and_clean_up_to_work(
       backup_filename: "backup_since_v1.6.tar.gz",

@@ -50,6 +50,41 @@ RSpec.describe FinalDestination do
     FinalDestination.new(url, opts)
   end
 
+<<<<<<< refs/backport/target
+=======
+  describe ".with_url_policy" do
+    it "restores the enclosing policy when a nested block raises" do
+      destination = FinalDestination.new("https://example.com")
+
+      FinalDestination.with_url_policy(->(uri) { uri.hostname != "example.com" }) do
+        expect do
+          FinalDestination.with_url_policy(->(uri) { uri.hostname == "example.com" }) do
+            expect(destination.validate_uri).to eq(true)
+            raise ArgumentError, "failed fetch"
+          end
+        end.to raise_error(ArgumentError, "failed fetch")
+
+        expect(destination.validate_uri).to eq(false)
+      end
+
+      expect(destination.validate_uri).to eq(true)
+    end
+
+    it "blocks a fetch denied by the policy even for allowed_origins" do
+      url = "https://mirror.internal:8443/file.tar.gz"
+      destination = FinalDestination.new(url, allowed_origins: [url])
+      fd_stub_request(:get, url).to_return(status: 200, body: "ok")
+
+      FinalDestination.with_url_policy(->(uri) { uri.hostname != "mirror.internal" }) do
+        expect(destination.validate_uri).to eq(false)
+        expect(destination.get { |_response, _chunk, _uri| }).to be_nil
+      end
+
+      expect(a_request(:get, /file\.tar\.gz/)).not_to have_been_made
+    end
+  end
+
+>>>>>>> refs/backport/source
   it "correctly parses ignored hostnames" do
     fd =
       FinalDestination.new(
@@ -726,6 +761,106 @@ RSpec.describe FinalDestination do
         )
         expect(fd("http://discoursetest.minio.local:9000").validate_uri_format).to eq(true)
       end
+    end
+  end
+
+  describe "#validate_uri" do
+    it "raises ArgumentError when the removed validate_uri option is passed" do
+      expect { FinalDestination.new("https://example.com", validate_uri: false) }.to raise_error(
+        ArgumentError,
+      )
+    end
+
+    it "raises ArgumentError for invalid allowed_origins entries" do
+      [
+        "ftp://example.com",
+        "example.com",
+        "",
+        "https://mirror.example.org:invalid/path",
+        "http://[invalid",
+        "https://example.com:99999/path",
+      ].each do |invalid_origin|
+        expect {
+          FinalDestination.new("https://example.com", allowed_origins: [invalid_origin])
+        }.to raise_error(ArgumentError)
+      end
+
+      expect { FinalDestination.new("https://example.com", allowed_origins: "") }.to raise_error(
+        ArgumentError,
+      )
+    end
+
+    it "allows only matching scheme, hostname, and port in allowed_origins" do
+      allowed = [
+        "https://mirror.internal:8443/prefix",
+        "http://10.0.0.5",
+        "http://[::1]:8443",
+        URI::Generic.build(scheme: "https", host: "10.0.0.6"),
+      ]
+
+      expect(
+        FinalDestination.new(
+          "https://MIRROR.INTERNAL:8443/other/file.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(true)
+      expect(
+        FinalDestination.new(
+          "https://10.0.0.5/backup.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(true)
+      expect(
+        FinalDestination.new(
+          "http://[::1]:8443/backup.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(true)
+      expect(
+        FinalDestination.new(
+          "https://10.0.0.6/backup.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(true)
+
+      expect(
+        FinalDestination.new(
+          "http://mirror.internal:8443/file.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(false)
+      expect(
+        FinalDestination.new(
+          "https://mirror.internal:9200/file.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(false)
+      expect(
+        FinalDestination.new(
+          "https://other.internal:8443/file.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(false)
+      expect(
+        FinalDestination.new(
+          "http://10.0.0.6/backup.tar.gz",
+          allowed_origins: allowed,
+        ).validate_uri,
+      ).to eq(false)
+    end
+
+    it "blocks redirects from an allowed origin to an unapproved port" do
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("mirror.internal")
+      from = "https://mirror.internal:8443/file.tar.gz"
+      to = "http://mirror.internal:9200/admin"
+      fd_stub_request(:get, from).to_return(status: 302, headers: { "Location" => to })
+      fd_stub_request(:get, to).to_return(status: 200, body: "secret")
+
+      destination = FinalDestination.new(from, allowed_origins: [from])
+
+      expect(destination.get { |_response, _chunk, _uri| }).to be_nil
+      expect(a_request(:get, from)).to have_been_made.once
+      expect(a_request(:get, /admin/)).not_to have_been_made
     end
   end
 
