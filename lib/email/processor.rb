@@ -29,7 +29,10 @@ module Email
       incoming_email = @receiver.try(:incoming_email)
       rejection_message = handle_failure(@mail, e)
       if rejection_message.present?
-        set_incoming_email_rejection_message(incoming_email, rejection_message.body.to_s)
+        set_incoming_email_rejection_message(
+          incoming_email,
+          (rejection_message.text_part || rejection_message).body.to_s,
+        )
       end
     end
 
@@ -121,7 +124,7 @@ module Email
       # there might be more information available in the exception
       if message_template == :email_reject_invalid_post && e.message.size > 6
         message_template = :email_reject_invalid_post_specified
-        template_args[:post_error] = e.message
+        template_args[:post_error] = plain_text_error(e.message)
       end
 
       if message_template == :email_reject_post_too_short
@@ -166,6 +169,21 @@ module Email
       end
 
       client_message
+    end
+
+    def plain_text_error(message)
+      fragment = Nokogiri::HTML5.fragment(message.to_s.scrub)
+      fragment
+        .css("a[href]")
+        .each do |link|
+          href = link["href"].to_s.strip
+          label = link.text.strip
+          next if href.empty? || label == href
+
+          replacement = label.empty? ? href : "#{label} (#{href})"
+          link.replace(fragment.document.create_text_node(replacement))
+        end
+      fragment.text
     end
 
     def can_send_rejection_email?(email, type)

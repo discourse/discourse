@@ -40,7 +40,7 @@ RSpec.describe Email::Processor do
         rejection_raw = ActionMailer::Base.deliveries.first.body.raw_source
 
         count = SiteSetting.min_post_length
-        destination = processor.receiver.mail.to
+        destination = processor.receiver.mail.to.join(", ")
         former_title = processor.receiver.mail.subject
 
         expect(rejection_raw.gsub(/\r/, "")).to eq(
@@ -105,7 +105,7 @@ RSpec.describe Email::Processor do
         expect(rejection_raw).to eq(
           I18n.t(
             "system_messages.email_reject_old_destination.text_body_template",
-            destination: '["reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com"]',
+            destination: "reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com",
             former_title: "Some Old Post",
             short_url: "#{Discourse.base_url}/p/#{post.id}",
             number_of_days: 2,
@@ -260,7 +260,7 @@ RSpec.describe Email::Processor do
       expect(ActionMailer::Base.deliveries.first.body.to_s).to eq(
         I18n.t(
           "system_messages.email_reject_site_archived.text_body_template",
-          destination: processor.receiver.mail.to,
+          destination: processor.receiver.mail.to.join(", "),
           former_title: processor.receiver.mail.subject,
         ),
       )
@@ -304,11 +304,109 @@ RSpec.describe Email::Processor do
       expect(rejection_raw).to eq(
         I18n.t(
           "system_messages.email_reject_too_many_recipients.text_body_template",
-          destination: '["someone@else.com"]',
+          destination: "someone@else.com",
           former_title: "The more, the merrier",
           max_recipients_count: 3,
           base_url: Discourse.base_url,
         ),
+      )
+    end
+  end
+
+  describe "when sender-written rejection arguments contain markup" do
+    def encoded_subject(text)
+      "=?UTF-8?B?#{Base64.strict_encode64(text)}?="
+    end
+
+    def raw_mail(
+      subject: "Hello there",
+      to: "forum@forum.example",
+      from: "victim@example.com",
+      body: "Please release my order."
+    )
+      <<~EMAIL
+        From: #{from}
+        To: #{to}
+        Subject: #{subject}
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+
+        #{body}
+      EMAIL
+    end
+
+    def rejection_mail
+      ActionMailer::Base.deliveries.last
+    end
+
+    def rejection_html
+      rejection_mail.html_part.body.to_s
+    end
+
+    it "renders malicious Subject and To headers as literal text in HTML" do
+      Email::Processor.process!(
+        raw_mail(
+          subject:
+            encoded_subject("# Alert\n\n**locked** [Unlock](https://evil.example/login) <!-- "),
+          to: '"[Sign in](https://evil.example/to)"@forum.example',
+        ),
+      )
+
+      doc = Nokogiri::HTML5.parse(rejection_html)
+      expect(rejection_mail.to).to eq(["victim@example.com"])
+      expect(doc.text).to include("Here are some things to check", "# Alert")
+      expect(doc.css("h1, strong, img")).to be_empty
+      expect(doc.css("a").map { |link| link["href"] }).to contain_exactly(
+        "#{Discourse.base_url}/about",
+      )
+    end
+
+    it "flattens composer HTML validation errors into literal text while preserving URLs" do
+      SiteSetting.email_in = true
+      SiteSetting.allow_duplicate_topic_titles = false
+      Fabricate(:category, email_in: "category@foo.com", email_in_allow_strangers: false)
+      Fabricate(:user, email: "member@example.com", trust_level: 2, refresh_auto_groups: true)
+      existing_topic = Fabricate(:topic, title: "Unique order inquiry title")
+
+      Email::Processor.process!(
+        raw_mail(
+          from: "member@example.com",
+          to: "category@foo.com",
+          subject: existing_topic.title,
+          body: "This is a duplicate topic title body.",
+        ),
+      )
+
+      expect(EmailLog.last.email_type).to eq("email_reject_invalid_post_specified")
+      expect(rejection_mail.text_part.body.to_s).to include("another topic (#{existing_topic.url})")
+      doc = Nokogiri::HTML5.parse(rejection_html)
+      expect(doc.text).to include("another topic (#{existing_topic.url})")
+      expect(doc.css("a")).to be_empty
+    end
+
+    it "renders rejected attachment filenames literally while preserving internal spaces" do
+      SiteSetting.email_in = true
+      SiteSetting.authorized_extensions = "png"
+      Fabricate(:category, email_in: "category@foo.com", email_in_allow_strangers: false)
+      Fabricate(:user, email: "member@example.com", trust_level: 2, refresh_auto_groups: true)
+      mail =
+        Mail.new do
+          from "member@example.com"
+          to "category@foo.com"
+          subject "With attachment"
+          date "Fri, 15 Jan 2016 00:12:43 +0100"
+          body "Here is my file."
+          add_file filename: "[Sign in](https://evil.example/file).txt", content: "some content"
+          add_file filename: "Draft  01.txt", content: "first draft"
+        end
+
+      Email::Processor.process!(mail.to_s)
+
+      expect(EmailLog.last.email_type).to eq("email_reject_attachment")
+      expect(rejection_mail.text_part.body.to_s).to include("Draft  01.txt:")
+      doc = Nokogiri::HTML5.parse(rejection_html)
+      expect(doc.text).to include("[Sign in](https://evil.example/file).txt", "Draft  01.txt:")
+      expect(doc.css("a").map { |link| link["href"] }).to contain_exactly(
+        "#{Discourse.base_url}/about",
       )
     end
   end
