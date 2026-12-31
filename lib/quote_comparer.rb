@@ -55,7 +55,15 @@ class QuoteComparer
       Topic.visible_post_types.include?(parent_post.post_type) || whisper_to_whisper
     return if !same_topic_visible
 
-    users = [@quoting_post.user, @quoting_post.last_editor].uniq
-    parent_post if users.all? { |user| Guardian.new(user).can_see_post?(parent_post) }
+    user_ids = [
+      @quoting_post.user_id,
+      @quoting_post.last_editor_id,
+      @quoting_post.try(:rendering_user_id),
+      *@quoting_post.post_revisions.pluck(:user_id),
+    ].compact.uniq
+    return if user_ids.empty?
+
+    users_by_id = User.where(id: user_ids).index_by(&:id)
+    parent_post if user_ids.all? { |id| Guardian.new(users_by_id[id]).can_see_post?(parent_post) }
   end
 end
