@@ -2111,10 +2111,9 @@ class UsersController < ApplicationController
   private
 
   def create_user_from_params(user, new_user_params)
-    if new_user_params[:custom_fields]
-      new_user_params[:custom_fields] = user.custom_fields.merge(new_user_params[:custom_fields])
-    end
-    user.attributes = new_user_params
+    custom_fields = new_user_params[:custom_fields]
+    user.attributes = new_user_params.except(:custom_fields)
+    user.custom_fields.merge!(custom_fields) if custom_fields.respond_to?(:to_hash)
 
     # Handle API approval and
     # auto approve users based on auto_approve_email_domains setting
