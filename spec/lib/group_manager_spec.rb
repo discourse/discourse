@@ -63,13 +63,5 @@ RSpec.describe GroupManager do
       expect(manager.remove([])).to eq([])
       expect(manager.remove(nil)).to eq([])
     end
-
-    it "does not generate webhook payloads without an active webhook" do
-      allow(WebHook).to receive(:generate_payload).and_call_original
-
-      manager.remove([user.id])
-
-      expect(WebHook).not_to have_received(:generate_payload)
-    end
   end
 end

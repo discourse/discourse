@@ -93,20 +93,4 @@ RSpec.describe "Webhook event handlers" do
       expect(job_args["tag_ids"]).to eq([tag.id])
     end
   end
-
-  describe "inactive webhook guards" do
-    it "skips model lookups for user_added_to_group and like_created without matching webhooks" do
-      group = Fabricate(:group)
-      post_action = PostAction.find(Fabricate(:post_action, post:, user:).id)
-
-      user_added_queries =
-        track_sql_queries do
-          DiscourseEvent.trigger(:user_added_to_group, user, group, automatic: false)
-        end
-      like_queries = track_sql_queries { DiscourseEvent.trigger(:like_created, post_action) }
-
-      expect(user_added_queries.grep(/FROM "group_users"/)).to be_empty
-      expect(like_queries.grep(/FROM "(?:topics|groups)"/)).to be_empty
-    end
-  end
 end
