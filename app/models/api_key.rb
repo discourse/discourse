@@ -227,6 +227,8 @@ class ApiKey < ActiveRecord::Base
     api_key_scopes.blank? || api_key_scopes.any? { |s| s.permits?(env) }
   end
 
+  alias_method :allow?, :request_allowed?
+
   def expired?
     expires_at.present? && expires_at <= Time.current
   end

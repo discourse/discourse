@@ -138,9 +138,7 @@ class TopicsFilter
       end
     end
 
-    if in_subset.present?
-      apply_filter(filter: "in", filter_values: [in_subset], key_prefixes: [nil])
-    end
+    filter_in(values: [in_subset], subset: true) if in_subset.present?
 
     negated_topic_scopes.each { |matched_topics| @scope = @scope.where.not(id: matched_topics) }
 
@@ -755,7 +753,16 @@ class TopicsFilter
     @scope.merge(scope1.or(scope2))
   end
 
-  def filter_in(values:)
+  def unread_scope(subset:, unified: false)
+    user = @guardian.user
+    unread = TopicQuery.unread_filter(@scope, whisperer: user.whisperer?)
+    # Navigation tabs share the tracking report's bound; explicit searches cover all history.
+    return unread unless subset
+
+    unread.where(UserStat.unread_checkpoint_filter_sql(user.id, unified:))
+  end
+
+  def filter_in(values:, subset: false)
     values.uniq!
 
     values.map! { |value| value.split(",") }.flatten!
@@ -795,7 +802,7 @@ class TopicsFilter
 
       if values.delete("new-replies")
         ensure_topic_users_reference!
-        @scope = TopicQuery.unread_filter(@scope, whisperer: @guardian.user.whisperer?)
+        @scope = unread_scope(subset:)
       end
 
       if values.delete("new")
@@ -805,7 +812,7 @@ class TopicsFilter
             @scope,
             treat_as_new_topic_start_date: @guardian.user.user_option.treat_as_new_topic_start_date,
           )
-        unread_topics = TopicQuery.unread_filter(@scope, whisperer: @guardian.user.whisperer?)
+        unread_topics = unread_scope(subset:, unified: true)
         @scope = combine_scopes_with_or(new_topics, unread_topics)
       end
 

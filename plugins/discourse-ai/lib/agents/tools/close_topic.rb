@@ -3,7 +3,10 @@
 module DiscourseAi
   module Agents
     module Tools
-      class CloseTopic < Tool
+      class CloseTopic < McpTool
+        MCP_IDENTIFIER = "discourse_set_topic_closed"
+        LEGACY_NAME = "close_topic"
+
         def self.signature
           {
             name: name,
@@ -37,35 +40,45 @@ module DiscourseAi
           }
         end
 
-        def self.name
-          "close_topic"
-        end
-
         def self.requires_approval?
           true
         end
 
-        def invoke
-          topic = Topic.find_by(id: parameters[:topic_id])
-          if !topic
+        def validation_error
+          target = Topic.find_by(id: parameters[:topic_id])
+          if !target || !guardian.can_see?(target) || target.private_message?
             return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_found"))
           end
 
-          if !guardian.can_close_topic?(topic)
-            return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_allowed"))
+          if [true, false].exclude?(parameters[:closed])
+            return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.invalid_closed"))
           end
 
           if reason.blank?
             return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.no_reason"))
           end
 
-          closed = !!parameters[:closed]
+          nil
+        end
 
-          opts = {}
-          opts[:message] = reason if !!parameters[:public_reason]
-          TopicStatusUpdater.new(topic, acting_user).update!("closed", closed, opts)
+        def invoke
+          if (error = validation_error)
+            return error
+          end
+
+          mcp_operation.set!(
+            { "topic_id" => parameters[:topic_id], "closed" => parameters[:closed] },
+            guardian:,
+            actor: acting_user,
+            message: (reason if !!parameters[:public_reason]),
+            private_messages: false,
+          )
 
           { status: "success", message: I18n.t("discourse_ai.ai_bot.close_topic.success") }
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_allowed"))
+        rescue DiscourseMcp::ToolError => e
+          error_response(e.message)
         end
 
         def description_args

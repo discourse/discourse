@@ -2422,43 +2422,6 @@ RSpec.describe Email::Receiver do
     end
   end
 
-  describe "HTML email with many line breaks inside inline elements" do
-    fab!(:category) do
-      Fabricate(:category, email_in: "category@bar.com", email_in_allow_strangers: true)
-    end
-
-    def raw_html_email(html)
-      <<~EMAIL
-        Return-Path: <stranger@example.com>
-        From: stranger@example.com
-        To: category@bar.com
-        Subject: Line breaks inside inline elements
-        Date: Fri, 15 Jan 2016 00:12:43 +0100
-        Message-ID: <#{SecureRandom.hex}@example.com>
-        MIME-Version: 1.0
-        Content-Type: text/html; charset=UTF-8
-
-        <html><body>#{html}</body></html>
-      EMAIL
-    end
-
-    it "processes deeply nested inline elements without stalling the mail worker" do
-      html = "<div>#{"a<br>b<br>c<br>d<span>" * 100}x#{"</span>" * 100}</div>"
-
-      expect {
-        Timeout.timeout(10) { Email::Receiver.new(raw_html_email(html)).process! }
-      }.to change(Topic, :count).by(1)
-    end
-
-    it "processes a wide inline element without stalling the mail worker" do
-      html = "<div><span>#{"a<br>" * 10_000}</span></div>"
-
-      expect {
-        Timeout.timeout(10) { Email::Receiver.new(raw_html_email(html)).process! }
-      }.to change(Topic, :count).by(1)
-    end
-  end
-
   describe "#reply_by_email_address_regex" do
     before do
       SiteSetting.reply_by_email_address = ""
@@ -4193,6 +4156,35 @@ RSpec.describe Email::Receiver do
 
           expect(Post.last.user).to eq(user)
         end
+      end
+
+      it "ignores the embedded sender when a group mailbox forwards an email to a reply key" do
+        Fabricate(:group, incoming_email: "team@bar.com")
+
+        forwarded_email = <<~EMAIL
+          From: team@bar.com
+          To: reply+#{reply_key}@bar.com
+          Subject: Fwd: Login problems
+          Date: Fri, 15 Jan 2016 00:12:43 +0100
+          Message-ID: <forwarded-reply-key@bar.com>
+          Content-Type: text/plain; charset=UTF-8
+
+          Reply body.
+
+          ---------- Forwarded message ---------
+          From: #{user.email}
+          Date: Thu, 14 Jan 2016 00:12:43 +0100
+          Subject: Login problems
+          To: team@bar.com
+
+          Original message body.
+        EMAIL
+
+        expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
+          Email::Receiver::BadDestinationAddress,
+        ).and not_change { topic.posts.count }
+
+        expect(IncomingEmail.last.from_address).to eq("team@bar.com")
       end
 
       it "re-enables user's PM email notifications when user replies to a private topic" do

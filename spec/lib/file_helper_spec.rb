@@ -30,12 +30,13 @@ RSpec.describe FileHelper do
           client&.close
         end
 
+      url = "http://example.com:#{server.addr[1]}/image.jpg"
       file =
         FileHelper.download(
-          "http://example.com:#{server.addr[1]}/image.jpg",
+          url,
           max_file_size: size,
           tmp_file_name: "image",
-          validate_uri: false,
+          allowed_origins: [url],
         )
 
       expect(file.size).to eq(size)
@@ -146,6 +147,24 @@ RSpec.describe FileHelper do
           "//eviltrout.com/trout.png",
           max_file_size: 10_000,
           tmp_file_name: "trouttmp",
+        )
+
+      expect(Base64.encode64(tmpfile.read)).to eq(Base64.encode64(png))
+    ensure
+      tmpfile&.close
+      tmpfile&.unlink
+    end
+
+    it "normalizes protocol relative allowed_origins entries" do
+      url = "//eviltrout.com:8443/trout.png"
+      stub_request(:get, "https:#{url}").to_return(status: 200, body: png)
+
+      tmpfile =
+        FileHelper.download(
+          url,
+          max_file_size: 10_000,
+          tmp_file_name: "trouttmp",
+          allowed_origins: [URI(url)],
         )
 
       expect(Base64.encode64(tmpfile.read)).to eq(Base64.encode64(png))

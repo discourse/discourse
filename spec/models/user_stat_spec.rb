@@ -128,59 +128,173 @@ RSpec.describe UserStat do
     end
   end
 
-  describe ".update_first_unread" do
-    fab!(:user) { Fabricate(:user, last_seen_at: Time.zone.now) }
+  describe ".refresh_unread_checkpoint" do
+    fab!(:user)
 
-    shared_examples "finding the first unread logged in category topic" do |enabled:|
-      it "includes logged-in pseudogroup topics with granular permissions #{enabled}" do
-        freeze_time
-        SiteSetting.granular_anonymous_and_logged_in_groups_permissions = enabled
-        author = Fabricate(:admin)
-        category = Fabricate(:category, permissions: { logged_in_users: :readonly })
-        post = create_post(category: category, user: author, created_at: 1.hour.ago)
-        private_category = Fabricate(:private_category, group: Fabricate(:group))
-        private_post =
-          create_post(category: private_category, user: author, created_at: 2.hours.ago)
-        [post, private_post].each do |unread_post|
-          TopicUser.change(
-            user.id,
-            unread_post.topic_id,
-            last_read_post_number: 0,
-            notification_level: TopicUser.notification_levels[:tracking],
-          )
+    it "keeps the newest historical unreads without widening the live window on overflow" do
+      freeze_time
+      older, tied, newest, boundary =
+        [3.years.ago, 3.years.ago, 2.years.ago, 1.week.ago].map do |date|
+          topic = Fabricate(:topic, highest_post_number: 2, updated_at: date)
+          Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+          topic
         end
 
-        UserStat.update_first_unread(1.day.ago)
-
-        expected = post.topic.reload.updated_at
-        expect(user.user_stat.reload.first_unread_at).to eq_time(expected)
+      stub_const(UserStat, :HISTORICAL_UNREAD_LIMIT, 2) do
+        UserStat.refresh_unread_checkpoint(user.id)
       end
+
+      stat = user.user_stat.reload
+      expect(stat.unread_checkpoint_at).to eq_time(1.week.ago)
+      expect(stat.historical_unread_topic_ids).to eq([newest.id, tied.id])
+
+      freeze_time 1.week.from_now
+      expect(TopicQuery.new(user).list_unread.topics).to contain_exactly(newest, tied, boundary)
+      expect(TopicTrackingState.report_count_by_type(user, type: "unread")).to eq(3)
+
+      older.touch
+      expect(TopicQuery.new(user).list_unread.topics).to contain_exactly(
+        older,
+        tied,
+        newest,
+        boundary,
+      )
     end
 
-    context "when granular permissions are disabled" do
-      include_examples "finding the first unread logged in category topic", enabled: false
+    it "keeps hidden candidates without granting access and drops stale IDs on refresh" do
+      group = Fabricate(:group)
+      category = Fabricate(:private_category, group:)
+      topic = Fabricate(:topic, category:, highest_post_number: 2, updated_at: 2.years.ago)
+      state = Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      expect(user.user_stat.reload.historical_unread_topic_ids).to eq([topic.id])
+      expect(TopicQuery.new(user).list_unread.topics).to be_empty
+      group.add(user)
+      expect(TopicQuery.new(user.reload).list_unread.topics).to eq([topic])
+
+      state.update!(last_read_post_number: 2)
+      expect(TopicQuery.new(user).list_unread.topics).to be_empty
+      UserStat.refresh_unread_checkpoint(user.id)
+      expect(user.user_stat.reload.historical_unread_topic_ids).to be_empty
     end
 
-    context "when granular permissions are enabled" do
-      include_examples "finding the first unread logged in category topic", enabled: true
+    it "repairs tracked inserts and manual promotions without duplicating IDs" do
+      user.user_option.update!(auto_track_topics_after_msecs: 0)
+      inserted, promoted =
+        Fabricate.times(2, :topic, highest_post_number: 3, updated_at: 2.years.ago)
+      Fabricate(:topic_user_regular, user:, topic: promoted, last_read_post_number: 1)
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      TopicUser.update_last_read(user, inserted.id, 1, 1, 1)
+      TopicUser.change(
+        user.id,
+        promoted.id,
+        notification_level: TopicUser.notification_levels[:tracking],
+      )
+      TopicUser.change(user.id, inserted.id, last_read_post_number: 2)
+
+      expect(user.user_stat.reload.historical_unread_topic_ids).to eq([inserted.id, promoted.id])
+      expect(TopicQuery.new(user).list_unread.topics).to contain_exactly(inserted, promoted)
+    end
+
+    it "invalidates on bulk promotion and still finds every newly tracked topic" do
+      topics = Fabricate.times(3, :topic, highest_post_number: 3, updated_at: 2.years.ago)
+      topics.each do |topic|
+        Fabricate(:topic_user_regular, user:, topic:, last_read_post_number: 1)
+      end
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      CategoryUser.set_notification_level_for_category(
+        user,
+        CategoryUser.notification_levels[:tracking],
+        topics.first.category_id,
+      )
+
+      expect(user.user_stat.reload.unread_checkpoint_at).to be_nil
+      expect(TopicQuery.new(user).list_unread.topics).to match_array(topics)
+    end
+
+    it "keeps a full checkpoint warm when tracking recent and historical topics" do
+      tracked, promoted =
+        Fabricate.times(2, :topic, highest_post_number: 2, updated_at: 2.years.ago)
+      recent = Fabricate(:topic, highest_post_number: 2)
+      Fabricate(:topic_user_tracking, user:, topic: tracked, last_read_post_number: 1)
+      [recent, promoted].each do |topic|
+        Fabricate(:topic_user_regular, user:, topic:, last_read_post_number: 1)
+      end
+
+      stub_const(UserStat, :HISTORICAL_UNREAD_LIMIT, 1) do
+        UserStat.refresh_unread_checkpoint(user.id)
+        tracking = TopicUser.notification_levels[:tracking]
+        TopicUser.change(user.id, recent.id, notification_level: tracking)
+        expect(TopicQuery.new(user).list_unread.topics).to contain_exactly(tracked, recent)
+
+        TopicUser.change(user.id, promoted.id, notification_level: tracking)
+        expect(TopicQuery.new(user).list_unread.topics).to contain_exactly(promoted, recent)
+
+        TopicUser.change(user.id, tracked.id, notification_level: tracking)
+        TopicUser.change(
+          user.id,
+          tracked.id,
+          notification_level: TopicUser.notification_levels[:watching],
+        )
+      end
+
+      expect(user.user_stat.reload.historical_unread_topic_ids).to eq([promoted.id])
+      expect(Jobs::RefreshUnreadCheckpoint.jobs).to be_empty
+    end
+  end
+
+  describe ".unread_checkpoint_filter_sql" do
+    fab!(:user)
+
+    it "counts newly accessible unread topics before the first checkpoint has been built" do
+      group = Fabricate(:group)
+      category = Fabricate(:private_category, group:)
+      topic = Fabricate(:topic, category:, highest_post_number: 2, updated_at: 2.years.ago)
+      Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+      user.user_stat.update!(first_unread_at: 1.hour.ago)
+
+      group.add(user)
+
+      expect(TopicTrackingState.report_count_by_type(user.reload, type: "unread")).to eq(1)
+      expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+      expect(Jobs::RefreshUnreadCheckpoint.jobs.size).to eq(1)
+    end
+
+    it "still returns unread topics when the background queue is unavailable" do
+      topic = Fabricate(:topic, highest_post_number: 2, updated_at: 2.years.ago)
+      Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+      Jobs::RefreshUnreadCheckpoint.expects(:client_push).raises(ConnectionPool::TimeoutError)
+
+      expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+    end
+
+    it "keeps using a valid checkpoint while refreshing it on the first read after a week" do
+      freeze_time
+      topic = Fabricate(:topic, highest_post_number: 2, updated_at: 2.years.ago)
+      Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 1)
+      UserStat.refresh_unread_checkpoint(user.id)
+      original = user.user_stat.reload.unread_checkpoint_refreshed_at
+
+      freeze_time original + 1.week - 1.second
+      expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+      expect(Jobs::RefreshUnreadCheckpoint.jobs).to be_empty
+
+      freeze_time original + 1.week
+      expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+      expect(TopicTrackingState.report(user).map(&:topic_id)).to include(topic.id)
+      expect(Jobs::RefreshUnreadCheckpoint.jobs.size).to eq(1)
+      expect(user.user_stat.reload.unread_checkpoint_refreshed_at).to eq_time(original)
+
+      Jobs::RefreshUnreadCheckpoint.new.execute(user_id: user.id)
+      expect(user.user_stat.reload.unread_checkpoint_refreshed_at).to eq_time(Time.current)
     end
   end
 
   describe "ensure consistency!" do
-    it "can update first unread" do
-      post = create_post
-
-      freeze_time 10.minutes.from_now
-      create_post(topic_id: post.topic_id)
-
-      post.user.update!(last_seen_at: Time.now)
-
-      UserStat.ensure_consistency!
-
-      post.user.user_stat.reload
-      expect(post.user.user_stat.first_unread_at).to eq_time(Time.zone.now)
-    end
-
     it "updates first unread pm timestamp correctly" do
       freeze_time
 

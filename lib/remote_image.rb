@@ -28,10 +28,8 @@ module RemoteImage
     result = nil
 
     begin
-      # validation is skipped to keep fetching images on non-standard ports,
-      # FinalDestination::HTTP still guards against SSRF
       FinalDestination
-        .new(url, validate_uri: false, open_timeout: 2, read_timeout: 2, max_body_bytes: max_bytes)
+        .new(url, open_timeout: 2, read_timeout: 2, max_body_bytes: max_bytes)
         .get do |_response, chunk, _uri|
           next if chunk.nil?
           buffer << chunk

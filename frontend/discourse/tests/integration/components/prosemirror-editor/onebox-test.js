@@ -137,6 +137,37 @@ module(
       });
     }
 
+    test("a pasted onebox keeps only its URL", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      editor.view.pasteHTML(
+        `<aside class="onebox" data-onebox-src="${URL}"><button>Open</button></aside>`
+      );
+      await settled();
+
+      assert
+        .dom(".ProseMirror button")
+        .doesNotExist("the pasted markup is not rendered");
+      assert.strictEqual(editor.value, URL);
+    });
+
+    test("typing after pasting a onebox continues after its URL", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      view.pasteHTML(`<aside class="onebox" data-onebox-src="${URL}"></aside>`);
+      view.dispatch(view.state.tr.insertText(" next"));
+
+      assert.strictEqual(editor.value, `${URL} next`);
+    });
+
+    test("a pasted onebox with a missing or malformed URL keeps its text", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      editor.view.pasteHTML(
+        `<aside class="onebox"><p>one</p></aside><aside class="onebox" data-onebox-src="not a url"><p>two</p></aside>`
+      );
+
+      assert.strictEqual(editor.value, "one\n\ntwo");
+    });
+
     test("mixed selections keep card URLs separate from destination text", async function (assert) {
       const [editor] = await setupRichEditor(assert, "");
       const { view } = editor;

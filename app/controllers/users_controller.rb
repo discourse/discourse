@@ -1232,13 +1232,14 @@ class UsersController < ApplicationController
     RateLimiter.new(nil, "activate-edit-email-hr-#{request.remote_ip}", 5, 1.hour).performed!
 
     if params[:username].present?
+      username = params[:username].to_s
       RateLimiter.new(
         nil,
-        "activate-edit-email-hr-username-#{params[:username]}",
+        "activate-edit-email-hr-username-#{User.normalize_username(username.strip)}",
         5,
         1.hour,
       ).performed!
-      @user = User.find_by_username_or_email(params[:username])
+      @user = User.find_by_username_or_email(username)
       raise Discourse::InvalidAccess.new if @user.blank?
     elsif user_key = session[SessionController::ACTIVATE_USER_KEY]
       RateLimiter.new(nil, "activate-edit-email-hr-user-key-#{user_key}", 5, 1.hour).performed!
@@ -2236,7 +2237,9 @@ class UsersController < ApplicationController
     authentication = UserAuthenticator.new(user, server_session)
     authentication.unstage!(signup_email:) if signup_email
 
-    user.attributes = new_user_params
+    custom_fields = new_user_params[:custom_fields]
+    user.attributes = new_user_params.except(:custom_fields)
+    user.custom_fields.merge!(custom_fields) if custom_fields.respond_to?(:to_hash)
 
     # Handle API approval and
     # auto approve users based on auto_approve_email_domains setting

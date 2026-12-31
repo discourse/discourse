@@ -217,6 +217,53 @@ RSpec.describe DiscourseAi::Agents::Agent do
     expect(tool_instance.parameters[:status]).to eq("open")
   end
 
+  it "enforces boolean enums when false is not allowed" do
+    custom_tool =
+      AiTool.create!(
+        name: "Summary only",
+        tool_name: "summary_only",
+        description: "Summary only tool",
+        summary: "Summary only",
+        parameters: [{ name: "summary", type: "boolean", enum: [true] }],
+        script: "function invoke(params) { return params; }",
+        created_by_id: Discourse.system_user.id,
+      )
+    agent_record =
+      AiAgent.create!(
+        name: "BooleanEnumAgent",
+        description: "Test",
+        system_prompt: "Test",
+        tools: [["custom-#{custom_tool.id}", nil, false]],
+        allowed_group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+      )
+    agent_instance = agent_record.class_instance.new
+
+    [false, "false"].each do |rejected_value|
+      tool_call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "enum-bool",
+          name: "summary_only",
+          parameters: {
+            summary: rejected_value,
+          },
+        )
+      tool_instance = agent_instance.find_tool(tool_call, bot_user: nil, llm: nil, context: nil)
+      expect(tool_instance.parameters).to eq({})
+    end
+
+    custom_tool.update!(parameters: [{ name: "summary", type: "boolean", enum: %w[true false] }])
+    tool_call =
+      DiscourseAi::Completions::ToolCall.new(
+        id: "enum-bool-str",
+        name: "summary_only",
+        parameters: {
+          summary: false,
+        },
+      )
+    tool_instance = agent_instance.find_tool(tool_call, bot_user: nil, llm: nil, context: nil)
+    expect(tool_instance.parameters).to eq({ summary: false })
+  end
+
   it "can coerce integers" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(

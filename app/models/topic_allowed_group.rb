@@ -4,7 +4,7 @@ class TopicAllowedGroup < ActiveRecord::Base
   belongs_to :topic
   belongs_to :group
 
-  validates :topic_id, uniqueness: { scope: :group_id }
+  validates :topic_id, uniqueness: { scope: :group_id }, allow_nil: true
 end
 
 # == Schema Information

@@ -457,6 +457,9 @@ en:
       catalog_names:
         change_topic_category: "Change topic category"
         change_topic_tags: "Change topic tags"
+        create_private_message: "Create personal message"
+        reply_private_message: "Reply to personal message"
+        invite_to_private_message: "Invite to personal message"
         search_tag_groups: "Search tag groups"
         list_tag_groups: "List tag groups"
         get_tag_group: "Get tag group"
@@ -489,9 +492,14 @@ en:
         list_group_posts: "List group posts"
         get_category: "Get category settings"
         get_current_user: "Get current user"
+        update_user: "Update user profile"
+        set_user_status: "Set user status"
         list_bookmarks: "List bookmarks"
         list_notifications: "List notifications"
         get_draft: "Get draft"
+        save_draft: "Save draft"
+        delete_draft: "Delete draft"
+        upload_file: "Upload file"
         list_private_messages: "List personal messages"
         read_private_message: "Read personal message"
         get_user: "Get user"
@@ -506,6 +514,8 @@ en:
         list_user_accounts: "List user accounts"
         create_user_account: "Create user account"
         manage_user_activation: "Manage user activation"
+        unsuspend_user: "Unsuspend user"
+        unsilence_user: "Unsilence user"
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
@@ -856,6 +866,10 @@ en:
           deleted: "Deleted"
           listed: "Listed"
           unlisted: "Unlisted"
+        pin_states:
+          unpinned: "Unpinned"
+          pinned: "Pinned"
+          pinned_globally: "Pinned globally"
         no_solution: "No solution"
         solution_post: "Post #%{number}"
         mark_solution_question: "Do you want to mark %{post} as a solution?"
@@ -1266,8 +1280,15 @@ en:
         users: "List users"
         flag_post: "Flag post"
         close_topic: "Close topic"
+        discourse_set_topic_pin: "Set topic pin"
+        discourse_create_topic: "Create topic"
+        discourse_create_post: "Create post"
+        discourse_update_topic: "Update topic"
+        discourse_post_set_deleted: "Delete or recover own post"
         suspend_user: "Suspend user"
+        discourse_unsuspend_user: "Unsuspend user"
         silence_user: "Silence user"
+        discourse_unsilence_user: "Unsilence user"
         unlist_topic: "Unlist topic"
         lock_post: "Lock post"
         delete_topic: "Delete topic"
@@ -1321,8 +1342,16 @@ en:
         discourse_bookmark_list: "List bookmarks"
         discourse_notification_list: "List notifications"
         discourse_get_draft: "Get draft"
+        discourse_save_draft: "Save draft"
+        discourse_delete_draft: "Delete draft"
+        discourse_upload_file: "Upload file"
+        discourse_update_user: "Update user profile"
+        discourse_user_status_set: "Set user status"
         discourse_list_private_messages: "List personal messages"
         discourse_read_private_message: "Read personal message"
+        discourse_create_private_message: "Create personal message"
+        discourse_reply_private_message: "Reply to personal message"
+        discourse_invite_to_private_message: "Invite to personal message"
         mark_as_solved: "Mark as solved"
         search: "Search"
         tags: "List tags"
@@ -1415,8 +1444,15 @@ en:
         users: "List users on the forum"
         flag_post: "Flag the current post for staff review"
         close_topic: "Close or open a topic"
+        discourse_set_topic_pin: "Pin or unpin a topic (not a personal message)"
+        discourse_create_topic: "Create a new topic (not a personal message) as the requester"
+        discourse_create_post: "Reply to a topic (not a personal message) as the requester"
+        discourse_update_topic: "Update a topic's title, category, tags, or featured link (not a personal message)"
+        discourse_post_set_deleted: "Delete or recover one of the requester's own posts"
         suspend_user: "Suspend (ban) a user, blocking them from logging in or posting"
+        discourse_unsuspend_user: "Lift a user's suspension so they can log in and post again"
         silence_user: "Silence a user, blocking them from posting while they can still read"
+        discourse_unsilence_user: "Lift a user's silence so they can post again"
         unlist_topic: "List or unlist a topic"
         lock_post: "Lock or unlock a post"
         delete_topic: "Delete a topic"
@@ -1470,8 +1506,16 @@ en:
         discourse_bookmark_list: "List your own bookmarks"
         discourse_notification_list: "List your own notifications"
         discourse_get_draft: "Read one of your own saved drafts"
+        discourse_save_draft: "Save one of your own drafts"
+        discourse_delete_draft: "Delete one of your own drafts"
+        discourse_upload_file: "Upload a file or image for your account"
+        discourse_update_user: "Update your own user profile"
+        discourse_user_status_set: "Set or clear your own user status"
         discourse_list_private_messages: "List your own personal messages and those of your groups"
         discourse_read_private_message: "Read a personal message you take part in"
+        discourse_create_private_message: "Create a new personal message as the requester"
+        discourse_reply_private_message: "Reply to a personal message you take part in"
+        discourse_invite_to_private_message: "Invite a user, group, or email address to a personal message you take part in"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
         tags: "List all tags on the forum"
@@ -1546,8 +1590,15 @@ en:
         random_picker: "Picking from %{options}, picked: %{result}"
         flag_post: "Flagging post %{post_id} (flag_post: %{flag_post})"
         close_topic: "Closing topic %{topic_id} (closed: %{closed})"
+        discourse_set_topic_pin: "Updating pin on topic %{topic_id} (mode: %{mode})"
+        discourse_create_topic: "Creating topic '%{title}'"
+        discourse_create_post: "Replying to topic %{topic_id}"
+        discourse_update_topic: "Updating topic %{topic_id}"
+        discourse_post_set_deleted: "Updating deleted state for post %{post_id} (deleted: %{deleted})"
         suspend_user: "Suspending %{username} for %{duration_days} day(s)"
+        discourse_unsuspend_user: "Unsuspending %{username}"
         silence_user: "Silencing %{username} for %{duration_days} day(s)"
+        discourse_unsilence_user: "Unsilencing %{username}"
         unlist_topic: "Unlisting topic %{topic_id} (unlisted: %{unlisted})"
         lock_post: "Locking post %{post_id} (locked: %{locked})"
         delete_topic: "Deleting topic %{topic_id} (deleted: %{deleted})"
@@ -1601,8 +1652,16 @@ en:
         discourse_bookmark_list: "Listed your bookmarks"
         discourse_notification_list: "Listed your notifications"
         discourse_get_draft: "Read your draft %{draft_key}"
+        discourse_save_draft: "Saved your draft %{draft_key}"
+        discourse_delete_draft: "Deleted your draft %{draft_key}"
+        discourse_upload_file: "Uploaded %{upload_type} file"
+        discourse_update_user: "Updated profile for %{username}"
+        discourse_user_status_set: "Updated your status"
         discourse_list_private_messages: "Listed your personal messages"
         discourse_read_private_message: "Read personal message %{topic_id}"
+        discourse_create_private_message: "Creating personal message '%{title}'"
+        discourse_reply_private_message: "Replying to personal message %{topic_id}"
+        discourse_invite_to_private_message: "Inviting recipient to personal message %{topic_id}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         discourse_read_topic_posts: "Read selected topic posts"
@@ -1728,7 +1787,12 @@ en:
           not_found: "Topic not found."
           not_allowed: "You are not allowed to close or open this topic."
           no_reason: "A reason is required to close or open a topic."
+          invalid_closed: "Closed must be true or false."
         success: "Topic updated successfully."
+
+      topic_writes:
+        errors:
+          not_allowed: "You are not allowed to perform this action."
 
       suspend_user:
         errors:
@@ -1747,6 +1811,16 @@ en:
           invalid_duration: "Duration must be a positive whole number of days, up to %{max}."
           failed: "Failed to silence user."
         success: "User %{username} has been silenced."
+
+      unsuspend_user:
+        errors:
+          not_allowed: "You are not allowed to unsuspend this user."
+          not_suspended: "This user is not currently suspended."
+
+      unsilence_user:
+        errors:
+          not_allowed: "You are not allowed to unsilence this user."
+          not_silenced: "This user is not currently silenced."
 
       unlist_topic:
         errors:
@@ -1993,6 +2067,12 @@ en:
       get_draft:
         errors:
           private_message_draft: "Drafts of personal messages are not available to the assistant."
+      save_draft:
+        errors:
+          topic_not_accessible: "Cannot save a draft for a topic you cannot access."
+      personal_writes:
+        errors:
+          not_allowed: "You are not allowed to perform this action."
       list_private_messages:
         errors:
           not_allowed: "The assistant can list only your own personal messages and those of groups you belong to."
