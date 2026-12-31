@@ -189,7 +189,7 @@ class User < ActiveRecord::Base
   around_save :with_password_change_revocation,
               if: -> { @raw_password && persisted? },
               prepend: true
-  before_create :reject_persisted_user_option
+  before_create :prepare_user_option
   after_create :create_email_token
   after_create :create_user_stat
   after_create :create_user_option
@@ -2174,12 +2174,15 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
-    option = association(:user_option).target
-    return if option&.previously_new_record?
-    return option.save! if option&.new_record?
+    if @has_prebuilt_user_option
+      return if user_option&.previously_new_record?
+      return user_option.save! if user_option&.new_record?
+    end
 
     reset_user_option
     UserOption.create!(user_id: id)
+  ensure
+    @has_prebuilt_user_option = nil
   end
 
   def create_email_token
@@ -2359,9 +2362,10 @@ class User < ActiveRecord::Base
 
   private
 
-  def reject_persisted_user_option
-    option = association(:user_option).target
+  def prepare_user_option
+    option = user_option
     raise ArgumentError, "Cannot assign an existing UserOption to a new User" if option&.persisted?
+    @has_prebuilt_user_option = option.present?
   end
 
   def discard_unverified_credentials

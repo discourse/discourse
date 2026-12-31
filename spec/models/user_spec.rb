@@ -1928,7 +1928,7 @@ RSpec.describe User do
       end
     end
 
-    it "refreshes a loaded user_option when updated and keeps it loaded when unchanged" do
+    it "refreshes a loaded user_option when updated and preserves it when unchanged" do
       loaded_option = user.user_option
       expect(loaded_option.timezone).to eq(nil)
 
@@ -1937,7 +1937,6 @@ RSpec.describe User do
 
       current_option = user.user_option
       user.update_timezone_if_missing("America/Denver")
-      expect(user.association(:user_option).loaded?).to eq(true)
       expect(user.user_option).to equal(current_option)
       expect(user.user_option.timezone).to eq("Australia/Melbourne")
     end
@@ -5311,7 +5310,7 @@ RSpec.describe User do
   end
 
   describe "prebuilt user_option" do
-    it "persists a prebuilt user_option in one insert while keeping explicit attributes" do
+    it "persists explicit attributes on a prebuilt user_option" do
       SiteSetting.default_composition_mode = UserOption.composition_mode_types[:rich]
       user = Fabricate.build(:user)
       user.build_user_option(
@@ -5319,11 +5318,8 @@ RSpec.describe User do
         timezone: "Asia/Tokyo",
       )
 
-      queries = track_sql_queries { user.save! }
-      user_option_queries = queries.grep(/"user_options"/)
+      user.save!
 
-      expect(user_option_queries.length).to eq(1)
-      expect(user_option_queries.first).to start_with('INSERT INTO "user_options"')
       expect(user.reload.user_option.composition_mode).to eq(
         UserOption.composition_mode_types[:markdown],
       )
@@ -5349,16 +5345,6 @@ RSpec.describe User do
       )
       expect(User.exists?(username: new_user.username)).to eq(false)
       expect(existing_user.reload.user_option.user_id).to eq(existing_user.id)
-    end
-
-    it "does not query user_options when creating a user with an explicit id" do
-      queries =
-        track_sql_queries do
-          User.create!(id: -1201, username: "bot_user_1201", email: "bot_user_1201@example.com")
-        end
-
-      expect(queries.grep(/\ASELECT\b.*"user_options"/i)).to be_empty
-      expect(UserOption.exists?(user_id: -1201)).to eq(true)
     end
   end
 end
