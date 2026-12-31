@@ -270,7 +270,13 @@ task "db:migrate" => %w[
       Discourse.before_fork
       multisite_pid =
         Process.fork do
-          Discourse.after_fork
+          Demon::DiscourseVips.release_inherited_worker if defined?(Demon::DiscourseVips)
+          MessageBus.after_fork
+          Discourse.redis.reconnect
+          Rails.cache.reconnect
+          Discourse.cache.reconnect
+          Logster.store.redis.reconnect
+          Sidekiq.redis_pool.reload(&:close)
           MultisiteTestHelpers.with_multisite_test_connection { execute_db_migration }
         end
     end
