@@ -33,27 +33,52 @@ module Chat
     def auto_join_possible(params:)
       max_users = SiteSetting.max_chat_auto_joined_users
       return false if max_users <= 0
+      return false if params.user_id && params.user_id <= 0
+
+      args = { max_users: }
+      checks = []
 
       if params.user_id
-        return false if params.user_id <= 0
-        unless User.exists?(
-                 id: params.user_id,
-                 active: true,
-                 staged: false,
-                 last_seen_at: RECENTLY_SEEN_WINDOW.ago..,
-               )
-          return false
-        end
+        args[:user_id] = params.user_id
+        args[:last_seen_at] = RECENTLY_SEEN_WINDOW.ago
+        checks << <<~SQL
+          EXISTS (
+            SELECT 1
+            FROM users
+            WHERE id = :user_id
+              AND active = TRUE
+              AND staged = FALSE
+              AND last_seen_at > :last_seen_at
+          )
+        SQL
       end
 
-      channels =
-        ::Chat::Channel.where(auto_join_users: true, chatable_type: "Category").where(
-          "user_count < ?",
-          max_users,
+      channel_conditions = [
+        "auto_join_users = TRUE",
+        "chatable_type = 'Category'",
+        "deleted_at IS NULL",
+        "user_count < :max_users",
+      ]
+
+      if params.channel_id
+        args[:channel_id] = params.channel_id
+        channel_conditions << "id = :channel_id"
+      end
+
+      if params.category_id
+        args[:category_id] = params.category_id
+        channel_conditions << "chatable_id = :category_id"
+      end
+
+      checks << <<~SQL
+        EXISTS (
+          SELECT 1
+          FROM chat_channels
+          WHERE #{channel_conditions.join(" AND ")}
         )
-      channels = channels.where(id: params.channel_id) if params.channel_id
-      channels = channels.where(chatable_id: params.category_id) if params.category_id
-      channels.exists?
+      SQL
+
+      DB.query_single("SELECT 1 WHERE #{checks.join(" AND ")}", args).any?
     end
 
     def create_memberships(params:)
