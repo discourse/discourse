@@ -452,11 +452,11 @@ export default class Category extends RestModel {
       return this.findByIds(ids);
     }
 
-    // TODO(typescript-pending): MultiCache loses its callback's value type; remove when generic.
-    const result = (await categoryMultiCache.fetch(ids)) as Map<
-      number | string,
-      CategoryFields | undefined
-    >;
+    // The site keeps loaded categories current, so only the rest are fetched.
+    const loadedCategoryIds = site.loadedCategoryIds || new Set();
+    await categoryMultiCache.fetch(
+      ids.filter((id) => !loadedCategoryIds.has(id as number))
+    );
     if (categoryMultiCache.hadTooManyCalls()) {
       warn(
         "Multiple calls to Category.asyncFindByIds within a second. Could they be combined?",
@@ -465,19 +465,6 @@ export default class Category extends RestModel {
         }
       );
     }
-
-    const loadedCategoryIds = site.loadedCategoryIds || new Set();
-    for (const id of ids) {
-      const category = result.get(id);
-      if (category) {
-        site.updateCategory(category);
-      } else {
-        site.removeCategory(id);
-      }
-      // `ids` holds the numbers parsed at the top of this method.
-      loadedCategoryIds.add(id as number);
-    }
-    site.set("loadedCategoryIds", loadedCategoryIds);
 
     return this.findByIds(ids);
   }
@@ -1857,22 +1844,43 @@ export default class Category extends RestModel {
   }
 }
 
+/**
+ * Fetches categories by id and writes the answer into the site as it arrives.
+ * It's written here, once per request. A lookup that shares the request must
+ * not write the same answer again later, over newer data.
+ */
 const categoryMultiCache = new MultiCache(async (ids: number[]) => {
+  let categories: CategoryFields[];
   try {
-    const { categories } = await ajax<{ categories: CategoryFields[] }>(
+    ({ categories } = await ajax<{ categories: CategoryFields[] }>(
       "/categories/find",
       {
         data: { ids },
       }
-    );
-    return new Map(categories.map((category) => [category.id, category]));
+    ));
   } catch (error) {
-    if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
-      return new Map();
+    if ((error as AjaxError).jqXHR?.status !== HTTP_NOT_FOUND) {
+      throw error;
     }
-
-    throw error;
+    // The server answers 404 when none of the ids exist.
+    categories = [];
   }
+
+  const site = Site.current();
+  const found = new Map(categories.map((category) => [category.id, category]));
+  const loadedCategoryIds = site.loadedCategoryIds || new Set<number>();
+  for (const id of ids) {
+    const category = found.get(id);
+    if (category) {
+      site.updateCategory(category);
+    } else {
+      site.removeCategory(id);
+    }
+    loadedCategoryIds.add(id);
+  }
+  site.set("loadedCategoryIds", loadedCategoryIds);
+
+  return found;
 });
 
 export function resetCategoryCache() {
