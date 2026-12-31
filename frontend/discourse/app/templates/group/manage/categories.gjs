@@ -1,15 +1,22 @@
+import { get } from "@ember/object";
 import GroupManageSaveButton from "discourse/components/group-manage-save-button";
+import { DEFAULT_CATEGORY_FIELDS } from "discourse/models/group";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 
-/** Ids of the categories held by the other lists, which a list must not offer. */
-function otherCategoryIds(selected, own) {
-  const held = new Set((own ?? []).map((category) => category.id));
-  return (selected ?? [])
-    .map((category) => category.id)
-    .filter((id) => !held.has(id));
+/**
+ * Ids of the categories held by the group's other lists, which a list must not offer.
+ *
+ * @param {object} group - The group, holding each list's ids.
+ * @param {string} own - The list's own ids property, such as `muted_category_ids`.
+ * @returns {number[]}
+ */
+function otherCategoryIds(group, own) {
+  return DEFAULT_CATEGORY_FIELDS.filter((key) => key !== own).flatMap(
+    (key) => get(group, key) ?? []
+  );
 }
 
 export default <template>
@@ -32,12 +39,12 @@ export default <template>
         <DSelectCategory
           @ariaLabelledBy="group-watching-categories-label"
           @exclude={{otherCategoryIds
-            @controller.selectedCategories
-            @controller.model.watchingCategories
+            @controller.model
+            "watching_category_ids"
           }}
           @multiple={{true}}
-          @onChange={{fn (mut @controller.model.watchingCategories)}}
-          @value={{@controller.model.watchingCategories}}
+          @onChange={{fn (mut @controller.model.watching_category_ids)}}
+          @value={{@controller.model.watching_category_ids}}
         />
       {{else}}
         <CategorySelector
@@ -63,12 +70,12 @@ export default <template>
         <DSelectCategory
           @ariaLabelledBy="group-tracking-categories-label"
           @exclude={{otherCategoryIds
-            @controller.selectedCategories
-            @controller.model.trackingCategories
+            @controller.model
+            "tracking_category_ids"
           }}
           @multiple={{true}}
-          @onChange={{fn (mut @controller.model.trackingCategories)}}
-          @value={{@controller.model.trackingCategories}}
+          @onChange={{fn (mut @controller.model.tracking_category_ids)}}
+          @value={{@controller.model.tracking_category_ids}}
         />
       {{else}}
         <CategorySelector
@@ -94,12 +101,14 @@ export default <template>
         <DSelectCategory
           @ariaLabelledBy="group-watching-first-post-categories-label"
           @exclude={{otherCategoryIds
-            @controller.selectedCategories
-            @controller.model.watchingFirstPostCategories
+            @controller.model
+            "watching_first_post_category_ids"
           }}
           @multiple={{true}}
-          @onChange={{fn (mut @controller.model.watchingFirstPostCategories)}}
-          @value={{@controller.model.watchingFirstPostCategories}}
+          @onChange={{fn
+            (mut @controller.model.watching_first_post_category_ids)
+          }}
+          @value={{@controller.model.watching_first_post_category_ids}}
         />
       {{else}}
         <CategorySelector
@@ -126,13 +135,10 @@ export default <template>
       {{#if @controller.siteSettings.enable_new_select_controls}}
         <DSelectCategory
           @ariaLabelledBy="group-regular-categories-label"
-          @exclude={{otherCategoryIds
-            @controller.selectedCategories
-            @controller.model.regularCategories
-          }}
+          @exclude={{otherCategoryIds @controller.model "regular_category_ids"}}
           @multiple={{true}}
-          @onChange={{fn (mut @controller.model.regularCategories)}}
-          @value={{@controller.model.regularCategories}}
+          @onChange={{fn (mut @controller.model.regular_category_ids)}}
+          @value={{@controller.model.regular_category_ids}}
         />
       {{else}}
         <CategorySelector
@@ -157,13 +163,10 @@ export default <template>
       {{#if @controller.siteSettings.enable_new_select_controls}}
         <DSelectCategory
           @ariaLabelledBy="group-muted-categories-label"
-          @exclude={{otherCategoryIds
-            @controller.selectedCategories
-            @controller.model.mutedCategories
-          }}
+          @exclude={{otherCategoryIds @controller.model "muted_category_ids"}}
           @multiple={{true}}
-          @onChange={{fn (mut @controller.model.mutedCategories)}}
-          @value={{@controller.model.mutedCategories}}
+          @onChange={{fn (mut @controller.model.muted_category_ids)}}
+          @value={{@controller.model.muted_category_ids}}
         />
       {{else}}
         <CategorySelector

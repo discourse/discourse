@@ -5,6 +5,7 @@ import { trackedObject } from "@ember/reactive/collections";
 import {
   find,
   findAll,
+  getRootElement,
   render,
   rerender,
   settled,
@@ -138,7 +139,6 @@ class Host extends Component {
   <template>
     <DSelectCategory
       @descriptions={{@descriptions}}
-      @emit={{@emit}}
       @exclude={{@exclude}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
@@ -317,7 +317,7 @@ module(
         );
       });
 
-      test("single mode shows the held category and emits the picked Category", async function (assert) {
+      test("single mode shows the held category and emits the picked id", async function (assert) {
         const onChange = sinon.spy();
 
         await render(
@@ -332,15 +332,11 @@ module(
 
         await select().select(1);
 
-        assert.strictEqual(
-          onChange.lastCall.args[0],
-          Category.findById(1),
-          "the site's Category record"
-        );
+        assert.strictEqual(onChange.lastCall.args[0], 1);
       });
 
-      test("held values may be ids, numeric strings or Category objects", async function (assert) {
-        const held = [1, "2", Category.findById(3)];
+      test("held values may be ids or numeric strings", async function (assert) {
+        const held = [1, "2", 3];
 
         await render(
           <template><Host @multiple={{true}} @value={{held}} /></template>
@@ -349,24 +345,7 @@ module(
         assert.dSelect().hasChips([1, 2, 3]);
       });
 
-      test("multiple mode emits Category objects, dropping ids that cannot be found", async function (assert) {
-        const onChange = sinon.spy();
-        const held = [1, 999999];
-
-        await render(
-          <template>
-            <Host @multiple={{true}} @onChange={{onChange}} @value={{held}} />
-          </template>
-        );
-        await select().select(2);
-
-        assert.deepEqual(onChange.lastCall.args[0], [
-          Category.findById(1),
-          Category.findById(2),
-        ]);
-      });
-
-      test("@emit=ids emits ids and keeps ones that cannot be found", async function (assert) {
+      test("emits ids, keeping ones that cannot be found", async function (assert) {
         const multipleChange = sinon.spy();
         const singleChange = sinon.spy();
         const held = [999999];
@@ -374,13 +353,11 @@ module(
         await render(
           <template>
             <div class="multiple"><Host
-                @emit="ids"
                 @multiple={{true}}
                 @onChange={{multipleChange}}
                 @value={{held}}
               /></div>
             <div class="single"><Host
-                @emit="ids"
                 @multiple={{false}}
                 @onChange={{singleChange}}
               /></div>
@@ -393,6 +370,38 @@ module(
 
         await select(".single").select(2);
         assert.strictEqual(singleChange.lastCall.args[0], 2);
+      });
+
+      test("on a lazy site, held categories the site has loaded show without a loading placeholder", async function (assert) {
+        Site.current().set("lazy_load_categories", true);
+        Site.current().set("loadedCategoryIds", new Set([1, 2]));
+        const held = [1, 2];
+        let placeholders = 0;
+        const observer = new MutationObserver((mutations) => {
+          for (const { addedNodes } of mutations) {
+            for (const node of addedNodes) {
+              // eslint-disable-next-line no-restricted-syntax -- counts loading chips, which the helpers leave out
+              if (node.matches?.(".d-select__chip.--loading")) {
+                placeholders++;
+              }
+            }
+          }
+        });
+        observer.observe(getRootElement(), {
+          childList: true,
+          subtree: true,
+        });
+
+        try {
+          await render(
+            <template><Host @multiple={{true}} @value={{held}} /></template>
+          );
+        } finally {
+          observer.disconnect();
+        }
+
+        assert.strictEqual(placeholders, 0, "no chip waited to be resolved");
+        assert.dSelect().hasChips([1, 2]);
       });
     });
 
@@ -744,7 +753,7 @@ module(
 
         await render(
           <template>
-            <Host @emit="ids" @multiple={{false}} @onChange={{onChange}} />
+            <Host @multiple={{false}} @onChange={{onChange}} />
           </template>
         );
         await select().open();
@@ -1306,7 +1315,6 @@ module(
           await render(
             <template>
               <Host
-                @emit="ids"
                 @exclude={{variant.exclude}}
                 @multiple={{true}}
                 @onChange={{onChange}}
@@ -1903,7 +1911,6 @@ module(
         await render(
           <template>
             <DSelectCategory
-              @emit="ids"
               @maximum={{2}}
               @multiple={{true}}
               @onChange={{onChange}}
@@ -2066,7 +2073,6 @@ module(
         await render(
           <template>
             <DSelectCategory
-              @emit="ids"
               @exclude={{exclude}}
               @multiple={{true}}
               @onChange={{onChange}}
@@ -2123,7 +2129,6 @@ module(
         await render(
           <template>
             <DSelectCategory
-              @emit="ids"
               @multiple={{true}}
               @onChange={{onChange}}
               @value={{value.value}}
@@ -2289,7 +2294,6 @@ module(
         await render(
           <template>
             <DSelectCategory
-              @emit="ids"
               @exclude={{exclude.value}}
               @multiple={{true}}
               @onChange={{onChange}}
@@ -2357,11 +2361,7 @@ module(
           const onChange = sinon.spy();
           await render(
             <template>
-              <DSelectCategory
-                @emit="ids"
-                @multiple={{true}}
-                @onChange={{onChange}}
-              />
+              <DSelectCategory @multiple={{true}} @onChange={{onChange}} />
             </template>
           );
           await dSelect().open();
@@ -2436,8 +2436,8 @@ module(
           const emitted = onChange.lastCall.args[0];
           assert.strictEqual(
             Array.isArray(emitted) ? emitted[0] : emitted,
-            categories[234],
-            "the final page emits its site record"
+            categories[234].id,
+            "the final page emits its id"
           );
         } finally {
           disableVirtualization();
@@ -2485,7 +2485,6 @@ module(
         await render(
           <template>
             <DSelectCategory
-              @emit="ids"
               @multiple={{multiple}}
               @onChange={{onChange}}
               @readOnlyCategories="9900"
@@ -2562,7 +2561,6 @@ module(
       await render(
         <template>
           <DSelectCategory
-            @emit="ids"
             @onChange={{onChange}}
             @readOnlyCategories={{9900}}
             @value={{9900}}
@@ -2619,7 +2617,6 @@ module(
       await render(
         <template>
           <DSelectCategory
-            @emit="ids"
             @multiple={{true}}
             @onChange={{onChange}}
             @readOnlyCategories="9900"

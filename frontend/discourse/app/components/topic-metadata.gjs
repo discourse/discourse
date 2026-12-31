@@ -23,7 +23,6 @@ export default class TopicMetadata extends Component {
           {{#if this.siteSettings.enable_new_select_controls}}
             <DSelectCategory
               class="small"
-              @emit="ids"
               @identifier="topic-edit-category"
               @instanceContext={{hash topic=@model buffered=@buffered}}
               @onChange={{@topicCategoryChanged}}

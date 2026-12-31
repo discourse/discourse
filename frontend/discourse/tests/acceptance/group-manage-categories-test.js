@@ -35,3 +35,19 @@ acceptance("Managing Group Category Notification Defaults", function (needs) {
       .exists({ count: 5 }, "displays category inputs");
   });
 });
+
+acceptance(
+  "Managing Group Category Notification Defaults | new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    test("shows a select for each notification level", async function (assert) {
+      await visit("/g/discourse/manage/categories");
+
+      assert
+        .dom(".groups-notifications-form .d-select")
+        .exists({ count: 5 }, "displays category inputs");
+    });
+  }
+);

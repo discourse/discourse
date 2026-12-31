@@ -25,7 +25,6 @@ export default class Category extends FilterComponent {
           @clearMode="button"
           @descriptions={{false}}
           @disabled={{@filter.disabled}}
-          @emit="ids"
           @onChange={{this.onChange}}
           @permission="see"
           @texts={{hash placeholder=(i18n "category.all")}}

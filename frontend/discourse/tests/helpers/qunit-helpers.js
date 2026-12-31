@@ -60,6 +60,7 @@ import { resetFilterTypeSuggesters } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { restoreBaseUri } from "discourse/lib/get-url";
 import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
+import { resetCategoryGetterNotices } from "discourse/lib/legacy-category-getters";
 import { reset as resetLinkLookup } from "discourse/lib/link-lookup";
 import { resetMentions } from "discourse/lib/link-mentions";
 import { forceMobile, resetMobile } from "discourse/lib/mobile";
@@ -247,6 +248,7 @@ export function testCleanup(app) {
   resetDeferredClassModifications();
   resetSelectKitLegacyRenderNotices();
   resetMultiSelectNotices();
+  resetCategoryGetterNotices();
   resetNativeSelectNotices();
   resetSelectTextNotices();
   resetExtraComponents();

@@ -8,7 +8,7 @@ import { service } from "@ember/service";
 import DashboardSection from "discourse/admin/components/dashboard/section";
 import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
 import DashboardFilterRequest, {
-  sameCategories,
+  sameCategoryIds,
 } from "discourse/admin/lib/dashboard-filter-request";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
@@ -46,17 +46,26 @@ export default class SupportSection extends Component {
   @service siteSettings;
   @service toasts;
 
-  @tracked selectedCategories = [];
+  @tracked selectedCategoryIds = [];
 
   filterRequest = new DashboardFilterRequest();
 
   constructor() {
     super(...arguments);
 
-    this.selectedCategories = (this.args.data?.category_ids ?? [])
-      .map((id) => Category.findById(id))
-      .filter(Boolean);
-    this.appliedCategoryIds = this.selectedCategories.map((c) => c.id);
+    this.selectedCategoryIds = this.args.data?.category_ids ?? [];
+    this.appliedCategoryIds = this.selectedCategoryIds;
+  }
+
+  /**
+   * The held categories the site has loaded, for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @returns {Category[]}
+   */
+  get selectedCategories() {
+    return Category.findByIds(this.selectedCategoryIds);
   }
 
   get data() {
@@ -219,23 +228,30 @@ export default class SupportSection extends Component {
 
   @action
   onCategoriesChange(categories) {
-    this.selectedCategories = categories;
+    this.selectedCategoryIds = categories.map((c) => c.id);
+  }
+
+  @action
+  onCategoryIdsChange(ids) {
+    this.selectedCategoryIds = ids;
   }
 
   @action
   onClose() {
-    if (sameCategories(this.selectedCategories, this.appliedCategoryIds)) {
+    if (sameCategoryIds(this.selectedCategoryIds, this.appliedCategoryIds)) {
       return;
     }
 
-    this.appliedCategoryIds = this.selectedCategories.map((c) => c.id);
+    this.appliedCategoryIds = this.selectedCategoryIds;
     this.refetch();
     this.#persistSelection();
   }
 
   @action
   onPeriodChange() {
-    if (sameCategories(this.selectedCategories, this.args.data?.category_ids)) {
+    if (
+      sameCategoryIds(this.selectedCategoryIds, this.args.data?.category_ids)
+    ) {
       this.filterRequest.reset();
     } else {
       this.refetch();
@@ -251,7 +267,7 @@ export default class SupportSection extends Component {
     if (this.args.endDate) {
       data.end_date = moment(this.args.endDate).format("YYYY-MM-DD");
     }
-    const ids = this.selectedCategories.map((c) => c.id);
+    const ids = this.selectedCategoryIds;
     if (ids.length > 0) {
       data.category_ids = ids.join(",");
     }
@@ -299,7 +315,7 @@ export default class SupportSection extends Component {
       type: "PUT",
       contentType: "application/json",
       data: JSON.stringify({
-        category_ids: this.selectedCategories.map((c) => c.id),
+        category_ids: this.selectedCategoryIds,
       }),
     }).catch(() => {
       this.toasts.error({
@@ -407,11 +423,11 @@ export default class SupportSection extends Component {
                 @maximum={{MAX_CATEGORIES}}
                 @maxVisibleChips={{if this.capabilities.viewport.sm 2 1}}
                 @multiple={{true}}
-                @onChange={{this.onCategoriesChange}}
+                @onChange={{this.onCategoryIdsChange}}
                 @onClose={{this.onClose}}
                 @showAncestors={{this.capabilities.viewport.sm}}
                 @texts={{hash placeholder=(i18n "category.all")}}
-                @value={{this.selectedCategories}}
+                @value={{this.selectedCategoryIds}}
               />
             {{else}}
               <MultipleCategoriesSelector

@@ -11,9 +11,19 @@ import DAFieldLabel from "./da-field-label.gjs";
 export default class CategoriesField extends BaseField {
   @service siteSettings;
 
+  get categoryIds() {
+    return this.args.field?.metadata?.value || [];
+  }
+
+  /**
+   * The held categories the site has loaded, for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @returns {Category[]}
+   */
   get categories() {
-    const ids = this.args.field?.metadata?.value || [];
-    return ids.map((id) => Category.findById(id)).filter(Boolean);
+    return Category.findByIds(this.categoryIds);
   }
 
   <template>
@@ -28,9 +38,9 @@ export default class CategoriesField extends BaseField {
               @clearMode="button"
               @disabled={{@field.isDisabled}}
               @multiple={{true}}
-              @onChange={{this.onChangeCategories}}
+              @onChange={{this.onChangeCategoryIds}}
               @texts={{hash ariaLabel=@label}}
-              @value={{this.categories}}
+              @value={{this.categoryIds}}
             />
           {{else}}
             <CategorySelector
@@ -48,11 +58,11 @@ export default class CategoriesField extends BaseField {
 
   @action
   onChangeCategories(categories) {
-    if (isBlank(categories)) {
-      this.mutValue(undefined);
-      return;
-    }
+    this.onChangeCategoryIds(categories?.map((item) => item.id));
+  }
 
-    this.mutValue(categories.map((item) => item.id));
+  @action
+  onChangeCategoryIds(ids) {
+    this.mutValue(isBlank(ids) ? undefined : ids);
   }
 }

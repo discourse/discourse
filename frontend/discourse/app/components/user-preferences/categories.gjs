@@ -1,16 +1,24 @@
+import { get } from "@ember/object";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { trackingCategoryFields } from "discourse/models/user";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 
-/** Ids of the categories held by the other lists, which a list must not offer. */
-function otherCategoryIds(selected, own) {
-  const held = new Set((own ?? []).map((category) => category.id));
-  return (selected ?? [])
-    .map((category) => category.id)
-    .filter((id) => !held.has(id));
+/**
+ * Ids of the categories held by the page's other lists, which a list must not offer.
+ *
+ * @param {object} model - The user, holding each list's ids.
+ * @param {string} own - The list's own ids property, such as `muted_category_ids`.
+ * @param {boolean} muteAll - Whether the page shows the regular list instead of the muted one.
+ * @returns {number[]}
+ */
+function otherCategoryIds(model, own, muteAll) {
+  return trackingCategoryFields(muteAll)
+    .filter((key) => key !== own)
+    .flatMap((key) => get(model, key) ?? []);
 }
 
 const Categories = <template>
@@ -34,12 +42,13 @@ const Categories = <template>
         <DSelectCategory
           @ariaLabelledBy="user-watched-categories-label"
           @exclude={{otherCategoryIds
-            @selectedCategories
-            @model.watchedCategories
+            @model
+            "watched_category_ids"
+            @siteSettings.mute_all_categories_by_default
           }}
           @multiple={{true}}
-          @onChange={{fn (mut @model.watchedCategories)}}
-          @value={{@model.watchedCategories}}
+          @onChange={{fn (mut @model.watched_category_ids)}}
+          @value={{@model.watched_category_ids}}
         />
       {{else}}
         <CategorySelector
@@ -70,12 +79,13 @@ const Categories = <template>
         <DSelectCategory
           @ariaLabelledBy="user-tracked-categories-label"
           @exclude={{otherCategoryIds
-            @selectedCategories
-            @model.trackedCategories
+            @model
+            "tracked_category_ids"
+            @siteSettings.mute_all_categories_by_default
           }}
           @multiple={{true}}
-          @onChange={{fn (mut @model.trackedCategories)}}
-          @value={{@model.trackedCategories}}
+          @onChange={{fn (mut @model.tracked_category_ids)}}
+          @value={{@model.tracked_category_ids}}
         />
       {{else}}
         <CategorySelector
@@ -101,12 +111,13 @@ const Categories = <template>
         <DSelectCategory
           @ariaLabelledBy="user-watched-first-post-categories-label"
           @exclude={{otherCategoryIds
-            @selectedCategories
-            @model.watchedFirstPostCategories
+            @model
+            "watched_first_post_category_ids"
+            @siteSettings.mute_all_categories_by_default
           }}
           @multiple={{true}}
-          @onChange={{fn (mut @model.watchedFirstPostCategories)}}
-          @value={{@model.watchedFirstPostCategories}}
+          @onChange={{fn (mut @model.watched_first_post_category_ids)}}
+          @value={{@model.watched_first_post_category_ids}}
         />
       {{else}}
         <CategorySelector
@@ -133,12 +144,13 @@ const Categories = <template>
           <DSelectCategory
             @ariaLabelledBy="user-regular-categories-label"
             @exclude={{otherCategoryIds
-              @selectedCategories
-              @model.regularCategories
+              @model
+              "regular_category_ids"
+              @siteSettings.mute_all_categories_by_default
             }}
             @multiple={{true}}
-            @onChange={{fn (mut @model.regularCategories)}}
-            @value={{@model.regularCategories}}
+            @onChange={{fn (mut @model.regular_category_ids)}}
+            @value={{@model.regular_category_ids}}
           />
         {{else}}
           <CategorySelector
@@ -171,12 +183,13 @@ const Categories = <template>
           <DSelectCategory
             @ariaLabelledBy="user-muted-categories-label"
             @exclude={{otherCategoryIds
-              @selectedCategories
-              @model.mutedCategories
+              @model
+              "muted_category_ids"
+              @siteSettings.mute_all_categories_by_default
             }}
             @multiple={{true}}
-            @onChange={{fn (mut @model.mutedCategories)}}
-            @value={{@model.mutedCategories}}
+            @onChange={{fn (mut @model.muted_category_ids)}}
+            @value={{@model.muted_category_ids}}
           />
         {{else}}
           <CategorySelector

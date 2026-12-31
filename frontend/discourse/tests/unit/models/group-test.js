@@ -1,8 +1,18 @@
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import {
+  registerUniversalDeprecationHandler,
+  unregisterUniversalDeprecationHandler,
+} from "discourse/lib/deprecated";
 import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { skipCountingDeprecation } from "discourse/tests/helpers/deprecation-counter";
+import {
+  disableRaiseOnDeprecation,
+  enableRaiseOnDeprecation,
+} from "discourse/tests/helpers/raise-on-deprecation";
 
 module("Unit | Model | group", function (hooks) {
   setupTest(hooks);
@@ -157,5 +167,84 @@ module("Unit | Model | group", function (hooks) {
       Object.hasOwn(json, "regular_category_ids"),
       "a list the group doesn't have is left out"
     );
+  });
+});
+
+module("Unit | Model | group | legacy category getters", function (hooks) {
+  setupTest(hooks);
+
+  const ID = "discourse.legacy-select.category-getters";
+  const GETTERS = [
+    ["watchingCategories", "watching_category_ids"],
+    ["trackingCategories", "tracking_category_ids"],
+    ["watchingFirstPostCategories", "watching_first_post_category_ids"],
+    ["regularCategories", "regular_category_ids"],
+    ["mutedCategories", "muted_category_ids"],
+  ];
+
+  hooks.beforeEach(function () {
+    disableRaiseOnDeprecation();
+    sinon.stub(console, "warn");
+    this.siteSettings = getOwner(this).lookup("service:site-settings");
+    this.messages = [];
+    this.record = (message, options) => {
+      if (options?.id === ID) {
+        this.messages.push(message);
+      }
+    };
+    registerUniversalDeprecationHandler(this.record);
+    this.group = getOwner(this).lookup("service:store").createRecord("group", {
+      name: "test",
+      watching_category_ids: [],
+      tracking_category_ids: [],
+      watching_first_post_category_ids: [],
+      regular_category_ids: [],
+      muted_category_ids: [],
+    });
+  });
+
+  hooks.afterEach(function () {
+    unregisterUniversalDeprecationHandler(this.record);
+    enableRaiseOnDeprecation();
+  });
+
+  test("with the new select controls, each getter is reported once and names its field", function (assert) {
+    skipCountingDeprecation(ID);
+    this.siteSettings.enable_new_select_controls = true;
+
+    for (const [getter] of GETTERS) {
+      this.group.get(getter);
+      this.group.get(getter);
+    }
+
+    assert.strictEqual(this.messages.length, GETTERS.length);
+    GETTERS.forEach(([getter, field], index) => {
+      assert.true(
+        this.messages[index].includes(`\`Group#${getter}\``),
+        `names ${getter}`
+      );
+      assert.true(
+        this.messages[index].includes(`\`${field}\``),
+        `points ${getter} to ${field}`
+      );
+    });
+  });
+
+  test("nothing is reported with the flag off", function (assert) {
+    this.siteSettings.enable_new_select_controls = false;
+
+    for (const [getter] of GETTERS) {
+      this.group.get(getter);
+    }
+
+    assert.strictEqual(this.messages.length, 0);
+  });
+
+  test("building the save payload with the new select controls reads no getter", function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    this.group.asJSON();
+
+    assert.strictEqual(this.messages.length, 0);
   });
 });

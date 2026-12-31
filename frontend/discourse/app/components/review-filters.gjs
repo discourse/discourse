@@ -166,7 +166,6 @@ export default <template>
           <DSelectCategory
             @ariaLabelledBy="review-filter-category-label"
             @clearMode="button"
-            @emit="ids"
             @onChange={{fn (mut @controller.filterCategoryId)}}
             @permission="create"
             @texts={{hash placeholder=(i18n "review.filters.all_categories")}}

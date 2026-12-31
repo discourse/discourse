@@ -9,7 +9,7 @@ import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
 import CompareGroups from "discourse/admin/components/modal/compare-groups";
 import CompareGroupsReorderable from "discourse/admin/components/modal/compare-groups-reorderable";
 import DashboardFilterRequest, {
-  sameCategories,
+  sameCategoryIds,
 } from "discourse/admin/lib/dashboard-filter-request";
 import { ajax } from "discourse/lib/ajax";
 import Category from "discourse/models/category";
@@ -50,7 +50,7 @@ export default class WhosPosting extends Component {
   @service modal;
   @service siteSettings;
 
-  @tracked selectedCategories = [];
+  @tracked selectedCategoryIds = [];
   @tracked selectedGroups = [];
 
   filterRequest = new DashboardFilterRequest();
@@ -58,17 +58,26 @@ export default class WhosPosting extends Component {
   constructor() {
     super(...arguments);
 
-    this.selectedCategories = (this.args.posters?.category_ids ?? [])
-      .map((id) => Category.findById(id))
-      .filter(Boolean);
-    this.appliedCategoryIds = this.selectedCategories.map((c) => c.id);
+    this.selectedCategoryIds = this.args.posters?.category_ids ?? [];
+    this.appliedCategoryIds = this.selectedCategoryIds;
     this.selectedGroups = this.args.posters?.groups ?? DEFAULT_GROUPS;
+  }
+
+  /**
+   * The held categories the site has loaded, for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @returns {Category[]}
+   */
+  get selectedCategories() {
+    return Category.findByIds(this.selectedCategoryIds);
   }
 
   get reportQuery() {
     const query = {};
     const filters = {};
-    const ids = this.selectedCategories.map((c) => c.id);
+    const ids = this.selectedCategoryIds;
     if (ids.length > 0) {
       filters.category_ids = ids.join(",");
     }
@@ -132,16 +141,21 @@ export default class WhosPosting extends Component {
 
   @action
   onCategoriesChange(categories) {
-    this.selectedCategories = categories;
+    this.selectedCategoryIds = categories.map((c) => c.id);
+  }
+
+  @action
+  onCategoryIdsChange(ids) {
+    this.selectedCategoryIds = ids;
   }
 
   @action
   onCategoriesClose() {
-    if (sameCategories(this.selectedCategories, this.appliedCategoryIds)) {
+    if (sameCategoryIds(this.selectedCategoryIds, this.appliedCategoryIds)) {
       return;
     }
 
-    this.appliedCategoryIds = this.selectedCategories.map((c) => c.id);
+    this.appliedCategoryIds = this.selectedCategoryIds;
     this.refetch();
     this.#persist();
   }
@@ -173,7 +187,7 @@ export default class WhosPosting extends Component {
   onPeriodChange() {
     const posters = this.args.posters;
     if (
-      sameCategories(this.selectedCategories, posters?.category_ids) &&
+      sameCategoryIds(this.selectedCategoryIds, posters?.category_ids) &&
       sameGroups(this.selectedGroups, posters?.groups ?? DEFAULT_GROUPS)
     ) {
       this.filterRequest.reset();
@@ -189,7 +203,7 @@ export default class WhosPosting extends Component {
       end_date: this.args.endDate?.toISOString().slice(0, 10),
     };
     const filters = { groups: this.selectedGroups.join(",") };
-    const ids = this.selectedCategories.map((c) => c.id);
+    const ids = this.selectedCategoryIds;
     if (ids.length > 0) {
       filters.category_ids = ids.join(",");
     }
@@ -210,7 +224,7 @@ export default class WhosPosting extends Component {
       type: "PUT",
       contentType: "application/json",
       data: JSON.stringify({
-        category_ids: this.selectedCategories.map((c) => c.id),
+        category_ids: this.selectedCategoryIds,
         groups: this.selectedGroups,
       }),
     }).catch(() => {
@@ -246,11 +260,11 @@ export default class WhosPosting extends Component {
               @maximum={{MAX_CATEGORIES}}
               @maxVisibleChips={{2}}
               @multiple={{true}}
-              @onChange={{this.onCategoriesChange}}
+              @onChange={{this.onCategoryIdsChange}}
               @onClose={{this.onCategoriesClose}}
               @showAncestors={{true}}
               @texts={{hash placeholder=(i18n "category.all")}}
-              @value={{this.selectedCategories}}
+              @value={{this.selectedCategoryIds}}
             />
           {{else}}
             <MultipleCategoriesSelector

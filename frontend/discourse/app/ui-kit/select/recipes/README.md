@@ -215,9 +215,11 @@ existing tags.
 
 The category family has two recipes:
 
-- **`DSelectCategory`** (kind `select-category`) picks categories to store. `@value` takes ids,
-  numeric strings or category records; `@onChange` emits records, or ids with `@emit="ids"`. It
-  holds one category, like `DSelect`; `@multiple={{true}}` holds several. The rules:
+- **`DSelectCategory`** (kind `select-category`) picks categories to store. `@value` takes ids
+  or numeric strings, and `@onChange` emits ids, including ones no category was found for, so a
+  call site saves what it holds even when the site hasn't loaded every category. It answers held
+  categories the site has loaded at once and fetches only the others. It holds one category, like
+  `DSelect`; `@multiple={{true}}` holds several. The rules:
   - `@permission`: `"see"` (the default) offers every visible category, `"create"` only those the
     user can post in.
   - `@uncategorized`: defaults to `true` when multiple, otherwise to the site's

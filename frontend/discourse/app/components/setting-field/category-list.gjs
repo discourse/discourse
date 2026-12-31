@@ -23,6 +23,14 @@ export default class SettingFieldCategoryList extends Component {
     return splitString(this.args.field.value, "|");
   }
 
+  /**
+   * Loads the held categories for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector, with
+   * `selectedCategories`, `valueChanged` and the request it keeps.
+   *
+   * @param {Promise} previousRequest - The load this one must finish after.
+   */
   async updateSelectedCategories(previousRequest) {
     const categories = await Category.asyncFindByIds(this.categoryIds);
 
@@ -43,7 +51,12 @@ export default class SettingFieldCategoryList extends Component {
 
   @action
   onChangeCategories(categories) {
-    this.args.field.set((categories || []).map((c) => c.id).join("|"));
+    this.onChangeCategoryIds((categories || []).map((c) => c.id));
+  }
+
+  @action
+  onChangeCategoryIds(ids) {
+    this.args.field.set(ids.join("|"));
   }
 
   <template>
@@ -54,9 +67,9 @@ export default class SettingFieldCategoryList extends Component {
           <DSelectCategory
             @disabled={{@field.disabled}}
             @multiple={{true}}
-            @onChange={{this.onChangeCategories}}
+            @onChange={{this.onChangeCategoryIds}}
             @texts={{hash ariaLabel=@field.title}}
-            @value={{this.selectedCategories}}
+            @value={{this.categoryIds}}
           />
         {{else}}
           <CategorySelector

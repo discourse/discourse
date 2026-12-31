@@ -2,10 +2,10 @@ import { tracked } from "@glimmer/tracking";
 import { ajax } from "discourse/lib/ajax";
 import { isRateLimitError, popupAjaxError } from "discourse/lib/ajax-error";
 
-export function sameCategories(categories, ids) {
+export function sameCategoryIds(ids, otherIds) {
   return (
-    categories.length === (ids?.length ?? 0) &&
-    categories.every(({ id }) => ids.includes(id))
+    ids.length === (otherIds?.length ?? 0) &&
+    ids.every((id) => otherIds.includes(id))
   );
 }
 

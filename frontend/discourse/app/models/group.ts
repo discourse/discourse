@@ -4,6 +4,7 @@ import { dependentKeyCompat } from "@ember/object/compat";
 import { trackedArray } from "@ember/reactive/collections";
 import { isEmpty } from "@ember/utils";
 import { ajax } from "discourse/lib/ajax";
+import deprecateCategoryGetter from "discourse/lib/legacy-category-getters";
 import {
   applyModelCallbacks,
   extraSavePropertiesFor,
@@ -95,7 +96,7 @@ export interface GroupFields {
 export type GroupTag = { id: number; name: string; slug: string } | string;
 
 /** The fields holding the categories a group sets a default notification level for. */
-const DEFAULT_CATEGORY_FIELDS = [
+export const DEFAULT_CATEGORY_FIELDS = [
   "muted_category_ids",
   "regular_category_ids",
   "watching_category_ids",
@@ -261,8 +262,19 @@ export default class Group extends RestModel {
 
   requestersOffset: number | null = null;
 
+  /**
+   * TODO (select-kit-replacement-cleanup): Remove `watchingCategories`, `trackingCategories`,
+   * `watchingFirstPostCategories`, `regularCategories` and `mutedCategories` with the legacy
+   * category selectors, their last readers. The new controls read the `*_category_ids` fields.
+   */
   @dependentKeyCompat
   get watchingCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "Group#watchingCategories",
+      "watching_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.watching_category_ids &&
@@ -285,6 +297,12 @@ export default class Group extends RestModel {
 
   @dependentKeyCompat
   get trackingCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "Group#trackingCategories",
+      "tracking_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.tracking_category_ids &&
@@ -307,6 +325,12 @@ export default class Group extends RestModel {
 
   @dependentKeyCompat
   get watchingFirstPostCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "Group#watchingFirstPostCategories",
+      "watching_first_post_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.watching_first_post_category_ids &&
@@ -329,6 +353,12 @@ export default class Group extends RestModel {
 
   @dependentKeyCompat
   get regularCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "Group#regularCategories",
+      "regular_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.regular_category_ids &&
@@ -351,6 +381,12 @@ export default class Group extends RestModel {
 
   @dependentKeyCompat
   get mutedCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "Group#mutedCategories",
+      "muted_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.muted_category_ids &&

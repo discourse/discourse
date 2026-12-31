@@ -30,6 +30,7 @@ import { longDate } from "discourse/lib/formatter";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL, { getURLWithCDN } from "discourse/lib/get-url";
 import discourseLater from "discourse/lib/later";
+import deprecateCategoryGetter from "discourse/lib/legacy-category-getters";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import PreloadStore from "discourse/lib/preload-store";
 import singleton from "discourse/lib/singleton";
@@ -589,6 +590,20 @@ const NOTIFICATION_CATEGORY_FIELDS = [
   "watched_first_post_category_ids",
 ] as const;
 
+/**
+ * Returns the category fields the user edits on the Tracking preferences page. The page shows
+ * the regular list when every category is muted by default, and the muted list otherwise.
+ *
+ * @param muteAllCategories - The value of the `mute_all_categories_by_default` site setting.
+ * @returns The fields of `NOTIFICATION_CATEGORY_FIELDS`, without the list the page leaves out.
+ */
+export function trackingCategoryFields(muteAllCategories: boolean) {
+  const hidden = muteAllCategories
+    ? "muted_category_ids"
+    : "regular_category_ids";
+  return NOTIFICATION_CATEGORY_FIELDS.filter((field) => field !== hidden);
+}
+
 let userFields = [
   "allowed_pm_usernames",
   "bio_raw",
@@ -862,8 +877,19 @@ export default class User extends RestModel.extend(Evented) {
   /** Prevents the staff property from being overridden. */
   set staff(value: boolean | undefined) {}
 
+  /**
+   * TODO (select-kit-replacement-cleanup): Remove `mutedCategories`, `regularCategories`,
+   * `trackedCategories`, `watchedCategories` and `watchedFirstPostCategories` with the legacy
+   * category selectors, their last readers. The new controls read the `*_category_ids` fields.
+   */
   @dependentKeyCompat
   get mutedCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "User#mutedCategories",
+      "muted_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.muted_category_ids &&
@@ -886,6 +912,12 @@ export default class User extends RestModel.extend(Evented) {
 
   @dependentKeyCompat
   get regularCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "User#regularCategories",
+      "regular_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.regular_category_ids &&
@@ -908,6 +940,12 @@ export default class User extends RestModel.extend(Evented) {
 
   @dependentKeyCompat
   get trackedCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "User#trackedCategories",
+      "tracked_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.tracked_category_ids &&
@@ -930,6 +968,12 @@ export default class User extends RestModel.extend(Evented) {
 
   @dependentKeyCompat
   get watchedCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "User#watchedCategories",
+      "watched_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.watched_category_ids &&
@@ -952,6 +996,12 @@ export default class User extends RestModel.extend(Evented) {
 
   @dependentKeyCompat
   get watchedFirstPostCategories() {
+    deprecateCategoryGetter(
+      this.siteSettings,
+      "User#watchedFirstPostCategories",
+      "watched_first_post_category_ids"
+    );
+
     if (
       this.site.lazy_load_categories &&
       this.watched_first_post_category_ids &&

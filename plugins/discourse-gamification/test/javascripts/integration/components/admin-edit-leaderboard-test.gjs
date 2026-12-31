@@ -2,6 +2,7 @@ import { click, find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Category from "discourse/models/category";
+import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
@@ -95,6 +96,62 @@ module(
         "4",
         "the period remains weekly"
       );
+    });
+
+    test("with the new select controls, saves the held categories and a picked one by id", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const loaded = Category.findById(1);
+      const picked = Category.findById(2);
+      const remote = { id: 9990, name: "Remote held", slug: "remote-held" };
+      Site.current().set("lazy_load_categories", true);
+      Site.current().set("categories", [loaded, picked]);
+      Site.current().set("loadedCategoryIds", new Set([1, 2]));
+      pretender.get("/categories/find", (request) => {
+        const asked = [request.queryParams.ids].flat().map(Number);
+        return response({
+          categories: asked.includes(remote.id) ? [remote] : [],
+        });
+      });
+      this.leaderboard = GamificationLeaderboard.create({
+        id: 1,
+        name: "Leaderboard",
+        scorable_category_ids: [1, remote.id],
+      });
+      const router = this.owner.lookup("service:router");
+      sinon.stub(router, "transitionTo").resolves();
+      sinon.stub(router, "refresh");
+      let savedData;
+      pretender.put("/admin/plugins/gamification/leaderboard/1", (request) => {
+        savedData = new URLSearchParams(request.requestBody);
+        return response({ success: true });
+      });
+
+      await render(
+        <template>
+          <AdminEditLeaderboard @leaderboard={{this.leaderboard}} />
+        </template>
+      );
+
+      await click(
+        ".leaderboard-scoring .admin-config-area-card-section__header-wrapper"
+      );
+
+      const categories = dSelect(
+        "[data-name='scorable_category_ids'] .d-select"
+      );
+      assert
+        .dSelect(categories)
+        .hasChipNames([loaded.name, remote.name], "the saved categories");
+
+      await categories.select(picked.id);
+      await categories.close();
+      await form().submit();
+
+      assert.deepEqual(savedData.getAll("scorable_category_ids[]"), [
+        "1",
+        String(remote.id),
+        String(picked.id),
+      ]);
     });
 
     test("with the new select controls, saves the picked group ids", async function (assert) {

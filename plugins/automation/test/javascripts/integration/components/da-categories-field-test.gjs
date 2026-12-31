@@ -1,8 +1,12 @@
 import { getOwner } from "@ember/owner";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import Category from "discourse/models/category";
+import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import AutomationField from "discourse/plugins/automation/admin/components/automation-field";
 import AutomationFabricators from "discourse/plugins/automation/admin/lib/fabricators";
 
@@ -56,5 +60,39 @@ module("Integration | Component | DaCategoriesField", function (hooks) {
     await selectKit().deselectItemByValue(6);
 
     assert.strictEqual(this.field.metadata.value, undefined);
+  });
+
+  test("with the new select controls, keeps a held category the site hasn't loaded", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const loaded = Category.findById(1);
+    const remote = { id: 9990, name: "Remote held", slug: "remote-held" };
+    Site.current().set("lazy_load_categories", true);
+    Site.current().set("categories", [loaded]);
+    Site.current().set("loadedCategoryIds", new Set([1]));
+    pretender.get("/categories/find", (request) => {
+      const asked = [request.queryParams.ids].flat().map(Number);
+      return response({
+        categories: asked.includes(remote.id) ? [remote] : [],
+      });
+    });
+    this.field = new AutomationFabricators(getOwner(this)).field({
+      component: "categories",
+    });
+    this.field.metadata.value = [1, remote.id];
+
+    await render(
+      <template>
+        <AutomationField
+          @automation={{this.automation}}
+          @field={{this.field}}
+        />
+      </template>
+    );
+
+    assert.dSelect().hasChipNames([loaded.name, remote.name], "both are held");
+
+    await dSelect().removeByName(loaded.name);
+
+    assert.deepEqual(this.field.metadata.value, [remote.id]);
   });
 });

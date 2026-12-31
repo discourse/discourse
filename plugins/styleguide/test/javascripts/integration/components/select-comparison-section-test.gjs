@@ -131,18 +131,28 @@ module("Styleguide | Integration | select comparison", function (hooks) {
     assert.true(this.routeToUrl.notCalled, "no URL change");
   });
 
-  test("a category pair shows the picked category's name", async function (assert) {
+  test("a category pair shows the legacy pick by name and the new pick by its id", async function (assert) {
     await render(<template><SelectComparison /></template>);
     await showFamily("categories");
 
+    const legacy = selectKit(
+      `${side("category_selector", "legacy")} .select-kit`
+    );
+    await legacy.expand();
+    await legacy.selectRowByValue(2);
     await dSelect(`${side("category_selector", "current")} .d-select`).select(
       2
     );
 
     assert
       .dom(
-        `${side("category_selector", "current")} .styleguide-select-pair__value code`
+        `${side("category_selector", "legacy")} .styleguide-select-pair__value code`
       )
       .hasText(Category.findById(2).name, "a record is shown by its name");
+    assert
+      .dom(
+        `${side("category_selector", "current")} .styleguide-select-pair__value code`
+      )
+      .hasText("2", "an id is shown as it is");
   });
 });

@@ -22,7 +22,8 @@ export default class CategoryControl extends Component {
     super(...arguments);
     this.pendingCategoriesRequest = Promise.resolve();
 
-    if (this.multiple) {
+    // TODO (select-kit-replacement-cleanup): Only the legacy selector needs the loaded categories.
+    if (this.multiple && !this.siteSettings.enable_new_select_controls) {
       this.hydrateSelectedCategories();
     }
   }
@@ -90,6 +91,11 @@ export default class CategoryControl extends Component {
     this.args.field.set(categories.map((category) => category.id));
   }
 
+  @action
+  handleMultiIdsChange(ids) {
+    this.args.field.set(ids);
+  }
+
   <template>
     <ExpressionWrapper
       @dynamicValueHint={{@dynamicValueHint}}
@@ -108,10 +114,9 @@ export default class CategoryControl extends Component {
             @id={{@field.id}}
             @invalid={{if @field.error true false}}
             @multiple={{true}}
-            @onChange={{this.handleMultiChange}}
+            @onChange={{this.handleMultiIdsChange}}
             @texts={{hash ariaLabel=@field.title placeholder=@placeholder}}
-            @value={{this.selectedCategories}}
-            {{didUpdate this.hydrateSelectedCategories @field.value}}
+            @value={{this.categoryIds}}
           />
         {{else}}
           <CategorySelector
@@ -128,7 +133,6 @@ export default class CategoryControl extends Component {
             @clearMode={{if this.clearable "button"}}
             @describedBy={{@field.describedBy}}
             @disabled={{@field.disabled}}
-            @emit="ids"
             @id={{@field.id}}
             @invalid={{if @field.error true false}}
             @onChange={{this.handleChange}}

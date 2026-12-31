@@ -9,15 +9,21 @@ import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select
 export default class SchemaSettingTypeCategories extends SchemaSettingTypeModels {
   @service siteSettings;
 
+  /**
+   * The held categories: ids for the new select, records for the legacy selector.
+   *
+   * TODO (select-kit-replacement-cleanup): Hold only the ids once the legacy selector is gone.
+   */
   @tracked
-  value =
-    this.args.value
-      ?.map((categoryId) => {
-        return (
-          this.categoriesMetadata[categoryId] || Category.findById(categoryId)
-        );
-      })
-      .filter(Boolean) || [];
+  value = this.siteSettings.enable_new_select_controls
+    ? (this.args.value ?? [])
+    : this.args.value
+        ?.map((categoryId) => {
+          return (
+            this.categoriesMetadata[categoryId] || Category.findById(categoryId)
+          );
+        })
+        .filter(Boolean) || [];
 
   type = "categories";
 
@@ -27,8 +33,11 @@ export default class SchemaSettingTypeCategories extends SchemaSettingTypeModels
     return this.args.setting.metadata.categories;
   }
 
-  onChange(categories) {
-    return categories.map((category) => {
+  onChange(value) {
+    if (this.siteSettings.enable_new_select_controls) {
+      return value;
+    }
+    return value.map((category) => {
       this.categoriesMetadata[category.id] ||= category;
       return category.id;
     });

@@ -11,6 +11,7 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
+import Category from "discourse/models/category";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
@@ -45,7 +46,7 @@ export default class AdminConfigAreasWebhookForm extends Component {
       payload_url: this.webhook.payload_url,
       content_type: this.webhook.content_type,
       secret: this.webhook.secret,
-      categories: this.webhook.categories,
+      category_ids: this.webhook.category_ids ?? [],
       group_names: this.webhook.group_names,
       tags: this.webhook.tags,
       wildcard: this.webhook.wildcard,
@@ -63,6 +64,37 @@ export default class AdminConfigAreasWebhookForm extends Component {
     return this.webhook.isNew
       ? "admin.web_hooks.create"
       : "admin.web_hooks.save";
+  }
+
+  /**
+   * The held categories for the legacy selector: the webhook's own records, then the site's.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @param {number[]} ids - The held category ids.
+   * @returns {Object[]} The categories found for them.
+   */
+  @action
+  legacyCategories(ids) {
+    return ids
+      .map(
+        (id) =>
+          this.webhook.extras?.findCategoryById(id) ?? Category.findById(id)
+      )
+      .filter(Boolean);
+  }
+
+  /**
+   * Stores the legacy selector's categories as ids.
+   *
+   * TODO (select-kit-replacement-cleanup): Remove with the legacy selector.
+   *
+   * @param {Function} set - The field's setter.
+   * @param {Object[]} categories - The picked categories.
+   */
+  @action
+  setLegacyCategories(set, categories) {
+    set(categories.map((category) => category.id));
   }
 
   @action
@@ -210,7 +242,7 @@ export default class AdminConfigAreasWebhookForm extends Component {
                     "admin.web_hooks.categories_filter_instructions"
                   }}
                   @format="large"
-                  @name="categories"
+                  @name="category_ids"
                   @title={{i18n "admin.web_hooks.categories_filter"}}
                   @type="custom"
                   as |field|
@@ -230,8 +262,8 @@ export default class AdminConfigAreasWebhookForm extends Component {
                       />
                     {{else}}
                       <CategorySelector
-                        @categories={{field.value}}
-                        @onChange={{field.set}}
+                        @categories={{this.legacyCategories field.value}}
+                        @onChange={{fn this.setLegacyCategories field.set}}
                       />
                     {{/if}}
                   </field.Control>

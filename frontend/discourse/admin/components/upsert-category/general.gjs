@@ -691,7 +691,6 @@ export default class UpsertCategoryGeneral extends Component {
                 @describedBy={{field.describedBy}}
                 @descriptions={{false}}
                 @disabled={{field.disabled}}
-                @emit="ids"
                 @exclude={{if @category.id (array @category.id)}}
                 @id={{field.id}}
                 @invalid={{if field.error true false}}

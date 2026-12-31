@@ -3,10 +3,19 @@ import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import {
+  registerUniversalDeprecationHandler,
+  unregisterUniversalDeprecationHandler,
+} from "discourse/lib/deprecated";
 import PreloadStore from "discourse/lib/preload-store";
 import Site from "discourse/models/site";
 import User from "discourse/models/user";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { skipCountingDeprecation } from "discourse/tests/helpers/deprecation-counter";
+import {
+  disableRaiseOnDeprecation,
+  enableRaiseOnDeprecation,
+} from "discourse/tests/helpers/raise-on-deprecation";
 
 module("Unit | Model | user", function (hooks) {
   setupTest(hooks);
@@ -335,5 +344,86 @@ module("Unit | Model | user", function (hooks) {
       2,
       "follows keys loaded after the first read"
     );
+  });
+});
+
+module("Unit | Model | user | legacy category getters", function (hooks) {
+  setupTest(hooks);
+
+  const ID = "discourse.legacy-select.category-getters";
+  const GETTERS = [
+    ["mutedCategories", "muted_category_ids"],
+    ["regularCategories", "regular_category_ids"],
+    ["trackedCategories", "tracked_category_ids"],
+    ["watchedCategories", "watched_category_ids"],
+    ["watchedFirstPostCategories", "watched_first_post_category_ids"],
+  ];
+
+  hooks.beforeEach(function () {
+    disableRaiseOnDeprecation();
+    sinon.stub(console, "warn");
+    this.siteSettings = getOwner(this).lookup("service:site-settings");
+    this.messages = [];
+    this.record = (message, options) => {
+      if (options?.id === ID) {
+        this.messages.push(message);
+      }
+    };
+    registerUniversalDeprecationHandler(this.record);
+    this.user = getOwner(this).lookup("service:store").createRecord("user", {
+      id: 1,
+      username: "eviltrout",
+      muted_category_ids: [],
+      regular_category_ids: [],
+      tracked_category_ids: [],
+      watched_category_ids: [],
+      watched_first_post_category_ids: [],
+    });
+  });
+
+  hooks.afterEach(function () {
+    unregisterUniversalDeprecationHandler(this.record);
+    enableRaiseOnDeprecation();
+  });
+
+  test("with the new select controls, each getter is reported once and names its field", function (assert) {
+    skipCountingDeprecation(ID);
+    this.siteSettings.enable_new_select_controls = true;
+
+    for (const [getter] of GETTERS) {
+      this.user.get(getter);
+      this.user.get(getter);
+    }
+
+    assert.strictEqual(this.messages.length, GETTERS.length);
+    GETTERS.forEach(([getter, field], index) => {
+      assert.true(
+        this.messages[index].includes(`\`User#${getter}\``),
+        `names ${getter}`
+      );
+      assert.true(
+        this.messages[index].includes(`\`${field}\``),
+        `points ${getter} to ${field}`
+      );
+    });
+  });
+
+  test("nothing is reported with the flag off", function (assert) {
+    this.siteSettings.enable_new_select_controls = false;
+
+    for (const [getter] of GETTERS) {
+      this.user.get(getter);
+    }
+
+    assert.strictEqual(this.messages.length, 0);
+  });
+
+  test("saving with the new select controls reads no getter", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    pretender.put("/u/eviltrout.json", () => response({ user: {} }));
+
+    await this.user.save();
+
+    assert.strictEqual(this.messages.length, 0);
   });
 });

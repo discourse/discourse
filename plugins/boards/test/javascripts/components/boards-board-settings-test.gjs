@@ -2,6 +2,8 @@ import { getOwner } from "@ember/owner";
 import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import Category from "discourse/models/category";
+import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -228,6 +230,63 @@ module(
         ],
         "keeps only ordinary permissions in the ACL argument"
       );
+    });
+
+    test("with the new select controls, saves the held categories and a picked one by id", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const loaded = Category.findById(1);
+      const picked = Category.findById(2);
+      const remote = { id: 9990, name: "Remote held", slug: "remote-held" };
+      Site.current().set("lazy_load_categories", true);
+      Site.current().set("categories", [loaded, picked]);
+      Site.current().set("loadedCategoryIds", new Set([1, 2]));
+      pretender.get("/categories/find", (request) => {
+        const asked = [request.queryParams.ids].flat().map(Number);
+        return response({
+          categories: asked.includes(remote.id) ? [remote] : [],
+        });
+      });
+      pretender.post("/access-control/evaluate.json", () => response({}));
+      pretender.post("/boards/api/boards/:id/constraint-preview", () =>
+        response({ cards_to_remove: 0 })
+      );
+      const board = this.fabricators.board();
+      board.category_ids = [1, remote.id];
+      board.acl = [
+        {
+          type: "user",
+          id: this.currentUser.id,
+          permission: "owner",
+          username: this.currentUser.username,
+          display_name: this.currentUser.username,
+        },
+      ];
+      this.model = { ...this.model, board, isNew: false };
+
+      await render(
+        <template>
+          <BoardsBoardSettings
+            @closeModal={{this.closeModal}}
+            @inline={{true}}
+            @model={{this.model}}
+          />
+        </template>
+      );
+
+      const categories = dSelect("[data-name='category_ids'] .d-select");
+      assert
+        .dSelect(categories)
+        .hasChipNames([loaded.name, remote.name], "the saved categories");
+
+      await categories.select(picked.id);
+      await categories.close();
+      await formKit().submit();
+
+      assert.deepEqual(this.model.onSave.firstCall.args[0].category_ids, [
+        1,
+        remote.id,
+        picked.id,
+      ]);
     });
 
     test("does not submit an owner replacement when creating a board", async function (assert) {
