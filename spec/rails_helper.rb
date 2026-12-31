@@ -226,6 +226,7 @@ RSpec.configure do |config|
   end
 
   config.after(:suite) { Downloads.clear } if system_specs_requested
+  config.after(:suite) { Discourse.redis.flushdb }
 
   config.before(:each) { |example| TestSetup.test_setup(example.metadata[:type]) }
 
