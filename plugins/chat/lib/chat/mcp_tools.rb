@@ -149,7 +149,7 @@ module Chat
         )
       end
 
-      def self.create!(arguments, guardian:)
+      def self.create!(arguments, guardian:, preserve_drafts: false)
         raise DiscourseMcp::ToolError, "Unable to create chat message" if !guardian.can_chat?
         Chat::MessageRateLimiter.run!(guardian.user)
         result =
@@ -159,6 +159,9 @@ module Chat
               message: arguments.fetch("message"),
               thread_id: arguments["thread_id"],
               in_reply_to_id: arguments["reply_to_message_id"],
+            },
+            options: {
+              preserve_drafts:,
             },
             guardian:,
           )

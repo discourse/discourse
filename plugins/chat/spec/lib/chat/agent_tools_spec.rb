@@ -136,6 +136,8 @@ describe Chat::AgentTools do
   describe Chat::AgentTools::SendChatMessage do
     it "sends a message as the requester in a private conversation and refuses shared or restricted contexts" do
       ctx = private_context
+      draft =
+        Chat::Draft.create!(user:, chat_channel: channel, data: { message: "Unsent draft" }.to_json)
       expect(described_class.name).to eq("chat_message_create")
       expect(described_class.available_for_context?(ctx)).to eq(true)
 
@@ -151,6 +153,7 @@ describe Chat::AgentTools do
       expect(created.user_id).to eq(user.id)
       expect(created.chat_channel_id).to eq(channel.id)
       expect(created.message).to eq("Hello from agent")
+      expect(Chat::Draft.exists?(id: draft.id)).to eq(true)
 
       private_channel = Fabricate(:private_category_channel)
       expect(

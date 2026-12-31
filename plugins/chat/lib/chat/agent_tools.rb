@@ -73,7 +73,11 @@ module Chat
         return error_response(I18n.t("invalid_access")) if !context&.user&.human?
 
         DiscourseAi::AiBot::Playground.suppress_chat_reply do
-          mcp_operation.create!(mcp_arguments, guardian: context.user.guardian)
+          mcp_operation.create!(
+            mcp_arguments,
+            guardian: context.user.guardian,
+            preserve_drafts: true,
+          )
         end
       rescue RateLimiter::LimitExceeded => e
         error_response(e.description)
