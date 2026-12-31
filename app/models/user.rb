@@ -189,12 +189,10 @@ class User < ActiveRecord::Base
   around_save :with_password_change_revocation,
               if: -> { @raw_password && persisted? },
               prepend: true
-  before_create :skip_initial_user_option_tracked_topics_update
   after_create :create_email_token
   after_create :create_user_stat
   after_create :create_user_option
   after_create :create_user_profile
-  after_create :create_initial_user_avatar
   after_create :set_random_avatar
   after_create :ensure_in_trust_level_group
   after_create :set_default_categories_preferences
@@ -2174,17 +2172,11 @@ class User < ActiveRecord::Base
   end
 
   def create_user_option
-    return if association(:user_option).loaded? && user_option&.persisted?
-
-    UserOption.create!(user: self, skip_tracked_topics_update: true)
+    UserOption.create!(user_id: id)
   end
 
   def create_email_token
-    email_tokens.create!(
-      email: email,
-      scope: EmailToken.scopes[:signup],
-      skip_expire_tokens: association(:email_tokens).target.empty?,
-    )
+    email_tokens.create!(email: email, scope: EmailToken.scopes[:signup])
   end
 
   def add_trust_level
@@ -2359,18 +2351,6 @@ class User < ActiveRecord::Base
   end
 
   private
-
-  def create_initial_user_avatar
-    return if @import_mode || association(:user_avatar).loaded?
-
-    UserAvatar.create!(user: self)
-  end
-
-  def skip_initial_user_option_tracked_topics_update
-    if association(:user_option).loaded? && user_option&.new_record?
-      user_option.skip_tracked_topics_update = true
-    end
-  end
 
   def discard_unverified_credentials
     return if keep_password_on_activation || !unverified_registration?

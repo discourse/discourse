@@ -17,24 +17,21 @@ Fabricator(:user, class_name: :user) do
   ip_address { sequence(:ip_address) { |i| "99.232.23.#{i % 254}" } }
   active true
 
-  after_build do |user, transients|
-    user.trust_level = transients[:trust_level] || TrustLevel[1]
-    if !user.association(:user_option).loaded?
-      # TODO (martin) It would be good to remove the composition mode override once specs are updated
-      # to use the rich editor by default. Otherwise, if this is not done, there are tons
-      # of specs failing when setting SiteSetting.default_composition_mode default to rich
-      user.build_user_option(
-        composition_mode: transients[:composition_mode],
-        timezone: transients[:timezone],
-      )
-    end
-  end
+  after_build { |user, transients| user.trust_level = transients[:trust_level] || TrustLevel[1] }
 
   after_create do |user, transients|
     if transients[:refresh_auto_groups] || transients[:trust_level]
       Group.refresh_automatic_groups_for_user!(user)
     end
     SearchIndexer.disable if transients[:search_index]
+
+    # TODO (martin) It would be good to remove the composition mode override once specs are updated
+    # to use the rich editor by default. Otherwise, if this is not done, there are tons
+    # of specs failing when setting SiteSetting.default_composition_mode default to rich
+    user.user_option.update!(
+      composition_mode: transients[:composition_mode],
+      timezone: transients[:timezone],
+    )
 
     if transients[:seen_before]
       user.update!(last_seen_at: 2.days.ago, previous_visit_at: 2.days.ago)
@@ -161,5 +158,8 @@ end
 
 Fabricator(:east_coast_user, from: :user) do
   email "eastcoast@tz.com"
-  timezone "Eastern Time (US & Canada)"
+  after_create do |user|
+    user.user_option = UserOption.new(timezone: "Eastern Time (US & Canada)")
+    user.save
+  end
 end
