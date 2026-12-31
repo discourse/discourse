@@ -30,6 +30,7 @@ class EmailLoginCode::Redeem
 
     validates :name, length: { maximum: 255 }
     validates :password, length: { maximum: User.max_password_length }, allow_nil: true
+    validates :username, length: { maximum: UsernameValidator::MAX_RAW_CHARS }, allow_nil: true
   end
 
   options do
@@ -173,7 +174,7 @@ class EmailLoginCode::Redeem
   end
 
   def activate_user(user:, existing_user:, params:)
-    user.activate(params.email, invalidate_unverified_password: true)
+    user.activate(params.email)
     fail!("activation failed") if !user.active?
     if existing_user.blank? && params.password.present? && !user.has_password?
       user.password = params.password

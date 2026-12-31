@@ -71,7 +71,7 @@ type SharedArgs =
   | "loadingStatus"
   | "disabled"
   | "retryable"
-  | "selectedIcon";
+  | "markerIcon";
 
 interface DSelectListSignature {
   /** The list's arguments. */

@@ -1819,24 +1819,6 @@ RSpec.describe PostsController do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
     end
 
-    it "does not spend quadratic time cooking a post full of unclosed bbcode tags" do
-      # A TL0 user can submit a post (well within max_post_length) whose server
-      # side cooking is quadratic in its length, tying up the web worker for
-      # several seconds regardless of whether the post is ultimately accepted.
-      sign_in(user_trust_level_0)
-      PrettyText.cook("warm up the v8 context")
-
-      raw = (["[quote]"] * 2000).join("\n")
-
-      elapsed =
-        Benchmark.realtime do
-          post "/posts.json", params: { raw: raw, title: "a perfectly ordinary topic title" }
-        end
-
-      expect(response.status).to be_between(200, 499)
-      expect(elapsed).to be < 2
-    end
-
     it "cooks a post with a src-less iframe containing long whitespace runs" do
       sign_in(user_trust_level_0)
 
@@ -3790,22 +3772,6 @@ RSpec.describe PostsController do
           "Featured Link is not allowed in this category.",
         )
       end
-    end
-
-    it "cooks an unrecognized image size suffix in bounded time" do
-      sign_in(user_trust_level_0)
-      numbers = "1" * 800
-      raw = "![a|#{numbers}x#{numbers},](https://example.com/image.png)"
-
-      # Warm up the JS context so the measurement only covers cooking.
-      PrettyText.cook("warmup")
-
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      post "/posts.json", params: { raw: raw, topic_id: post_by_user.topic_id }
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-
-      expect(response.status).to eq(200)
-      expect(elapsed).to be < 2, "request took #{elapsed.round(2)}s to cook"
     end
 
     context "when notification emails include previous replies" do

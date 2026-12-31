@@ -68,11 +68,50 @@ RSpec.describe DiscourseAi::Agents::Tools::MarkAsSolved do
   end
 
   it "marks a post as the accepted solution" do
+    expect(described_class.name).to eq("discourse_solved_solution_set")
+    expect(AiToolAction.new(tool_name: "mark_as_solved").tool_class).to eq(described_class)
+
     result = tool(post_id: reply.id, solved: true, reason: "This answers the question").invoke
 
     expect(result[:status]).to eq("success")
     expect(topic.reload.solved).to be_present
     expect(topic.topic_answers[0].post).to eq(reply)
+  end
+
+  it "checks availability and refuses personal message posts including deleted PMs" do
+    expect(described_class.available_for_context?(context)).to eq(true)
+    SiteSetting.solved_enabled = false
+    expect(described_class.available_for_context?(context)).to eq(false)
+    SiteSetting.solved_enabled = true
+
+    pm_topic = Fabricate(:private_message_topic, user: bot_user)
+    pm_reply = Fabricate(:post, topic: pm_topic, user: bot_user)
+    expect(tool(post_id: pm_reply.id, solved: true, reason: "Private").validation_error).to eq(
+      status: "error",
+      error: I18n.t("mcp.errors.post_not_found"),
+    )
+    expect(tool(post_id: pm_reply.id, solved: true, reason: "Private").invoke).to eq(
+      status: "error",
+      error: I18n.t("mcp.errors.post_not_found"),
+    )
+
+    pm_topic.trash!(bot_user)
+    expect(tool(post_id: pm_reply.id, solved: true, reason: "Deleted private").invoke).to eq(
+      status: "error",
+      error: I18n.t("mcp.errors.post_not_found"),
+    )
+
+    DiscourseSolved::AcceptAnswer.call!(params: { post_id: reply.id }, guardian: bot_user.guardian)
+    reply.trash!(bot_user)
+    expect(tool(post_id: reply.id, solved: false, reason: "Remove deleted solution").invoke).to eq(
+      status: "success",
+      message: I18n.t("discourse_ai.ai_bot.mark_as_solved.success"),
+    )
+    expect(topic.reload.solved).to be_nil
+
+    allow(described_class).to receive(:mcp_tool).and_return(nil)
+    expect(described_class.name).to eq("discourse_solved_solution_set")
+    expect(described_class.available_for_context?(context)).to eq(false)
   end
 
   it "unmarks existing solution when accepting another one" do

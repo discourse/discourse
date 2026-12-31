@@ -16,7 +16,7 @@ RSpec.describe "Support Category Type Setup" do
 
   before { sign_in(admin) }
 
-  it "works with correct defaults and configures site settings and category custom field automatically" do
+  it "creates a support category with defaults and adds or removes support during setup" do
     visit("/new-category/setup")
     category_type_card.find_type_card("support").click
     expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
@@ -37,9 +37,7 @@ RSpec.describe "Support Category Type Setup" do
     expect(category.notify_on_staff_accept_solved?).to eq(true)
     expect(category.empty_box_on_unsolved?).to eq(true)
     expect(category.shared_issues_enabled?).to eq(true)
-  end
 
-  it "can add the support type via the selector while creating a category of another type" do
     visit("/new-category/setup")
     category_type_card.find_type_card("discussion").click
     expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
@@ -56,19 +54,16 @@ RSpec.describe "Support Category Type Setup" do
     banner.click_save
 
     expect(page).to have_current_path(%r{\A/c/discussion-support/\d+\z})
-    category = Category.find_by(name: "Discussion + Support")
-    expect(category.category_types.keys).to include(:discussion, :support)
-    expect(category.enable_accepted_answers?).to eq(true)
-  end
+    discussion_support = Category.find_by(name: "Discussion + Support")
+    expect(discussion_support.category_types.keys).to include(:discussion, :support)
+    expect(discussion_support.enable_accepted_answers?).to eq(true)
 
-  it "can remove the type picked on the setup screen while creating a category" do
     visit("/new-category/setup")
     category_type_card.find_type_card("support").click
     expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
 
     form.field("name").fill_in("No longer support")
-
-    category_page.toggle_advanced_settings
+    expect(page).to have_css(".category-type-selector")
 
     category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
     category_type_selector.remove_selected_option("Support")
@@ -76,9 +71,9 @@ RSpec.describe "Support Category Type Setup" do
 
     expect(page).to have_current_path(%r{\A/c/no-longer-support/\d+\z})
     expect(page).to have_no_css(".d-nav-submenu__tabs .edit-category-support")
-    category = Category.find_by(name: "No longer support")
-    expect(category.category_types.keys).to eq(%i[discussion])
-    expect(category.enable_accepted_answers?).to eq(false)
+    no_support_category = Category.find_by(name: "No longer support")
+    expect(no_support_category.category_types.keys).to eq(%i[discussion])
+    expect(no_support_category.enable_accepted_answers?).to eq(false)
   end
 
   it "is able to click the support tab when creating a new category when solved is disabled" do
@@ -92,7 +87,12 @@ RSpec.describe "Support Category Type Setup" do
   context "for an existing category with no support category type" do
     fab!(:category)
 
-    it "can add the support category type" do
+    it "shows the unknown type message on the support tab and can add the support category type" do
+      visit("/c/#{category.slug}/edit/support")
+      expect(page).to have_content(
+        I18n.t("js.category.unknown_category_type_description", categoryType: "support"),
+      )
+
       visit("/c/#{category.slug}/edit")
       category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
       category_type_selector.expand
@@ -114,16 +114,14 @@ RSpec.describe "Support Category Type Setup" do
       end
     end
 
-    it "suggests the available name and card icon for another category of this type" do
+    it "suggests defaults for another support category, edits settings and shared issue label, hides empty box on Horizon, and removes support type" do
       visit("/new-category/setup")
       category_type_card.find_type_card("support").click
 
       expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
       expect(form.field("name").value).to eq("Support")
       expect(category_page).to have_style_icon("circle-question")
-    end
 
-    it "can edit the settings of the support category in a tab" do
       visit("/c/#{category.slug}/edit/support")
 
       expect(
@@ -153,20 +151,6 @@ RSpec.describe "Support Category Type Setup" do
       expect(category.empty_box_on_unsolved?).to eq(false)
       expect(category.solved_auto_close_hours).to eq(72)
       expect(SiteSetting.show_who_marked_solved).to eq(true)
-    end
-
-    it "hides the empty box on unsolved toggle when the Horizon theme is the default" do
-      Theme.horizon_theme.update_columns(enabled: true, user_selectable: true)
-      SiteSetting.default_theme_id = Theme.horizon_theme.id
-
-      visit("/c/#{category.slug}/edit/support")
-
-      expect(form).to have_field_with_name("category_type_settings.notify_on_staff_accept_solved")
-      expect(form).to have_no_field_with_name("category_type_settings.empty_box_on_unsolved")
-    end
-
-    it "edits the shared issue label and hides it when shared issues are disabled" do
-      visit("/c/#{category.slug}/edit/support")
 
       expect(form.field("category_type_settings.shared_issues_enabled").value).to be_truthy
       expect(form).to have_field_with_name(shared_issue_field)
@@ -179,6 +163,7 @@ RSpec.describe "Support Category Type Setup" do
 
       form.field(shared_issue_field).fill_in("We have this too")
       banner.click_save
+      expect(banner).to be_hidden
       expect(form.field(shared_issue_field)).to have_value("We have this too")
 
       override =
@@ -187,9 +172,17 @@ RSpec.describe "Support Category Type Setup" do
           translation_key: "js.solved.shared_issue.label",
         )
       expect(override.value).to eq("We have this too")
-    end
 
-    it "can remove the support category type" do
+      previous_default_theme_id = SiteSetting.default_theme_id
+      Theme.horizon_theme.update_columns(enabled: true, user_selectable: true)
+      SiteSetting.default_theme_id = Theme.horizon_theme.id
+
+      visit("/c/#{category.slug}/edit/support")
+
+      expect(form).to have_field_with_name("category_type_settings.notify_on_staff_accept_solved")
+      expect(form).to have_no_field_with_name("category_type_settings.empty_box_on_unsolved")
+
+      SiteSetting.default_theme_id = previous_default_theme_id
       visit("/c/#{category.slug}/edit")
       category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
       category_type_selector.remove_selected_option("Support")
@@ -198,17 +191,6 @@ RSpec.describe "Support Category Type Setup" do
       expect(page).to have_no_css(".nav-pills .edit-category-support")
       category.reload
       expect(category.category_types.keys).to eq(%i[discussion])
-    end
-  end
-
-  context "when visiting the Support tab for a non-support category" do
-    fab!(:category)
-
-    it "shows the not support type message" do
-      visit("/c/#{category.slug}/edit/support")
-      expect(page).to have_content(
-        I18n.t("js.category.unknown_category_type_description", categoryType: "support"),
-      )
     end
   end
 end

@@ -33,7 +33,6 @@ class InviteRedeemer
               :session,
               :email_token,
               :email_verified,
-              :invalidate_unverified_password,
               :redeeming_user
 
   def initialize(
@@ -47,7 +46,6 @@ class InviteRedeemer
     session: nil,
     email_token: nil,
     email_verified: false,
-    invalidate_unverified_password: false,
     redeeming_user: nil
   )
     @invite = invite
@@ -59,7 +57,6 @@ class InviteRedeemer
     @session = session
     @email_token = email_token
     @email_verified = email_verified
-    @invalidate_unverified_password = invalidate_unverified_password
     @redeeming_user = redeeming_user
 
     ensure_email_is_present!(email)
@@ -146,8 +143,7 @@ class InviteRedeemer
     ip_address: nil,
     session: nil,
     email_token: nil,
-    email_verified: false,
-    invalidate_unverified_password: false
+    email_verified: false
   )
     raise Discourse::SiteArchived if SiteSetting.site_archived
 
@@ -180,10 +176,8 @@ class InviteRedeemer
           raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
         end
         authenticator = UserAuthenticator.new(user, session, require_password: false)
-        if (
-             email_verified || verified_by_invite_token ||
-               authenticator.authenticated?(email: email)
-           ) && user.unverified_registration?
+        authenticator.unstage!(signup_email:)
+        if email_verified || verified_by_invite_token || authenticator.authenticated?(email: email)
           user.user_password&.destroy!
           user.association(:user_password).reset
           user
@@ -191,7 +185,6 @@ class InviteRedeemer
             .where.not(id: authenticator.authenticated_associated_account_id(email: email))
             .destroy_all
         end
-        authenticator.unstage!(signup_email:)
       end
       user ||= User.new
       authenticator ||= UserAuthenticator.new(user, session, require_password: false)
@@ -251,9 +244,7 @@ class InviteRedeemer
         raise ActiveRecord::RecordNotSaved.new(I18n.t("login.something_already_taken"))
       end
 
-      if email_verified || verified_by_invite_token
-        user.activate(invalidate_unverified_password: invalidate_unverified_password)
-      end
+      user.activate(keep_password: true) if email_verified || verified_by_invite_token
 
       User.find(user.id)
     end
@@ -327,7 +318,6 @@ class InviteRedeemer
         ip_address: ip_address,
         session: session,
         email_token: email_token,
-        invalidate_unverified_password: invalidate_unverified_password,
         email_verified: email_verified,
       )
     invited_user.send_welcome_message = false

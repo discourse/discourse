@@ -45,12 +45,20 @@ RSpec.describe EmailToken do
     fab!(:user) { Fabricate(:user, active: false) }
     let!(:email_token) { Fabricate(:email_token, user: user) }
 
-    it "keeps the password when confirming the original signup" do
-      token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:signup])
-      confirmed_user = EmailToken.confirm(token.token, scope: EmailToken.scopes[:signup])
+    it "keeps the password when reactivating a previously used account" do
+      user.update!(last_seen_at: 1.day.ago)
+      confirmed_user = EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
+
+      expect(confirmed_user.confirm_password?("myawesomepassword")).to eq(true)
+    end
+
+    it "removes the password when only an email change was confirmed before activation" do
+      Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_update], confirmed: true)
+
+      confirmed_user = EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
 
       expect(confirmed_user).to be_active
-      expect(confirmed_user.confirm_password?("myawesomepassword")).to eq(true)
+      expect(confirmed_user).not_to have_password
     end
 
     it "removes an unverified OAuth account when confirming an email login token" do
@@ -58,13 +66,7 @@ RSpec.describe EmailToken do
       association = Fabricate(:user_associated_account, user:, provider_name: "github")
       token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
 
-      expect(
-        EmailToken.confirm(
-          token.token,
-          scope: EmailToken.scopes[:email_login],
-          invalidate_unverified_password: true,
-        ),
-      ).to eq(user)
+      expect(EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])).to eq(user)
       expect(UserAssociatedAccount.where(id: association.id)).not_to exist
     end
 
@@ -73,11 +75,7 @@ RSpec.describe EmailToken do
       association = Fabricate(:user_associated_account, user:, provider_name: "github")
       token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
 
-      EmailToken.confirm(
-        token.token,
-        scope: EmailToken.scopes[:email_login],
-        invalidate_unverified_password: true,
-      )
+      EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])
 
       expect(UserAssociatedAccount.where(id: association.id)).to exist
     end
@@ -105,11 +103,7 @@ RSpec.describe EmailToken do
         Fabricate(:email_token, user:, email: old_email, scope: EmailToken.scopes[:password_reset])
 
       expect(
-        EmailToken.confirm(
-          stale_token.token,
-          scope: EmailToken.scopes[:password_reset],
-          invalidate_unverified_password: true,
-        ),
+        EmailToken.confirm(stale_token.token, scope: EmailToken.scopes[:password_reset]),
       ).to be_nil
       expect(user.reload.email).to eq("new-address@example.com")
       expect(stale_token.reload).not_to be_confirmed

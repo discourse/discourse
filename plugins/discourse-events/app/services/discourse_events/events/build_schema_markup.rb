@@ -13,6 +13,7 @@ class DiscourseEvents::Events::BuildSchemaMarkup
   model :topic
   policy :can_see_topic
   model :first_post
+  policy :can_see_first_post
   model :event
   model :html
 
@@ -32,6 +33,10 @@ class DiscourseEvents::Events::BuildSchemaMarkup
 
   def fetch_first_post(topic:)
     topic.posts.includes(event: %i[image_upload event_dates]).find_by(post_number: 1)
+  end
+
+  def can_see_first_post(guardian:, first_post:)
+    !first_post.hidden? || guardian.can_see?(first_post)
   end
 
   def fetch_event(first_post:)

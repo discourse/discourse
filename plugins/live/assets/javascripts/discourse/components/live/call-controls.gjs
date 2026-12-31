@@ -19,7 +19,6 @@ import {
   isAiMode,
   NOISE_SUPPRESSION_MODES,
 } from "../../lib/live/audio-processing.js";
-import deferred from "../../lib/live/deferred.js";
 import {
   enumerateAudioDevices,
   enumerateVideoDevices,
@@ -34,6 +33,7 @@ import {
 } from "../../lib/live/ns-engines.js";
 import { queuePosition } from "../../lib/live/speak-queue.js";
 import LiveCaptionSettingsModal from "../modal/live-caption-settings.gjs";
+import LiveObsStreamModal from "../modal/live-obs-stream.gjs";
 import LiveVideoSettingsModal from "../modal/live-video-settings.gjs";
 import LiveVoiceSettingsModal from "../modal/live-voice-settings.gjs";
 import LiveCallSubmenu from "./call-submenu.gjs";
@@ -66,8 +66,8 @@ export default class LiveCallControls extends Component {
   @tracked videoInputWithheld = false;
 
   /** Settle at the first listing of each kind, so a select asked before it waits instead of reading an empty list. */
-  #audioListing = deferred();
-  #videoListing = deferred();
+  #audioListing = Promise.withResolvers();
+  #videoListing = Promise.withResolvers();
 
   #onDeviceChange = () => {
     this.#listAudioDevices();
@@ -124,11 +124,21 @@ export default class LiveCallControls extends Component {
   }
 
   get cameraActive() {
-    return this.liveWebrtc.localVideoKind === "camera";
+    return (
+      this.liveWebrtc.localCameraActive ??
+      this.liveWebrtc.localVideoKind === "camera"
+    );
   }
 
   get screenShareActive() {
-    return this.liveWebrtc.localVideoKind === "screen";
+    return (
+      this.liveWebrtc.localScreenActive ??
+      this.liveWebrtc.localVideoKind === "screen"
+    );
+  }
+
+  get keepCameraWhileScreenSharing() {
+    return this.liveWebrtc.keepCameraWhileScreenSharing ?? true;
   }
 
   get cameraDisabled() {
@@ -153,6 +163,30 @@ export default class LiveCallControls extends Component {
 
   get showScreenShare() {
     return this.screenShareAllowed && this.liveWebrtc.screenShareSupported;
+  }
+
+  get showObsIngress() {
+    return !!(
+      this.liveWebrtc.ingressAllowedIn?.(this.room) &&
+      this.liveWebrtc.isLivekitRoom?.(this.room?.id)
+    );
+  }
+
+  get obsIngressActive() {
+    return !!this.liveWebrtc.isObsActiveIn?.(this.room?.id);
+  }
+
+  get obsIngressDisabled() {
+    return (
+      !this.obsIngressActive &&
+      !this.liveWebrtc.canUseObsIngress?.(this.room?.id)
+    );
+  }
+
+  get obsIngressTitle() {
+    return this.obsIngressActive
+      ? i18n("live.obs.manage_stream")
+      : i18n("live.obs.start_stream");
   }
 
   get #ownParticipant() {
@@ -366,8 +400,18 @@ export default class LiveCallControls extends Component {
   }
 
   @action
+  toggleKeepCameraWhileScreenSharing() {
+    this.liveWebrtc.toggleKeepCameraWhileScreenSharing?.();
+  }
+
+  @action
   toggleScreenShare() {
     this.liveWebrtc.toggleScreenShare();
+  }
+
+  @action
+  openObsStreamModal() {
+    this.modal.show(LiveObsStreamModal, { model: { room: this.room } });
   }
 
   @action
@@ -929,6 +973,29 @@ export default class LiveCallControls extends Component {
               </dropdown.item>
             {{/if}}
             <dropdown.divider />
+            {{#if this.showScreenShare}}
+              <dropdown.item>
+                <DButton
+                  aria-checked={{if
+                    this.keepCameraWhileScreenSharing
+                    "true"
+                    "false"
+                  }}
+                  class={{dConcatClass
+                    "btn-transparent live-call-menu__keep-camera"
+                    (if this.keepCameraWhileScreenSharing "--checked")
+                  }}
+                  role="checkbox"
+                  @action={{this.toggleKeepCameraWhileScreenSharing}}
+                  @icon={{if
+                    this.keepCameraWhileScreenSharing
+                    "far-square-check"
+                    "far-square"
+                  }}
+                  @label="live.video.keep_camera_while_screen_sharing"
+                />
+              </dropdown.item>
+            {{/if}}
             <PluginOutlet
               @name="live-video-menu-items"
               @outletArgs={{lazyHash
@@ -993,6 +1060,19 @@ export default class LiveCallControls extends Component {
         {{dIcon "display"}}
         <span aria-hidden="true">&#8203;</span>
       </button>
+    {{/if}}
+    {{#if this.showObsIngress}}
+      <DButton
+        class={{dConcatClass
+          "btn-default live-call-controls__obs"
+          (if this.obsIngressActive "--active")
+        }}
+        @action={{this.openObsStreamModal}}
+        @disabled={{this.obsIngressDisabled}}
+        @icon="tower-broadcast"
+        @translatedAriaLabel={{this.obsIngressTitle}}
+        @translatedTitle={{this.obsIngressTitle}}
+      />
     {{/if}}
     {{#if this.subtitlesAvailable}}
       <DComboButton

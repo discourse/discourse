@@ -246,7 +246,10 @@ module DiscourseMcp
       JAVASCRIPT_NAME = "discourse/api-initializers/mcp-theme-code.js"
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(set!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.set!(arguments, guardian:)
         guardian.ensure_is_admin!
         theme = Theme.find_by(id: arguments.fetch("theme_id"))
         raise ToolError, I18n.t("mcp.errors.theme_not_found") unless theme
@@ -276,13 +279,7 @@ module DiscourseMcp
               "value" => arguments["javascript"],
             }
           end
-          UpdateTheme.call(
-            arguments: {
-              "theme_id" => theme.id,
-              "theme_fields" => fields,
-            },
-            request_context: request_context,
-          )
+          UpdateTheme.update!({ "theme_id" => theme.id, "theme_fields" => fields }, guardian:)
           theme.reload
           if provided.include?("css") && arguments["css"].present?
             theme
@@ -297,7 +294,7 @@ module DiscourseMcp
               raise ToolError, I18n.t("mcp.errors.theme_code_js_invalid", message: error.message)
             end
           end
-          ToolHelpers.text_and_structured(
+          {
             theme: ThemeSupport.theme_json(theme),
             verification: {
               saved: true,
@@ -306,7 +303,7 @@ module DiscourseMcp
               note:
                 "Saved and compilation checked; this does not verify selectors, imports in other files, or rendered browser behavior.",
             },
-          )
+          }
         end
       rescue SassC::SyntaxError, SassC::NotRenderedError, AssetProcessor::TranspileError => error
         raise ToolError, I18n.t("mcp.errors.theme_code_compile_failed", message: error.message)
@@ -358,7 +355,10 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(create!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.create!(arguments, guardian:)
         guardian.ensure_can_create_theme!
 
         result =
@@ -366,7 +366,7 @@ module DiscourseMcp
             guardian:,
             params: {
               name: arguments.fetch("name"),
-              user_id: request_context.user_id,
+              user_id: guardian.user.id,
               user_selectable: arguments.fetch("user_selectable", false),
               color_scheme_id: arguments["color_scheme_id"],
               component: arguments.fetch("component", false),
@@ -378,7 +378,7 @@ module DiscourseMcp
         ThemeSupport.raise_create_failure!(result) if result.failure?
 
         ThemeSupport.record_site_customization(result.theme, guardian.user)
-        ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(result.theme))
+        { theme: ThemeSupport.theme_json(result.theme) }
       end
     end
 
@@ -409,7 +409,10 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.update!(arguments, guardian:)
         ThemeSupport.ensure_admin!(guardian)
 
         theme = ::Theme.include_relations.find_by(id: arguments.fetch("theme_id"))
@@ -475,7 +478,7 @@ module DiscourseMcp
           ThemeSupport.record_site_customization(theme, guardian.user)
         end
 
-        ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(theme))
+        { theme: ThemeSupport.theme_json(theme) }
       rescue Discourse::InvalidParameters,
              ::Theme::InvalidFieldTargetError,
              ::Theme::InvalidFieldTypeError => error

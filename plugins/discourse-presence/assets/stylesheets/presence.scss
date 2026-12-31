@@ -2,7 +2,27 @@
   // slightly larger than avatars to prevent layout shift
   min-height: calc(var(--avatar-min-height) + 3px);
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
+}
 
+.docked-composer-presence {
+  min-inline-size: 0;
+  overflow-anchor: none;
+
+  .presence-users {
+    align-items: center;
+  }
+
+  .presence-avatars {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .presence-text {
+    white-space: nowrap;
+  }
+}
+
+.topic-above-footer-buttons-outlet.presence {
   .presence-users {
     flex-wrap: wrap;
     align-items: center;

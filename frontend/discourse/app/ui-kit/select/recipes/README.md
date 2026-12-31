@@ -9,7 +9,7 @@ meant to live in `ui-kit/select/recipes/`. Recipes in this directory are the dom
 exception to the kit's domain-free primitives. A recipe:
 
 - sets `@kind`, and passes `@kindContext` with its raw state;
-- forwards the call site's `@contentClass`, `@identifier`, `@instanceContext`, `@selectedIcon` and
+- forwards the call site's `@contentClass`, `@identifier`, `@instanceContext`, `@markerIcon` and
   `@onChange`, and its `:option`, `:selection` and `:footer` blocks. A list recipe has no popup, so
   it leaves out `@contentClass`. A recipe that can hold several values also forwards
   `@lockedValues`, in the keys its select holds (tag recipes take names). Its signature
@@ -19,8 +19,10 @@ exception to the kit's domain-free primitives. A recipe:
 - roots in its own `d-select-<recipe>` block;
 - forwards the arguments a FormKit select field passes to its recipe, listed in
   `FORM_FIELD_ARGS`: the id, the label and description ids, the required, invalid and disabled
-  states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none, such as
-  `DSelectPeriod` and `DSelectPermission`, leaves out the last two. The same test checks each one;
+  states, `@multiple`, `@maximum`, `@minimum`, `@noneOption` and `@clearMode`. A recipe that holds
+  one value leaves out `@multiple`, `@maximum` and `@minimum`, and one that can't hold none, such
+  as `DSelectPeriod` and `DSelectPermission`, leaves out the last two. The same test checks each
+  one;
 - owns its source, because its rules (exclusion, caps, held lookups) apply to every option it
   lists. A call site with its own data passes it under DSelect's name for that kind of source,
   `@options` for a local list or `@load` for a server, as the recipe's domain type (groups,
@@ -315,19 +317,20 @@ The people family has two recipes, one per data source:
   - Options show the avatar, the username (through `formatUsername`) and the name. In a list that
     mixes users with groups or addresses, groups get a group icon and addresses an envelope,
     and chips speak a type word after a group or an address (`groupType`, `emailType`).
-- **`DSelectGroup`** (kind `select-group`) picks from the site's groups, filtered locally.
-  A group goes by its full name, with its name on a second line, or by its name alone when the
-  full name is missing or the same. Groups are sorted by the name shown, a call site's own
-  `@options` included. A search matches either name, whatever the case or accents.
-  `@value` and `@onChange` use group ids, or names with `@emit="names"`; both follow it, since a
-  name and a string id can't be told apart. `@automatic={{false}}` and `@everyone={{false}}`
-  leave those groups out, `@exclude` lists group ids never offered, and `@only` lists the only
-  ones offered. `@options` replaces the site's groups for a call site with its own list, as group
-  records or options; the other filters still apply, to action options too. Held names
-  match their groups in any case. `@noneOption` offers a first option that clears the group,
-  as the primary group preference does with the user's own groups. The group page's switcher
-  passes the page's groups as `@options`, leads with an "All groups" extra option, and
-  navigates in its call site.
+- **`DSelectGroup`** (kind `select-group`) picks from the site's groups, filtered locally. A group
+  goes by its full name, with its name on a second line, or by its name alone when the full name
+  is missing or the same. Groups are sorted by the name shown, a call site's own `@options`
+  included. A search matches either name, whatever the case or accents. `@value` and `@onChange`
+  use group ids, or names with `@emit="names"`; both follow it, since a name and a string id can't
+  be told apart. `@automatic={{false}}` and `@everyone={{false}}` leave those groups out, and
+  `@pseudogroups={{false}}` leaves out the anonymous and logged-in users groups, as the server's
+  group search does. `@exclude` lists group ids never offered, and `@only` lists the only ones
+  offered. `@options` replaces the site's groups for a call site with its own list, as group
+  records or options; the other filters still apply, to action options too. Held names match their
+  groups in any case, and a held group keeps its name when a filter leaves it out. `@noneOption`
+  offers a first option that clears the group, as the primary group preference does with the
+  user's own groups. The group page's switcher passes the page's groups as `@options`, leads with
+  an "All groups" extra option, and navigates in its call site.
 
 Without an `ariaLabel` text or `@ariaLabelledBy`, a user picker is named for what it offers,
 one whole string per case ("User", "User or group", "User or email", "User, group or email"),

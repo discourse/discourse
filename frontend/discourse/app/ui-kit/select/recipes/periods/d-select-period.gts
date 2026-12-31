@@ -221,10 +221,10 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
       @kind="select-period"
       @kindContext={{hash fullDay=@fullDay}}
       @kindTexts={{this.kindTexts}}
+      @markerIcon={{@markerIcon}}
       @onChange={{this.onChange}}
       @onSelect={{this.onSelect}}
       @options={{this.options}}
-      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @variant="static"

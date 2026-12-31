@@ -51,6 +51,10 @@ module DiscourseWorkflows
         else
           @workflow.published_nodes
         end
+      @form_submission =
+        workflow_nodes.any? do |node|
+          node["id"].to_s == @trigger_node_id && NodeDataShape.form_trigger?(node["type"])
+        end
       @context =
         ExecutionContext.new(
           workflow: @workflow,
@@ -1212,7 +1216,7 @@ module DiscourseWorkflows
     end
 
     def rate_limiter
-      @rate_limiter ||= ExecutionRateLimiter.new(@workflow)
+      @rate_limiter ||= ExecutionRateLimiter.new(@workflow, form_submission: @form_submission)
     end
   end
 end

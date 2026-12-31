@@ -3,8 +3,18 @@ import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { slugify } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
+import AiCommandCenterDiscovery from "../components/ai-command-center-discovery.gjs";
 import { storeConversationDraft } from "../lib/ai-bot-conversation-draft.js";
 import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
+
+function canUseAskAi(context) {
+  const { currentUser, siteSettings } = context || {};
+  return Boolean(
+    siteSettings?.ai_ask_ai_enabled &&
+    siteSettings?.ai_ask_ai_agent &&
+    currentUser?.can_use_ask_ai
+  );
+}
 
 function agentQueryParam(agents, name) {
   const slug = name && slugify(name);
@@ -196,10 +206,12 @@ export default {
 
         async getItems(query, context, signal) {
           const { currentUser, siteSettings } = context;
-          if (
-            !siteSettings?.ai_bot_enabled ||
-            !hasAvailableConversationAgent(currentUser)
-          ) {
+          const askAiEnabled = canUseAskAi(context);
+          const botEnabled = Boolean(
+            siteSettings?.ai_bot_enabled &&
+            hasAvailableConversationAgent(currentUser)
+          );
+          if (!askAiEnabled && !botEnabled) {
             return [];
           }
 
@@ -208,41 +220,64 @@ export default {
             return [];
           }
 
-          const prioritized = isAiContext(context);
-          const conversations = await fetchAiConversations(context, signal);
-          if (signal?.aborted) {
-            return [];
-          }
-
           const items = [];
-          for (const conversation of conversations) {
-            const item = mapConversationToItem(conversation, prioritized);
-            if (item && context.scoreCommandItem(item, cleanTerm)) {
-              items.push(item);
+          if (botEnabled) {
+            const prioritized = isAiContext(context);
+            const conversations = await fetchAiConversations(context, signal);
+            if (signal?.aborted) {
+              return [];
             }
-            if (items.length >= 6) {
-              break;
+
+            for (const conversation of conversations) {
+              const item = mapConversationToItem(conversation, prioritized);
+              if (item && context.scoreCommandItem(item, cleanTerm)) {
+                items.push(item);
+              }
+              if (items.length >= 6) {
+                break;
+              }
             }
           }
 
           if (cleanTerm.length >= 2) {
-            items.push({
-              id: `discourse-ai:ask:${cleanTerm}`,
-              label: i18n("discourse_ai.command_center.ask_ai", {
-                query: cleanTerm,
-              }),
-              icon: "discourse-sparkles",
-              group: "search",
-              modes: ["default"],
-              keywords: ["ai", "ask", "bot", cleanTerm],
-              perform: () => {
-                storeConversationDraft(sessionStore, cleanTerm);
-                appEvents.trigger("discourse-ai:restore-conversation-draft");
-                router.transitionTo("discourse-ai-bot-conversations", {
-                  queryParams: { agent: null },
-                });
-              },
-            });
+            if (askAiEnabled) {
+              items.push({
+                id: `discourse-ai:ask:${cleanTerm}`,
+                label: i18n("discourse_ai.command_center.ask_ai", {
+                  query: cleanTerm,
+                }),
+                icon: "discourse-sparkles",
+                group: "search",
+                modes: ["default"],
+                keywords: ["ai", "ask", "search", "discover", cleanTerm],
+                panel: {
+                  component: AiCommandCenterDiscovery,
+                  label: i18n("discourse_ai.discobot_discoveries.ask_ai"),
+                  query: cleanTerm,
+                  placeholder: i18n(
+                    "discourse_ai.discobot_discoveries.search_placeholder"
+                  ),
+                },
+              });
+            } else {
+              items.push({
+                id: `discourse-ai:ask:${cleanTerm}`,
+                label: i18n("discourse_ai.command_center.ask_ai", {
+                  query: cleanTerm,
+                }),
+                icon: "discourse-sparkles",
+                group: "search",
+                modes: ["default"],
+                keywords: ["ai", "ask", "bot", cleanTerm],
+                perform: () => {
+                  storeConversationDraft(sessionStore, cleanTerm);
+                  appEvents.trigger("discourse-ai:restore-conversation-draft");
+                  router.transitionTo("discourse-ai-bot-conversations", {
+                    queryParams: { agent: null },
+                  });
+                },
+              });
+            }
           }
 
           return items;

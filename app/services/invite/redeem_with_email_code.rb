@@ -24,6 +24,7 @@ class Invite::RedeemWithEmailCode
 
     validates :invite_key, presence: true
     validates :name, length: { maximum: 255 }
+    validates :username, length: { maximum: UsernameValidator::MAX_RAW_CHARS }, allow_nil: true
   end
 
   model :invite
@@ -153,7 +154,6 @@ class Invite::RedeemWithEmailCode
           user_custom_fields: params.user_fields,
           ip_address: ip_address,
           email_verified: true,
-          invalidate_unverified_password: true,
         }
       end
 
@@ -165,7 +165,7 @@ class Invite::RedeemWithEmailCode
   end
 
   def activate_user(user:, params:)
-    user.activate(params.email, invalidate_unverified_password: true)
+    user.activate(params.email)
     fail!("activation failed") if !user.active?
   end
 

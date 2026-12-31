@@ -3,6 +3,7 @@
 class Blog::Publication::UpdateMetadata
   include Service::Base
   include Blog::DraftsCategoryStep
+  include Blog::VisibleTopicStep
 
   params do
     attribute :topic_id, :integer
@@ -15,23 +16,20 @@ class Blog::Publication::UpdateMetadata
 
   model :topic
   policy :blog_ready, class_name: Blog::Policy::Ready
+  step :ensure_drafts_category
+  policy :can_edit_article
   policy :can_use_cover_upload
   model :author, optional: true
   policy :can_credit_author
-  step :ensure_drafts_category
 
   transaction do
     model :publication, :stage_metadata
-    policy :can_edit_article
+    policy :can_edit_locked_article
     step :save_metadata
     step :log_metadata_change
   end
 
   private
-
-  def fetch_topic(params:)
-    Topic.find_by(id: params.topic_id)
-  end
 
   # Usernames and group names share one namespace, so a name is one or the other.
   # Inactive users count: the topic's owner may be one, and every save names the author.
@@ -92,7 +90,11 @@ class Blog::Publication::UpdateMetadata
     author.id.to_s == current.to_s || guardian.can_see_group?(author)
   end
 
-  def can_edit_article(guardian:, publication:)
+  def can_edit_article(guardian:, topic:)
+    guardian.can_edit_blog_topic?(Blog::Publication.for_topic(topic).editable_topic)
+  end
+
+  def can_edit_locked_article(guardian:, publication:)
     guardian.can_edit_blog_topic?(publication.editable_topic)
   end
 

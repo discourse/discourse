@@ -701,6 +701,16 @@ RSpec.describe UserMerger do
     end
   end
 
+  it "includes older unread topics inherited from the source user" do
+    topic = Fabricate(:topic, highest_post_number: 2, updated_at: 2.years.ago)
+    Fabricate(:topic_user_tracking, user: source_user, topic:, last_read_post_number: 1)
+    UserStat.refresh_unread_checkpoint(target_user.id)
+
+    merge_users!
+
+    expect(TopicQuery.new(target_user).list_unread.topics).to include(topic)
+  end
+
   it "merges topic notification settings" do
     topic1 = Fabricate(:topic)
     topic2 = Fabricate(:topic)

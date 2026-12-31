@@ -49,7 +49,7 @@ module AppearanceStyles
 
     def self.cache_path
       directory = Rails.root.join(CACHE_DIR)
-      directory = directory.join("test_#{Discourse.test_env_number}") if Rails.env.test?
+      directory = directory.join("test") if Rails.env.test?
       digest = Digest::SHA1.hexdigest(Stylesheet::Manager.fs_asset_cachebuster)
       directory.join("variables-#{digest}.json").to_s
     end

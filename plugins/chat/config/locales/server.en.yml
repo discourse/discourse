@@ -268,6 +268,9 @@ en:
     transcript:
       default_thread_title: "Thread"
       split_thread_range: "messages %{start} to %{end} of %{total}"
+      more_replies:
+        one: "%{count} more reply is in the [chat thread](%{url})."
+        other: "%{count} more replies are in the [chat thread](%{url})."
 
   discourse_push_notifications:
     popup:
@@ -421,3 +424,22 @@ en:
       scopes:
         chat_read: "Read chat messages in channels you can see"
         chat_write: "Send chat messages"
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_chat_channels: "List chat channels"
+        get_chat_messages: "Get chat messages"
+        send_chat_message: "Send chat message"
+    ai_bot:
+      tool_summary:
+        chat_channel_list: "List chat channels"
+        discourse_get_chat_messages: "Get chat messages"
+        chat_message_create: "Send chat message"
+      tool_help:
+        chat_channel_list: "List chat channels you follow"
+        discourse_get_chat_messages: "Read messages from a chat channel"
+        chat_message_create: "Send a message to a chat channel"
+      tool_description:
+        chat_channel_list: "Listed chat channels"
+        discourse_get_chat_messages: "Read chat messages"
+        chat_message_create: "Sent a chat message"

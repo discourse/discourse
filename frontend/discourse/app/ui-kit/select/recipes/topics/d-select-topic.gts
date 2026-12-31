@@ -43,6 +43,7 @@ interface DSelectTopicSignature {
     | "invalid"
     | "maximum"
     | "maxVisibleChips"
+    | "minimum"
     | "noneOption"
     | "onClose"
     | "variant"
@@ -155,14 +156,15 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}
+      @markerIcon={{@markerIcon}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
+      @minimum={{@minimum}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
       @resolveValues={{findHeldTopics}}
-      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{@value}}

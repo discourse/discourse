@@ -29,6 +29,15 @@ class GroupUpdater
     new(guardian, group, attributes, update_existing_users:).update
   end
 
+  def self.check_existing_users_confirmation!(
+    guardian,
+    group,
+    attributes,
+    update_existing_users: nil
+  )
+    new(guardian, group, attributes, update_existing_users:).check_existing_users_confirmation!
+  end
+
   def initialize(guardian, group, attributes, update_existing_users: nil)
     @guardian = guardian
     @group = group
@@ -95,6 +104,20 @@ class GroupUpdater
     attributes << { associated_group_ids: [] } if guardian.can_associate_groups?
     attributes.concat(DiscoursePluginRegistry.group_params)
     attributes
+  end
+
+  def check_existing_users_confirmation!
+    return if !update_existing_users.nil?
+    return if group.automatic && !guardian.is_admin?
+
+    @attributes = ActionController::Parameters.new(attributes).permit(*permitted_params).to_h
+    group_attributes = attributes_without_disabled_email_settings
+    changes = notification_default_changes(group_attributes)
+    return if !changes
+
+    notification_level, categories, tags = changes
+    user_count = apply_to_existing_users(notification_level, categories, tags, mutate: false)
+    raise ExistingUsersConfirmationRequired, user_count if user_count > 0
   end
 
   def update

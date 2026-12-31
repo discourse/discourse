@@ -7,6 +7,7 @@ module DiscourseAi
       # MCP tool's name and input schema.
       class McpTool < Tool
         LEGACY_NAME = nil
+        NO_ROOM = { status: "error", error: "no_room" }.freeze
 
         def self.name
           mcp_tool.identifier
@@ -53,6 +54,13 @@ module DiscourseAi
         end
 
         private
+
+        # For fit_result when nothing whole fits. The fixed form is shorter than the
+        # guard's smallest limit, so the guard never cuts the original result instead.
+        def no_room(fits)
+          message = error_response(I18n.t("discourse_ai.ai_bot.mcp_tool.no_room"))
+          fits.call(message) ? message : NO_ROOM
+        end
 
         def mcp_operation
           self.class.mcp_tool.implementation

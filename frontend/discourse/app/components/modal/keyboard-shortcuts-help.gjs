@@ -328,7 +328,12 @@ export default class KeyboardShortcutsHelp extends Component {
     shortcuts.admin = {
       shortcuts: {
         admin_search_open: buildShortcut("admin.search_open", {
-          keys1: [META, "/"],
+          keys1: this.siteSettings.enable_command_center
+            ? [META, "k"]
+            : [META, "/"],
+          ...(this.siteSettings.enable_command_center
+            ? { keys2: [META, "/"], shortcutsDelimiter: "or" }
+            : {}),
         }),
         admin_search_prev_next: buildShortcut("admin.search_prev_next", {
           keys1: ["up"],

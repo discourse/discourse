@@ -78,12 +78,26 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
         topic: Fabricate(:topic, user: admin),
         messages: [],
       )
-    # public profile data, and category writes that need approval
+    # public profile data, and public writes
     allowed = %w[
       DiscourseAi::Agents::Tools::GetCurrentUser
       DiscourseAi::Agents::Tools::CreateCategory
       DiscourseAi::Agents::Tools::EditCategory
+      DiscourseAi::Agents::Tools::CloseTopic
+      DiscourseAi::Agents::Tools::EditPost
+      DiscourseAi::Agents::Tools::SetTopicPin
+      DiscourseAi::Agents::Tools::CreateTopic
+      DiscourseAi::Agents::Tools::CreatePost
+      DiscourseAi::Agents::Tools::UpdateTopic
+      DiscourseAi::Agents::Tools::SetPostDeleted
     ]
+    if defined?(::DiscourseSolved) && DiscourseAi::Agents::Tools::MarkAsSolved.available_on_site?
+      allowed << "DiscourseAi::Agents::Tools::MarkAsSolved"
+    end
+    if defined?(::DiscourseReactions) &&
+         DiscourseReactions::AgentTools::SetPostReaction.available_on_site?
+      allowed << "DiscourseReactions::AgentTools::SetPostReaction"
+    end
 
     visible =
       DiscourseAi::Agents::Agent
@@ -95,7 +109,7 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
     expect(visible.map(&:to_s)).to contain_exactly(*allowed)
   end
 
-  it "hides the agent-only review queue and admin setting reads from an admin in a public topic" do
+  it "hides the agent-only admin setting reads from an admin in a public topic" do
     public_context =
       DiscourseAi::Agents::BotContext.new(
         user: admin,
@@ -103,14 +117,11 @@ describe DiscourseAi::Agents::Tools::PrivateConversationOnly do
         messages: [],
       )
     tools = [
-      DiscourseAi::Agents::Tools::ListReviewables,
       DiscourseAi::Agents::Tools::ReadSiteSetting,
       DiscourseAi::Agents::Tools::ListUpcomingChanges,
     ]
 
-    expect(tools.map { |tool| tool.available_for_context?(public_context) }).to eq(
-      [false, false, false],
-    )
+    expect(tools.map { |tool| tool.available_for_context?(public_context) }).to eq([false, false])
     read_setting =
       DiscourseAi::Agents::Tools::ReadSiteSetting.new(
         { setting_name: "title" },

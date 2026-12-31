@@ -5,6 +5,7 @@ import { homepageNavigationDestination } from "discourse/lib/homepage-router-ove
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import LiveCreateRoomModal from "discourse/plugins/live/discourse/components/modal/live-create-room";
+import LiveObsStreamModal from "discourse/plugins/live/discourse/components/modal/live-obs-stream";
 import roomIcon from "../lib/live/room-icon.js";
 import { unlockAudio } from "../lib/live/sound-effects.js";
 import { isStageSpeaker } from "../lib/live/stage-roles.js";
@@ -55,6 +56,7 @@ async function toggleRaiseHand(roomId, handRaised, liveWebrtc) {
 function buildLiveCallActions({
   currentUser,
   liveWebrtc,
+  modal,
   routeHistory,
   router,
 }) {
@@ -162,7 +164,8 @@ function buildLiveCallActions({
     });
   }
 
-  const cameraActive = liveWebrtc.localVideoKind === "camera";
+  const cameraActive =
+    liveWebrtc.localCameraActive ?? liveWebrtc.localVideoKind === "camera";
   if (
     liveWebrtc.videoAllowedIn(room) &&
     (cameraActive || liveWebrtc.canPublishCamera(room.id))
@@ -180,7 +183,8 @@ function buildLiveCallActions({
     });
   }
 
-  const screenShareActive = liveWebrtc.localVideoKind === "screen";
+  const screenShareActive =
+    liveWebrtc.localScreenActive ?? liveWebrtc.localVideoKind === "screen";
   if (
     liveWebrtc.screenShareAllowedIn(room) &&
     liveWebrtc.screenShareSupported &&
@@ -195,6 +199,20 @@ function buildLiveCallActions({
       icon: "display",
       keywords: ["live", "call", "screen", "share", "present", "display"],
       perform: () => liveWebrtc.toggleScreenShare(),
+    });
+  }
+
+  if (liveWebrtc.canUseObsIngress?.(room.id)) {
+    const obsActive = liveWebrtc.isObsActiveIn?.(room.id);
+    items.push({
+      ...baseItem,
+      id: "live:call:obs-stream",
+      label: obsActive
+        ? i18n("live.obs.manage_stream")
+        : i18n("live.obs.start_stream"),
+      icon: "tower-broadcast",
+      keywords: ["live", "call", "obs", "stream", "whip", "rtmp", "ingress"],
+      perform: () => modal.show(LiveObsStreamModal, { model: { room } }),
     });
   }
 
@@ -374,6 +392,7 @@ export default {
             return buildLiveCallActions({
               currentUser,
               liveWebrtc,
+              modal,
               routeHistory,
               router,
             });

@@ -169,29 +169,35 @@ module DiscourseMcp
         }
       end
 
-      def attributes(arguments, web_hook)
+      def attributes(arguments, web_hook, require_confirmation: true)
         result = arguments.slice(*ATTRIBUTES).deep_dup
         if result.key?("payload_url")
           result["payload_url"] = validate_destination!(result["payload_url"])
-          if !web_hook.new_record? && result["payload_url"] != web_hook.payload_url &&
+          if require_confirmation && !web_hook.new_record? &&
+               result["payload_url"] != web_hook.payload_url &&
                result.fetch("active", web_hook.active)
             confirmed!(arguments, "confirm_external_delivery")
           end
-          if URI.parse(result["payload_url"]).scheme == "http"
+          if require_confirmation && URI.parse(result["payload_url"]).scheme == "http"
             confirmed!(arguments, "confirm_insecure_http")
           end
         end
         if result.key?("content_type")
           result["content_type"] = WebHook.content_types.fetch(result["content_type"])
         end
-        confirmed!(arguments, "confirm_activate") if result["active"] == true && !web_hook.active
-        if result["verify_certificate"] == false && web_hook.verify_certificate
+        if require_confirmation && result["active"] == true && !web_hook.active
+          confirmed!(arguments, "confirm_activate")
+        end
+        if require_confirmation && result["verify_certificate"] == false &&
+             web_hook.verify_certificate
           confirmed!(arguments, "confirm_disable_tls_verification")
         end
-        if result["wildcard_web_hook"] == true && !web_hook.wildcard_web_hook
+        if require_confirmation && result["wildcard_web_hook"] == true &&
+             !web_hook.wildcard_web_hook
           confirmed!(arguments, "confirm_wildcard")
         end
-        if !web_hook.new_record? && result.key?("secret") && result["secret"].blank?
+        if require_confirmation && !web_hook.new_record? && result.key?("secret") &&
+             result["secret"].blank?
           confirmed!(arguments, "confirm_clear_secret")
         end
         wildcard = result.fetch("wildcard_web_hook", web_hook.wildcard_web_hook)
@@ -207,7 +213,8 @@ module DiscourseMcp
           if (ids - scope.where(id: ids).pluck(:id)).present?
             raise ToolError, I18n.t("mcp.errors.webhook_unknown_selection", field: input_name)
           end
-          if !web_hook.new_record? && web_hook.public_send(attribute_name).sort != ids.sort
+          if require_confirmation && !web_hook.new_record? &&
+               web_hook.public_send(attribute_name).sort != ids.sort
             confirmed!(arguments, "confirm_scope_replacement")
           end
           result[attribute_name] = ids
@@ -482,17 +489,34 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(webhook: WebHookSupport::HOOK_SCHEMA)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(create!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:, require_confirmation: false)
         guardian.ensure_is_admin!
-        WebHookSupport.confirmed!(arguments, "confirm_external_delivery")
+        WebHookSupport.confirmed!(arguments, "confirm_external_delivery") if require_confirmation
         hook = WebHook.new
-        attributes = WebHookSupport.attributes(arguments, hook)
-        WebHook.transaction do
+        attributes = WebHookSupport.attributes(arguments, hook, require_confirmation:)
+        hook.assign_attributes(attributes)
+        raise ToolError, hook.errors.full_messages.to_sentence unless hook.valid?
+        attributes
+      rescue FinalDestination::SSRFDetector::LookupFailedError
+        raise ToolError, I18n.t("mcp.errors.webhook_destination_unreachable")
+      end
+
+      def self.create!(arguments, guardian:, require_confirmation: true)
+        guardian.ensure_is_admin!
+        WebHookSupport.confirmed!(arguments, "confirm_external_delivery") if require_confirmation
+        hook = WebHook.new
+        attributes = WebHookSupport.attributes(arguments, hook, require_confirmation:)
+        WebHook.transaction(requires_new: true) do
           hook.assign_attributes(attributes)
           hook.save!
           WebHookSupport.log(guardian, hook, :web_hook_create, changed_fields: attributes.keys)
         end
-        ToolHelpers.text_and_structured(webhook: WebHookSupport.json(hook))
+        { webhook: WebHookSupport.json(hook) }
+      rescue ActiveRecord::RecordInvalid => e
+        raise ToolError, e.record.errors.full_messages.to_sentence
       rescue FinalDestination::SSRFDetector::LookupFailedError
         raise ToolError, I18n.t("mcp.errors.webhook_destination_unreachable")
       end
@@ -514,19 +538,44 @@ module DiscourseMcp
       OUTPUT_SCHEMA = CreateWebhook::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(update!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:, require_confirmation: false)
         hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_update")
-        WebHook.transaction do
-          WebHookSupport.lock!(hook)
+        if require_confirmation
+          WebHookSupport.confirmed!(arguments, "confirm_update")
           WebHookSupport.check_identity!(hook, arguments, active: true)
-          attributes = WebHookSupport.attributes(arguments, hook)
+        end
+        attributes = WebHookSupport.attributes(arguments, hook, require_confirmation:)
+        fields = WebHookSupport.changed_fields(hook, attributes)
+        raise ToolError, I18n.t("mcp.errors.webhook_no_change") if fields.empty?
+        # Validate on an unpersisted copy so HABTM setters never write join rows before approval.
+        candidate = hook.dup
+        candidate.web_hook_event_type_ids = hook.web_hook_event_type_ids
+        candidate.assign_attributes(attributes)
+        candidate.clear_attribute_changes([:payload_url]) unless attributes.key?("payload_url")
+        raise ToolError, candidate.errors.full_messages.to_sentence unless candidate.valid?
+        [hook, attributes]
+      rescue FinalDestination::SSRFDetector::LookupFailedError
+        raise ToolError, I18n.t("mcp.errors.webhook_destination_unreachable")
+      end
+
+      def self.update!(arguments, guardian:, require_confirmation: true)
+        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
+        WebHookSupport.confirmed!(arguments, "confirm_update") if require_confirmation
+        WebHook.transaction(requires_new: true) do
+          WebHookSupport.lock!(hook)
+          WebHookSupport.check_identity!(hook, arguments, active: true) if require_confirmation
+          attributes = WebHookSupport.attributes(arguments, hook, require_confirmation:)
           fields = WebHookSupport.changed_fields(hook, attributes)
           raise ToolError, I18n.t("mcp.errors.webhook_no_change") if fields.empty?
           hook.update!(attributes)
           WebHookSupport.log(guardian, hook, :web_hook_update, changed_fields: fields)
         end
-        ToolHelpers.text_and_structured(webhook: WebHookSupport.json(hook.reload))
+        { webhook: WebHookSupport.json(hook.reload) }
+      rescue ActiveRecord::RecordInvalid => e
+        raise ToolError, e.record.errors.full_messages.to_sentence
       rescue FinalDestination::SSRFDetector::LookupFailedError
         raise ToolError, I18n.t("mcp.errors.webhook_destination_unreachable")
       end
@@ -547,16 +596,23 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_delete")
-        WebHook.transaction do
+        ToolHelpers.text_and_structured(delete!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
+      end
+
+      def self.delete!(arguments, guardian:, require_confirmation: true)
+        hook = check!(arguments, guardian:)
+        WebHookSupport.confirmed!(arguments, "confirm_delete") if require_confirmation
+        WebHook.transaction(requires_new: true) do
           WebHookSupport.lock!(hook)
-          WebHookSupport.check_identity!(hook, arguments)
+          WebHookSupport.check_identity!(hook, arguments) if require_confirmation
           hook.destroy!
           WebHookSupport.log(guardian, hook, :web_hook_destroy)
         end
-        ToolHelpers.text_and_structured(deleted: true, webhook_id: hook.id)
+        { deleted: true, webhook_id: hook.id }
       end
     end
 
@@ -576,10 +632,17 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_external_request")
-        WebHookSupport.check_identity!(hook, arguments)
+        ToolHelpers.text_and_structured(ping!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
+        WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
+      end
+
+      def self.ping!(arguments, guardian:, require_confirmation: true)
+        hook = check!(arguments, guardian:)
+        WebHookSupport.confirmed!(arguments, "confirm_external_request") if require_confirmation
+        WebHookSupport.check_identity!(hook, arguments) if require_confirmation
         WebHookSupport.log(guardian, hook, :web_hook_ping)
         Jobs.enqueue(
           :emit_web_hook_event,
@@ -588,11 +651,7 @@ module DiscourseMcp
           event_name: "ping",
           expected_destination_fingerprint: hook.destination_fingerprint,
         )
-        ToolHelpers.text_and_structured(
-          webhook_id: hook.id,
-          enqueued: true,
-          delivery_succeeded: nil,
-        )
+        { webhook_id: hook.id, enqueued: true, delivery_succeeded: nil }
       end
     end
 
@@ -622,17 +681,68 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(redeliver!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.check!(arguments, guardian:)
         hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_redelivery")
-        WebHookSupport.check_identity!(hook, arguments)
+        event = hook.web_hook_events.find_by(id: arguments.fetch("event_id"))
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_found") unless event
+        if RedeliveringWebhookEvent.exists?(web_hook_event_id: event.id)
+          raise ToolError, I18n.t("mcp.errors.webhook_changed")
+        end
+        headers = JSON.parse(event.headers.presence || "{}")
+        if event.status == 0 || !headers.is_a?(Hash) ||
+             headers.any? { |name, value|
+               name.casecmp?("x-discourse-event-type") && value == "ping"
+             }
+          raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
+        end
+        [hook, event]
+      rescue JSON::ParserError
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
+      end
+
+      def self.enqueue_redelivery!(arguments, guardian:)
+        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
+        event = hook.web_hook_events.find_by(id: arguments.fetch("event_id"))
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_found") unless event
+
+        WebHookEvent.transaction(requires_new: true) do
+          event.with_lock do
+            headers = JSON.parse(event.headers.presence || "{}")
+            if RedeliveringWebhookEvent.exists?(web_hook_event_id: event.id)
+              raise ToolError, I18n.t("mcp.errors.webhook_changed")
+            end
+            if event.status == 0 || !headers.is_a?(Hash) ||
+                 headers.any? { |name, value|
+                   name.casecmp?("x-discourse-event-type") && value == "ping"
+                 }
+              raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
+            end
+            RedeliveringWebhookEvent.create!(web_hook_event_id: event.id, processing: false)
+            WebHookSupport.log(guardian, hook, :web_hook_redeliver, event_id: event.id)
+          end
+        end
+
+        { webhook_id: hook.id, event_id: event.id, enqueued: true }
+      rescue ActiveRecord::RecordNotFound
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_found")
+      rescue JSON::ParserError
+        raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
+      end
+
+      def self.redeliver!(arguments, guardian:, require_confirmation: true)
+        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
+        WebHookSupport.confirmed!(arguments, "confirm_redelivery") if require_confirmation
+        WebHookSupport.check_identity!(hook, arguments) if require_confirmation
         event = hook.web_hook_events.find_by(id: arguments.fetch("event_id"))
         raise ToolError, I18n.t("mcp.errors.webhook_event_not_found") unless event
         headers, claim =
           begin
             event.with_lock do
               headers = JSON.parse(event.headers.presence || "{}")
-              if event.status != arguments["expected_event_status"] ||
+              if (require_confirmation && event.status != arguments["expected_event_status"]) ||
                    RedeliveringWebhookEvent.exists?(web_hook_event_id: event.id)
                 raise ToolError, I18n.t("mcp.errors.webhook_changed")
               end
@@ -660,13 +770,13 @@ module DiscourseMcp
           RedeliveringWebhookEvent.where(id: claim.id).delete_all
           event.association(:redelivering_webhook_event).reset
         end
-        ToolHelpers.text_and_structured(
+        {
           webhook_id: hook.id,
           event_id: event.id,
           attempted: true,
           delivery_succeeded: event.status.between?(200, 299),
           event: WebHookSupport.event_json(event, hook),
-        )
+        }
       rescue JSON::ParserError
         raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
       end

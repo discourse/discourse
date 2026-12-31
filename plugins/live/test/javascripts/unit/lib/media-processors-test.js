@@ -189,20 +189,19 @@ module("Live | Unit | Lib | media-processors", function (hooks) {
     });
 
     const manager = buildVideoManager({
-      syncSpy: (track) => {
-        syncedTracks.push(track?.id ?? null);
+      syncSpy: ({ cameraTrack }) => {
+        syncedTracks.push(cameraTrack?.id ?? null);
         return Promise.resolve();
       },
     });
 
     // Simulate active camera with raw stream directly to avoid server ajax in unit test.
-    manager.stream = rawStream;
-    manager.kind = "camera";
+    manager.cameraStream = rawStream;
 
     fxEnabled = true;
     await manager.reconcileEffects();
 
-    assert.strictEqual(manager.stream, processedStream);
+    assert.strictEqual(manager.cameraStream, processedStream);
     assert.strictEqual(manager.activeProcessorId, "test-fx");
     assert.strictEqual(processedTrack.contentHint, "motion");
     assert.deepEqual(syncedTracks, ["fx-cam"]);
@@ -211,7 +210,7 @@ module("Live | Unit | Lib | media-processors", function (hooks) {
     fxEnabled = false;
     await manager.reconcileEffects();
 
-    assert.strictEqual(manager.stream, rawStream);
+    assert.strictEqual(manager.cameraStream, rawStream);
     assert.strictEqual(manager.activeProcessorId, null);
     assert.strictEqual(teardownCount, 1);
     assert.false(rawTrack.stopped, "raw camera track stays alive after unwrap");
@@ -243,13 +242,16 @@ module("Live | Unit | Lib | media-processors", function (hooks) {
     });
 
     const manager = buildVideoManager();
-    manager.stream = rawStream;
-    manager.kind = "camera";
+    manager.cameraStream = rawStream;
 
     await manager.reconcileEffects();
 
     assert.strictEqual(failureError?.message, "boom");
-    assert.strictEqual(manager.stream, rawStream, "keeps raw camera stream");
+    assert.strictEqual(
+      manager.cameraStream,
+      rawStream,
+      "keeps raw camera stream"
+    );
     assert.strictEqual(manager.activeProcessorId, null);
     manager.destroy();
   });
@@ -287,14 +289,13 @@ module("Live | Unit | Lib | media-processors", function (hooks) {
     });
 
     const manager = buildVideoManager();
-    manager.stream = rawStream;
-    manager.kind = "camera";
+    manager.cameraStream = rawStream;
 
     await manager.reconcileEffects();
 
     assert.strictEqual(failures, 1);
     assert.strictEqual(manager.activeProcessorId, "fallback-fx");
-    assert.strictEqual(manager.stream, fallbackStream);
+    assert.strictEqual(manager.cameraStream, fallbackStream);
     manager.destroy();
   });
 

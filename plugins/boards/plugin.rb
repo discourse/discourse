@@ -16,6 +16,7 @@ register_asset "stylesheets/boards-oneboxes.scss"
 register_asset "stylesheets/boards-topic-pill.scss"
 register_asset "stylesheets/boards-add-from-topic-menu.scss"
 register_svg_icon "table-columns"
+register_svg_icon "paperclip"
 
 module ::Boards
   PLUGIN_NAME = "boards"
@@ -24,15 +25,19 @@ end
 require_relative "lib/boards/engine"
 
 after_initialize do
+  UploadSecurity.register_custom_secure_type("boards_card")
+
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node do
       require_relative "lib/discourse_workflows/nodes/create_board/v1"
       require_relative "lib/discourse_workflows/nodes/create_board_column/v1"
+      require_relative "lib/discourse_workflows/nodes/move_card_to_column/v1"
       require_relative "lib/discourse_workflows/nodes/card_moved/v1"
       require_relative "lib/discourse_workflows/nodes/card_moved/v2"
       [
         DiscourseWorkflows::Nodes::CreateBoard::V1,
         DiscourseWorkflows::Nodes::CreateBoardColumn::V1,
+        DiscourseWorkflows::Nodes::MoveCardToColumn::V1,
         DiscourseWorkflows::Nodes::CardMoved::V1,
         DiscourseWorkflows::Nodes::CardMoved::V2,
       ]

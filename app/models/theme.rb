@@ -241,13 +241,25 @@ class Theme < ActiveRecord::Base
       url = ThemeStore::GitImporter.new(url.strip).url
       next if linked_urls.include?(url)
 
-      theme = RemoteTheme.find_by(remote_url: url)&.theme
-      imported = theme.nil?
-      theme ||= RemoteTheme.import_theme(url, user)
-      child_themes << theme
-      linked = true
+      if skip_failures && ActiveRecord::Base.connection.transaction_open?
+        Theme.transaction(requires_new: true) do
+          child = RemoteTheme.find_by(remote_url: url)&.theme
+          child ||= RemoteTheme.import_theme(url, user)
+          child_themes << child
+          linked = true
+        end
+      else
+        child = RemoteTheme.find_by(remote_url: url)&.theme
+        imported = child.nil?
+        child ||= RemoteTheme.import_theme(url, user)
+        child_themes << child
+        linked = true
+      end
     rescue StandardError => e
-      theme.destroy if imported && theme&.persisted?
+      if !(skip_failures && ActiveRecord::Base.connection.transaction_open?) && imported &&
+           child&.persisted?
+        child.destroy
+      end
       raise if !skip_failures
       skipped << { url:, error: e.message }
     end
@@ -379,15 +391,11 @@ class Theme < ActiveRecord::Base
     SvgSprite.expire_cache
   end
 
-  def self.expire_site_setting_cache!
-    Theme
-      .not_components
-      .pluck(:id)
-      .each do |theme_id|
-        Discourse.cache.delete(SiteSettingExtension.theme_site_settings_cache_key(theme_id))
-      end
-
-    Discourse.cache.delete(SiteSettingExtension.theme_site_settings_cache_key(nil))
+  def self.expire_site_setting_cache!(theme_ids: nil)
+    theme_ids ||= not_components.pluck(:id)
+    keys = theme_ids.map { |theme_id| SiteSettingExtension.theme_site_settings_cache_key(theme_id) }
+    keys << SiteSettingExtension.theme_site_settings_cache_key(nil)
+    Discourse.cache.delete_multi(keys)
   end
 
   def self.clear_default!
@@ -608,7 +616,12 @@ class Theme < ActiveRecord::Base
   def notify_theme_change(with_scheme: false)
     DB.after_commit do
       theme_ids = Theme.transform_ids(id)
-      self.class.notify_theme_change(theme_ids, with_scheme: with_scheme)
+      Stylesheet::Manager.cache.clear if with_scheme
+      self.class.notify_theme_change(
+        theme_ids,
+        with_scheme: with_scheme && default?,
+        clear_manager_cache: false,
+      )
     end
   end
 

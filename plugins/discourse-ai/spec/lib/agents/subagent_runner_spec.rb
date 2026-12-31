@@ -354,7 +354,13 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
           prompt: "List my categories",
         },
       )
-    list = DiscourseAi::Completions::ToolCall.new(id: "list", name: "categories", parameters: {})
+    list =
+      DiscourseAi::Completions::ToolCall.new(
+        id: "list",
+        name: "discourse_category_list",
+        parameters: {
+        },
+      )
 
     DiscourseAi::Completions::Llm.with_prepared_responses(
       [spawn, list, "Child answer", "Final answer"],
@@ -791,7 +797,7 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
     close_call =
       DiscourseAi::Completions::ToolCall.new(
         id: "close-autonomous",
-        name: "close_topic",
+        name: "discourse_set_topic_closed",
         parameters: {
           topic_id: topic.id,
           closed: true,
@@ -831,7 +837,7 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
     close_call =
       DiscourseAi::Completions::ToolCall.new(
         id: "close-1",
-        name: "close_topic",
+        name: "discourse_set_topic_closed",
         parameters: {
           topic_id: topic.id,
           closed: true,

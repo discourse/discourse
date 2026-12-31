@@ -13,7 +13,6 @@ import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import liveLog from "discourse/plugins/live/discourse/lib/live/logger";
 import BackgroundBlurManager from "../../lib/live/background-blur.js";
-import deferred from "../../lib/live/deferred.js";
 import {
   cameraConstraints,
   enumerateVideoDevices,
@@ -38,7 +37,7 @@ export default class LiveVideoSettingsModal extends Component {
   #previewEpoch = 0;
 
   /** Settles at the first device listing, so a select asked before it waits instead of reading an empty list. */
-  #firstListing = deferred();
+  #firstListing = Promise.withResolvers();
 
   #onDeviceChange = () => this.refreshDevices();
   @tracked _devicesListed = false;
@@ -86,7 +85,10 @@ export default class LiveVideoSettingsModal extends Component {
   }
 
   get usingLiveStream() {
-    return this.liveWebrtc.localVideoKind === "camera";
+    return (
+      this.liveWebrtc.localCameraActive ??
+      this.liveWebrtc.localVideoKind === "camera"
+    );
   }
 
   get cameraQualityOptions() {
@@ -120,7 +122,7 @@ export default class LiveVideoSettingsModal extends Component {
 
   get stream() {
     return this.usingLiveStream
-      ? this.liveWebrtc.localVideoStream
+      ? (this.liveWebrtc.localCameraStream ?? this.liveWebrtc.localVideoStream)
       : this.previewStream;
   }
 

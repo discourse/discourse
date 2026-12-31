@@ -106,6 +106,25 @@ RSpec.describe DiscourseWorkflows::FormsController do
       expect(execution.execution_data.context_data["__resume_token"]).to be_present
     end
 
+    it "allows more submissions than other executions and rejects those over the form limit" do
+      RateLimiter.enable
+      SiteSetting.discourse_workflows_max_executions_per_minute = 1
+      SiteSetting.discourse_workflows_max_executions_per_minute_per_workflow = 1
+      SiteSetting.discourse_workflows_max_form_submissions_per_minute_per_workflow = 2
+      params = { resume_token: initial_resume_token, form_data: { name: "Test User" } }
+
+      2.times do
+        post form_path, params: params, headers: origin_headers
+        expect(response).to have_http_status(:ok)
+      end
+
+      post form_path, params: params, headers: origin_headers
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("discourse_workflows.errors.form_rate_limited")],
+      )
+    end
+
     context "with a dropdown field" do
       before do
         update_workflow_node(workflow, "trigger-1") do |node|
@@ -477,6 +496,31 @@ RSpec.describe DiscourseWorkflows::FormsController do
         "email" => "test@example.com",
         "form_mode" => "test",
       )
+    end
+
+    it "ignores body uuid when rate limiting form test submissions" do
+      sign_out
+      RateLimiter.enable
+      token = "00000000-0000-0000-0000-000000000000"
+
+      10.times do |index|
+        post "/workflows/form-test/#{token}.json",
+             params: {
+               uuid: "other-uuid-#{index}",
+             },
+             as: :json
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      post "/workflows/form-test/#{token}.json", params: { uuid: "other-uuid-11" }, as: :json
+      expect(response).to have_http_status(:too_many_requests)
+
+      post "/workflows/form-test/11111111-1111-1111-1111-111111111111.json",
+           params: {
+             uuid: "other-uuid-12",
+           },
+           as: :json
+      expect(response).to have_http_status(:forbidden)
     end
   end
 

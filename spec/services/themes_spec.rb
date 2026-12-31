@@ -37,68 +37,75 @@ RSpec.describe ThemesInstallTask do
       JSON
     end
 
-    let :scss_data do
-      "@font-face { font-family: magic; src: url($font)}; body {color: fuchsia;}"
+    fab!(:scss_data) { "@font-face { font-family: magic; src: url($font)}; body {color: fuchsia;}" }
+
+    fab!(:theme_repo_template) do
+      repo =
+        setup_git_repo(
+          "about.json" => about_json,
+          "desktop/desktop.scss" => scss_data,
+          "scss/oldpath.scss" => ".class2{color:blue}",
+          "stylesheets/file.scss" => ".class1{color:red}",
+          "stylesheets/empty.scss" => "",
+          "javascripts/discourse/controllers/test.js" => "console.log('test');",
+          "common/header.html" => "I AM HEADER",
+          "common/random.html" => "I AM SILLY",
+          "common/embedded.scss" => "EMBED",
+          "assets/font.woff2" => "FAKE FONT",
+          "settings.yaml" => "boolean_setting: true",
+          "locales/en.yml" => "sometranslations",
+        )
+      FileUtils.mv(repo, concurrency_safe_tmp_dir)
+      File.join(concurrency_safe_tmp_dir, File.basename(repo))
     end
 
-    let :theme_repo do
-      setup_git_repo(
-        "about.json" => about_json,
-        "desktop/desktop.scss" => scss_data,
-        "scss/oldpath.scss" => ".class2{color:blue}",
-        "stylesheets/file.scss" => ".class1{color:red}",
-        "stylesheets/empty.scss" => "",
-        "javascripts/discourse/controllers/test.js" => "console.log('test');",
-        "common/header.html" => "I AM HEADER",
-        "common/random.html" => "I AM SILLY",
-        "common/embedded.scss" => "EMBED",
-        "assets/font.woff2" => "FAKE FONT",
-        "settings.yaml" => "boolean_setting: true",
-        "locales/en.yml" => "sometranslations",
-      )
+    fab!(:component_repo_template) do
+      repo =
+        setup_git_repo(
+          "about.json" => about_json(component: true),
+          "desktop/desktop.scss" => scss_data,
+          "scss/oldpath.scss" => ".class2{color:blue}",
+          "stylesheets/file.scss" => ".class1{color:red}",
+          "stylesheets/empty.scss" => "",
+          "javascripts/discourse/controllers/test.js" => "console.log('test');",
+          "common/header.html" => "I AM HEADER",
+          "common/random.html" => "I AM SILLY",
+          "common/embedded.scss" => "EMBED",
+          "assets/font.woff2" => "FAKE FONT",
+          "settings.yaml" => "boolean_setting: true",
+          "locales/en.yml" => "sometranslations",
+        )
+      FileUtils.mv(repo, concurrency_safe_tmp_dir)
+      File.join(concurrency_safe_tmp_dir, File.basename(repo))
     end
 
-    let :theme_repo_url do
-      MockGitImporter.register("https://example.com/theme_repo.git", theme_repo)
+    let(:theme_repo) do
+      Dir
+        .mktmpdir("theme-", concurrency_safe_tmp_dir)
+        .tap { |repo| FileUtils.cp_r("#{theme_repo_template}/.", repo) }
     end
 
-    let :component_repo do
-      setup_git_repo(
-        "about.json" => about_json(component: true),
-        "desktop/desktop.scss" => scss_data,
-        "scss/oldpath.scss" => ".class2{color:blue}",
-        "stylesheets/file.scss" => ".class1{color:red}",
-        "stylesheets/empty.scss" => "",
-        "javascripts/discourse/controllers/test.js" => "console.log('test');",
-        "common/header.html" => "I AM HEADER",
-        "common/random.html" => "I AM SILLY",
-        "common/embedded.scss" => "EMBED",
-        "assets/font.woff2" => "FAKE FONT",
-        "settings.yaml" => "boolean_setting: true",
-        "locales/en.yml" => "sometranslations",
-      )
+    let(:theme_repo_url) do
+      url = MockGitImporter.register("https://example.com/theme_repo.git", theme_repo)
+      FinalDestination.stubs(:resolve).with(url).returns(URI.parse(url))
+      url
     end
 
-    let :component_repo_url do
-      MockGitImporter.register("https://example.com/component_repo.git", component_repo)
+    let(:component_repo) do
+      Dir
+        .mktmpdir("component-", concurrency_safe_tmp_dir)
+        .tap { |repo| FileUtils.cp_r("#{component_repo_template}/.", repo) }
     end
 
-    after do
-      `rm -fr #{theme_repo}`
-      `rm -fr #{component_repo}`
+    let(:component_repo_url) do
+      url = MockGitImporter.register("https://example.com/component_repo.git", component_repo)
+      FinalDestination.stubs(:resolve).with(url).returns(URI.parse(url))
+      url
     end
 
     it "gracefully fails" do
       ThemesInstallTask.install(nothing: "fail!")
       expect(Theme.where(name: "fail!").exists?).to eq(false)
-    end
-
-    before do
-      FinalDestination.stubs(:resolve).with(theme_repo_url).returns(URI.parse(theme_repo_url))
-      FinalDestination
-        .stubs(:resolve)
-        .with(component_repo_url)
-        .returns(URI.parse(component_repo_url))
     end
 
     around(:each) { |group| MockGitImporter.with_mock { group.run } }

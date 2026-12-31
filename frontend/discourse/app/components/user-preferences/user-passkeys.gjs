@@ -230,9 +230,9 @@ export default class UserPasskeys extends Component {
               <div class="row-passkey__created-date">
                 {{trustHTML
                   (i18n
-                    "user.passkeys.added_date"
-                    date=(dFormatDate
-                      passkey.created_at format="medium" leaveAgo="true"
+                    "user.passkeys.added_when"
+                    when=(dFormatDate
+                      passkey.created_at format="medium-with-ago-and-on"
                     )
                   )
                 }}
@@ -241,9 +241,9 @@ export default class UserPasskeys extends Component {
                 {{#if passkey.last_used}}
                   {{trustHTML
                     (i18n
-                      "user.passkeys.last_used_date"
-                      date=(dFormatDate
-                        passkey.last_used format="medium" leaveAgo="true"
+                      "user.passkeys.last_used_when"
+                      when=(dFormatDate
+                        passkey.last_used format="medium-with-ago-and-on"
                       )
                     )
                   }}

@@ -12,7 +12,7 @@ describe "Admin User Page" do
 
   before { sign_in(current_user) }
 
-  it "shows a bot's active key count and a link to manage its keys" do
+  it "shows a bot's active key count, management link, and aligned controls" do
     bot = Fabricate(:bot, interactive_bot: true)
     Fabricate(:api_key, user: bot)
     Fabricate(:api_key, user: bot, revoked_at: 1.day.ago)
@@ -27,13 +27,8 @@ describe "Admin User Page" do
       I18n.t("admin_js.admin.api.manage_keys"),
       href: "/admin/api/keys?username=#{bot.username}",
     )
-  end
-
-  it "aligns bot account controls and help text with the other user details" do
-    bot = Fabricate(:bot, interactive_bot: true)
 
     resize_window(width: 1000) do
-      admin_user_page.visit(bot)
       expect(page).to have_css(".interactive-bot > .controls")
       positions = page.evaluate_script(<<~JS)
         [".interactive-bot", ".admin-user__api-keys", ".username", ".bounce-score"].map(
@@ -159,7 +154,7 @@ describe "Admin User Page" do
         admin_user_page.open_upcoming_changes_modal
       end
 
-      it "shows the upcoming change enabled or disabled for everyone with the matching reason" do
+      it "shows beta upcoming changes enabled or disabled for everyone and hides conceptual ones" do
         SiteSetting.enable_upload_debug_mode = true
         admin_user_page.visit(user)
         open_upcoming_changes
@@ -173,6 +168,22 @@ describe "Admin User Page" do
         ).to have_no_specific_groups
 
         SiteSetting.enable_upload_debug_mode = false
+        mock_upcoming_change_metadata(
+          {
+            enable_upload_debug_mode: {
+              impact: "feature,all_members",
+              status: :beta,
+              impact_type: "feature",
+              impact_role: "all_members",
+            },
+            about_page_extra_groups_show_description: {
+              impact: "feature,all_members",
+              status: :conceptual,
+              impact_type: "feature",
+              impact_role: "all_members",
+            },
+          },
+        )
         admin_user_page.visit(user)
         open_upcoming_changes
         expect(admin_user_page).to have_upcoming_change("enable_upload_debug_mode")
@@ -183,6 +194,9 @@ describe "Admin User Page" do
         expect(
           admin_user_page.upcoming_change("enable_upload_debug_mode"),
         ).to have_no_specific_groups
+        expect(admin_user_page).to have_no_upcoming_change(
+          "about_page_extra_groups_show_description",
+        )
       end
 
       context "when the change is enabled for specific groups" do
@@ -195,7 +209,18 @@ describe "Admin User Page" do
           )
         end
 
-        it "shows the groups the user belongs to as they are added" do
+        it "shows disabled when not in any group and lists groups as the user is added" do
+          admin_user_page.visit(user)
+          open_upcoming_changes
+          expect(admin_user_page).to have_upcoming_change("enable_upload_debug_mode")
+          expect(admin_user_page.upcoming_change("enable_upload_debug_mode")).to be_disabled
+          expect(admin_user_page.upcoming_change("enable_upload_debug_mode")).to have_reason(
+            "not_in_specific_groups",
+          )
+          expect(
+            admin_user_page.upcoming_change("enable_upload_debug_mode"),
+          ).to have_no_specific_groups
+
           group1.add(user)
           admin_user_page.visit(user)
           open_upcoming_changes
@@ -220,54 +245,34 @@ describe "Admin User Page" do
             admin_user_page.upcoming_change("enable_upload_debug_mode"),
           ).to have_specific_groups(%w[test_group_1 test_group_2])
         end
-
-        context "when the user does not belong to any of those groups" do
-          it "displays the upcoming change with disabled status, correct reason, and no specific groups" do
-            admin_user_page.visit(user)
-            open_upcoming_changes
-            expect(admin_user_page).to have_upcoming_change("enable_upload_debug_mode")
-            expect(admin_user_page.upcoming_change("enable_upload_debug_mode")).to be_disabled
-            expect(admin_user_page.upcoming_change("enable_upload_debug_mode")).to have_reason(
-              "not_in_specific_groups",
-            )
-            expect(
-              admin_user_page.upcoming_change("enable_upload_debug_mode"),
-            ).to have_no_specific_groups
-          end
-        end
-      end
-
-      it "does not show conceptual upcoming changes" do
-        mock_upcoming_change_metadata(
-          {
-            enable_upload_debug_mode: {
-              impact: "feature,all_members",
-              status: :beta,
-              impact_type: "feature",
-              impact_role: "all_members",
-            },
-            about_page_extra_groups_show_description: {
-              impact: "feature,all_members",
-              status: :conceptual,
-              impact_type: "feature",
-              impact_role: "all_members",
-            },
-          },
-        )
-
-        admin_user_page.visit(user)
-        open_upcoming_changes
-        expect(admin_user_page).to have_upcoming_change("enable_upload_debug_mode")
-        expect(admin_user_page).to have_no_upcoming_change(
-          "about_page_extra_groups_show_description",
-        )
       end
     end
 
-    describe "the suspend user modal" do
+    describe "the suspend and silence user modals" do
+      def silence_and_unsilence_user
+        admin_user_page.click_silence_button
+
+        expect(silence_user_modal.similar_users).to contain_exactly(similar_user.username)
+        expect(admin_user_page.similar_users_warning).to include(
+          I18n.t("admin_js.admin.user.other_matches", count: 1, username: user.username),
+        )
+
+        silence_user_modal.fill_in_silence_reason("spamming")
+        silence_user_modal.set_future_date("tomorrow")
+        silence_user_modal.perform
+
+        expect(silence_user_modal).to be_closed
+        expect(page).to have_css(".silence-info")
+
+        admin_user_page.click_unsilence_button
+        expect(page).not_to have_css(".silence-info")
+      end
+
       before { admin_user_page.visit(user) }
 
-      it "suspends the user along with a selected similar user and unsuspends the user" do
+      it "silences, unsilences, suspends with similar users, unsuspends, and errors when already suspended" do
+        silence_and_unsilence_user
+
         admin_user_page.click_suspend_button
 
         expect(suspend_user_modal.similar_users).to contain_exactly(similar_user.username)
@@ -286,9 +291,7 @@ describe "Admin User Page" do
 
         admin_user_page.click_unsuspend_button
         expect(page).not_to have_css(".suspension-info")
-      end
 
-      it "displays error when used is already suspended" do
         admin_user_page.click_suspend_button
         suspend_user_modal.fill_in_suspend_reason("spamming")
         suspend_user_modal.set_future_date("tomorrow")
@@ -303,33 +306,6 @@ describe "Admin User Page" do
         )
         expect(suspend_user_modal).to be_open
       end
-    end
-
-    describe "the silence user modal" do
-      before { admin_user_page.visit(user) }
-
-      shared_examples "silencing until a picked date" do
-        it "silences and unsilences the user after showing the shared-IP matches" do
-          admin_user_page.click_silence_button
-
-          expect(silence_user_modal.similar_users).to contain_exactly(similar_user.username)
-          expect(admin_user_page.similar_users_warning).to include(
-            I18n.t("admin_js.admin.user.other_matches", count: 1, username: user.username),
-          )
-
-          silence_user_modal.fill_in_silence_reason("spamming")
-          silence_user_modal.set_future_date("tomorrow")
-          silence_user_modal.perform
-
-          expect(silence_user_modal).to be_closed
-          expect(page).to have_css(".silence-info")
-
-          admin_user_page.click_unsilence_button
-          expect(page).not_to have_css(".silence-info")
-        end
-      end
-
-      include_examples "silencing until a picked date"
 
       context "with the new select controls" do
         with_select_controls(true)
@@ -337,7 +313,9 @@ describe "Admin User Page" do
         # The outer hook visited the page before the flag was on.
         before { admin_user_page.visit(user) }
 
-        include_examples "silencing until a picked date"
+        it "silences and unsilences the user after showing the shared-IP matches" do
+          silence_and_unsilence_user
+        end
       end
     end
   end
@@ -397,49 +375,38 @@ describe "Admin User Page" do
   end
 
   context "when navigating to a user's page from the list" do
-    fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+    let(:staff_action_logs_page) { PageObjects::Pages::AdminStaffActionLogs.new }
 
-    it "displays the groups correctly" do
-      admin_users_page.visit
-
-      # navigate to the user page
-      admin_users_page.user_row(user.id).username.click
-
-      # ensure the automatic groups are displayed
-      page.find(".admin-user__automatic-groups").has_text?("trust_level")
+    fab!(:user_a) { Fabricate(:user, refresh_auto_groups: true) }
+    fab!(:user_a_silenced) do
+      Fabricate(:user_history, action: UserHistory.actions[:silence_user], target_user: user_a)
+    end
+    fab!(:user_b, :user)
+    fab!(:user_b_silenced) do
+      Fabricate(:user_history, action: UserHistory.actions[:silence_user], target_user: user_b)
     end
 
-    describe "with user action logs" do
-      let(:staff_action_logs_page) { PageObjects::Pages::AdminStaffActionLogs.new }
+    # Relates to
+    # meta.discourse.org/t/-/387508
+    it "displays automatic groups and refreshes the action logs filter between users" do
+      admin_users_page.visit
+      admin_users_page.user_row(user_a.id).username.click
 
-      fab!(:user_a, :user)
-      fab!(:user_a_silenced) do
-        Fabricate(:user_history, action: UserHistory.actions[:silence_user], target_user: user_a)
-      end
-      fab!(:user_b, :user)
-      fab!(:user_b_silenced) do
-        Fabricate(:user_history, action: UserHistory.actions[:silence_user], target_user: user_b)
-      end
+      # ensure the automatic groups are displayed
+      expect(page).to have_css(".admin-user__automatic-groups", text: "trust_level")
 
-      # Relates to
-      # meta.discourse.org/t/-/387508
-      it "refreshes the filter when navigating thought the action logs button" do
-        admin_users_page.visit
-        admin_users_page.user_row(user_a.id).username.click
+      admin_user_page.click_action_logs_button
+      expect(staff_action_logs_page).to have_log_row(user_a_silenced)
+      expect(staff_action_logs_page).to have_no_log_row(user_b_silenced)
 
-        admin_user_page.click_action_logs_button
-        expect(staff_action_logs_page).to have_log_row(user_a_silenced)
-        expect(staff_action_logs_page).to have_no_log_row(user_b_silenced)
+      page.go_back # navigate back to user page
+      page.go_back # navigate back to user list
 
-        page.go_back # navigate back to user page
-        page.go_back # navigate back to user list
+      admin_users_page.user_row(user_b.id).username.click
+      admin_user_page.click_action_logs_button
 
-        admin_users_page.user_row(user_b.id).username.click
-        admin_user_page.click_action_logs_button
-
-        expect(staff_action_logs_page).to have_log_row(user_b_silenced)
-        expect(staff_action_logs_page).to have_no_log_row(user_a_silenced)
-      end
+      expect(staff_action_logs_page).to have_log_row(user_b_silenced)
+      expect(staff_action_logs_page).to have_no_log_row(user_a_silenced)
     end
   end
 end

@@ -11,6 +11,7 @@ import {
   render,
   settled,
   triggerKeyEvent,
+  waitFor,
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -18,7 +19,10 @@ import sinon from "sinon";
 import { forceMobile } from "discourse/lib/mobile";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
+import dSelect, {
+  settledWhileLoading,
+} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   ITEMS,
   optionWithText,
@@ -30,6 +34,7 @@ import {
   normalMotion,
   slowMotion,
 } from "discourse/tests/helpers/ui-kit/select/d-select-motion";
+import { enableVirtualization } from "discourse/ui-kit/-internals/windowing/virtualizer";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
@@ -227,7 +232,7 @@ module(
         )
         .exists("the held item is a chip in the field");
       assert
-        .dom("[role='option'] .d-select__option-selected-icon")
+        .dom("[role='option'] .d-select__option-marker")
         .doesNotExist("rows drop the marker that could only read unselected");
 
       await click(".d-select__panel .d-select__chip-remove");
@@ -828,17 +833,13 @@ module(
     test("the stylesheet's transition eases the panel between its old and new heights", async function (assert) {
       slowMotion();
       await open();
-      const before = find(PANEL).offsetHeight;
+      const before = getComputedStyle(find(PANEL)).height;
 
       await fillIn("[role='combobox']", "zzz");
       assert.dom(".d-select__empty").exists("the list gave way to a message");
       const [from, to] = heightTransition().effect.getKeyframes();
 
-      assert.strictEqual(
-        from.height,
-        `${before}px`,
-        "it starts at the old height"
-      );
+      assert.strictEqual(from.height, before, "it starts at the old height");
       assert.dom(PANEL).hasClass("--sizing", "the panel clips while it eases");
       assert
         .dom(PANEL)
@@ -847,7 +848,7 @@ module(
       await finishEase();
       assert.strictEqual(
         to.height,
-        `${find(PANEL).offsetHeight}px`,
+        getComputedStyle(find(PANEL)).height,
         "it ends at the content's own height"
       );
       assert.strictEqual(
@@ -857,42 +858,137 @@ module(
       );
     });
 
-    test("skeleton rows keep the panel's height, and the results ease it once", async function (assert) {
+    test("a list that resizes with the panel never stands in for the panel's height", async function (assert) {
       slowMotion();
-      const answer = Promise.withResolvers();
-      const load = (filter) => (filter ? answer.promise : MANY);
       await render(
-        <template><DSelect @load={{load}} @variant="typeahead" /></template>
+        <template>
+          <DSelect @options={{MANY}} @variant="typeahead">
+            <:listHeader>Gizmos in stock</:listHeader>
+          </DSelect>
+        </template>
       );
       await click("[role='combobox']");
+      await finishEase();
+      // A narrower panel resizes the list too, and nothing in the panel changed to say so.
+      find(PANEL).style.width = `${find(PANEL).offsetWidth - 40}px`;
+      await settledAfterFrame();
       const before = find(PANEL).offsetHeight;
-
-      // Don't settle: the panel is measured while skeleton rows stand in for the results.
-      await dSelect().search("g", { settle: false });
-      await waitUntil(() => find(".d-select__skeleton"), { timeout: 1000 });
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      assert.strictEqual(
-        find(PANEL).offsetHeight,
-        before,
-        "the skeleton keeps the height the results had"
+      assert.true(
+        find(`${PANEL} > .d-virtual-list`).offsetHeight < before - 1,
+        "the header makes the panel taller than its list"
       );
+
+      await fillIn("[role='combobox']", "zzz");
+      const [from] = heightTransition().effect.getKeyframes();
+      assert.true(
+        Math.abs(parseFloat(from.height) - before) <= 1,
+        `the ease starts at the panel's height, not the list's (${before}px, from ${from.height})`
+      );
+      await finishEase();
+    });
+
+    test("content that changes height while the panel eases turns the ease, without a second ease", async function (assert) {
+      slowMotion();
+      const few = MANY.slice(0, 5);
+      await render(
+        <template><DSelect @options={{few}} @variant="typeahead" /></template>
+      );
+      await click("[role='combobox']");
+      await finishEase();
+      await fillIn("[role='combobox']", "Gizmo 1");
+      const target = () =>
+        parseFloat(heightTransition()?.effect.getKeyframes()[1].height);
+      const first = target();
+
+      find(".d-select__option").style.height = "80px";
+      await waitUntil(() => target() !== first, { timeout: 1000 }).catch(
+        () => {}
+      );
+      const turned = target();
+      assert.notStrictEqual(
+        turned,
+        first,
+        `the running ease turns toward the content's new height (aimed at ${first}px)`
+      );
+
+      finishTransitions(find(PANEL));
+      await settledAfterFrame();
       assert.strictEqual(
         heightTransition(),
         undefined,
-        "nothing eases while the skeleton stands in"
+        "no second ease follows to correct the first"
       );
+      assert.true(
+        Math.abs(find(PANEL).offsetHeight - turned) <= 1,
+        `the turned ease ends at the content's new height (${turned}px, now ${find(PANEL).offsetHeight}px)`
+      );
+    });
 
-      answer.resolve(MANY.slice(0, 2));
-      await settled();
-      const [from] = heightTransition().effect.getKeyframes();
-      assert.strictEqual(
-        from.height,
-        `${before}px`,
-        "the results ease from the height the panel kept"
+    test("the panel eases to its height to the fraction of a pixel, so it does not snap when it lets go", async function (assert) {
+      slowMotion();
+      const few = MANY.slice(0, 5);
+      themeStyle = document.createElement("style");
+      themeStyle.textContent =
+        ".d-select__panel .d-select__option { box-sizing: border-box; height: 40.3px; }";
+      document.head.append(themeStyle);
+      await render(
+        <template><DSelect @options={{few}} @variant="typeahead" /></template>
       );
+      await click("[role='combobox']");
       await finishEase();
+      await fillIn("[role='combobox']", "zzz");
+      await finishEase();
+      await fillIn("[role='combobox']", "");
+      const [, to] = heightTransition().effect.getKeyframes();
+      await finishEase();
+
+      const own = parseFloat(getComputedStyle(find(PANEL)).height);
+      assert.notStrictEqual(
+        own % 1,
+        0,
+        "the panel's own height has a fraction"
+      );
+      assert.true(
+        Math.abs(parseFloat(to.height) - own) < 0.05,
+        `the ease ends at the panel's own height (${to.height}, settled at ${own}px)`
+      );
+    });
+
+    test("a panel that opens while its list places its rows is never held at no height", async function (assert) {
+      slowMotion();
+      enableVirtualization();
+      const few = MANY.slice(0, 5);
+      await render(
+        <template><DSelect @options={{few}} @variant="typeahead" /></template>
+      );
+      const heights = [];
+      const watch = new MutationObserver(() => {
+        const panel = document.querySelector(PANEL);
+        if (!panel) {
+          return;
+        }
+        if (panel.style.height) {
+          heights.push(panel.style.height);
+        }
+        const row = panel.querySelector(".d-select__option");
+        if (row && !row.style.height) {
+          // The list measured the row before this, so it places it again a frame later.
+          row.style.height = "120px";
+        }
+      });
+      watch.observe(document.body, {
+        attributeFilter: ["style"],
+        childList: true,
+        subtree: true,
+      });
+      await click("[role='combobox']");
+      await finishEase();
+      watch.disconnect();
+
+      assert.false(
+        heights.includes("0px"),
+        `the panel is never held at no height (held at ${heights.join(", ") || "nothing"})`
+      );
     });
 
     test("a list that will scroll keeps its scrollbar's room while the panel eases", async function (assert) {
@@ -959,7 +1055,7 @@ module(
       await open();
 
       await fillIn("[role='combobox']", "zzz");
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settledAfterFrame();
       assert.dom(PANEL).doesNotHaveClass("--sizing", "nothing is clipped");
       assert.strictEqual(
         find(PANEL).style.height,
@@ -968,7 +1064,7 @@ module(
       );
 
       await fillIn("[role='combobox']", "");
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settledAfterFrame();
       assert.true(
         find(PANEL).offsetHeight > 100,
         "a later change still reaches the panel"
@@ -990,8 +1086,7 @@ module(
             fillIn("[role='combobox']", "zzz").then(resolve);
           })
         );
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await settledAfterFrame();
 
         assert.dom(".d-select__empty").exists("the list gave way to a message");
         assert.true(
@@ -1019,6 +1114,752 @@ module(
         "",
         "the panel is not held at a height"
       );
+    });
+  }
+);
+
+module(
+  "Integration | ui-kit | select | DSelect | reload skeleton",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    const MANY = Array.from({ length: 30 }, (_, index) => ({
+      id: index + 1,
+      name: `Gizmo ${index + 1}`,
+    }));
+    const PANEL = ".d-select__panel";
+    const LIST = `${PANEL} > .d-virtual-list`;
+    const LOADING = `${PANEL} > .d-select__listbox.--loading`;
+    const HINT = "Type to narrow";
+    let restoreTransitions = null;
+    let themeStyle = null;
+    let openAnswers = [];
+
+    hooks.beforeEach(function () {
+      restoreTransitions = allowTransitions();
+    });
+
+    hooks.afterEach(function () {
+      // Runs before the rendering teardown, which would wait for a load left open forever.
+      openAnswers.forEach((answer) => answer.resolve([]));
+      openAnswers = [];
+      restoreTransitions();
+      normalMotion();
+      themeStyle?.remove();
+      themeStyle = null;
+    });
+
+    /**
+     * A load answer the test resolves itself. A test that fails before resolving it would hang
+     * the run, so teardown resolves any left open.
+     */
+    function pendingAnswer() {
+      const answer = Promise.withResolvers();
+      openAnswers.push(answer);
+      return answer;
+    }
+
+    /** A limit text long enough to wrap, so the limit line is taller than the hint it replaces. */
+    function wrapLimitLine() {
+      themeStyle = document.createElement("style");
+      themeStyle.textContent = ".d-select__limit { min-height: 3lh; }";
+      document.head.append(themeStyle);
+    }
+
+    /** Ends the panel's ease, if one runs, and waits for the panel to take its own height. */
+    async function finishEase() {
+      finishTransitions(find(PANEL));
+      await waitUntil(() => !find(PANEL).classList.contains("--sizing"), {
+        timeout: 1000,
+      });
+    }
+
+    /** The height transition running on the panel, if any. */
+    function heightTransition() {
+      return find(PANEL)
+        .getAnimations()
+        .find((animation) => animation.transitionProperty === "height");
+    }
+
+    /** Whether two heights in pixels match, allowing for rounding. */
+    function near(actual, expected) {
+      return Math.abs(actual - expected) <= 1;
+    }
+
+    /** Finds the held values among `MANY`, so a select can mount holding them. */
+    const resolveValues = (ids) => MANY.filter((item) => ids.includes(item.id));
+
+    /** A loader whose first answer is `MANY` at once and whose later answers wait. */
+    function waitingAfterFirst() {
+      const answers = [];
+      let first = true;
+      const load = () => {
+        if (first) {
+          first = false;
+          return MANY;
+        }
+        const answer = pendingAnswer();
+        answers.push(answer);
+        return answer.promise;
+      };
+      return { answers, load };
+    }
+
+    /** The skeleton bars a sighted reader sees: counted rows and fillers on screen. */
+    function shownBars() {
+      return findAll(
+        `${LOADING} > :is(.d-select__skeleton, .d-select__skeleton-filler)`
+      ).filter((bar) => getComputedStyle(bar).display !== "none");
+    }
+
+    test("a reload keeps the list area's height, and the results ease the panel once", async function (assert) {
+      slowMotion();
+      const answer = pendingAnswer();
+      const load = (filter) => (filter ? answer.promise : MANY);
+      await render(
+        <template><DSelect @load={{load}} @variant="typeahead" /></template>
+      );
+      await click("[role='combobox']");
+      await settledWhileLoading();
+      const listHeight = find(LIST).offsetHeight;
+
+      // Don't settle: the panel is measured while skeleton rows stand in for the results.
+      await dSelect().search("g", { settle: false });
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+
+      assert.dom(PANEL).hasClass("--holding-list", "the list area is held");
+      assert.true(
+        near(find(LOADING).offsetHeight, listHeight),
+        `the skeleton takes the old list's height (${listHeight}px, now ${find(LOADING).offsetHeight}px)`
+      );
+      const bars = shownBars();
+      assert.true(
+        bars.at(-1).getBoundingClientRect().bottom >=
+          find(LOADING).getBoundingClientRect().bottom - 1,
+        "the bars reach the bottom of the list area"
+      );
+      assert.true(
+        bars.every(
+          (bar) =>
+            bar.getAttribute("role") === "presentation" &&
+            bar.getAttribute("aria-hidden") === "true"
+        ),
+        "every bar is hidden from assistive technology"
+      );
+      assert.strictEqual(
+        heightTransition(),
+        undefined,
+        "nothing eases while the skeleton stands in"
+      );
+      const held = getComputedStyle(find(PANEL)).height;
+
+      answer.resolve(MANY.slice(0, 2));
+      await settled();
+      assert
+        .dom(PANEL)
+        .doesNotHaveClass("--holding-list", "the hold ends with the results");
+      const [from] = heightTransition().effect.getKeyframes();
+      assert.true(
+        near(parseFloat(from.height), parseFloat(held)),
+        `the results ease from the panel's own height (${held}, eased from ${from.height})`
+      );
+      await finishEase();
+    });
+
+    test("without motion, a reload holds the list area, and a first load fills only its own rows", async function (assert) {
+      const answers = [];
+      const load = () => {
+        const answer = pendingAnswer();
+        answers.push(answer);
+        return answer.promise;
+      };
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @texts={{hash typeHint=HINT}}
+            @variant="typeahead"
+          />
+        </template>
+      );
+      const opening = click("[role='combobox']");
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert
+        .dom(PANEL)
+        .doesNotHaveClass("--holding-list", "a first load has nothing to hold");
+      assert.true(
+        findAll(`${LOADING} > .d-select__skeleton-filler`).every(
+          (filler) => getComputedStyle(filler).display === "none"
+        ),
+        "a first load shows no filler bars"
+      );
+      assert
+        .dom(".d-select__type-hint-copy")
+        .isNotVisible("a first load shows no copy of the hint");
+
+      answers[0].resolve(MANY);
+      await opening;
+      await settledWhileLoading();
+      const listHeight = find(LIST).offsetHeight;
+
+      await dSelect().search("g", { settle: false });
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert.dom(PANEL).hasClass("--holding-list", "the list area is held");
+      assert.true(
+        near(find(LOADING).offsetHeight, listHeight),
+        `the skeleton takes the old list's height (${listHeight}px, now ${find(LOADING).offsetHeight}px)`
+      );
+      assert.strictEqual(
+        find(PANEL).style.height,
+        "",
+        "the panel itself is not pinned"
+      );
+
+      answers[1].resolve(MANY.slice(0, 2));
+      await settled();
+      assert
+        .dom(PANEL)
+        .doesNotHaveClass("--holding-list", "the hold ends with the results");
+    });
+
+    for (const motion of [true, false]) {
+      test(`${motion ? "with" : "without"} motion, a pick that changes the field keeps the list area until the results land`, async function (assert) {
+        if (motion) {
+          slowMotion();
+        }
+        wrapLimitLine();
+        const held = tracked([1]);
+        const onChange = (value) => (held.value = value);
+        const { answers, load } = waitingAfterFirst();
+        await render(
+          <template>
+            <DSelect
+              @load={{load}}
+              @loadContext={{hash held=held.value}}
+              @maximum={{2}}
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @resolveValues={{resolveValues}}
+              @texts={{hash typeHint=HINT}}
+              @value={{held.value}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
+        await settledWhileLoading();
+        assert.dom(".d-select__type-hint").hasText(HINT, "the hint shows");
+        const listHeight = find(LIST).offsetHeight;
+        const panelBefore = find(PANEL).offsetHeight;
+
+        click(dSelect().optionElement(2));
+        await dSelect().waitForLoadingList();
+        await settledWhileLoading();
+        if (motion) {
+          await finishEase();
+        }
+        assert.dom(".d-select__limit").exists("the pick reached the maximum");
+        assert.dom(PANEL).hasClass("--holding-list", "the list area is held");
+        assert.true(
+          near(find(LOADING).offsetHeight, listHeight),
+          `the bars keep the old list's height (${listHeight}px, now ${find(LOADING).offsetHeight}px)`
+        );
+        assert.true(
+          find(PANEL).offsetHeight > panelBefore + 1,
+          "the panel grows by what the field gained"
+        );
+        assert
+          .dom(".d-select__type-hint-copy")
+          .doesNotExist("no hint at the maximum, so no copy of it");
+
+        // The chip's remove button, as `remove()` clicks, without settling on the load.
+        click(dSelect().chipElement(2).querySelector("button"));
+        await waitUntil(() => !find(".d-select__limit"), { timeout: 1000 });
+        await settledWhileLoading();
+        if (motion) {
+          await finishEase();
+        }
+        assert.dom(LOADING).exists("the list is still loading");
+        assert
+          .dom(PANEL)
+          .hasClass("--holding-list", "a second change keeps the hold");
+        assert.true(
+          near(find(LOADING).offsetHeight, listHeight),
+          `the bars still keep the old list's height (now ${find(LOADING).offsetHeight}px)`
+        );
+
+        answers.forEach((answer) => answer.resolve(MANY));
+        await settled();
+        assert.dom(PANEL).doesNotHaveClass("--holding-list");
+      });
+    }
+
+    test("a pick with an empty search keeps a copy of the hint where the hint was", async function (assert) {
+      const held = tracked([]);
+      const onChange = (value) => (held.value = value);
+      const { answers, load } = waitingAfterFirst();
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @loadContext={{hash held=held.value}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @resolveValues={{resolveValues}}
+            @texts={{hash typeHint=HINT}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      await settledWhileLoading();
+      const hintTop = find(".d-select__type-hint").getBoundingClientRect().top;
+      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+
+      click(dSelect().optionElement(2));
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert.dom(".d-select__type-hint").doesNotExist("the real hint left");
+      assert
+        .dom(".d-select__type-hint-copy")
+        .isVisible("a copy stands in for it")
+        .hasText(HINT)
+        .hasAttribute("aria-hidden", "true");
+      assert.true(
+        near(
+          find(".d-select__type-hint-copy").getBoundingClientRect().top,
+          hintTop
+        ),
+        "the copy sits where the hint was"
+      );
+      assert.false(announce.calledWith(HINT), "the copy is never spoken");
+
+      answers.forEach((answer) => answer.resolve(MANY));
+      await settled();
+      assert
+        .dom(".d-select__type-hint")
+        .hasText(HINT, "the hint returns with the rows");
+      assert.dom(".d-select__type-hint-copy").doesNotExist();
+    });
+
+    test("the hint leaves as the reader types, and comes back with the cleared search's rows", async function (assert) {
+      const answers = [];
+      const load = () => {
+        const answer = pendingAnswer();
+        answers.push(answer);
+        return answer.promise;
+      };
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @texts={{hash typeHint=HINT}}
+            @variant="typeahead"
+          />
+        </template>
+      );
+      const opening = click("[role='combobox']");
+      await dSelect().waitForLoadingList();
+      answers[0].resolve(MANY);
+      await opening;
+      assert.dom(".d-select__type-hint").hasText(HINT, "the hint shows");
+
+      await dSelect().search("g", { settle: false });
+      assert.dom("[role='option']").exists("the old rows stay while it loads");
+      assert
+        .dom(".d-select__type-hint")
+        .doesNotExist("the hint leaves with the keystroke");
+      await waitUntil(() => answers.length === 2, { timeout: 1000 });
+      answers[1].resolve(MANY.slice(0, 5));
+      await settled();
+
+      await dSelect().search("", { settle: false });
+      assert
+        .dom("[role='option']")
+        .exists({ count: 5 }, "the typed search's rows stay while it loads");
+      assert
+        .dom(".d-select__type-hint")
+        .doesNotExist("the hint does not label rows it doesn't belong to");
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert
+        .dom(".d-select__type-hint-copy")
+        .isVisible("a copy of the hint stands over the bars")
+        .hasText(HINT);
+
+      await waitUntil(() => answers.length === 3, { timeout: 1000 });
+      answers[2].resolve(MANY);
+      await settled();
+      assert
+        .dom(".d-select__type-hint")
+        .hasText(HINT, "the hint returns with the rows it belongs to");
+    });
+
+    test("lines and messages around the list share the rows' spacing", async function (assert) {
+      const few = MANY.slice(0, 5);
+      await render(
+        <template>
+          <DSelect @options={{few}} @texts={{hash typeHint=HINT}} />
+        </template>
+      );
+      await click("[role='combobox']");
+      const padding = (selector) => {
+        const style = getComputedStyle(find(selector));
+        return {
+          block: style.paddingTop,
+          inline: style.paddingLeft,
+        };
+      };
+      const row = padding(".d-select__option");
+
+      assert.deepEqual(
+        padding(".d-select__type-hint"),
+        row,
+        "the hint, in smaller type, still lines up with the rows"
+      );
+      await fillIn("[role='combobox']", "zzz");
+      assert.deepEqual(
+        padding(".d-select__empty"),
+        row,
+        "a message in the list's place is as tall as a row"
+      );
+    });
+
+    test("the limit line looks like the type hint whose place it takes", async function (assert) {
+      const held = tracked([1]);
+      const onChange = (value) => (held.value = value);
+      const few = MANY.slice(0, 5);
+      await render(
+        <template>
+          <DSelect
+            @maximum={{2}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @options={{few}}
+            @texts={{hash typeHint=HINT}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      const look = (selector) => {
+        const style = getComputedStyle(find(selector));
+        return [
+          "color",
+          "font-size",
+          "line-height",
+          "padding-top",
+          "padding-right",
+          "padding-bottom",
+          "padding-left",
+          "border-bottom-width",
+        ].map((property) => `${property}: ${style.getPropertyValue(property)}`);
+      };
+      const hint = look(".d-select__type-hint");
+
+      await click(dSelect().optionElement(2));
+      assert.dom(".d-select__limit").exists("the pick reached the maximum");
+      assert.deepEqual(
+        look(".d-select__limit"),
+        hint,
+        "both lines share one look"
+      );
+    });
+
+    test("a field that outgrows the panel's cap shrinks the held list area", async function (assert) {
+      const held = tracked([1]);
+      const onChange = (value) => (held.value = value);
+      const { answers, load } = waitingAfterFirst();
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @loadContext={{hash held=held.value}}
+            @maximum={{2}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @resolveValues={{resolveValues}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      await settledWhileLoading();
+      const listHeight = find(LIST).offsetHeight;
+      const cap = find(PANEL).offsetHeight;
+      themeStyle = document.createElement("style");
+      themeStyle.textContent = `#ember-testing .d-select__panel { max-height: ${cap}px; }`;
+      document.head.append(themeStyle);
+
+      click(dSelect().optionElement(2));
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert.dom(".d-select__limit").exists("the field grew by a limit line");
+      assert.true(
+        find(PANEL).offsetHeight <= cap + 1,
+        "the panel stays within its cap"
+      );
+      assert.true(
+        find(LOADING).offsetHeight < listHeight - 1,
+        "the held list gives up the room the field took"
+      );
+
+      answers.forEach((answer) => answer.resolve(MANY));
+      await settled();
+    });
+
+    test("a capped list holds its narrowing line's room too", async function (assert) {
+      const answer = pendingAnswer();
+      const load = (filter) =>
+        filter ? answer.promise : { options: MANY.slice(0, 3), total: 30 };
+      await render(
+        <template>
+          <DSelect @load={{load}} @maxLoaded={{3}} @variant="typeahead" />
+        </template>
+      );
+      await click("[role='combobox']");
+      await settledWhileLoading();
+      assert.dom(".d-select__narrow").exists("the list is capped");
+      const area =
+        find(LIST).offsetHeight + find(".d-select__narrow").offsetHeight;
+
+      await dSelect().search("g", { settle: false });
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert.true(
+        near(find(LOADING).offsetHeight, area),
+        `the bars take the list and its narrowing line (${area}px, now ${find(LOADING).offsetHeight}px)`
+      );
+
+      answer.resolve({ options: MANY.slice(0, 3), total: 30 });
+      await settled();
+    });
+
+    test("a reload that starts while the panel eases never holds the squeezed list", async function (assert) {
+      slowMotion();
+      const answer = pendingAnswer();
+      const load = (filter) => {
+        if (filter === "g") {
+          return answer.promise;
+        }
+        return filter ? [] : MANY;
+      };
+      await render(
+        <template><DSelect @load={{load}} @variant="typeahead" /></template>
+      );
+      await click("[role='combobox']");
+      await dSelect().search("zzz");
+      await finishEase();
+
+      await dSelect().search("");
+      assert.dom(PANEL).hasClass("--sizing", "the panel eases open");
+      await dSelect().search("g", { settle: false });
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert
+        .dom(PANEL)
+        .doesNotHaveClass(
+          "--holding-list",
+          "the list's height during the ease is not held"
+        );
+
+      answer.resolve(MANY);
+      await settled();
+      await finishEase();
+    });
+
+    test("a pick holds the list at the height it took while the panel eased", async function (assert) {
+      slowMotion();
+      const held = tracked([]);
+      const onChange = (value) => (held.value = value);
+      // Too few to scroll, so the list keeps its width when the ease ends. Only the pick waits.
+      const few = MANY.slice(0, 5);
+      const load = (filter) =>
+        held.value.length
+          ? pendingAnswer().promise
+          : few.filter((gizmo) => gizmo.name.startsWith(filter));
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @loadContext={{hash held=held.value}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @resolveValues={{resolveValues}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      await dSelect().search("Gizmo 1");
+      assert.dom(PANEL).hasClass("--sizing", "the panel eases");
+      // Rows can take their measured height while the panel eases, as on a phone.
+      findAll(`${LIST} .d-select__option`).forEach((row) => {
+        row.style.height = "24px";
+      });
+      await settledWhileLoading();
+      finishTransitions(find(PANEL));
+      await settledWhileLoading();
+      await finishEase();
+      await settledWhileLoading();
+      const listHeight = find(LIST).offsetHeight;
+
+      click(dSelect().optionElement(1));
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      await finishEase();
+      assert.dom(PANEL).hasClass("--holding-list", "the list area is held");
+      assert.true(
+        near(find(LOADING).offsetHeight, listHeight),
+        `the bars keep the list's height after the ease (${listHeight}px, now ${find(LOADING).offsetHeight}px)`
+      );
+    });
+
+    test("results that land while the field's change eases turn the ease, without finishing it first", async function (assert) {
+      slowMotion();
+      wrapLimitLine();
+      const held = tracked([1]);
+      const onChange = (value) => (held.value = value);
+      const { answers, load } = waitingAfterFirst();
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @loadContext={{hash held=held.value}}
+            @maximum={{2}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @resolveValues={{resolveValues}}
+            @texts={{hash typeHint=HINT}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      await finishEase();
+
+      // The limit line takes the hint's place and is taller, so the panel eases up.
+      click(dSelect().optionElement(2));
+      await dSelect().waitForLoadingList();
+      await settledWhileLoading();
+      assert.dom(PANEL).hasClass("--sizing", "the limit line eases the panel");
+      const [before] = heightTransition().effect.getKeyframes();
+
+      answers[0].resolve(MANY.slice(0, 2));
+      await settled();
+      await settledWhileLoading();
+      const [from, to] = heightTransition().effect.getKeyframes();
+      assert.true(
+        Math.abs(parseFloat(from.height) - parseFloat(before.height)) <= 2,
+        `the turn starts where the panel was (${before.height}, from ${from.height})`
+      );
+
+      finishTransitions(find(PANEL));
+      await settledWhileLoading();
+      assert.strictEqual(
+        heightTransition(),
+        undefined,
+        "no second ease follows to correct the first"
+      );
+      assert.true(
+        near(find(PANEL).offsetHeight, parseFloat(to.height)),
+        `the ease ends at the results' height (${to.height}, now ${find(PANEL).offsetHeight}px)`
+      );
+    });
+
+    test("a skeleton taller than the list's cap is clipped, with no scrollbar", async function (assert) {
+      const answer = pendingAnswer();
+      const load = () => answer.promise;
+      await render(<template><DSelect @load={{load}} /></template>);
+
+      const opening = click("[role='combobox']");
+      await dSelect().waitForLoadingList();
+      const list = find(LOADING);
+      assert.true(
+        list.scrollHeight > list.clientHeight,
+        "the bars overflow the list's cap"
+      );
+      assert.strictEqual(
+        list.offsetWidth - list.clientWidth,
+        0,
+        "no scrollbar takes the bars' room"
+      );
+      answer.resolve(MANY);
+      await opening;
+    });
+
+    test("a set count sizes only the first load, and a reload mirrors the rows it replaces", async function (assert) {
+      const answers = [];
+      const load = () => {
+        const answer = pendingAnswer();
+        answers.push(answer);
+        return answer.promise;
+      };
+      await render(
+        <template><DSelect @load={{load}} @skeletonCount={{2}} /></template>
+      );
+
+      const opening = click("[role='combobox']");
+      await waitFor(".d-select__skeleton");
+      assert.strictEqual(
+        findAll(".d-select__skeleton").length,
+        2,
+        "the first load draws the set count"
+      );
+      answers.at(-1).resolve(MANY.slice(0, 5));
+      await opening;
+
+      await dSelect().search("g", { settle: false });
+      await dSelect().waitForLoadingList();
+      assert.strictEqual(
+        findAll(".d-select__skeleton").length,
+        5,
+        "a reload draws as many bars as the rows it replaces"
+      );
+      assert
+        .dom(".d-select__skeleton-filler")
+        .exists("and can fill the list area it holds");
+      answers.forEach((answer) => answer.resolve(MANY));
+      await settled();
+    });
+
+    test("call sites that draw their own skeleton get no filler bars", async function (assert) {
+      const answers = [];
+      const load = (filter) => {
+        if (!filter) {
+          return MANY;
+        }
+        const answer = pendingAnswer();
+        answers.push(answer);
+        return answer.promise;
+      };
+      await render(
+        <template>
+          <DSelect class="drawn" @load={{load}}>
+            <:skeleton><span class="own-bar">Loading</span></:skeleton>
+          </DSelect>
+        </template>
+      );
+
+      await dSelect(".drawn").open();
+      await settledWhileLoading();
+      await dSelect(".drawn").search("g", { settle: false });
+      await dSelect(".drawn").waitForLoadingList();
+      await settledWhileLoading();
+      assert
+        .dom(".d-select__skeleton-filler")
+        .doesNotExist("a drawn skeleton gets no fillers");
+      assert
+        .dom(".d-select__skeleton")
+        .hasAttribute("role", "presentation")
+        .doesNotHaveAttribute(
+          "aria-hidden",
+          "the call site's own content stays exposed"
+        );
+      answers.forEach((answer) => answer.resolve(MANY));
+      await settled();
     });
   }
 );

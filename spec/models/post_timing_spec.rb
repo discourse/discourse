@@ -111,6 +111,111 @@ RSpec.describe PostTiming do
       PostTiming.process_timings(user2, pm.id, 10, [[2, 100], [3, 100]])
       expect(user_visit.reload.posts_read).to eq(0)
     end
+
+    it "drops out-of-range and duplicate post numbers and clamps negative durations" do
+      user = Fabricate(:user, created_at: 1.day.ago)
+      topic = post.topic
+      (2..3).each { |post_number| Fabricate(:post, topic:, post_number:) }
+      topic.update_column(:highest_post_number, 3)
+
+      PostTiming.process_timings(
+        user,
+        topic.id,
+        1,
+        [[1, 100], [1, 200], [2, -50], [9, 400], [0, 500]],
+      )
+
+      expect(PostTiming.where(topic:, user:).order(:post_number).pluck(:post_number, :msecs)).to eq(
+        [[1, 100], [2, 0]],
+      )
+      expect(user.user_visits.order(:id).last.posts_read).to eq(2)
+    end
+
+    it "records a batch of new timings once per post with bulk timing and stat updates" do
+      freeze_time
+      (2..10).each { |post_number| Fabricate(:post, topic: post.topic, post_number:) }
+      Topic.reset_highest(post.topic.id)
+      reader = Fabricate(:coding_horror)
+      reads_before = Post.where(topic_id: post.topic_id).pluck(:post_number, :reads).to_h
+
+      PostTiming.process_timings(reader, post.topic_id, 1, [[1, 100]])
+
+      small_new_queries =
+        track_sql_queries do
+          PostTiming.process_timings(reader, post.topic_id, 1, [[1, 100], [2, 100], [3, 100]])
+        end
+
+      larger_new_queries =
+        track_sql_queries do
+          PostTiming.process_timings(
+            reader,
+            post.topic_id,
+            1,
+            (3..10).map { |post_number| [post_number, 100] },
+          )
+        end
+
+      existing_small_queries =
+        track_sql_queries do
+          PostTiming.process_timings(reader, post.topic_id, 1, [[1, 100], [2, 100]])
+        end
+
+      existing_larger_queries =
+        track_sql_queries do
+          PostTiming.process_timings(
+            reader,
+            post.topic_id,
+            1,
+            (1..10).map { |post_number| [post_number, 100] },
+          )
+        end
+
+      expect(Post.where(topic_id: post.topic_id).pluck(:post_number, :reads).to_h).to eq(
+        reads_before.transform_values { |reads| reads + 1 },
+      )
+      expect(reader.user_stat.reload.posts_read_count).to eq(10)
+      expect(reader.user_visits.order(:id).last.posts_read).to eq(10)
+      expect(larger_new_queries.size - small_new_queries.size).to eq(5)
+      expect(existing_larger_queries.size).to eq(existing_small_queries.size)
+    end
+
+    it "does not double-count posts_read_count when UserStat.update_view_counts runs during post read updates" do
+      topic = post.topic
+      (2..3).each { |post_number| Fabricate(:post, topic:, post_number:) }
+      Topic.reset_highest(topic.id)
+      reader = Fabricate(:coding_horror, last_seen_at: 5.minutes.ago)
+      reconciled = false
+
+      callback =
+        lambda do |_name, _start, _finish, _id, payload|
+          if !reconciled && payload[:sql].include?('UPDATE "posts" SET reads = reads + 1')
+            reconciled = true
+            UserStat.update_view_counts(1.hour.ago)
+          end
+        end
+
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+        PostTiming.process_timings(reader, topic.id, 1, [[1, 100], [2, 100], [3, 100]])
+      end
+
+      expect(reconciled).to eq(true)
+      expect(reader.user_stat.reload.posts_read_count).to eq(3)
+    end
+
+    it "does not increment reads on soft-deleted posts" do
+      topic = post.topic
+      deleted_post = Fabricate(:post, topic: topic, post_number: 2)
+      deleted_post.trash!(Fabricate(:admin))
+      topic.update_column(:highest_post_number, 2)
+      reader = Fabricate(:coding_horror)
+
+      expect { PostTiming.process_timings(reader, topic.id, 1, [[1, 100], [2, 100]]) }.to change {
+        post.reload.reads
+      }.by(1)
+
+      expect(deleted_post.reload.reads).to eq(0)
+      expect(PostTiming.where(topic: topic, user: reader).count).to eq(2)
+    end
   end
 
   describe "recording" do
@@ -187,13 +292,16 @@ RSpec.describe PostTiming do
       }.not_to change { post.reload.reads }
     end
 
-    it "updates first unread for a user correctly when topic is public" do
-      post.topic.update!(updated_at: 10.minutes.ago)
-      PostTiming.process_timings(post.user, post.topic_id, 1, [[post.post_number, 100]])
+    it "makes a historical topic unread again without discarding the checkpoint" do
+      user = Fabricate(:user)
+      topic = Fabricate(:topic, highest_post_number: 2, updated_at: 2.years.ago)
+      Fabricate(:topic_user_tracking, user:, topic:, last_read_post_number: 2)
+      UserStat.refresh_unread_checkpoint(user.id)
 
-      PostTiming.destroy_last_for(post.user, topic_id: post.topic_id)
+      PostTiming.destroy_last_for(user, topic:)
 
-      expect(post.user.user_stat.reload.first_unread_at).to eq_time(post.topic.updated_at)
+      expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+      expect(user.user_stat.reload.unread_checkpoint_at).to be_present
     end
 
     it "updates first unread for a user correctly when topic is a pm" do
@@ -207,8 +315,9 @@ RSpec.describe PostTiming do
     end
 
     it "updates first unread for a user correctly when topic is a group pm" do
-      topic = Fabricate(:private_message_topic, updated_at: 10.minutes.ago)
-      post = Fabricate(:post, topic: topic)
+      topic = Fabricate(:private_message_topic)
+      post = Fabricate(:post, topic:)
+      topic.update!(updated_at: 10.minutes.ago)
       user = Fabricate(:user)
       group = Fabricate(:group)
       group.add(user)
@@ -263,8 +372,9 @@ RSpec.describe PostTiming do
     end
 
     it "updates first unread for a user correctly when topic is a group pm" do
-      topic = Fabricate(:private_message_topic, updated_at: 10.minutes.ago)
+      topic = Fabricate(:private_message_topic)
       post = Fabricate(:post, topic:)
+      topic.update!(updated_at: 10.minutes.ago)
       user = Fabricate(:user)
       group = Fabricate(:group)
       group.add(user)

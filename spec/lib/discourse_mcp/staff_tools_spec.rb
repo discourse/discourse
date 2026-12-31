@@ -556,6 +556,12 @@ describe DiscourseMcp::Tools do
           request_context: request_context(admin),
         )
       end.to raise_error(DiscourseMcp::ToolError, I18n.t("mcp.errors.site_setting_sensitive"))
+
+      expect(
+        DiscourseMcp::Tools::SiteSettingSupport.blocked?(
+          DiscourseMcp::Tools::SiteSettingSupport.exact_setting("min_password_length"),
+        ),
+      ).to eq(false)
     end
 
     it "refuses setting types that the global update service cannot safely change" do

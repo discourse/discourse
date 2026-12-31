@@ -8,6 +8,9 @@ module Live
       session = close_session(room.id, user_id)
       Live::ParticipantTracker.mark_left(room.id, user_id)
       Live::ParticipantTracker.remove(room.id, user_id)
+      if user_id.positive?
+        Live::IngressManager.stop_for_user!(room, user_id, clear_screen_state: false)
+      end
       Live::StageRoles.revoke_session_speaker!(room, user_id) if user_id.positive?
 
       user = User.find_by(id: user_id)
@@ -21,7 +24,10 @@ module Live
         Live::Livekit::RoomServiceClient.expel(Live::Livekit.room_name(room), user_id.to_s)
       end
 
-      Live::StageRoles.clear_session_speakers!(room) if Live::ParticipantTracker.vacant?(room.id)
+      if Live::ParticipantTracker.vacant?(room.id)
+        Live::IngressManager.stop_for_room!(room, clear_screen_state: false)
+        Live::StageRoles.clear_session_speakers!(room)
+      end
 
       if Live::ParticipantTracker.human_user_ids(room.id).empty? &&
            Live::AgentManager.provider_room?(room.id)
@@ -38,6 +44,28 @@ module Live
     end
 
     def self.expel_unless_authorized!(livekit_room, identity)
+      if (obs_user_id = Live::Livekit.obs_user_id(identity))
+        room_id = Live::Livekit.room_id_from_name(livekit_room)
+        return false if room_id.nil?
+
+        room = Live::Room.find_by(id: room_id)
+        user = User.find_by(id: obs_user_id)
+        tracked = room ? Live::ParticipantTracker.get_ingress(room.id, obs_user_id) : nil
+        authorized =
+          room.present? && user.present? && tracked.present? &&
+            Live::IngressManager.available_for?(room) &&
+            user.guardian.can_use_live_ingress?(room) &&
+            Live::ParticipantTracker.user_ids(room.id).include?(obs_user_id)
+        return false if authorized
+
+        if room && tracked
+          Live::IngressManager.stop_for_user!(room, obs_user_id, clear_screen_state: false)
+        else
+          Live::Livekit::RoomServiceClient.expel(livekit_room, identity)
+        end
+        return true
+      end
+
       return false if !identity.match?(Live::Livekit::RoomServiceClient::HUMAN_IDENTITY)
 
       room = Live::Room.find_by(id: Live::Livekit.room_id_from_name(livekit_room))

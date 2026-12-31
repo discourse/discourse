@@ -1,3 +1,5 @@
+import { set } from "@ember/object";
+import { getOwner } from "@ember/owner";
 import { click, triggerKeyEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
@@ -132,5 +134,53 @@ acceptance("Topic - Quote button - keyboard shortcut", function (needs) {
     assert
       .dom(".d-editor-input")
       .hasValue(/Any plans to support/, "editor includes selected text");
+  });
+});
+
+acceptance("Topic - Quote button - private contexts", function (needs) {
+  needs.user();
+  needs.settings({
+    login_required: false,
+    share_quote_visibility: "all",
+    share_quote_buttons: "twitter|email",
+  });
+
+  test("quote sharing sources are disabled in a private context", async function (assert) {
+    await visit("/t/internationalization-localization/280");
+    const topic = getOwner(this).lookup("controller:topic").model;
+    set(topic, "visible", false);
+
+    await selectText("#post_5 blockquote");
+
+    assert.dom(".quote-button").exists("shows the toolbar");
+    assert
+      .dom(`.btn[title='${i18n("share.private_context")}']`)
+      .exists("shows the twitter button with an explanatory tooltip");
+    assert
+      .dom(`.btn[title='${i18n("share.private_context")}']`)
+      .hasAttribute("aria-disabled", "true");
+    assert
+      .dom(`.btn[title='${i18n("share.private_context")}']`)
+      .hasClass("disabled");
+    assert
+      .dom(`.btn[title='${i18n("share.email")}']`)
+      .exists("email remains enabled");
+    assert
+      .dom(`.btn[title='${i18n("share.email")}']`)
+      .doesNotHaveClass("disabled");
+  });
+
+  test("quote sharing sources are hidden when login is required", async function (assert) {
+    this.siteSettings.login_required = true;
+
+    await visit("/t/internationalization-localization/280");
+    await selectText("#post_5 blockquote");
+
+    assert
+      .dom(`.btn[title='${i18n("share.twitter")}']`)
+      .doesNotExist("does not show the twitter button");
+    assert
+      .dom(`.btn[title='${i18n("share.email")}']`)
+      .exists("email is still available");
   });
 });

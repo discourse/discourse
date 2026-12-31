@@ -59,6 +59,20 @@ module Live
         end
       end
 
+      def self.ingress_check
+        result = IngressClient.list
+
+        if result[:ok]
+          {
+            ok: true,
+            latency_ms: result[:latency_ms],
+            active_count: result[:data]["items"].to_a.size,
+          }
+        else
+          { ok: false, latency_ms: result[:latency_ms], error: result[:error] }
+        end
+      end
+
       def self.connectivity_check
         token = token_check
         server = server_check

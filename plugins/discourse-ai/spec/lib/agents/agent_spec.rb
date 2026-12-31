@@ -142,7 +142,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
     tools = rendered.tools
 
-    expect(tools.find { |t| t.name == "search" }).to be_present
+    expect(tools.find { |t| t.name == "discourse_search" }).to be_present
     expect(tools.find { |t| t.name == "tags" }).to be_present
 
     # needs to be configured so it is not available
@@ -170,7 +170,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "can parse string that are wrapped in quotes" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           search_query: "\"quoted search term\"",
@@ -186,7 +186,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
   it "enforces enums" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -202,7 +202,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -217,10 +217,57 @@ RSpec.describe DiscourseAi::Agents::Agent do
     expect(tool_instance.parameters[:status]).to eq("open")
   end
 
+  it "enforces boolean enums when false is not allowed" do
+    custom_tool =
+      AiTool.create!(
+        name: "Summary only",
+        tool_name: "summary_only",
+        description: "Summary only tool",
+        summary: "Summary only",
+        parameters: [{ name: "summary", type: "boolean", enum: [true] }],
+        script: "function invoke(params) { return params; }",
+        created_by_id: Discourse.system_user.id,
+      )
+    agent_record =
+      AiAgent.create!(
+        name: "BooleanEnumAgent",
+        description: "Test",
+        system_prompt: "Test",
+        tools: [["custom-#{custom_tool.id}", nil, false]],
+        allowed_group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+      )
+    agent_instance = agent_record.class_instance.new
+
+    [false, "false"].each do |rejected_value|
+      tool_call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "enum-bool",
+          name: "summary_only",
+          parameters: {
+            summary: rejected_value,
+          },
+        )
+      tool_instance = agent_instance.find_tool(tool_call, bot_user: nil, llm: nil, context: nil)
+      expect(tool_instance.parameters).to eq({})
+    end
+
+    custom_tool.update!(parameters: [{ name: "summary", type: "boolean", enum: %w[true false] }])
+    tool_call =
+      DiscourseAi::Completions::ToolCall.new(
+        id: "enum-bool-str",
+        name: "summary_only",
+        parameters: {
+          summary: false,
+        },
+      )
+    tool_instance = agent_instance.find_tool(tool_call, bot_user: nil, llm: nil, context: nil)
+    expect(tool_instance.parameters).to eq({ summary: false })
+  end
+
   it "can coerce integers" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(
-        name: "search",
+        name: "discourse_search",
         id: "call_JtYQMful5QKqw97XFsHzPweB",
         parameters: {
           max_posts: "3.2",
@@ -518,7 +565,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
     end
   end
 
-  it "keeps site context upfront and adds tool instructions on discovery" do
+  it "adds each tool's instructions once when discovery loads it" do
     record = Fabricate(:ai_agent, tools: %w[InstallPopularTheme GenerateAppearanceChange])
     agent = record.class_instance.new
     context =
@@ -527,16 +574,14 @@ RSpec.describe DiscourseAi::Agents::Agent do
         allow_tool_discovery: true,
         messages: [{ type: :user, content: "Which themes can I use?" }],
       )
-    prompt =
-      stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 2) do
-        agent.craft_prompt(context)
-      end
+    SiteSetting.ai_tool_discovery_min_tokens = 0
+    prompt = agent.craft_prompt(context)
     installer = DiscourseAi::Agents::Tools::InstallPopularTheme
     generator = DiscourseAi::Agents::Tools::GenerateAppearanceChange
     options = "Appearance options for this administrator"
 
     expect(prompt.tools.map(&:name)).to eq(["tool_discovery"])
-    expect(prompt.messages.first[:content]).to include(options)
+    expect(prompt.messages.first[:content]).not_to include(options)
     expect(prompt.messages.first[:content]).not_to include(installer.custom_system_message)
 
     context.tool_discovery.lookup([installer.name])

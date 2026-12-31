@@ -696,7 +696,11 @@ class TopicQuery
     new_results = remove_dismissed(new_results, @user)
 
     unread_results =
-      apply_max_age_limit(TopicQuery.unread_filter(base, whisperer: @user&.whisperer?), options)
+      apply_max_age_limit(
+        TopicQuery.unread_filter(base, whisperer: @user&.whisperer?),
+        options,
+        unified: true,
+      )
 
     base.joins_values.concat(new_results.joins_values, unread_results.joins_values)
     base.joins_values.uniq!
@@ -960,8 +964,8 @@ class TopicQuery
     if status = options[:status]
       result =
         TopicsFilter.new(scope: result, guardian: @guardian).filter_status(
-          status: options[:status],
-          category_id: options[:category],
+          status:,
+          viewing_own_topics:,
         )
     end
 
@@ -1342,25 +1346,13 @@ class TopicQuery
     [results, topics_filter]
   end
 
-  def apply_max_age_limit(results, options)
-    if @user
-      # micro optimisation so we don't load up all of user stats which we do not need
-      unread_at =
-        DB.query_single("select first_unread_at from user_stats where user_id = ?", @user.id).first
+  def apply_max_age_limit(results, options, unified: false)
+    return results unless @user
 
-      if max_age = options[:max_age]
-        max_age_date = max_age.days.ago
-        unread_at ||= max_age_date
-        unread_at = unread_at > max_age_date ? unread_at : max_age_date
-      end
-
-      # perf note, in the past we tried doing this in a subquery but performance was
-      # terrible, also tried with a join and it was bad
-      #
-      # Default to updated_at so the unread/new lists stay consistent with the unread
-      # count (TopicTrackingState); suggested topics opt into bumped_at via age_column.
-      age_column = options[:age_column] == :bumped_at ? "bumped_at" : "updated_at"
-      results = results.where("topics.#{age_column} >= ?", unread_at)
+    results = results.where(UserStat.unread_checkpoint_filter_sql(@user.id, unified:))
+    if max_age = options[:max_age]
+      column = options[:age_column] == :bumped_at ? "bumped_at" : "updated_at"
+      results = results.where("topics.#{column} >= ?", max_age.days.ago)
     end
     results
   end

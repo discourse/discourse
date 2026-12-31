@@ -69,6 +69,17 @@ RSpec.describe Live::Livekit do
     end
   end
 
+  describe ".obs_identity and .obs_user_id" do
+    it "formats and parses companion OBS identities" do
+      expect(described_class.obs_identity(42)).to eq("obs:42")
+      expect(described_class.obs_user_id("obs:42")).to eq(42)
+      expect(described_class.obs_user_id("42")).to be_nil
+      expect(described_class.obs_user_id("obs:0")).to be_nil
+      expect(described_class.obs_user_id("obs:-1")).to be_nil
+      expect(described_class.obs_user_id("obs:abc")).to be_nil
+    end
+  end
+
   describe ".mint_token" do
     it "raises MintError when not fully configured" do
       SiteSetting.live_livekit_api_secret = ""

@@ -30,7 +30,7 @@ module Boards
 
     def self.destroy!(column:)
       board = column.board
-      board.cards.where(column_id: column.id).delete_all
+      Card.destroy_with_attachments!(board.cards.where(column_id: column.id))
       column.destroy!
       compact_positions!(board)
     end

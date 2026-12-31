@@ -613,7 +613,7 @@ class GroupsController < ApplicationController
         end
 
       if !current_user&.has_trust_level?(TrustLevel[2])
-        conditions << "(COALESCE(user_stats.post_count, 0) > 0 OR #{has_trust_level_sql.call(2)})"
+        conditions << "(user_stats.post_count > 0 OR user_stats.topic_count > 0 OR #{has_trust_level_sql.call(2)})"
       end
 
       conditions << has_trust_level_sql.call(1) if !current_user&.has_trust_level?(TrustLevel[1])

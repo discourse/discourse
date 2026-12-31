@@ -15,6 +15,7 @@ export default class Card {
   @tracked created_at;
   @tracked column_changed_at;
   @tracked created_by;
+  @tracked has_attachments;
   @tracked id;
   @tracked inline_onebox_data;
   @tracked notes;
@@ -47,6 +48,7 @@ export default class Card {
       column_id: this.column_id,
       created_at: this.created_at,
       created_by: this.created_by,
+      has_attachments: this.has_attachments,
       id: this.id,
       inline_onebox_data: this.inline_onebox_data,
       notes: this.notes,

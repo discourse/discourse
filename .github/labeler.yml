@@ -14,6 +14,10 @@ checklist:
   - changed-files:
       - any-glob-to-any-file: plugins/checklist/**/*
 
+suggested-edits:
+  - changed-files:
+      - any-glob-to-any-file: plugins/suggested-edits/**/*
+
 discourse-details:
   - changed-files:
       - any-glob-to-any-file: plugins/discourse-details/**/*

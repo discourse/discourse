@@ -62,6 +62,8 @@ register_svg_icon "clock"
 register_svg_icon "video"
 register_svg_icon "video-slash"
 register_svg_icon "display"
+register_svg_icon "far-square"
+register_svg_icon "far-square-check"
 register_svg_icon "expand"
 register_svg_icon "compress"
 register_svg_icon "far-comment"
@@ -94,6 +96,7 @@ register_svg_icon "stethoscope"
 register_svg_icon "network-wired"
 register_svg_icon "arrow-right-arrow-left"
 register_svg_icon "server"
+register_svg_icon "tower-broadcast"
 register_asset "stylesheets/common/live.scss"
 register_asset "stylesheets/common/live-room-page.scss"
 register_asset "stylesheets/common/live-chat.scss"
@@ -205,9 +208,6 @@ after_initialize do
   add_to_serializer(:site, :live_reaction_emojis) { Live::Reactions.emojis }
   add_to_serializer(:site, :live_reactions_allow_any_emoji) { Live::Reactions.allow_any_emoji? }
 
-  Live::DefaultRoomSeeder.ensure! if SiteSetting.live_enabled?
-  Live::AgentBot.ensure! if SiteSetting.live_enabled?
-
   add_to_serializer(:site, :live_livekit_agent_bot_id) do
     Live::AgentBot.user&.id if scope.can_invite_live_agents? && Live::AgentBot.available?
   end
@@ -223,6 +223,7 @@ after_initialize do
     end
     Live::DefaultRoomSeeder.ensure! if new_value
     new_value ? Live::AgentBot.ensure! : Live::AgentManager.stop_all!
+    Live::IngressManager.stop_all! unless new_value
     clear_all_live_statuses unless new_value
     refresh_chat_hashtag_configurations
   end
@@ -241,6 +242,7 @@ after_initialize do
     if name.to_sym == :live_livekit_agent_enabled
       new_value ? Live::AgentBot.ensure! : Live::AgentManager.stop_all!
     end
+    Live::IngressManager.stop_all! if name.to_sym == :live_livekit_ingress_enabled && !new_value
     if name.to_sym == :live_badges_enabled
       if new_value && SiteSetting.live_enabled
         Live::BadgeGranterHooks.enable_all!
@@ -263,6 +265,7 @@ after_initialize do
       live_livekit_api_secret
       live_livekit_room_policy
       live_livekit_mesh_fallback
+      live_livekit_ingress_enabled
     ]
     Jobs.enqueue(:live_livekit_probe) if livekit_settings.include?(name.to_sym)
   end

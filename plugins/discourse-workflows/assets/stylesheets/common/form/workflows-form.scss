@@ -48,7 +48,7 @@
   }
 
   &__complete,
-  &__error {
+  &__error:not(.alert) {
     text-align: center;
     padding: 2em 0;
   }

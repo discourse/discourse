@@ -3,8 +3,11 @@
 module DiscourseAi
   module Agents
     module Tools
-      class Search < Tool
+      class Search < McpTool
         include ForumRead
+
+        MCP_IDENTIFIER = "discourse_search"
+        LEGACY_NAME = "search"
 
         attr_reader :last_query
 
@@ -70,10 +73,6 @@ module DiscourseAi
                 },
               ],
             }
-          end
-
-          def name
-            "search"
           end
 
           def upfront?

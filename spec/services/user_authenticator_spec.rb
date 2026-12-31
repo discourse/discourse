@@ -37,6 +37,17 @@ RSpec.describe UserAuthenticator do
     end
   end
 
+  describe "#unstage!" do
+    it "treats a staged account that staff activated as unverified" do
+      user = Fabricate(:staged, active: true)
+      Fabricate(:email_token, user:, confirmed: true)
+
+      UserAuthenticator.new(user, {}).unstage!(signup_email: user.email)
+
+      expect(user.reload).to be_unverified_registration
+    end
+  end
+
   describe "#finish" do
     fab!(:group) { Fabricate(:group, automatic_membership_email_domains: "discourse.org") }
 
@@ -70,11 +81,7 @@ RSpec.describe UserAuthenticator do
         if !activated
           activated = true
           token = Fabricate(:email_token, user:, scope: EmailToken.scopes[:email_login])
-          EmailToken.confirm(
-            token.token,
-            scope: EmailToken.scopes[:email_login],
-            invalidate_unverified_password: true,
-          )
+          EmailToken.confirm(token.token, scope: EmailToken.scopes[:email_login])
         end
         lock.call(*args)
       end

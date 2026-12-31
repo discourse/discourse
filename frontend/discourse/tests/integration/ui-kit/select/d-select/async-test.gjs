@@ -22,6 +22,7 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
@@ -1531,7 +1532,7 @@ module(
       assert.deepEqual(names(), ["Bilberry"], "the answer replaces them");
     });
 
-    test("a promise after a synchronous answer shows the skeleton on the keystroke", async function (assert) {
+    test("a promise after a synchronous answer keeps the earlier rows until the loading delay", async function (assert) {
       const answers = {};
       const load = (filter) =>
         filter
@@ -1550,10 +1551,17 @@ module(
       const typed = dSelect().search("b", { settle: false });
       assert.true(Boolean(answers.b), "the query is asked at once");
       await typed;
-      assert.deepEqual(names(), [], "the earlier rows are gone");
-      assert
-        .dom(".d-select__skeleton")
-        .exists("the skeleton shows in the keystroke's render");
+      assert.deepEqual(
+        names(),
+        ["Apple", "Banana"],
+        "the earlier rows stay in the keystroke's render"
+      );
+      await waitUntil(() => find(".d-select__skeleton"));
+      assert.deepEqual(
+        names(),
+        [],
+        "the skeleton replaces them once the loading delay passes"
+      );
 
       await dSelect().search("bi", { settle: false });
       assert.deepEqual(
@@ -1897,7 +1905,7 @@ module(
         .doesNotExist("the caption leaves with the skeleton");
     });
 
-    test("the loading status takes a skeleton row's place so the panel keeps its height", async function (assert) {
+    test("the loading status takes a skeleton row's place, and the list area keeps its height", async function (assert) {
       const rows = [
         { id: 1, name: "One" },
         { id: 2, name: "Two" },
@@ -1921,7 +1929,8 @@ module(
       );
       await click("[role='combobox']");
       await waitFor("[role='option']");
-      const before = find(".d-select__panel").offsetHeight;
+      await settledAfterFrame();
+      const before = find(".d-select__panel > .d-virtual-list").offsetHeight;
 
       const typing = fillIn("[role='combobox']", "x");
       await waitFor(".d-select__skeleton");
@@ -1931,10 +1940,10 @@ module(
         3,
         "the caption stands in for one of the four rows"
       );
-      const during = find(".d-select__panel").offsetHeight;
+      const during = find(".d-select__listbox.--loading").offsetHeight;
       assert.true(
         Math.abs(during - before) <= 1,
-        `the panel keeps its height (${before}px before, ${during}px while loading)`
+        `the list area keeps its height (${before}px before, ${during}px while loading)`
       );
 
       resolveLoad([]);

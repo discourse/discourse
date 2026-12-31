@@ -21,6 +21,8 @@ module DiscourseWorkflows
       end
     end
 
+    options { attribute :export_csv, :boolean, default: false }
+
     policy :can_manage_workflows, class_name: Policy::CanManageWorkflows
     model :data_table
     model :facade, :build_facade
@@ -40,8 +42,12 @@ module DiscourseWorkflows
       )
     end
 
-    def execute_query(facade:, query:)
-      facade.query(query)
+    def execute_query(facade:, query:, options:)
+      if options.export_csv
+        DataTables::CsvExporter.new(facade, query:)
+      else
+        facade.query(query)
+      end
     end
   end
 end

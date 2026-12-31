@@ -388,6 +388,8 @@ en:
     removed: "Removed %{removed}"
   topics_bulk_action:
     too_many_topic_ids: "You can only perform a bulk action on up to %{limit} topics at once."
+  topic_timings:
+    too_many_timings: "Can't record more than %{count} post timings in a single request."
   inline_oneboxer:
     topic_page_title_post_number: "#%{post_number}"
     topic_page_title_post_number_by_user: "#%{post_number} by %{username}"
@@ -2484,7 +2486,6 @@ en:
     cors_origins: "Allowed origins for cross-origin requests (CORS). Each origin must include http:// or https://. The DISCOURSE_ENABLE_CORS env variable must be set to true to enable CORS."
     use_admin_ip_allowlist: "Admins can only log in if they are at an IP address defined in the <a href='%{base_path}/admin/logs/screened_ip_addresses'>Screened IPs list</a>."
     blocked_ip_blocks: "A list of private IP blocks that should never be crawled by Discourse"
-    allowed_internal_hosts: "A list of internal hosts that discourse can safely crawl for oneboxing and other purposes"
     allowed_onebox_iframes: "A list of iframe src domains which are allowed via Onebox embeds. `*` will allow all default Onebox engines."
     allowed_iframes: "A list of iframe src URL prefixes that Discourse can safely allow in posts. * can be used to match any number of non-/ characters."
     allowed_crawler_user_agents: "User agents of web crawlers that should be allowed to access the site. WARNING! SETTING THIS WILL DISALLOW ALL CRAWLERS NOT LISTED HERE!"
@@ -2510,7 +2511,7 @@ en:
     custom_homepage_crawler_route: "Route shown to web crawlers when a custom homepage is enabled."
     post_menu: "Configure the visibility and order of default post menu items. Additional items added by plugins or themes are managed separately and won’t appear in this list."
     post_menu_hidden_items: "The menu items to hide by default in the post menu unless an expansion ellipsis is clicked on. Additional items added by plugins or themes are managed separately and won’t appear in this list."
-    share_links: "Determine which items appear on the share dialog, and in what order."
+    share_links: "Determine which items appear on the share dialog, and in what order. Social media links are only available on public topics in public communities."
     allow_username_in_share_links: "Allow usernames to be included in share links. This is useful to reward badges based on unique visitors."
     site_contact_username: "A valid staff username to send all automated messages from. If left blank the default System account will be used."
     site_contact_group_name: "The group that gets invited to all automatically sent personal messages."
@@ -3034,7 +3035,7 @@ en:
     anonymous_account_duration_minutes: "To protect anonymity create a new anonymous account every N minutes for each user. Example: if set to 600, as soon as 600 minutes elapse from last post AND user switches to anon, a new anonymous account is created."
 
     hide_user_profiles_from_public: "Disable user cards and user profiles for anonymous users. Aggregated stats will still be available in the user directory."
-    hide_new_user_profiles: "Hide trust level 1 or lower user profiles from the public and trust level 1 users until they post for the first time. This feature is disabled unconditionally on {{setting:must_approve_users}} and {{setting:invite_only}} sites."
+    hide_new_user_profiles: "Hide profiles of trust level 0 and 1 users from anyone below trust level 2 until they create their first topic or reply. After that, trust level 1 profiles are visible to everyone, and trust level 0 profiles are visible to trust level 1 and above. This setting has no effect when {{setting:must_approve_users}} or {{setting:invite_only}} is enabled."
     allow_users_to_hide_profile: "Allow users to hide their profile and presence"
     hide_user_activity_tab: "Hide the activity tab on user profiles except for Admin and self."
 
@@ -3329,8 +3330,8 @@ en:
     gravatar_base_url: "Specify the URL for accessing the Gravatar provider's API. This setting is critical for converting email addresses into Gravatar URLs where avatar images are stored."
     gravatar_login_url: "URL relative to {{setting:gravatar_base_url}}, which provides the user with the login to the Gravatar service."
 
-    share_quote_buttons: "Determine which items appear in the quote sharing widget, and in what order."
-    share_quote_visibility: "Determine when to show quote sharing buttons: never, to anonymous users only or all users. "
+    share_quote_buttons: "Determine which items appear in the quote sharing widget, and in what order. Quote sharing is only available in public topics in public communities."
+    share_quote_visibility: "Determine when to show quote sharing buttons: never, to anonymous users only or all users. Quote sharing is only available in public topics in public communities."
 
     allow_changing_staged_user_tracking: "Allow a staged user's category and tag notification preferences to be changed by an admin user."
     use_email_for_username_and_name_suggestions: "Use the first part of email addresses for username and name suggestions. Warning: This can make it easier for bad actors to discover the email address of your members (because many people use common email providers like `gmail.com`)."
@@ -3359,6 +3360,7 @@ en:
     enable_new_reordering_controls: "Use the shared reordering controls on list settings, admin lists, the user directory columns and sidebar links, giving each one the same drag handle, move menu and keyboard support."
     enable_new_select_controls: "Replace dropdowns with the new select controls as each kind of dropdown is converted."
     enable_main_outlet_grid_layout_change: "Place the composer inside the main layout grid so themes can position it in a grid column, and use a narrower sidebar."
+    refresh_state_colors: "Use calmer, more readable default colors for success and danger states, and mark removed text in the edit history with a strikethrough."
     flaggable_user_profiles: "Let members flag profiles for moderator review and visitors report illegal content on public profiles when anonymous reporting is enabled."
     review_queue_consistent_answers: 'Use “Approve” and “Deny” for signups, queued posts, and reviews of published posts. Flags and review history show whether a problem was found.'
     enable_composer_toolbar_customization: "Let members choose which buttons appear in their composer toolbar, from their interface preferences."
@@ -4669,7 +4671,7 @@ en:
       text_body_template: |
         We're sorry, but your email message to %{destination} (titled %{former_title}) didn't work.
 
-        Your reply was sent from a blocked email address. Try sending from another email address, or [contact a staff member](%{base_url}/about).
+        Your reply was sent from a blocked email address. If you believe this is an error, [contact a staff member](%{base_url}/about).
 
     email_reject_not_allowed_email:
       title: "Email Reject Not Allowed Email"

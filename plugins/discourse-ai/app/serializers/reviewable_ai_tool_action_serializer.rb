@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
 class ReviewableAiToolActionSerializer < ReviewableSerializer
-  target_attributes :tool_name, :tool_parameters, :post_id, :bot_user_id, :ai_agent_id
+  target_attributes :tool_name, :post_id, :bot_user_id, :ai_agent_id
   payload_attributes :agent_name, :reason, :llm_model_id
 
-  attributes :cooked
+  attributes :cooked, :tool_parameters
+
+  def tool_parameters
+    object.target&.redacted_tool_parameters
+  end
 
   def cooked
     post_id = object.target&.post_id

@@ -409,6 +409,31 @@ RSpec.describe DiscourseAi::Admin::AiUsageController do
         expect(report.tokens_by_period(:hour).count).to eq(2)
       end
     end
+
+    it "returns today's daily bucket in UTC for users west of UTC" do
+      freeze_time Time.utc(2026, 12, 29, 18, 0, 0) do
+        AiApiRequestStat.create!(
+          provider_id: 1,
+          feature_name: "summarize",
+          language_model: "gpt-4",
+          request_tokens: 100,
+          response_tokens: 50,
+          created_at: Time.current,
+        )
+
+        get usage_report_path,
+            params: {
+              start_date: 7.days.ago.iso8601,
+              end_date: Time.current.iso8601,
+              timezone: "America/New_York",
+            }
+      end
+
+      expect(response.status).to eq(200)
+      json = response.parsed_body
+      expect(json["period"]).to eq("day")
+      expect(json["data"].last["period"]).to start_with("2026-12-29T00:00:00")
+    end
   end
 
   context "when not admin" do

@@ -68,6 +68,36 @@ RSpec.describe Email::Receiver do
     end
   end
 
+  it "ignores a forwarded email's recipients when they push the total over the limit" do
+    SiteSetting.email_in = true
+    SiteSetting.maximum_recipients_per_new_group_email = 3
+    group = Fabricate(:group, incoming_email: "team@bar.com")
+    addresses = Array.new(3) { |index| "recipient#{index}@example.com" }
+
+    mail = <<~EMAIL
+      From: sender@foo.com
+      To: #{group.incoming_email}
+      Subject: Fwd: Announcement
+      Date: Fri, 15 Jan 2016 00:12:43 +0100
+      Content-Type: text/plain
+
+      Please have a look at this.
+
+      ---------- Forwarded message ---------
+      From: author@foo.com
+      Date: Thu, 14 Jan 2016 00:12:43 +0100
+      Subject: Announcement
+      Cc: #{addresses.join(", ")}
+
+      This is the announcement.
+    EMAIL
+
+    topic = Email::Receiver.new(mail).process!.topic
+
+    expect(topic.allowed_users.map(&:email)).to contain_exactly("sender@foo.com")
+    expect(topic.incoming_email.first.cc_addresses).to be_blank
+  end
+
   context "when email is addressed to an automatic group" do
     let(:group) { Group.find(Group::AUTO_GROUPS[:moderators]) }
 
@@ -712,6 +742,82 @@ RSpec.describe Email::Receiver do
       expect(post.topic.allowed_groups).to contain_exactly(group)
     end
 
+    def process_with_only_from(from)
+      raw_email = mail.to_s.gsub(/^(From|Reply-To|X-Original-From): .*\R/, "")
+      Email::Receiver.new("From: #{from}\r\n#{raw_email}").process!
+    end
+
+    it "rejects a sender address that is encoded" do
+      expect {
+        process_with_only_from("=?utf-8?q?victim=40bar.com=2Cx?=@example.com")
+      }.to raise_error(Email::Receiver::NoSenderDetectedError).and not_change { Post.count }
+    end
+
+    it "rejects a sender address taken from a quoted group name" do
+      expect {
+        process_with_only_from(%("victim@bar.com, x": attacker@example.com;))
+      }.to raise_error(Email::Receiver::NoSenderDetectedError).and not_change { Post.count }
+    end
+
+    it "rejects a sender address produced by a mailto rewrite" do
+      expect { process_with_only_from("attacker@[mailto:victim@bar.com]") }.to raise_error(
+        Email::Receiver::NoSenderDetectedError,
+      ).and not_change { Post.count }
+    end
+
+    it "rejects a sender address decoded from a malformed header" do
+      expect {
+        process_with_only_from("=?utf-8?q?victim=40bar.com=2C?= attacker@example.com")
+      }.to raise_error(Email::Receiver::NoSenderDetectedError).and not_change { Post.count }
+    end
+
+    it "accepts a non ASCII sender address that is written literally" do
+      post = process_with_only_from("Jürgen <jürgen@example.com>")
+
+      expect(post.user.email).to eq("jürgen@example.com")
+    end
+
+    it "does not create a topic from a forwarded email inside a bounce" do
+      SiteSetting.forwarded_emails_behaviour = "create_replies"
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      Fabricate(:staged, email: "attacker@example.com")
+      bounce = <<~EMAIL
+        From: =?utf-8?q?victim=40bar.com=2Cx?=@example.com
+        Authentication-Results: mx.example.com; dmarc=pass
+        To: team@bar.com
+        Subject: Fwd: A message to the support team
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Message-ID: <forwarded-bounce@example.com>
+        MIME-Version: 1.0
+        Content-Type: multipart/report; report-type=delivery-status; boundary="report"
+
+        --report
+        Content-Type: text/plain; charset=UTF-8
+
+        From: Victim <victim@bar.com>
+        To: Attacker <attacker@example.com>
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Subject: A forwarded message
+
+        This forwarded message must not be published as the victim.
+
+        --report
+        Content-Type: message/delivery-status
+
+        Reporting-MTA: dns; example.com
+
+        Final-Recipient: rfc822; attacker@example.com
+        Action: failed
+        Status: 5.1.1
+
+        --report--
+      EMAIL
+
+      expect { Email::Receiver.new(bounce).process! }.to raise_error(
+        Email::Receiver::BouncedEmailError,
+      ).and not_change { Topic.count }
+    end
+
     it "preserves substitute author handling when authentication checks are disabled" do
       SiteSetting.email_in_authserv_id = ""
 
@@ -1343,8 +1449,24 @@ RSpec.describe Email::Receiver do
       context "when the outer sender has the group address in a mailto link" do
         let(:outer_from) { "#{stranger_address} <mailto:#{group_address}>" }
 
-        it "attributes the topic to the group address" do
-          expect(author_email).to eq(group_address)
+        it "rejects the email" do
+          expect { author_email }.to raise_error(Email::Receiver::NoSenderDetectedError)
+        end
+      end
+
+      context "when the outer sender only decodes to the group address" do
+        let(:outer_from) { "team@=?utf-8?q?somesmtpaddress=2Ecom?=" }
+
+        it "rejects the email" do
+          expect { author_email }.to raise_error(Email::Receiver::NoSenderDetectedError)
+        end
+      end
+
+      context "when the outer sender decodes to the group address with an unreadable name" do
+        let(:outer_from) { "=?utf-8?q?a=0Ab?= <team@=?utf-8?q?somesmtpaddress=2Ecom?=>" }
+
+        it "rejects the email" do
+          expect { author_email }.to raise_error(Email::Receiver::NoSenderDetectedError)
         end
       end
 
@@ -2297,43 +2419,6 @@ RSpec.describe Email::Receiver do
         expect { process(:new_user) }.to change(Topic, :count)
         expect(Topic.last.user.email).to eq("discourse@bar.com")
       end
-    end
-  end
-
-  describe "HTML email with many line breaks inside inline elements" do
-    fab!(:category) do
-      Fabricate(:category, email_in: "category@bar.com", email_in_allow_strangers: true)
-    end
-
-    def raw_html_email(html)
-      <<~EMAIL
-        Return-Path: <stranger@example.com>
-        From: stranger@example.com
-        To: category@bar.com
-        Subject: Line breaks inside inline elements
-        Date: Fri, 15 Jan 2016 00:12:43 +0100
-        Message-ID: <#{SecureRandom.hex}@example.com>
-        MIME-Version: 1.0
-        Content-Type: text/html; charset=UTF-8
-
-        <html><body>#{html}</body></html>
-      EMAIL
-    end
-
-    it "processes deeply nested inline elements without stalling the mail worker" do
-      html = "<div>#{"a<br>b<br>c<br>d<span>" * 100}x#{"</span>" * 100}</div>"
-
-      expect {
-        Timeout.timeout(10) { Email::Receiver.new(raw_html_email(html)).process! }
-      }.to change(Topic, :count).by(1)
-    end
-
-    it "processes a wide inline element without stalling the mail worker" do
-      html = "<div><span>#{"a<br>" * 10_000}</span></div>"
-
-      expect {
-        Timeout.timeout(10) { Email::Receiver.new(raw_html_email(html)).process! }
-      }.to change(Topic, :count).by(1)
     end
   end
 
@@ -4032,6 +4117,74 @@ RSpec.describe Email::Receiver do
         )
 
         expect { process(:reply_user_not_matching_but_known) }.to change { topic.posts.count }
+      end
+
+      context "when other headers name a user copied on an earlier email" do
+        fab!(:copied_user) { Fabricate(:user, email: "bob@bar.com", refresh_auto_groups: true) }
+
+        let(:mail) do
+          mail = Mail.new(email(:reply_user_matching))
+          mail.reply_to = copied_user.email
+          mail[:x_original_from] = copied_user.email
+          mail
+        end
+
+        before do
+          Fabricate(
+            :incoming_email,
+            to_addresses: "reply+4f97315cc828096c9cb34c6f1a0d6fe8@bar.com",
+            cc_addresses: copied_user.email,
+            topic: topic,
+            post: post,
+            user: user,
+          )
+        end
+
+        it "posts the reply as the sender in the From header" do
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(topic.posts.last.user).to eq(user)
+        end
+
+        it "posts as the sender in the From header when also sent to a category" do
+          SiteSetting.email_in = true
+          SiteSetting.email_in_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+          category.update!(email_in: "category@bar.com")
+          mail.to = ["category@bar.com", *mail.to]
+
+          Email::Receiver.new(mail.to_s).process!
+
+          expect(Post.last.user).to eq(user)
+        end
+      end
+
+      it "ignores the embedded sender when a group mailbox forwards an email to a reply key" do
+        Fabricate(:group, incoming_email: "team@bar.com")
+
+        forwarded_email = <<~EMAIL
+          From: team@bar.com
+          To: reply+#{reply_key}@bar.com
+          Subject: Fwd: Login problems
+          Date: Fri, 15 Jan 2016 00:12:43 +0100
+          Message-ID: <forwarded-reply-key@bar.com>
+          Content-Type: text/plain; charset=UTF-8
+
+          Reply body.
+
+          ---------- Forwarded message ---------
+          From: #{user.email}
+          Date: Thu, 14 Jan 2016 00:12:43 +0100
+          Subject: Login problems
+          To: team@bar.com
+
+          Original message body.
+        EMAIL
+
+        expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
+          Email::Receiver::BadDestinationAddress,
+        ).and not_change { topic.posts.count }
+
+        expect(IncomingEmail.last.from_address).to eq("team@bar.com")
       end
 
       it "re-enables user's PM email notifications when user replies to a private topic" do

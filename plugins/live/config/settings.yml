@@ -4,7 +4,7 @@ plugins:
     client: true
     hidden: true
     upcoming_change:
-      status: "alpha"
+      status: "beta"
       impact: "feature,all_members"
       group_setting: live_allowed_groups
       learn_more_url: "https://meta.discourse.org/t/-/411337"
@@ -143,6 +143,27 @@ plugins:
     default: ""
     regex: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
     validator: "LiveLivekitRecordingS3BucketValidator"
+  live_livekit_ingress_enabled:
+    default: false
+    client: true
+  live_livekit_ingress_allowed_groups:
+    type: group_list
+    list_type: compact
+    default: ""
+    allow_any: false
+    refresh: true
+    disallowed_groups: "0|4"
+    depends_on:
+      - live_livekit_ingress_enabled
+  live_livekit_ingress_mode:
+    type: enum
+    default: "whip_passthrough"
+    choices:
+      - whip_passthrough
+      - whip_transcoded
+      - rtmp
+    depends_on:
+      - live_livekit_ingress_enabled
   live_video_allowed_groups:
     type: group_list
     list_type: compact

@@ -645,6 +645,107 @@ module("Unit | Service | command-center", function (hooks) {
     );
   });
 
+  test("places lowPriority groups below standard groups and keeps search pinned last", function (assert) {
+    const itemsWithBodyTopic = [
+      makeItem("search:all", 'Search all for "deploy"', "search", {
+        url: "/search?q=deploy",
+        matchTier: MATCH_TIER.DIRECT,
+      }),
+      makeItem("low:1", "Deploy message", "low-results", {
+        url: "/low/1",
+        groupLabel: "Low results",
+        lowPriority: true,
+        matchTier: MATCH_TIER.DIRECT,
+      }),
+      makeItem("group:deploy", "Deploy team", "groups", {
+        url: "/g/deploy",
+        matchTier: MATCH_TIER.PARTIAL,
+      }),
+      makeItem("user:deploy", "deploybot", "users", {
+        url: "/u/deploybot",
+        matchTier: MATCH_TIER.PARTIAL,
+      }),
+      makeItem("topic:1", "Release checklist", "topics", {
+        url: "/t/release-checklist/1",
+        matchTier: 0,
+      }),
+    ];
+
+    assert.deepEqual(
+      groupItems(itemsWithBodyTopic).map((group) => group.key),
+      ["users", "groups", "topics", "low-results", "search"],
+      "keeps lowPriority group below body-matched topics, users, and groups and above search"
+    );
+    assert.deepEqual(
+      groupItems(itemsWithBodyTopic, { isAdmin: true }).map(
+        (group) => group.key
+      ),
+      ["users", "groups", "topics", "low-results", "search"],
+      "keeps lowPriority group below standard groups on admin routes"
+    );
+
+    const itemsWithWordTopic = itemsWithBodyTopic.map((item) =>
+      item.id === "topic:1" ? { ...item, matchTier: MATCH_TIER.WORD } : item
+    );
+    assert.deepEqual(
+      groupItems(itemsWithWordTopic).map((group) => group.key),
+      ["topics", "users", "groups", "low-results", "search"],
+      "places word-tier topics ahead of partial users/groups and lowPriority groups"
+    );
+
+    const mixedGroupItems = [
+      makeItem("topic:1", "Deploy guide", "topics", {
+        url: "/t/deploy-guide/1",
+        matchTier: MATCH_TIER.WORD,
+      }),
+      makeItem("mixed:low", "Mixed low", "plugin-mixed", {
+        url: "/mixed/low",
+        groupLabel: "Mixed",
+        lowPriority: true,
+        score: 900,
+        matchTier: MATCH_TIER.WORD,
+      }),
+      makeItem("mixed:normal", "Mixed normal", "plugin-mixed", {
+        url: "/mixed/normal",
+        groupLabel: "Mixed",
+        score: 100,
+        matchTier: MATCH_TIER.WORD,
+      }),
+    ];
+
+    const mixedGrouped = groupItems(mixedGroupItems);
+    assert.deepEqual(
+      mixedGrouped.map((group) => group.key),
+      ["plugin-mixed", "topics"],
+      "keeps group in the standard bucket when not all items are lowPriority"
+    );
+    assert.deepEqual(
+      mixedGrouped[0].items.map((item) => item.id),
+      ["mixed:normal", "mixed:low"],
+      "sorts normal items ahead of lowPriority items within the same group"
+    );
+
+    const lockedLayout = {
+      groupOrder: ["search"],
+      itemOrderByGroup: new Map([["search", new Map([["search:all", 0]])]]),
+    };
+    assert.deepEqual(
+      groupItems(
+        [
+          makeItem("search:all", 'Search all for "deploy"', "search", {
+            url: "/search?q=deploy",
+          }),
+          makeItem("topic:1", "Deploy guide", "topics", {
+            url: "/t/deploy-guide/1",
+          }),
+        ],
+        { lockedLayout }
+      ).map((group) => group.key),
+      ["topics", "search"],
+      "keeps search pinned last even when included in lockedLayout"
+    );
+  });
+
   test("caps prioritized groups on empty queries, omits recent duplicates, and boosts search scores", async function (assert) {
     sinon.stub(DiscourseURL, "routeTo");
 

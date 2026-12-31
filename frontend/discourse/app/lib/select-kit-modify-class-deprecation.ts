@@ -8,6 +8,10 @@ import {
 } from "discourse/lib/source-identifier";
 import compatModules from "discourse/select-kit/compat-modules";
 
+/** The Meta topic that explains how to move themes and plugins to the new select controls. */
+export const SELECT_CONTROLS_UPGRADE_URL =
+  "https://meta.discourse.org/t/-/420984";
+
 /** The deprecation id. The workflow throws on it in development. */
 const SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID =
   "discourse.legacy-select.modify-class";
@@ -115,6 +119,7 @@ export function deprecateSelectKitLegacyRender(
       {
         id: "discourse.legacy-select.select-kit-render",
         since: "2026.12.0",
+        url: SELECT_CONTROLS_UPGRADE_URL,
         source,
       }
     );
@@ -158,6 +163,7 @@ export function deprecateModifySelectKit(
     {
       id: MODIFY_SELECT_KIT_DEPRECATION_ID,
       since: "2026.12.0",
+      url: SELECT_CONTROLS_UPGRADE_URL,
       source: noticeSourceFor(source),
     }
   );
@@ -207,6 +213,7 @@ export function deprecateSelectKitModifyClass(
     {
       id: SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID,
       since: "2026.12.0",
+      url: SELECT_CONTROLS_UPGRADE_URL,
       source: noticeSourceFor(source),
     }
   );

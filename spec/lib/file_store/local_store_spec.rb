@@ -20,6 +20,16 @@ RSpec.describe FileStore::LocalStore do
     end
   end
 
+  describe "#url_for_path" do
+    it "returns the URL that storing an upload writes" do
+      set_subfolder "/forum"
+      store.stubs(:copy_file)
+      url = store.store_upload(uploaded_file, upload)
+
+      expect(store.url_for_path(url[%r{/original/.+}])).to eq(url)
+    end
+  end
+
   describe "#store_optimized_image" do
     it "returns a relative url" do
       store.expects(:copy_file)

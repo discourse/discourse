@@ -1,15 +1,18 @@
 // Each remote user gets one registry-owned MediaStream that incoming mic
-// audio and video tracks are merged into. Mic audio arrives with the
-// sender's stream attached, but the pre-negotiated video and screen-audio
-// transceivers deliver bare tracks (no stream), so keying the registry on
-// incoming stream identity would make those tracks clobber the user's
-// audio entry — and a bare audio track is how screen audio is told apart
-// from mic audio. Screen audio lives in its own per-user stream with its
-// own sink, keeping it out of the speaking detector and letting one media
-// element never juggle two audio tracks.
+// audio and camera video tracks are merged into, plus dedicated per-user
+// streams for screen-share video and screen-share audio. Mic audio arrives
+// with the sender's stream attached, while the pre-negotiated video and
+// screen-audio transceivers deliver bare tracks (no stream), so keying the
+// registry on incoming stream identity would make those tracks clobber the
+// user's audio entry — and a bare audio track is how screen audio is told
+// apart from mic audio. Keeping screen video in its own stream lets a user's
+// camera and screen share play simultaneously on separate tiles; keeping
+// screen audio in its own stream with its own sink keeps it out of the
+// speaking detector and lets one media element never juggle two audio tracks.
 export default class RemoteStreamRegistry {
   #streams = new Map();
   #streamToParticipant = new WeakMap();
+  #trackOwners = new WeakMap();
 
   #onChange;
   #onMicTrack;
@@ -50,6 +53,14 @@ export default class RemoteStreamRegistry {
     )?.stream;
   }
 
+  screenStreamFor(roomId, userId) {
+    return (
+      (this.#streams.get(roomId) || []).find(
+        (entry) => Number(entry?.userId) === Number(userId)
+      )?.screenStream ?? null
+    );
+  }
+
   userIdsFor(roomId) {
     return (this.#streams.get(roomId) || []).map((entry) =>
       Number(entry?.userId)
@@ -60,7 +71,14 @@ export default class RemoteStreamRegistry {
     return this.#streamToParticipant.get(stream);
   }
 
-  register(roomId, userId, track, streams, receiver = null) {
+  register(
+    roomId,
+    userId,
+    track,
+    streams,
+    receiver = null,
+    { owner = null, mediaKind = null } = {}
+  ) {
     if (!roomId || !userId || !track) {
       return;
     }
@@ -80,6 +98,14 @@ export default class RemoteStreamRegistry {
     }
 
     const isScreenAudio = track.kind === "audio" && !streams?.length;
+    const isScreenVideo =
+      track.kind === "video" && (mediaKind === "screen" || owner === "obs");
+
+    if (owner) {
+      this.#trackOwners.set(track, owner);
+    } else {
+      this.#trackOwners.delete(track);
+    }
 
     if (isScreenAudio) {
       if (!entry.screenAudioStream) {
@@ -87,9 +113,10 @@ export default class RemoteStreamRegistry {
       }
       const existingTracks = entry.screenAudioStream.getTracks();
       if (!existingTracks.includes(track)) {
-        existingTracks.forEach((existing) =>
-          entry.screenAudioStream.removeTrack(existing)
-        );
+        existingTracks.forEach((existing) => {
+          this.#trackOwners.delete(existing);
+          entry.screenAudioStream.removeTrack(existing);
+        });
         entry.screenAudioStream.addTrack(track);
       }
       this.#streamToParticipant.set(entry.screenAudioStream, {
@@ -97,12 +124,32 @@ export default class RemoteStreamRegistry {
         userId,
         screenAudio: true,
       });
+    } else if (isScreenVideo) {
+      if (!entry.screenStream) {
+        entry.screenStream = new MediaStream();
+      }
+      const existingTracks = entry.screenStream.getTracks();
+      if (!existingTracks.includes(track)) {
+        existingTracks.forEach((existing) => {
+          this.#trackOwners.delete(existing);
+          entry.screenStream.removeTrack(existing);
+        });
+        entry.screenStream.addTrack(track);
+      }
+      this.#streamToParticipant.set(entry.screenStream, {
+        roomId,
+        userId,
+        screenVideo: true,
+      });
     } else {
       const existingTracks = entry.stream.getTracks();
       if (!existingTracks.includes(track)) {
         existingTracks
           .filter((existing) => existing.kind === track.kind)
-          .forEach((existing) => entry.stream.removeTrack(existing));
+          .forEach((existing) => {
+            this.#trackOwners.delete(existing);
+            entry.stream.removeTrack(existing);
+          });
         entry.stream.addTrack(track);
       }
     }
@@ -116,10 +163,21 @@ export default class RemoteStreamRegistry {
     }
   }
 
-  // Revokes a sender's video and screen audio while leaving their microphone
-  // playing — what a lost publish entitlement costs them. `keepVideo` revokes
-  // screen audio alone, for a sender who may still use the camera.
-  removeMedia(roomId, userId, { keepVideo = false } = {}) {
+  // Revokes a sender's camera video, screen video, and/or screen audio while
+  // leaving their microphone playing — what a lost publish entitlement or
+  // unsubscribed non-mic LiveKit track costs them. `keepVideo` is shorthand
+  // for keeping both video streams (revoking screen audio alone).
+  removeMedia(
+    roomId,
+    userId,
+    {
+      keepVideo = false,
+      keepCamera = keepVideo,
+      keepScreenVideo = keepVideo,
+      keepScreenAudio = false,
+      owner = null,
+    } = {}
+  ) {
     const entry = (this.#streams.get(roomId) || []).find(
       (candidate) => Number(candidate?.userId) === Number(userId)
     );
@@ -128,18 +186,47 @@ export default class RemoteStreamRegistry {
       return false;
     }
 
-    const videoTracks = keepVideo ? [] : entry.stream.getVideoTracks();
-    const screenAudioTracks = entry.screenAudioStream?.getTracks() || [];
+    const matchesOwner = (track) =>
+      !owner || this.#trackOwners.get(track) === owner;
+    const cameraTracks = keepCamera
+      ? []
+      : entry.stream.getVideoTracks().filter(matchesOwner);
+    const screenVideoTracks = keepScreenVideo
+      ? []
+      : (entry.screenStream?.getTracks() || []).filter(matchesOwner);
+    const screenAudioTracks = keepScreenAudio
+      ? []
+      : (entry.screenAudioStream?.getTracks() || []).filter(matchesOwner);
 
-    if (!videoTracks.length && !screenAudioTracks.length) {
+    if (
+      !cameraTracks.length &&
+      !screenVideoTracks.length &&
+      !screenAudioTracks.length
+    ) {
       return false;
     }
 
-    videoTracks.forEach((track) => entry.stream.removeTrack(track));
-    screenAudioTracks.forEach((track) =>
-      entry.screenAudioStream.removeTrack(track)
-    );
-    entry.screenAudioStream = null;
+    cameraTracks.forEach((track) => {
+      this.#trackOwners.delete(track);
+      entry.stream.removeTrack(track);
+    });
+    screenVideoTracks.forEach((track) => {
+      this.#trackOwners.delete(track);
+      entry.screenStream.removeTrack(track);
+    });
+    if (entry.screenStream && !entry.screenStream.getTracks().length) {
+      entry.screenStream = null;
+    }
+    screenAudioTracks.forEach((track) => {
+      this.#trackOwners.delete(track);
+      entry.screenAudioStream.removeTrack(track);
+    });
+    if (
+      entry.screenAudioStream &&
+      !entry.screenAudioStream.getTracks().length
+    ) {
+      entry.screenAudioStream = null;
+    }
 
     this.#onChange();
     return true;

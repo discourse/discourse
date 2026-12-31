@@ -53,6 +53,10 @@ module PageObjects
 
       def open_new_message(ensure_open: true)
         send_keys([PLATFORM_KEY_MODIFIER, "k"])
+        if SiteSetting.enable_command_center
+          find(".command-center__input").fill_in(with: "> new chat message")
+          find('[data-command-id="chat:new-message"]').click
+        end
         find(".chat-modal-new-message") if ensure_open
       end
 

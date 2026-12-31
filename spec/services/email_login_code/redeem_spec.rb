@@ -6,6 +6,7 @@ RSpec.describe EmailLoginCode::Redeem do
     it { is_expected.to validate_presence_of(:code) }
     it { is_expected.not_to allow_values("12345", "abcdef").for(:code) }
     it { is_expected.to validate_length_of(:name).is_at_most(255) }
+    it { is_expected.to validate_length_of(:username).is_at_most(UsernameValidator::MAX_RAW_CHARS) }
   end
 
   describe ".call" do
@@ -24,6 +25,19 @@ RSpec.describe EmailLoginCode::Redeem do
       let(:code) { "12345" }
 
       it { is_expected.to fail_a_contract }
+    end
+
+    context "when username exceeds MAX_RAW_CHARS" do
+      let(:username) { "a" * (UsernameValidator::MAX_RAW_CHARS + 1) }
+
+      it { is_expected.to fail_a_contract }
+
+      it "does not consume the code or create a user" do
+        result
+
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+      end
     end
 
     context "when there is no active code for the email" do
@@ -481,9 +495,9 @@ RSpec.describe EmailLoginCode::Redeem do
         expect(staged_user.reload).not_to be_active
       end
 
-      it "removes a password left by an unverified staged registration" do
-        staged_user.password = "attacker-password"
-        staged_user.save!
+      it "removes a password left on a staged account that staff activated" do
+        Fabricate(:email_token, user: staged_user, confirmed: true)
+        staged_user.update!(active: true, password: "attacker-password")
 
         expect(result).to run_successfully
         expect(staged_user.reload.user_password).to be_nil

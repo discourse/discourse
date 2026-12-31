@@ -186,12 +186,12 @@
   }
 
   ins {
-    background-color: var(--success-low);
+    background-color: var(--highlight-success);
     text-decoration: underline;
   }
 
   del {
-    background-color: var(--danger-low);
+    background-color: var(--highlight-danger);
     text-decoration: line-through;
   }
 
@@ -350,6 +350,7 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
+    margin-inline-start: auto;
   }
 
   .user-status-message-wrap {
@@ -1544,12 +1545,12 @@ blockquote .post__contents-cooked-quote {
   &.topic-post-visited {
     .topic-post-visited-line {
       text-align: center;
-      border-bottom: 1px solid light-dark(var(--danger-medium), var(--danger));
+      border-bottom: 1px solid var(--danger);
       z-index: z("base") + 2; // ensures last visit border is on top of post borders
       line-height: 0;
       margin: 0;
       margin-bottom: -1px;
-      color: light-dark(var(--danger-medium), var(--danger));
+      color: var(--danger);
       font-size: var(--font-down-1);
       width: calc(
         var(--topic-body-width) + var(--topic-avatar-width) +
