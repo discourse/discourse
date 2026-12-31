@@ -432,7 +432,7 @@ class ApplicationController < ActionController::Base
   end
 
   def check_api_key_scopes
-    current_user_provider.check_api_key_scopes
+    current_user_provider.try(:check_api_key_scopes)
   end
 
   def set_current_user_for_logs
