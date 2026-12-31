@@ -42,4 +42,11 @@ RSpec.describe FastImage do
 
     expect { described_class.type("http://example.com") }.to raise_error(success)
   end
+
+  it "blocks unapproved ports on allowlisted internal hosts before connecting" do
+    GlobalSetting.stubs(:allowed_internal_hosts).returns("storage.internal.test")
+    FinalDestination::HTTP.expects(:new).never
+
+    expect(described_class.type("http://storage.internal.test:9200/hotlinked.png")).to eq(nil)
+  end
 end

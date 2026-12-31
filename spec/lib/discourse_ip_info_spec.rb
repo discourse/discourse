@@ -101,6 +101,18 @@ RSpec.describe DiscourseIpInfo do
       described_class.mmdb_download("GeoLite2-City")
     end
 
+    it "downloads MaxMind databases from an allowlisted mirror on a nonstandard port" do
+      global_setting :maxmind_mirror_url, "https://mirror.internal:8443/mirror"
+      GlobalSetting.stubs(:allowed_internal_hosts).returns("mirror.internal")
+
+      url = "https://mirror.internal:8443/mirror/GeoLite2-City.tar.gz"
+      stub_request(:get, url).to_return(status: 200, body: "")
+
+      described_class.mmdb_download("GeoLite2-City")
+
+      expect(WebMock).to have_requested(:get, url).once
+    end
+
     it "should not throw an error and instead log the exception when database file fails to download" do
       fake_logger = FakeLogger.new
       Rails.logger.broadcast_to(fake_logger)
