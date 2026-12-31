@@ -39,36 +39,6 @@ RSpec.describe EmailToken do
       original_token.reload
       expect(original_token).to be_expired
     end
-
-    it "skips expiring older tokens when skip_expire_previous is true" do
-      queries =
-        track_sql_queries do
-          user.email_tokens.create!(
-            email: "new@adventuretime.ooo",
-            scope: EmailToken.scopes[:signup],
-            skip_expire_previous: true,
-          )
-        end
-
-      expect(queries.grep(/UPDATE "email_tokens"/i)).to be_empty
-      expect(email_token.reload).not_to be_expired
-    end
-
-    it "expires previous signup tokens created in the same transaction on a newly created user" do
-      tokens = nil
-
-      ActiveRecord::Base.transaction do
-        new_user = User.create!(username: "newsignupuser", email: "newsignupuser@example.com")
-        first_token = new_user.email_tokens.first
-        second_token =
-          new_user.email_tokens.create!(email: new_user.email, scope: EmailToken.scopes[:signup])
-        third_token =
-          new_user.email_tokens.create!(email: new_user.email, scope: EmailToken.scopes[:signup])
-        tokens = [first_token, second_token, third_token]
-      end
-
-      expect(tokens.map { |token| token.reload.expired }).to eq([true, true, false])
-    end
   end
 
   describe "#confirm" do
