@@ -62,6 +62,13 @@ RSpec.describe PostCreator do
       expect(TopicUser.where(user_id: p.user_id, topic_id: p.topic_id).count).to eq(0)
     end
 
+    it "does not query bookmarks when creating a new topic" do
+      queries = track_sql_queries { creator.create }
+
+      expect(queries.grep(/FROM "bookmarks"/)).to be_empty
+      expect(queries.grep(/UPDATE "topic_users" SET bookmarked\b/i)).to be_empty
+    end
+
     it "can be created with first post as wiki" do
       cat = Fabricate(:category)
       cat.all_topics_wiki = true
@@ -985,6 +992,45 @@ RSpec.describe PostCreator do
           creator.create
           expect(TopicUser.find_by(topic: topic, user: user).bookmarked).to eq(false)
         end
+      end
+    end
+
+    context "when the user has no bookmarks with auto_delete_preference on_owner_reply" do
+      it "skips topic reload and topic_users bookmarked update" do
+        Fabricate(
+          :bookmark,
+          user: user,
+          bookmarkable: Fabricate(:post, topic: topic),
+          auto_delete_preference: Bookmark.auto_delete_preferences[:never],
+        )
+        TopicUser.create!(topic: topic, user: user, bookmarked: true)
+
+        queries = track_sql_queries { creator.create }
+
+        bookmark_queries = queries.grep(/FROM "bookmarks"/)
+        expect(bookmark_queries.size).to eq(1)
+        expect(bookmark_queries.first).to include("SELECT 1 AS one")
+
+        bookmark_idx = queries.index(bookmark_queries.first)
+        update_topic_idx =
+          queries[0...bookmark_idx].rindex { |sql| sql.start_with?('UPDATE "topics"') }
+        expect(update_topic_idx).to be_present
+        expect(
+          queries[update_topic_idx...bookmark_idx].grep(/SELECT "topics"\.\* FROM "topics"/),
+        ).to be_empty
+
+        expect(queries.grep(/UPDATE "topic_users" SET bookmarked\b/i)).to be_empty
+        expect(TopicUser.find_by(topic: topic, user: user).bookmarked).to eq(true)
+      end
+    end
+
+    context "when import_mode is true" do
+      it "still creates a TopicUser row for the author" do
+        expect do
+          PostCreator.new(user, raw: "imported reply", topic_id: topic.id, import_mode: true).create
+        end.to change { TopicUser.where(topic_id: topic.id, user_id: user.id).count }.by(1)
+
+        expect(TopicUser.find_by(topic: topic, user: user).bookmarked).to eq(false)
       end
     end
 

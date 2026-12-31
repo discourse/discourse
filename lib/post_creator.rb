@@ -453,11 +453,16 @@ class PostCreator
 
   def delete_owned_bookmarks
     return if !@post.topic_id
-    BookmarkManager.new(@user).destroy_for_topic(
-      Topic.with_deleted.find(@post.topic_id),
-      { auto_delete_preference: Bookmark.auto_delete_preferences[:on_owner_reply] },
-      @opts,
-    )
+
+    topic = @topic&.id == @post.topic_id ? @topic : Topic.with_deleted.find(@post.topic_id)
+    filter = { auto_delete_preference: Bookmark.auto_delete_preferences[:on_owner_reply] }
+
+    if !@opts[:import_mode] &&
+         (new_topic? || !Bookmark.for_user_in_topic(@user.id, topic.id).exists?(filter))
+      return
+    end
+
+    BookmarkManager.new(@user).destroy_for_topic(topic, filter, @opts)
   end
 
   def handle_spam
