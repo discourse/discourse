@@ -268,6 +268,17 @@ module TopicGuardian
       )
   end
 
+  def topic_visible_to_topic_audience?(topic, quoting_topic)
+    return false if topic.blank? || topic.trashed?
+    return true if Guardian.new.can_see_topic?(topic)
+    return false if quoting_topic.blank? || quoting_topic.trashed?
+    return true if quoting_topic.id == topic.id
+
+    !quoting_topic.private_message? && !topic.private_message? && topic.shared_draft.nil? &&
+      quoting_topic.category_id.present? && quoting_topic.category_id == topic.category_id &&
+      topic.category.present? && !category_allows_stranger_email_in?(topic.category)
+  end
+
   def can_see_unlisted_topics?
     is_staff? || @user.has_trust_level?(TrustLevel[4])
   end
