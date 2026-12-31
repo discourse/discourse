@@ -337,7 +337,8 @@ module Chat
             topic_id: chat_channel_archive.destination_topic_id,
           )
 
-        pc.create
+        post = pc.create!
+        raise ActiveRecord::RecordNotSaved, "Failed to create archive post" if !post&.persisted?
 
         # so we can also delete chat messages in the same transaction
         if on_created

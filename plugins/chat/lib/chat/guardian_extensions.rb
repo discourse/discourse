@@ -318,7 +318,10 @@ module Chat
 
     def can_edit_chat?(message)
       return false if !can_preview_chat_channel?(message.chat_channel)
-      return false if message.thread_reply? && !can_see_chat_message_thread?(message)
+      if message.thread_reply? && !can_see_chat_message_thread?(message) &&
+           !(@user.bot? && message.user_id == @user.id)
+        return false
+      end
 
       (message.user_id == @user.id && !@user.silenced?) || is_admin?
     end

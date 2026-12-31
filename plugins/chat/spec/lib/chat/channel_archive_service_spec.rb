@@ -851,6 +851,68 @@ describe Chat::ChannelArchiveService do
         expect(channel_archive.complete?).to eq(true)
         expect(channel.chat_messages.with_deleted_threads.count).to eq(0)
       end
+
+      it "archives thread replies even when the thread replies_count is stale" do
+        channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "stale count starter")
+        thread = Fabricate(:chat_thread, channel:, title: "stale count", original_message: original)
+        reply =
+          Fabricate(:chat_message, chat_channel: channel, thread:, message: "stale count reply")
+        thread.update_column(:replies_count, 0)
+
+        channel_archive
+        described_class.new(channel_archive).execute
+
+        channel_archive.reload
+        combined_raw =
+          channel_archive.destination_topic.posts.where.not(post_number: 1).pluck(:raw).join("\n")
+        expect(combined_raw).to include(original.message)
+        expect(combined_raw).to include(reply.message)
+        expect(channel_archive.archived_messages).to eq(2)
+        expect(channel_archive.complete?).to eq(true)
+      end
+
+      it "does not delete messages when the destination topic is trashed before a continuation post" do
+        channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel: channel, message: "topic gone starter")
+        thread = Fabricate(:chat_thread, channel:, title: "topic gone", original_message: original)
+        replies =
+          6.times.map do |i|
+            Fabricate(
+              :chat_message,
+              chat_channel: channel,
+              thread:,
+              message: "topic gone reply #{i}",
+            )
+          end
+        thread.update!(replies_count: replies.size)
+
+        channel_archive
+        service = described_class.new(channel_archive)
+        actor = user
+        call_count = 0
+        original_create_post = service.method(:create_post)
+        service.define_singleton_method(:create_post) do |*args, &block|
+          call_count += 1
+          chat_channel_archive.destination_topic.trash!(actor) if call_count == 3
+          original_create_post.call(*args, &block)
+        end
+
+        expect do
+          stub_const(Chat::ChannelArchiveService, "ARCHIVED_MESSAGES_PER_POST", 5) do
+            service.execute
+          end
+        end.to raise_error(ActiveRecord::RecordNotSaved)
+
+        channel_archive.reload
+        expect(channel_archive.complete?).to eq(false)
+        expect(channel_archive.archive_error).to be_present
+        expect(channel.chat_messages.pluck(:id)).to include(
+          original.id,
+          replies[4].id,
+          replies[5].id,
+        )
+      end
     end
   end
 end

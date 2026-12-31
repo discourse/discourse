@@ -172,5 +172,26 @@ RSpec.describe Chat::CreateThread do
 
       it { is_expected.to fail_to_find_a_model(:original_message) }
     end
+
+    context "when the original message is a reply in a trashed thread" do
+      fab!(:thread) { Fabricate(:chat_thread, channel: channel_1, original_message: message_1) }
+      fab!(:reply) { Fabricate(:chat_message, chat_channel: channel_1, thread: thread) }
+
+      before do
+        message_1.trash!
+        params[:original_message_id] = reply.id
+      end
+
+      it { is_expected.to fail_a_policy(:can_see_message_thread) }
+
+      context "when user is a moderator" do
+        let(:guardian) { Guardian.new(Fabricate(:admin)) }
+
+        it "returns the existing thread" do
+          expect(result).to be_a_success
+          expect(result.thread).to eq(thread)
+        end
+      end
+    end
   end
 end

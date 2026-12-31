@@ -204,4 +204,39 @@ RSpec.describe DiscourseAi::AiBot::ChatStreamer do
       )
     end
   end
+
+  it "finishes streaming a non-staff bot reply when the thread original is trashed mid-stream" do
+    non_staff_bot =
+      User.create!(
+        id: -101,
+        username: "non_staff_ai_bot",
+        email: "non_staff_ai_bot@example.invalid",
+        trust_level: TrustLevel[4],
+        active: true,
+        approved: true,
+      )
+    member = Fabricate(:user)
+    bot_dm_channel = Fabricate(:direct_message_channel, users: [member, non_staff_bot])
+    prompt = Fabricate(:chat_message, chat_channel: bot_dm_channel, user: member, message: "Hi")
+
+    streamer =
+      described_class.new(
+        message: prompt,
+        channel: bot_dm_channel,
+        guardian: non_staff_bot.guardian,
+        thread_id: nil,
+        in_reply_to_id: prompt.id,
+        force_thread: true,
+        cancel_manager:,
+      )
+
+    streamer << "Hello"
+    prompt.trash!(member)
+    streamer << " world"
+    reply = streamer.done
+
+    reloaded = Chat::Message.with_deleted_threads.find(reply.id)
+    expect(reloaded.streaming).to eq(false)
+    expect(reloaded.message).to eq("Hello world")
+  end
 end

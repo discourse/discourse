@@ -66,7 +66,9 @@ module Chat
               .where.not(categories: { id: nil })
           end
 
-    delegate :empty?, to: :chat_messages, prefix: true
+    def chat_messages_empty?
+      chat_messages.with_deleted_threads.empty?
+    end
 
     class << self
       def sti_class_mapping =

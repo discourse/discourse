@@ -97,7 +97,15 @@ module Chat
         end
 
       if guardian.can_moderate_chat?(channel.chatable)
-        preload_moderator_in_reply_to(result, channel)
+        preload_moderator_in_reply_to(
+          [
+            result[:messages],
+            result[:past_messages],
+            result[:target_message],
+            result[:future_messages],
+          ].flatten.compact,
+          channel,
+        )
       end
       result
     end
@@ -251,13 +259,7 @@ module Chat
     end
     private_class_method :fetch_page
 
-    def self.preload_moderator_in_reply_to(result, channel)
-      loaded_messages = [
-        result[:messages],
-        result[:past_messages],
-        result[:target_message],
-        result[:future_messages],
-      ].flatten.compact
+    def self.preload_moderator_in_reply_to(loaded_messages, channel)
       missing_messages =
         loaded_messages.select { |m| m.in_reply_to_id.present? && m.in_reply_to.nil? }
       return if missing_messages.empty?
@@ -274,6 +276,5 @@ module Chat
         message.association(:in_reply_to).target = in_reply_to if in_reply_to
       end
     end
-    private_class_method :preload_moderator_in_reply_to
   end
 end

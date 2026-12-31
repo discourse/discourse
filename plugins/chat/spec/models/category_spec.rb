@@ -47,6 +47,20 @@ RSpec.describe Category do
           expect(category).to be_deletable_for_chat
         end
       end
+
+      context "when only a live reply of a trashed thread remains" do
+        before do
+          channel.update!(threading_enabled: true)
+          original = Fabricate(:chat_message, chat_channel: channel)
+          thread = Fabricate(:chat_thread, channel: channel, original_message: original)
+          Fabricate(:chat_message, chat_channel: channel, thread: thread)
+          original.trash!
+        end
+
+        it "returns false" do
+          expect(category).not_to be_deletable_for_chat
+        end
+      end
     end
   end
 end

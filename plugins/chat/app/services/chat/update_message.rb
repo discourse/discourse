@@ -93,7 +93,10 @@ module Chat
           .includes(uploads: { optimized_videos: :optimized_upload })
           .find_by(id: params.message_id, chat_channel_id: params.channel_id)
       return if message.blank?
-      return if message.thread_reply? && !guardian.can_see_chat_message_thread?(message)
+      if message.thread_reply? && !guardian.can_see_chat_message_thread?(message) &&
+           !(guardian.user.bot? && message.user_id == guardian.user.id)
+        return
+      end
 
       message
     end

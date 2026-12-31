@@ -220,6 +220,24 @@ RSpec.describe Jobs::RebakeGithubPrPosts do
         expect(Oneboxer.cached_onebox(variant)).to be_blank
         expect(InlineOneboxer.cache_lookup(variant)).to be_blank
       end
+
+      it "rebakes live replies whose thread original was trashed" do
+        chat_channel.update!(threading_enabled: true)
+        original = Fabricate(:chat_message, chat_channel:, user:)
+        thread = Fabricate(:chat_thread, channel: chat_channel, original_message: original)
+        reply = Fabricate(:chat_message, chat_channel:, thread:, user:, cooked: <<~HTML)
+            <aside class="onebox githubpullrequest"><a href="#{pr_url}">PR</a></aside>
+          HTML
+        Chat::MessageLink.create!(chat_message: reply, url: pr_url)
+        original.trash!
+
+        expect_any_instance_of(Chat::Message).to receive(:rebake!).with(
+          priority: :low,
+          skip_notifications: true,
+        )
+
+        described_class.new.execute(pr_url:)
+      end
     end
   end
 end

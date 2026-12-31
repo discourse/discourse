@@ -42,19 +42,27 @@ module Chat
       pins = pins.excluding_deleted_threads if !guardian.can_moderate_chat?(channel.chatable)
 
       # timeline order (oldest message first), so the list reads like the channel
-      pins.reorder(chat_message_id: :asc).includes(
-        chat_message: [
-          :revisions,
-          :bookmarks,
-          { uploads: { optimized_videos: :optimized_upload } },
-          { chat_channel: :chatable },
-          :thread,
-          { user: user_includes },
-          { user_mentions: { user: user_includes } },
-          { reactions: :user },
-          { in_reply_to: [:user] },
-        ],
-      )
+      pins =
+        pins.reorder(chat_message_id: :asc).includes(
+          chat_message: [
+            :revisions,
+            :bookmarks,
+            { uploads: { optimized_videos: :optimized_upload } },
+            { chat_channel: :chatable },
+            :thread,
+            { user: user_includes },
+            { user_mentions: { user: user_includes } },
+            { reactions: :user },
+            { in_reply_to: [:user] },
+          ],
+        )
+
+      if guardian.can_moderate_chat?(channel.chatable)
+        pins = pins.to_a
+        Chat::MessagesQuery.preload_moderator_in_reply_to(pins.filter_map(&:chat_message), channel)
+      end
+
+      pins
     end
   end
 end

@@ -87,5 +87,25 @@ RSpec.describe VideoConversion::BaseAdapter do
       expect(upload_data[:optimized_video]).to be_present
       expect(upload_data[:optimized_video][:url]).to eq(optimized_upload.url)
     end
+
+    it "rebakes live replies whose thread original was trashed" do
+      channel.update!(threading_enabled: true)
+      original = Fabricate(:chat_message, user: user, chat_channel: channel)
+      thread = Fabricate(:chat_thread, channel: channel, original_message: original)
+      chat_message.update!(thread: thread)
+      original.trash!
+
+      optimized_video
+      original_cooked = chat_message.cooked.dup
+      optimized_url = Discourse.store.cdn_url(optimized_upload.url)
+      allow(Chat::Message).to receive(:cook).and_return(original_cooked)
+
+      adapter = described_class.new(upload)
+      adapter.send(:update_posts_with_optimized_video, optimized_video)
+
+      original.recover!
+      doc = Nokogiri::HTML5.fragment(chat_message.reload.cooked)
+      expect(doc.css(".video-placeholder-container").first["data-video-src"]).to eq(optimized_url)
+    end
   end
 end

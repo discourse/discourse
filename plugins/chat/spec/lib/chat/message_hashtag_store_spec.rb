@@ -99,6 +99,26 @@ RSpec.describe Chat::MessageHashtagStore do
 
       expect(fenced.reload.message).to eq("Live #help\n\n```\nfence #support\n```")
     end
+
+    it "rewrites a channel reference in a reply whose thread original was trashed" do
+      channel.update!(threading_enabled: true)
+      original = Fabricate(:chat_message, chat_channel: channel, message: "starter")
+      thread = Fabricate(:chat_thread, channel: channel, original_message: original)
+      reply =
+        Fabricate(
+          :chat_message,
+          chat_channel: channel,
+          thread: thread,
+          message: "See #support here.",
+        )
+      original.trash!
+
+      channel.update!(slug: "help")
+      remap_channel("support")
+
+      original.recover!
+      expect(reply.reload.message).to eq("See #help here.")
+    end
   end
 
   describe "across stores" do

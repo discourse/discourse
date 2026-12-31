@@ -69,7 +69,10 @@ module Chat
     end
 
     def fetch_original_message(channel:, params:)
-      ::Chat::Message.find_by(id: params.original_message_id, chat_channel_id: params.channel_id)
+      ::Chat::Message.with_deleted_threads.find_by(
+        id: params.original_message_id,
+        chat_channel_id: params.channel_id,
+      )
     end
 
     def can_see_message_thread(original_message:, guardian:)

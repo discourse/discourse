@@ -62,6 +62,7 @@ module VideoConversion
 
       if chat_message_subquery.exists? && defined?(Chat::Message)
         Chat::Message
+          .with_deleted_threads
           .where(id: chat_message_subquery)
           .includes(uploads: { optimized_videos: :optimized_upload })
           .find_each do |chat_message|
