@@ -237,14 +237,14 @@ RSpec.describe WordWatcher do
       it "defers invalidation until the transaction commits" do
         described_class.compiled_regexps_for_action(:block)
         store = described_class.send(:compiled_regexps_cache).hash
-        expect(store.keys.grep(/\Ablock:/)).to be_present
+        expect(store).to be_present
 
         WatchedWord.transaction(requires_new: true) do
           Fabricate(:watched_word, word: "committedlater", action: WatchedWord.actions[:block])
-          expect(store.keys.grep(/\Ablock:/)).to be_present
+          expect(store).to be_present
         end
 
-        expect(store.keys.grep(/\Ablock:/)).to be_empty
+        expect(store).to be_empty
         expect(
           described_class
             .compiled_regexps_for_action(:block)
@@ -275,7 +275,7 @@ RSpec.describe WordWatcher do
         allow(described_class).to receive(:build_compiled_regexps_for_action).and_call_original
 
         store = described_class.send(:compiled_regexps_cache).hash
-        expect(store.keys.grep(/\Ablock:/)).to be_empty
+        expect(store).to be_empty
       end
     end
 

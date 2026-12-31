@@ -156,9 +156,7 @@ module BackupRestore
 
     def clear_validation_caches
       log "Clearing validation caches..."
-      ScreenedEmail.clear_cache!
-      ScreenedIpAddress.clear_cache!
-      WordWatcher.clear_cache!
+      BackupRestore.clear_validation_caches
     end
 
     def clear_emoji_cache

@@ -22,7 +22,16 @@ module BackupRestore
 
   def self.rollback!
     raise BackupRestore::OperationRunningError if BackupRestore.is_operation_running?
-    move_tables_between_schemas("backup", "public") if can_rollback?
+    if can_rollback?
+      move_tables_between_schemas("backup", "public")
+      clear_validation_caches
+    end
+  end
+
+  def self.clear_validation_caches
+    ScreenedEmail.clear_cache!
+    ScreenedIpAddress.clear_cache!
+    WordWatcher.clear_cache!
   end
 
   def self.cancel!

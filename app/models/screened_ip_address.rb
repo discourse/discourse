@@ -99,7 +99,7 @@ class ScreenedIpAddress < ActiveRecord::Base
   end
 
   def self.clear_local_cache!
-    entries_cache.clear_local!
+    @entries_cache&.clear_local!
   end
 
   def self.match_for_ip_address(ip_address)

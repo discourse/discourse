@@ -39,7 +39,9 @@ class WordWatcher
   def self.any_watched_words?
     return WatchedWord.uncached { WatchedWord.exists? } if !cache_enabled?
 
-    fetch_from_compiled_cache(ANY_WORDS_KEY) { WatchedWord.exists? }
+    compiled_regexps_cache.fetch_local(ANY_WORDS_KEY, ttl_seconds: CACHE_TTL_SECONDS) do
+      WatchedWord.exists?
+    end
   end
 
   def self.cache_enabled?
@@ -143,8 +145,8 @@ class WordWatcher
     )
   end
 
-  def self.fetch_from_compiled_cache(key, ttl_seconds: CACHE_TTL_SECONDS, &block)
-    compiled_regexps_cache.fetch_local(key, ttl_seconds:, &block)
+  def self.fetch_from_compiled_cache(key, &block)
+    compiled_regexps_cache.fetch_local(key, &block)
   end
   private_class_method :fetch_from_compiled_cache
 
@@ -346,8 +348,6 @@ class WordWatcher
   end
 
   def word_matches_for_action?(action, all_matches: false)
-    return if @raw.nil? || (@raw.blank? && !SiteSetting.watched_words_regular_expressions)
-
     regexps = self.class.compiled_regexps_for_action(action)
     return if regexps.blank?
 
@@ -392,10 +392,7 @@ class WordWatcher
   end
 
   def word_matches_across_actions(actions)
-    if @raw.nil? || (@raw.blank? && !SiteSetting.watched_words_regular_expressions) ||
-         !self.class.any_watched_words?
-      return []
-    end
+    return [] if @raw.nil? || !self.class.any_watched_words?
 
     actions
       .filter_map { |action| word_matches_for_action?(action, all_matches: true) }

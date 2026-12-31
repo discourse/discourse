@@ -39,6 +39,12 @@ RSpec.describe DistributedCache do
     expect(cache.fetch_local("k", ttl_seconds: 60.0) { calls += 1 }).to eq(2)
   end
 
+  it "coerces symbol keys to strings in fetch_local" do
+    calls = 0
+    expect(cache.fetch_local(:k, ttl_seconds: 60.0) { calls += 1 }).to eq(1)
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { calls += 1 }).to eq(1)
+  end
+
   it "bypasses reading and writing fetch_local while dirty in a rolled back savepoint" do
     cache.fetch_local("k", ttl_seconds: 60.0) { "committed" }
 
@@ -66,24 +72,41 @@ RSpec.describe DistributedCache do
     expect(cache.fetch_local("k", ttl_seconds: 60.0) { "subsequent" }).to eq("rebuilt")
   end
 
-  it "handles a concurrent clear during fetch_local without raising or returning nil" do
-    [60.0, nil].each do |ttl_seconds|
-      cache.clear_local!
-      cache.fetch_local("k", ttl_seconds:) { "cached" }
-      store = cache.hash
-      original_fetch = store.method(:fetch)
-      cleared = false
-
-      allow(store).to receive(:fetch) do |*args, **kwargs, &blk|
-        if !cleared
-          cleared = true
-          store.clear
+  it "does not cache a fetch_local result if the block dirties the transaction" do
+    ActiveRecord::Base.transaction(requires_new: true) do
+      value =
+        cache.fetch_local("k", ttl_seconds: 60.0) do
+          cache.clear
+          "uncommitted"
         end
-        original_fetch.call(*args, **kwargs, &blk)
+      expect(value).to eq("uncommitted")
+      raise ActiveRecord::Rollback
+    end
+
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "committed" }).to eq("committed")
+  end
+
+  it "does not overwrite a newer build when a clear happens mid-build" do
+    stale =
+      cache.fetch_local("k", ttl_seconds: 60.0) do
+        cache.clear(after_commit: false)
+        expect(cache.fetch_local("k", ttl_seconds: 60.0) { "fresh" }).to eq("fresh")
+        "stale"
       end
 
-      expect(cache.fetch_local("k", ttl_seconds:) { "rebuilt" }).to eq("rebuilt")
-    end
+    expect(stale).to eq("stale")
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "rebuilt" }).to eq("fresh")
+  end
+
+  it "clears non-namespaced caches safely via clear_local!" do
+    global_cache = described_class.new("mytest_global", namespace: false)
+    global_cache["flag"] = true
+    global_cache.fetch_local("k", ttl_seconds: 60.0) { "cached" }
+
+    global_cache.clear_local!
+
+    expect(global_cache["flag"]).to eq(nil)
+    expect(global_cache.fetch_local("k", ttl_seconds: 60.0) { "rebuilt" }).to eq("rebuilt")
   end
 
   it "bypasses ActiveRecord query cache when filling fetch_local" do

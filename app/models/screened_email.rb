@@ -50,7 +50,7 @@ class ScreenedEmail < ActiveRecord::Base
   end
 
   def self.clear_local_cache!
-    entries_cache.clear_local!
+    @entries_cache&.clear_local!
   end
 
   def self.should_block?(email)

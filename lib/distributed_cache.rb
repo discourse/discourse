@@ -3,26 +3,42 @@
 require "message_bus/distributed_cache"
 
 class DistributedCache < MessageBus::DistributedCache
-  GENERATION_KEY = "__generation__"
+  BUCKET_KEY = "__local_bucket__"
   MISSING = Object.new.freeze
-  private_constant :GENERATION_KEY, :MISSING
+  private_constant :BUCKET_KEY, :MISSING
 
   class TransactionDirtyTracker
-    def initialize(cache:, db:)
+    def initialize(cache:, connection:, db:, transaction:)
       @cache = cache
+      @connection = connection
       @db = db
+      @transaction = transaction
       @settled = false
     end
 
+    def open?
+      return false if @settled
+      return true if @transaction.open?
+      return false if !DB.transaction_open?
+
+      if @transaction.state.committed? && !@transaction.state.fully_committed?
+        @transaction = @connection.current_transaction
+        return @transaction.open?
+      end
+
+      false
+    end
+
     def committed!(*)
+      return if @settled
       if DB.transaction_open?
-        ActiveRecord::Base.connection.add_transaction_record(self)
+        @transaction = @connection.current_transaction
+        @connection.add_transaction_record(self)
         return
       end
 
-      return if @settled
       @settled = true
-      @cache.send(:decrement_transaction_dirty!, @db)
+      @cache.send(:untrack_dirty_transaction!, connection: @connection, db: @db, tracker: self)
       @cache.clear(after_commit: false)
     end
 
@@ -32,7 +48,7 @@ class DistributedCache < MessageBus::DistributedCache
     def rolledback!(*)
       return if @settled
       @settled = true
-      @cache.send(:decrement_transaction_dirty!, @db)
+      @cache.send(:untrack_dirty_transaction!, connection: @connection, db: @db, tracker: self)
     end
 
     def trigger_transactional_callbacks?
@@ -42,6 +58,8 @@ class DistributedCache < MessageBus::DistributedCache
   private_constant :TransactionDirtyTracker
 
   def initialize(key, manager: nil, namespace: true)
+    @dirty_mutex = Mutex.new
+    @dirty_transactions = {}
     super(key, manager: manager, namespace: namespace, app_version: Discourse.git_version)
   end
 
@@ -79,10 +97,12 @@ class DistributedCache < MessageBus::DistributedCache
   end
 
   def fetch_local(key, ttl_seconds: nil)
+    key = key.to_s if Symbol === key
     return ActiveRecord::Base.uncached { yield } if transaction_dirty?
 
     store = hash
-    entry = store.fetch(key, MISSING)
+    bucket = (store[BUCKET_KEY] ||= {})
+    entry = bucket.fetch(key, MISSING)
     if !entry.equal?(MISSING)
       value, expires_at = entry
       if expires_at.nil? || Process.clock_gettime(Process::CLOCK_MONOTONIC) < expires_at
@@ -90,31 +110,36 @@ class DistributedCache < MessageBus::DistributedCache
       end
     end
 
-    token = (store[GENERATION_KEY] ||= Object.new)
     value = ActiveRecord::Base.uncached { yield }
-    if store[GENERATION_KEY].equal?(token)
-      expires_at = ttl_seconds ? Process.clock_gettime(Process::CLOCK_MONOTONIC) + ttl_seconds : nil
-      store[key] = [value, expires_at]
-      store.delete(key) if !store[GENERATION_KEY].equal?(token)
-    end
+    return value if transaction_dirty?
+
+    expires_at = ttl_seconds ? Process.clock_gettime(Process::CLOCK_MONOTONIC) + ttl_seconds : nil
+    bucket[key] = [value, expires_at]
     value
   end
 
   def clear(after_commit: true)
     if after_commit && !GlobalSetting.skip_db? && DB.transaction_open?
+      connection = ActiveRecord::Base.connection
       db = RailsMultisite::ConnectionManagement.current_db
-      increment_transaction_dirty!(db)
-      ActiveRecord::Base.connection.add_transaction_record(
-        TransactionDirtyTracker.new(cache: self, db: db),
-      )
+      tracker =
+        TransactionDirtyTracker.new(
+          cache: self,
+          connection: connection,
+          db: db,
+          transaction: connection.current_transaction,
+        )
+      connection.add_transaction_record(tracker)
+      track_dirty_transaction!(connection: connection, db: db, tracker: tracker)
     else
       super()
     end
   end
 
   def clear_local!
-    @data.each_value(&:clear) if @namespace
+    @data.values.each(&:clear) if @namespace
     @data.clear
+    @dirty_mutex.synchronize { @dirty_transactions.clear }
   end
 
   def clear_regex(regex)
@@ -124,29 +149,39 @@ class DistributedCache < MessageBus::DistributedCache
   private
 
   def transaction_dirty?
-    dirty = Thread.current[:distributed_cache_transaction_dirty]
-    return false if dirty.nil? || dirty.empty?
+    return false if @dirty_transactions.empty?
 
-    (dirty[[object_id, RailsMultisite::ConnectionManagement.current_db]] || 0) > 0
+    connection = ActiveRecord::Base.connection_pool.active_connection
+    return false if connection.nil?
+
+    dirty_key = [connection.object_id, RailsMultisite::ConnectionManagement.current_db]
+    @dirty_mutex.synchronize do
+      trackers = @dirty_transactions[dirty_key]
+      return false if trackers.nil?
+
+      trackers.keep_if(&:open?)
+      if trackers.empty?
+        @dirty_transactions.delete(dirty_key)
+        false
+      else
+        true
+      end
+    end
   end
 
-  def increment_transaction_dirty!(db)
-    dirty = (Thread.current[:distributed_cache_transaction_dirty] ||= {})
-    dirty_key = [object_id, db]
-    dirty[dirty_key] = (dirty[dirty_key] || 0) + 1
+  def track_dirty_transaction!(connection:, db:, tracker:)
+    dirty_key = [connection.object_id, db]
+    @dirty_mutex.synchronize { (@dirty_transactions[dirty_key] ||= []) << tracker }
   end
 
-  def decrement_transaction_dirty!(db)
-    dirty = Thread.current[:distributed_cache_transaction_dirty]
-    return if dirty.nil?
+  def untrack_dirty_transaction!(connection:, db:, tracker:)
+    dirty_key = [connection.object_id, db]
+    @dirty_mutex.synchronize do
+      trackers = @dirty_transactions[dirty_key]
+      return if trackers.nil?
 
-    dirty_key = [object_id, db]
-    remaining = (dirty[dirty_key] || 0) - 1
-    if remaining <= 0
-      dirty.delete(dirty_key)
-      Thread.current[:distributed_cache_transaction_dirty] = nil if dirty.empty?
-    else
-      dirty[dirty_key] = remaining
+      trackers.delete(tracker)
+      @dirty_transactions.delete(dirty_key) if trackers.empty?
     end
   end
 end
