@@ -7,6 +7,8 @@ Dir["#{Rails.root.join("lib/onebox/engine/*_onebox.rb")}"].sort.each { |f| requi
 module Oneboxer
   ONEBOX_CSS_CLASS = "onebox"
   INLINE_ONEBOX_LOADING_CSS_CLASS = "inline-onebox-loading"
+  INLINE_ONEBOX_LOADING_SELECTOR = ".#{INLINE_ONEBOX_LOADING_CSS_CLASS}"
+  private_constant :INLINE_ONEBOX_LOADING_SELECTOR
   AUDIO_REGEX = /\A\.(mp3|og[ga]|opus|wav|m4[abpr]|aac|flac)\z/i
   VIDEO_REGEX = /\A\.(mov|mp4|webm|m4v|3gp|ogv|avi|mpeg|ogv)\z/i
 
@@ -14,8 +16,18 @@ module Oneboxer
   unless defined?(Oneboxer::Result)
     Result =
       Struct.new(:doc, :changed) do
+        def doc
+          value = self[:doc]
+          if value.is_a?(String)
+            value = Loofah.html5_fragment(value)
+            self[:doc] = value
+          end
+          value
+        end
+
         def to_html
-          doc.to_html
+          value = self[:doc]
+          value.is_a?(String) ? value : value.to_html
         end
 
         def changed?
@@ -196,6 +208,10 @@ module Oneboxer
   ]
 
   def self.apply(string_or_doc, extra_paths: nil, limit: nil)
+    if string_or_doc.is_a?(String) && !may_contain_onebox_links?(html: string_or_doc, extra_paths:)
+      return Result.new(string_or_doc, false)
+    end
+
     doc = string_or_doc
     doc = Loofah.html5_fragment(doc) if doc.is_a?(String)
     changed = false
@@ -296,6 +312,14 @@ module Oneboxer
   end
 
   private
+
+  def self.may_contain_onebox_links?(html:, extra_paths:)
+    return true if html.include?(ONEBOX_CSS_CLASS)
+    return false if extra_paths.blank?
+
+    Array(extra_paths).any? { |path| path != INLINE_ONEBOX_LOADING_SELECTOR }
+  end
+  private_class_method :may_contain_onebox_links?
 
   def self.preview_key(user_id)
     "onebox:preview:#{user_id}"
