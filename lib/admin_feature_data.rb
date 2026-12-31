@@ -31,6 +31,7 @@ module AdminFeatureData
       "adminFeatures" => {
         "redirects" => AdminRedirects.plugin_entries(plugins),
         "moderatorOverviews" => AdminFeatureSummaries.moderator_features,
+        "pluginSwitches" => plugins.to_h { [_1.name, _1.enabled_site_setting] }.compact,
       },
       "adminTabSettings" => tab_settings,
     }

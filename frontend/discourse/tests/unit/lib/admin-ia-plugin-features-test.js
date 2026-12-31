@@ -1,10 +1,16 @@
+import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
+  bringsPluginPages,
   loadAdminFeatureData,
   moderatorOverview,
   resetAdminFeatures,
 } from "discourse/admin/lib/admin-ia-plugin-features";
+import {
+  resetAdminIaRouter,
+  setAdminIaRouter,
+} from "discourse/admin/lib/admin-ia-routes";
 import PreloadStore from "discourse/lib/preload-store";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -57,5 +63,38 @@ module("Unit | Lib | admin-ia-plugin-features", function (hooks) {
 
     assert.strictEqual(requests, 0, "doesn't fetch the registry");
     assert.true(moderatorOverview("dashboard"));
+  });
+
+  test("bringsPluginPages asks for a page load only when a plugin with pages was turned on", function (assert) {
+    const adminIa = PreloadStore.get("adminIa");
+    PreloadStore.store("adminIa", {
+      sections: [],
+      features: [
+        { item: { id: "a" }, tabs: [{ id: "list", route: "a", plugin: "a" }] },
+        { item: { id: "b" }, tabs: [{ id: "settings", plugin: "b" }] },
+      ],
+    });
+    PreloadStore.store("adminFeatures", {
+      pluginSwitches: { a: "a_enabled", b: "b_enabled" },
+    });
+    setAdminIaRouter({
+      urlFor() {
+        throw new Error("no such route");
+      },
+    });
+
+    assert.true(bringsPluginPages({ title: "x", a_enabled: "true" }));
+    const toggles = getOwner(this).lookup("service:admin-feature-toggles");
+    toggles.saved({ a_enabled: true });
+    assert.true(toggles.session.requiresRefresh, "the next page loads fully");
+    toggles.session.requiresRefresh = false;
+
+    assert.false(bringsPluginPages({ a_enabled: false }), "turned off");
+    assert.false(bringsPluginPages({ b_enabled: true }), "has no pages");
+
+    resetAdminIaRouter();
+    assert.false(bringsPluginPages({ a_enabled: true }), "already loaded");
+
+    PreloadStore.store("adminIa", adminIa);
   });
 });

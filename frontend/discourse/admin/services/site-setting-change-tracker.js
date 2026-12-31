@@ -110,11 +110,10 @@ export default class SiteSettingChangeTracker extends Service {
         };
       }
       await SiteSetting.bulkUpdate(params);
-      this.adminFeatureToggles.saved(
-        Object.fromEntries(
-          [...values].map(([{ setting }, value]) => [setting, value])
-        )
+      const saved = Object.fromEntries(
+        [...values].map(([{ setting }, value]) => [setting, value])
       );
+      this.adminFeatureToggles.saved(saved);
 
       const refreshParams = {};
       for (const [setting, value] of values) {
@@ -134,12 +133,8 @@ export default class SiteSettingChangeTracker extends Service {
       }
 
       // Lets a page react to what was saved, e.g. leave a feature switched off.
-      this.appEvents.trigger(
-        "site-settings:saved",
-        Object.fromEntries(
-          [...values].map(([setting, value]) => [setting.setting, value])
-        )
-      );
+      this.appEvents.trigger("site-settings:saved", saved);
+      this.adminFeatureToggles.loadPluginPages(saved);
     } catch (error) {
       popupAjaxError(error);
     } finally {

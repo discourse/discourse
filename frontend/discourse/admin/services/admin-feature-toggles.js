@@ -1,7 +1,11 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
-import { allToggleSettings } from "discourse/admin/lib/admin-ia-plugin-features";
+import {
+  allToggleSettings,
+  bringsPluginPages,
+} from "discourse/admin/lib/admin-ia-plugin-features";
 import SiteSetting from "discourse/admin/models/site-setting";
+import { reload } from "discourse/helpers/page-reloader";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import { humanizeList } from "discourse/lib/text";
@@ -15,6 +19,7 @@ export default class AdminFeatureToggles extends Service {
   @service appEvents;
   @service dialog;
   @service session;
+  @service siteSettingChangeTracker;
   @service toasts;
 
   @tracked values = {};
@@ -75,6 +80,9 @@ export default class AdminFeatureToggles extends Service {
   // Settings that were saved elsewhere, by name: in a form, or by a page's own
   // switch. One can be a switch, or what a switch was missing.
   saved(settings) {
+    if (bringsPluginPages(settings)) {
+      this.session.requiresRefresh = true;
+    }
     const switched = Object.entries(settings).filter(([name]) =>
       this.has(name)
     );
@@ -87,6 +95,17 @@ export default class AdminFeatureToggles extends Service {
       };
     }
     return this.recheckSetup();
+  }
+
+  // Turning a plugin on loads the page again to bring its tabs, unless that
+  // would lose unsaved changes.
+  loadPluginPages(saved) {
+    if (
+      bringsPluginPages(saved) &&
+      !this.siteSettingChangeTracker.hasUnsavedChanges
+    ) {
+      reload();
+    }
   }
 
   // The reason a switch that's off can't be turned on yet, or undefined.
@@ -158,6 +177,7 @@ export default class AdminFeatureToggles extends Service {
         // dependency that was removed while it ran).
         await this.#loadNeedsSetup();
       }
+      this.loadPluginPages({ [setting]: value });
     } catch (error) {
       this.values = { ...this.values, [setting]: previous };
       popupAjaxError(error);

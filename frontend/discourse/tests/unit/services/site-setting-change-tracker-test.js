@@ -208,12 +208,17 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     );
     const saved = sinon.spy();
     this.tracker.appEvents.on("site-settings:saved", saved);
+    const loadPluginPages = sinon.spy(
+      this.tracker.adminFeatureToggles,
+      "loadPluginPages"
+    );
 
     this.tracker.add(stubHandle());
     await this.tracker.save();
     this.tracker.appEvents.off("site-settings:saved", saved);
 
     assert.true(saved.calledOnceWith({ title: "new" }));
+    assert.true(loadPluginPages.calledOnceWith({ title: "new" }));
   });
 
   test("a save lets a switch that needed setup turn on", async function (assert) {

@@ -4,6 +4,7 @@ import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/admin/lib/admin-ia-i18n";
+import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminIaBaseNavSections,
   adminIaChanged,
@@ -77,6 +78,21 @@ export function allToggleSettings() {
     .map((entry) => entry.toggleSetting)
     .filter(Boolean);
   return [...new Set(settings)];
+}
+
+// Whether saving these settings turned on a plugin whose pages aren't here: its
+// code only comes with a page load while it's on.
+export function bringsPluginPages(saved) {
+  const switches = PreloadStore.get("adminFeatures")?.pluginSwitches ?? {};
+  const turnedOn = Object.keys(switches).filter(
+    (plugin) => String(saved[switches[plugin]]) === "true"
+  );
+  return (
+    turnedOn.length > 0 &&
+    adminIaData().features.some(({ tabs = [] }) =>
+      tabs.some((tab) => turnedOn.includes(tab.plugin) && !tabRouteLoaded(tab))
+    )
+  );
 }
 
 // Places `{ after, entry }`s into `list` after the entry with id `after` (or
