@@ -4195,6 +4195,35 @@ RSpec.describe Email::Receiver do
         end
       end
 
+      it "ignores the embedded sender when a group mailbox forwards an email to a reply key" do
+        Fabricate(:group, incoming_email: "team@bar.com")
+
+        forwarded_email = <<~EMAIL
+          From: team@bar.com
+          To: reply+#{reply_key}@bar.com
+          Subject: Fwd: Login problems
+          Date: Fri, 15 Jan 2016 00:12:43 +0100
+          Message-ID: <forwarded-reply-key@bar.com>
+          Content-Type: text/plain; charset=UTF-8
+
+          Reply body.
+
+          ---------- Forwarded message ---------
+          From: #{user.email}
+          Date: Thu, 14 Jan 2016 00:12:43 +0100
+          Subject: Login problems
+          To: team@bar.com
+
+          Original message body.
+        EMAIL
+
+        expect { Email::Receiver.new(forwarded_email).process! }.to raise_error(
+          Email::Receiver::BadDestinationAddress,
+        ).and not_change { topic.posts.count }
+
+        expect(IncomingEmail.last.from_address).to eq("team@bar.com")
+      end
+
       it "re-enables user's PM email notifications when user replies to a private topic" do
         topic.update_columns(category_id: nil, archetype: Archetype.private_message)
         topic.allowed_users << user

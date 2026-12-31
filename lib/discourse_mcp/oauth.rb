@@ -317,7 +317,7 @@ module DiscourseMcp
         content_type = nil
         completed =
           FinalDestination
-            .new(uri.to_s, validate_uri: true, max_redirects: 0)
+            .new(uri.to_s, max_redirects: 0)
             .get do |response, chunk, _resolved_uri|
               status = response.code.to_i
               content_type = response["Content-Type"]
