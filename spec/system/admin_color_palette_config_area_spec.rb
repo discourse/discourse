@@ -132,7 +132,6 @@ describe "Admin Color Palette Config Area Page" do
   end
 
   it "allows duplicating the color palette" do
-    max_id = ColorScheme.maximum(:id)
     color_scheme.update!(user_selectable: true)
 
     config_area.visit(color_scheme.id)
@@ -141,13 +140,15 @@ describe "Admin Color Palette Config Area Page" do
 
     config_area.duplicate_button.click
 
-    expect(page).to have_current_path("/admin/features/color-palettes/color-palettes/#{max_id + 1}")
+    expect(toasts).to have_success(
+      I18n.t("admin_js.admin.config_areas.color_palettes.copy_created", name: color_scheme.name),
+    )
+    expect(page).to have_current_path(
+      "/admin/features/color-palettes/color-palettes/#{ColorScheme.maximum(:id)}",
+    )
     expect(config_area).to have_no_unsaved_changes_indicator
     expect(config_area.name_heading.text).to eq(
       I18n.t("admin_js.admin.config_areas.color_palettes.copy_of", name: color_scheme.name),
-    )
-    expect(toasts).to have_success(
-      I18n.t("admin_js.admin.config_areas.color_palettes.copy_created", name: color_scheme.name),
     )
     expect(config_area.user_selectable_field.value).to eq(false)
   end
