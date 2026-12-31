@@ -63,15 +63,15 @@ class User < ActiveRecord::Base
            class_name: "ReviewableQueuedPost",
            foreign_key: :target_created_by_id
 
-  has_one :user_option, dependent: :destroy
-  has_one :user_avatar, dependent: :destroy
+  has_one :user_option, dependent: :destroy, inverse_of: :user
+  has_one :user_avatar, dependent: :destroy, inverse_of: :user
   has_one :primary_email,
           -> { where(primary: true) },
           class_name: "UserEmail",
           dependent: :destroy,
           autosave: true,
           validate: false
-  has_one :user_stat, dependent: :destroy
+  has_one :user_stat, dependent: :destroy, inverse_of: :user
   has_one :user_profile, dependent: :destroy, inverse_of: :user
   has_one :single_sign_on_record, dependent: :destroy
   has_one :anonymous_user_master,
@@ -193,6 +193,7 @@ class User < ActiveRecord::Base
   after_create :create_user_stat
   after_create :create_user_option
   after_create :create_user_profile
+  after_create :create_initial_user_avatar
   after_create :set_random_avatar
   after_create :ensure_in_trust_level_group
   after_create :set_default_categories_preferences
@@ -1807,7 +1808,9 @@ class User < ActiveRecord::Base
   end
 
   def create_user_profile
-    UserProfile.create!(user_id: id)
+    profile = UserProfile.new(user_id: id)
+    profile.association(:user).target = self
+    profile.save!
   end
 
   def set_random_avatar
@@ -2168,15 +2171,27 @@ class User < ActiveRecord::Base
   end
 
   def create_user_stat
-    UserStat.create!(new_since: Time.zone.now, user_id: id)
+    stat = UserStat.new(new_since: Time.zone.now, user_id: id)
+    stat.association(:user).target = self
+    stat.save!
   end
 
   def create_user_option
-    UserOption.create!(user_id: id)
+    if association(:user_option).loaded? && user_option
+      if user_option.new_record?
+        user_option.user_id ||= id
+        user_option.skip_tracked_topics_update = true
+        user_option.save!
+      end
+    else
+      option = UserOption.new(user_id: id, skip_tracked_topics_update: true)
+      option.association(:user).target = self
+      option.save!
+    end
   end
 
   def create_email_token
-    email_tokens.create!(email: email, scope: EmailToken.scopes[:signup])
+    email_tokens.create!(email: email, scope: EmailToken.scopes[:signup], skip_expire_tokens: true)
   end
 
   def add_trust_level
@@ -2283,6 +2298,8 @@ class User < ActiveRecord::Base
     # * default_tags_muted
     %w[watching watching_first_post tracking muted].each do |setting|
       tag_names = SiteSetting.get("default_tags_#{setting}").split("|")
+      next if tag_names.empty?
+
       now = Time.zone.now
 
       Tag
@@ -2351,6 +2368,15 @@ class User < ActiveRecord::Base
   end
 
   private
+
+  def create_initial_user_avatar
+    return if @import_mode || association(:user_avatar).loaded?
+
+    avatar = UserAvatar.new(user_id: id)
+    avatar.association(:user).target = self
+    avatar.save!
+    association(:user_avatar).target = avatar
+  end
 
   def discard_unverified_credentials
     return if keep_password_on_activation || !unverified_registration?
