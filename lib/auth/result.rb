@@ -133,9 +133,34 @@ class Auth::Result
     end
 
     if user && user_field_values.present?
+      fields =
+        UserField
+          .where(
+            id: user_field_values.keys.filter_map { |id| Integer(id.to_s, 10, exception: false) },
+          )
+          .includes(:user_field_options)
+          .index_by { |field| field.id.to_s }
+
       user_field_values.each do |field_id, value|
-        user.custom_fields["user_field_#{field_id}"] = value
+        field = fields[field_id.to_s]
+        next if field.nil?
+
+        cleaned =
+          if field.field_type == "multiselect"
+            UserCreator.clean_custom_field_values(field, Array.wrap(value).uniq)
+          elsif field.field_type == "dropdown"
+            unless value.is_a?(Array) && value.many?
+              UserCreator.clean_custom_field_values(field, value)
+            end
+          else
+            scalar = value.is_a?(Array) ? value.join(",") : value
+            UserCreator.clean_custom_field_values(field, scalar)
+          end
+
+        cleaned = cleaned[0...UserField.max_length] if cleaned.is_a?(String)
+        user.set_user_field(field.id, cleaned.presence)
       end
+
       user.save_custom_fields
     end
 

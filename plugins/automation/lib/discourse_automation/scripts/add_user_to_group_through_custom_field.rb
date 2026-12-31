@@ -16,13 +16,24 @@ DiscourseAutomation::Scriptable.add(
   triggerables %i[recurring user_first_logged_in]
 
   script do |trigger, fields|
+    field_id = Integer(fields.dig("custom_field_name", "value").to_s, 10, exception: false)
+    user_field = ::UserField.includes(:user_field_options).find_by(id: field_id) if field_id
+    next if user_field.nil?
+
+    custom_field_name = "#{::User::USER_FIELD_PREFIX}#{user_field.id}"
+
     case trigger["kind"]
     when DiscourseAutomation::Triggers::API_CALL, DiscourseAutomation::Triggers::RECURRING
-      custom_field_name = "#{::User::USER_FIELD_PREFIX}#{fields.dig("custom_field_name", "value")}"
-
       # mapping of group full_names to ids for quick lookup
       group_ids_by_name =
-        Group.where(automatic: false).where.not(full_name: [nil, ""]).pluck(:full_name, :id).to_h
+        Group
+          .where(automatic: false)
+          .where.not(full_name: [nil, ""])
+          .pluck(:full_name, :id)
+          .select { |full_name, _| user_field.accepts_value?(full_name) }
+          .to_h
+      next if group_ids_by_name.empty?
+
       groups_by_id = {}
 
       # find users with the custom field who aren't in their designated group
@@ -43,25 +54,22 @@ DiscourseAutomation::Scriptable.add(
           GroupActionLogger.new(Discourse.system_user, group).log_add_user_to_group(user)
         end
     when DiscourseAutomation::Triggers::USER_FIRST_LOGGED_IN
-      group_name =
-        DB.query_single(
-          <<-SQL,
-          SELECT value
-          FROM user_custom_fields ucf
-          WHERE ucf.user_id = :user_id AND ucf.name = CONCAT(:prefix, :custom_field_name)
-        SQL
-          prefix: ::User::USER_FIELD_PREFIX,
-          custom_field_name: fields.dig("custom_field_name", "value"),
-          user_id: trigger["user"].id,
-        ).first
-      next if !group_name
-
-      group = Group.find_by(full_name: group_name, automatic: false)
-      next if !group
+      group_names =
+        UserCustomField
+          .where(user_id: trigger["user"].id, name: custom_field_name)
+          .pluck(:value)
+          .select { |value| value.present? && user_field.accepts_value?(value) }
+          .uniq
+      next if group_names.empty?
 
       user = trigger["user"]
-      group.add(user)
-      GroupActionLogger.new(Discourse.system_user, group).log_add_user_to_group(user)
+      Group
+        .where(full_name: group_names, automatic: false)
+        .where.not(id: GroupUser.where(user_id: user.id).select(:group_id))
+        .find_each do |group|
+          group.add(user)
+          GroupActionLogger.new(Discourse.system_user, group).log_add_user_to_group(user)
+        end
     end
   end
 end

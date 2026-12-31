@@ -38,6 +38,19 @@ class UserField < ActiveRecord::Base
     !optional?
   end
 
+  def accepts_value?(value)
+    return false if !value.is_a?(String) || value.length > self.class.max_length
+
+    case field_type
+    when "dropdown", "multiselect"
+      user_field_options.any? { |option| option.value == value }
+    when "number"
+      !self.class.cast_number(value).nil?
+    else
+      true
+    end
+  end
+
   def queue_index_search
     Jobs.enqueue(:index_user_fields_for_search, user_field_id: id)
   end
