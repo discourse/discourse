@@ -6,6 +6,7 @@ class TopicsController < ApplicationController
   include NestedTopicResponses
 
   MAX_BULK_TOPIC_IDS = 1_000
+  MAX_TIMINGS = 100
 
   requires_login only: %i[
                    timings
@@ -1116,11 +1117,21 @@ class TopicsController < ApplicationController
   end
 
   def timings
+    if timings_exceed_limit?(params[:timings])
+      return(
+        render_json_error(
+          I18n.t("topic_timings.too_many_timings", count: MAX_TIMINGS),
+          status: :payload_too_large,
+        )
+      )
+    end
+
     allowed_params = topic_params
 
     topic_id = find_visible_topic_from_topic_id.id
     topic_time = allowed_params[:topic_time].to_i
-    timings = allowed_params[:timings].to_h || {}
+    timings =
+      allowed_params[:timings].to_h.map { |post_number, time| [post_number.to_i, time.to_i] }
 
     # ensure we capture current user for the block
     user = current_user
@@ -1130,7 +1141,7 @@ class TopicsController < ApplicationController
         user,
         topic_id,
         topic_time,
-        timings.map { |post_number, t| [post_number.to_i, t.to_i] },
+        timings,
         mobile: view_context.mobile_device?,
       )
       render body: nil
@@ -1465,6 +1476,18 @@ class TopicsController < ApplicationController
 
   def topic_params
     params.permit(:topic_id, :topic_time, timings: {})
+  end
+
+  def timings_exceed_limit?(raw_timings)
+    return false unless raw_timings.respond_to?(:each_key)
+
+    count = 0
+    raw_timings.each_key do
+      count += 1
+      return true if count > MAX_TIMINGS
+    end
+
+    false
   end
 
   def find_visible_topic_from_topic_id

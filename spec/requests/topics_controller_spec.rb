@@ -7495,6 +7495,130 @@ RSpec.describe TopicsController do
       expect(post_timing.user).to eq(user)
       expect(post_timing.msecs).to eq(2**31 - 1)
     end
+
+    it "ignores a trailing timing entry below post number 1" do
+      sign_in(user)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => 100,
+               0 => 100,
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(200)
+      expect(PostTiming.where(topic: topic, user: user).pluck(:post_number)).to eq(
+        [post_1.post_number],
+      )
+    end
+
+    it "records a single timing per post number when client keys collide" do
+      sign_in(user)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               "#{post_1.post_number}first" => 100,
+               "#{post_1.post_number}second" => 100,
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(200)
+      expect(PostTiming.where(topic: topic, user: user).pluck(:post_number)).to eq(
+        [post_1.post_number],
+      )
+      expect(user.user_visits.order(:id).last.posts_read).to eq(1)
+    end
+
+    it "rejects timing batches above the per-request bound on both routes" do
+      topic.update_column(:highest_post_number, TopicsController::MAX_TIMINGS + 1)
+      sign_in(user)
+
+      timings =
+        (1..(TopicsController::MAX_TIMINGS + 1)).to_h { |post_number| [post_number.to_s, 100] }
+
+      post "/t/#{topic.id}/timings.json", params: { topic_time: 5, timings: }, as: :json
+      expect(response.status).to eq(413)
+      expect(response.parsed_body["errors"]).to be_present
+
+      post "/topics/timings.json",
+           params: {
+             topic_id: topic.id,
+             topic_time: 5,
+             timings:,
+           },
+           as: :json
+      expect(response.status).to eq(413)
+
+      expect(PostTiming.where(topic: topic, user: user)).to be_empty
+      expect(user.user_stat.reload.posts_read_count).to eq(0)
+    end
+
+    it "does not increment reads on soft-deleted posts" do
+      live_post = Fabricate(:post, topic: topic, post_number: 2)
+      deleted_post = Fabricate(:post, topic: topic, post_number: 3)
+      deleted_post.trash!(admin)
+      topic.update_column(:highest_post_number, 3)
+      sign_in(user)
+
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => 100,
+               live_post.post_number => 100,
+               deleted_post.post_number => 100,
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(200)
+      expect(PostTiming.where(topic: topic, user: user).pluck(:post_number)).to contain_exactly(
+        post_1.post_number,
+        live_post.post_number,
+        deleted_post.post_number,
+      )
+      expect([live_post.reload.reads, deleted_post.reload.reads]).to eq([1, 0])
+    end
+
+    it "bounds SQL work for a client-supplied timing batch at the per-request bound" do
+      topic.update_column(:highest_post_number, TopicsController::MAX_TIMINGS)
+      sign_in(user)
+
+      small_request_queries =
+        track_sql_queries do
+          post "/t/#{topic.id}/timings.json",
+               params: {
+                 topic_time: 5,
+                 timings: {
+                   "#{post_1.post_number}small" => 100,
+                 },
+               },
+               as: :json
+        end
+      expect(response.status).to eq(200)
+
+      timings =
+        (1..TopicsController::MAX_TIMINGS).to_h { |post_number| ["#{post_number}aaaa", 100] }
+
+      batch_queries =
+        track_sql_queries do
+          post "/t/#{topic.id}/timings.json", params: { topic_time: 5, timings: }, as: :json
+        end
+
+      expect(response.status).to eq(200)
+      aggregate_failures do
+        expect(PostTiming.where(topic: topic, user: user).count).to eq(
+          TopicsController::MAX_TIMINGS,
+        )
+        expect(batch_queries.size).to be <= (small_request_queries.size + 10)
+      end
+    end
   end
 
   describe "#timer" do

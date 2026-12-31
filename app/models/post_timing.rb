@@ -39,23 +39,51 @@ class PostTiming < ActiveRecord::Base
   end
 
   def self.record_new_timing(args)
-    row_count =
-      DB.exec(
-        "INSERT INTO post_timings (topic_id, user_id, post_number, msecs)
-              SELECT :topic_id, :user_id, :post_number, :msecs
-              ON CONFLICT DO NOTHING",
-        args,
+    record_new_timings(
+      topic_id: args[:topic_id],
+      user_id: args[:user_id],
+      timings: [[args[:post_number], args[:msecs]]],
+    )
+  end
+
+  def self.record_new_timings(topic_id:, user_id:, timings:)
+    return [] if timings.empty?
+
+    inserted =
+      DB.query_single(
+        <<~SQL,
+          INSERT INTO post_timings (topic_id, user_id, post_number, msecs)
+          SELECT :topic_id, :user_id, x.post_number, x.msecs
+          FROM unnest(ARRAY[:post_numbers]::int[], ARRAY[:msecs]::int[]) AS x(post_number, msecs)
+          ON CONFLICT (topic_id, post_number, user_id) DO NOTHING
+          RETURNING post_number
+        SQL
+        topic_id: topic_id,
+        user_id: user_id,
+        post_numbers: timings.map { |post_number, _| post_number.to_i },
+        msecs: timings.map { |_, msecs| msecs.to_i },
       )
 
     # concurrency is hard, we are not running serialized so this can possibly
     # still happen, if it happens we just don't care, its an invalid record anyway
-    return if row_count == 0
-    Post.where(
-      ["topic_id = :topic_id and post_number = :post_number", args],
-    ).update_all "reads = reads + 1"
+    return [] if inserted.empty?
 
-    return if Topic.exists?(id: args[:topic_id], archetype: Archetype.private_message)
-    UserStat.where(user_id: args[:user_id]).update_all "posts_read_count = posts_read_count + 1"
+    Post.where(
+      id:
+        Post
+          .where(topic_id: topic_id, post_number: inserted)
+          .order(:post_number)
+          .lock("FOR NO KEY UPDATE")
+          .select(:id),
+    ).update_all("reads = reads + 1")
+
+    return inserted if Topic.exists?(id: topic_id, archetype: Archetype.private_message)
+
+    UserStat.where(user_id: user_id).update_all(
+      ["posts_read_count = posts_read_count + ?", inserted.length],
+    )
+
+    inserted
   end
 
   # Increases a timer if a row exists, otherwise create it
@@ -168,81 +196,71 @@ class PostTiming < ActiveRecord::Base
 
   def self.process_timings(current_user, topic_id, topic_time, timings, opts = {})
     lookup_column = current_user.whisperer? ? "highest_staff_post_number" : "highest_post_number"
-    highest_post_number = DB.query_single(<<~SQL, topic_id: topic_id).first
-          SELECT #{lookup_column}
-          FROM topics
-          WHERE id = :topic_id
-        SQL
+    topic_info = DB.query_array(<<~SQL, topic_id: topic_id).first
+      SELECT #{lookup_column}, archetype, deleted_at
+      FROM topics
+      WHERE id = :topic_id
+    SQL
+
+    highest_post_number, archetype, deleted_at = topic_info
 
     # does not exist log nothing
     return if highest_post_number.nil?
 
     UserStat.update_time_read!(current_user.id)
 
-    max_time_per_post = ((Time.now - current_user.created_at) * 1000.0)
-    max_time_per_post = MAX_READ_TIME_PER_BATCH if max_time_per_post > MAX_READ_TIME_PER_BATCH
+    max_time_per_post =
+      ((Time.now - current_user.created_at) * 1000.0).to_i.clamp(0, MAX_READ_TIME_PER_BATCH.to_i)
 
-    highest_seen = 1
+    normalized = {}
+    timings.each do |post_number, time|
+      post_number = post_number.to_i
+      next if post_number < 1 || post_number > highest_post_number
+      normalized[post_number] ||= time.to_i.clamp(0, max_time_per_post)
+    end
+
+    post_numbers = normalized.keys.sort
+    highest_seen = post_numbers.last || 1
     new_posts_read = 0
 
-    join_table = []
+    if post_numbers.present?
+      existing_post_numbers =
+        DB.query_single(
+          <<~SQL,
+            UPDATE post_timings t
+            SET msecs = LEAST(t.msecs::bigint + x.msecs, 2147483647)
+            FROM unnest(ARRAY[:post_numbers]::int[], ARRAY[:msecs]::int[]) AS x(post_number, msecs)
+            WHERE t.topic_id = :topic_id
+              AND t.user_id = :user_id
+              AND t.post_number = x.post_number
+            RETURNING t.post_number
+          SQL
+          topic_id: topic_id,
+          user_id: current_user.id,
+          post_numbers: post_numbers,
+          msecs: post_numbers.map { |post_number| normalized[post_number] },
+        )
 
-    i = timings.length
-    while i > 0
-      i -= 1
-      timings[i][1] = max_time_per_post if timings[i][1] > max_time_per_post
-      timings.delete_at(i) if timings[i][0] < 1
-      timings.delete_at(i) if timings[i][0] > highest_post_number
-    end
-
-    timings.each_with_index do |(post_number, time), index|
-      join_table << "SELECT #{topic_id.to_i} topic_id, #{post_number.to_i} post_number,
-                     #{current_user.id.to_i} user_id, #{time.to_i} msecs, #{index} idx"
-
-      highest_seen = post_number.to_i > highest_seen ? post_number.to_i : highest_seen
-    end
-
-    if join_table.length > 0
-      sql = <<~SQL
-      UPDATE post_timings t
-      SET msecs = LEAST(t.msecs::bigint + x.msecs, 2^31 - 1)
-      FROM (#{join_table.join(" UNION ALL ")}) x
-      WHERE x.topic_id = t.topic_id AND
-            x.post_number = t.post_number AND
-            x.user_id = t.user_id
-      RETURNING x.idx
-SQL
-
-      existing = Set.new(DB.query_single(sql))
-
-      sql = <<~SQL
-      SELECT 1 FROM topics
-      WHERE deleted_at IS NULL AND
-        archetype = 'regular' AND
-        id = :topic_id
-      SQL
-
-      is_regular = DB.exec(sql, topic_id: topic_id) == 1
-      new_posts_read = timings.size - existing.size if is_regular
-
-      timings.each_with_index do |(post_number, time), index|
-        if existing.exclude?(index)
-          PostTiming.record_new_timing(
+      missing_post_numbers = post_numbers - existing_post_numbers
+      if missing_post_numbers.present?
+        inserted =
+          PostTiming.record_new_timings(
             topic_id: topic_id,
-            post_number: post_number,
             user_id: current_user.id,
-            msecs: time,
+            timings:
+              missing_post_numbers.map { |post_number| [post_number, normalized[post_number]] },
           )
-        end
+        is_regular = deleted_at.nil? && archetype == Archetype.default
+        new_posts_read = inserted.length if is_regular
       end
     end
 
     total_changed = 0
-    if timings.length > 0
-      total_changed = Notification.mark_posts_read(current_user, topic_id, timings.map { |t| t[0] })
+    if post_numbers.present?
+      total_changed = Notification.mark_posts_read(current_user, topic_id, post_numbers)
     end
 
-    topic_time = max_time_per_post if topic_time > max_time_per_post
+    topic_time = topic_time.to_i.clamp(0, max_time_per_post)
 
     TopicUser.update_last_read(
       current_user,
