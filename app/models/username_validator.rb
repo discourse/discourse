@@ -15,39 +15,8 @@ class UsernameValidator
     end
   end
 
-<<<<<<< refs/backport/target
   def initialize(username, skip_length_validation: false, object: nil)
     @username = username&.unicode_normalize
-=======
-  def self.clashing_with_existing_route?(username)
-    return false if oversized_raw_length?(username)
-
-    normalized_username = User.normalize_username(username)
-    http_verbs = %w[GET POST PUT DELETE PATCH]
-    allowed_actions = %w[show update destroy]
-
-    http_verbs.any? do |verb|
-      path = Rails.application.routes.recognize_path("/u/#{normalized_username}", method: verb)
-      allowed_actions.exclude?(path[:action])
-    rescue ActionController::RoutingError
-      false
-    end
-  end
-
-  WATCHED_WORD_ACTIONS = %i[block censor require_approval flag silence].freeze
-
-  def self.oversized_raw_length?(username)
-    username.is_a?(String) && username.length > MAX_RAW_CHARS
-  end
-
-  def self.length_error
-    I18n.t(:"user.username.long", count: User.username_length.end)
-  end
-
-  def initialize(username, skip_length_validation: false, skip_watched_words: false, object: nil)
-    @oversized_raw = !skip_length_validation && self.class.oversized_raw_length?(username)
-    @username = @oversized_raw ? username : username&.unicode_normalize
->>>>>>> refs/backport/source
     @skip_length_validation = skip_length_validation
     @object = object
     @errors = []

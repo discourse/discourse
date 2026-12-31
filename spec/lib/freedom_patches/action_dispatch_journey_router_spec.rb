@@ -1,17 +1,13 @@
 # frozen_string_literal: true
 
 RSpec.describe FreedomPatches::ActionDispatchJourneyRouter, type: :request do
-  it "recognizes normal deep secure upload paths preserving the full path and filename" do
+  it "recognizes normal deep cdn_asset paths preserving the full path and filename" do
     nested_path = "site/original/3X/a/b/photo.large.jpg"
 
-    expect(Rails.application.routes.recognize_path("/secure-uploads/#{nested_path}")).to eq(
-      controller: "uploads",
-      action: "show_secure",
-      path: nested_path,
-    )
-    expect(Rails.application.routes.recognize_path("/secure-media-uploads/#{nested_path}")).to eq(
-      controller: "uploads",
-      action: "_show_secure_deprecated",
+    expect(Rails.application.routes.recognize_path("/cdn_asset/default/#{nested_path}")).to eq(
+      controller: "static",
+      action: "cdn_asset",
+      site: "default",
       path: nested_path,
     )
   end
@@ -20,21 +16,27 @@ RSpec.describe FreedomPatches::ActionDispatchJourneyRouter, type: :request do
     Rails.application.routes.routes.simulator.expects(:memos).never
 
     expect {
-      Rails.application.routes.recognize_path("/secure-uploads/#{"a/" * 70}photo.jpg")
+      Rails.application.routes.recognize_path("/cdn_asset/default/#{"a/" * 70}photo.jpg")
     }.to raise_error(ActionController::RoutingError)
   end
 
   it "serves 404 over HTTP once a path exceeds the separator limit" do
-    setup_s3
-    SiteSetting.secure_uploads = true
-    sign_in(Fabricate(:user))
-    upload = Fabricate(:upload_s3)
+    site = RailsMultisite::ConnectionManagement.current_db
+    assets_path = Rails.public_path.join("assets")
+    FileUtils.mkdir_p(assets_path)
+    file_64 = assets_path.join("#{"a." * 61}js")
+    file_65 = assets_path.join("#{"a." * 62}js")
+    File.write(file_64, "ok")
+    File.write(file_65, "ok")
 
-    get "/secure-uploads/#{"a/" * 61}#{upload.sha1}.png"
-    expect(response.status).to eq(302)
+    get "/cdn_asset/#{site}/#{file_64.basename}"
+    expect(response.status).to eq(200)
 
-    get "/secure-uploads/#{"a/" * 62}#{upload.sha1}.png"
+    get "/cdn_asset/#{site}/#{file_65.basename}"
     expect(response.status).to eq(404)
+  ensure
+    File.delete(file_64) if file_64 && File.exist?(file_64)
+    File.delete(file_65) if file_65 && File.exist?(file_65)
   end
 
   it "bounds dense invalid UTF-8 paths without raising from separator counting" do
