@@ -46,7 +46,7 @@ class RateLimiter
     def known_type?(type_key)
       return false if !I18n.exists?("rate_limiter.by_type", :en)
 
-      by_type = I18n.translate_no_override("rate_limiter.by_type", nil, :en)
+      by_type = I18n.translate_no_override("rate_limiter.by_type", locale: :en)
       by_type.is_a?(Hash) &&
         by_type.any? { |key, value| key.to_s == type_key && value.is_a?(String) }
     end
