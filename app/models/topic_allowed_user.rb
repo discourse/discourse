@@ -4,7 +4,7 @@ class TopicAllowedUser < ActiveRecord::Base
   belongs_to :topic
   belongs_to :user
 
-  validates :topic_id, uniqueness: { scope: :user_id }
+  validates :topic_id, uniqueness: { scope: :user_id }, allow_nil: true
 end
 
 # == Schema Information
