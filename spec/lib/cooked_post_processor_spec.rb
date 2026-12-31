@@ -2289,6 +2289,27 @@ RSpec.describe CookedPostProcessor do
       end
     end
 
+    context "with a quote of a private message in a public post authored by an admin" do
+      let!(:pm) { Fabricate(:private_message_post, raw: "the private contents of this post") }
+      let(:cp) { Fabricate(:post, user: Fabricate(:admin), raw: <<~MARKDOWN) }
+            [quote="#{pm.user.username}, post: #{pm.post_number}, topic:#{pm.topic_id}"]
+            the private contents of this post
+            [/quote]
+
+            [quote="#{pm.user.username}, post: #{pm.post_number}, topic:#{pm.topic_id}"]
+            different contents
+            [/quote]
+            test
+          MARKDOWN
+
+      it "marks matching and modified quotes as not found" do
+        cpp.post_process_quotes
+        expect(cpp.doc.css("aside.quote").size).to eq(2)
+        expect(cpp.doc.css("aside.quote:not(.quote-post-not-found)")).to be_blank
+        expect(cpp.doc.css("aside.quote.quote-modified")).to be_blank
+      end
+    end
+
     context "with external discourse instance quote" do
       let(:cp) { Fabricate(:post, user: user_with_auto_groups, raw: <<~MARKDOWN.strip) }
         [quote="random_guy_not_from_our_discourse, post:2004, topic:401"]
