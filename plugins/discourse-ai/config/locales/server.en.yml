@@ -1748,6 +1748,7 @@ en:
           not_found: "Topic not found."
           not_allowed: "You are not allowed to close or open this topic."
           no_reason: "A reason is required to close or open a topic."
+          invalid_closed: "Closed must be true or false."
         success: "Topic updated successfully."
 
       suspend_user:

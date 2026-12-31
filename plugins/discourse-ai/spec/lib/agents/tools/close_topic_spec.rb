@@ -50,10 +50,32 @@ RSpec.describe DiscourseAi::Agents::Tools::CloseTopic do
   end
 
   it "closes the topic when closed is true" do
+    expect(described_class.name).to eq("discourse_set_topic_closed")
+    expect(described_class::LEGACY_NAME).to eq("close_topic")
+
     result = tool(topic_id: topic.id, closed: true, reason: "Off-topic discussion").invoke
 
     expect(result[:status]).to eq("success")
     expect(topic.reload.closed).to eq(true)
+  end
+
+  it "refuses private messages before and during execution" do
+    pm = Fabricate(:private_message_topic, user: bot_user)
+    pm_tool = tool(topic_id: pm.id, closed: true, reason: "Should not close PM")
+
+    expect(pm_tool.validation_error[:status]).to eq("error")
+    expect(pm_tool.invoke[:status]).to eq("error")
+    expect(pm.reload.closed).to eq(false)
+  end
+
+  it "rejects non-boolean closed values before and during execution" do
+    string_tool = tool(topic_id: topic.id, closed: "false", reason: "Testing")
+    missing_tool = tool(topic_id: topic.id, reason: "Testing")
+
+    expect(string_tool.validation_error[:status]).to eq("error")
+    expect(string_tool.invoke[:status]).to eq("error")
+    expect(missing_tool.validation_error[:status]).to eq("error")
+    expect(topic.reload.closed).to eq(false)
   end
 
   it "opens the topic when closed is false" do
@@ -62,6 +84,32 @@ RSpec.describe DiscourseAi::Agents::Tools::CloseTopic do
     result = tool(topic_id: topic.id, closed: false, reason: "Reopening for discussion").invoke
 
     expect(result[:status]).to eq("success")
+    expect(topic.reload.closed).to eq(false)
+  end
+
+  it "preserves closed: false when parsed through an agent tool call" do
+    topic.update!(closed: true)
+    agent =
+      AiAgent.create!(
+        name: "CloseTopicTestAgent",
+        description: "Test",
+        system_prompt: "Test",
+        tools: ["CloseTopic"],
+        allowed_group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+      )
+    tool_call =
+      DiscourseAi::Completions::ToolCall.new(
+        id: "reopen-1",
+        name: described_class.name,
+        parameters: {
+          topic_id: topic.id,
+          closed: false,
+          reason: "Reopening through agent",
+        },
+      )
+
+    parsed_tool = agent.class_instance.new.find_tool(tool_call, bot_user:, llm:, context:)
+    expect(parsed_tool.invoke[:status]).to eq("success")
     expect(topic.reload.closed).to eq(false)
   end
 
