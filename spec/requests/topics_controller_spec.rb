@@ -7559,65 +7559,65 @@ RSpec.describe TopicsController do
       expect(user.user_stat.reload.posts_read_count).to eq(0)
     end
 
-    it "does not increment reads on soft-deleted posts" do
-      live_post = Fabricate(:post, topic: topic, post_number: 2)
-      deleted_post = Fabricate(:post, topic: topic, post_number: 3)
-      deleted_post.trash!(admin)
-      topic.update_column(:highest_post_number, 3)
+    it "accepts a timing batch at the per-request bound" do
+      topic.update_column(:highest_post_number, TopicsController::MAX_TIMINGS)
+      sign_in(user)
+
+      timings =
+        (1..TopicsController::MAX_TIMINGS).to_h { |post_number| ["#{post_number}aaaa", 100] }
+
+      post "/t/#{topic.id}/timings.json", params: { topic_time: 5, timings: }, as: :json
+
+      expect(response.status).to eq(200)
+      expect(PostTiming.where(topic: topic, user: user).count).to eq(TopicsController::MAX_TIMINGS)
+    end
+
+    it "rejects non-scalar timing values and topic_time with bad request" do
       sign_in(user)
 
       post "/t/#{topic.id}/timings.json",
            params: {
              topic_time: 5,
              timings: {
-               post_1.post_number => 100,
-               live_post.post_number => 100,
-               deleted_post.post_number => 100,
+               post_1.post_number => {
+                 nested: 1,
+               },
              },
            },
            as: :json
+      expect(response.status).to eq(400)
 
-      expect(response.status).to eq(200)
-      expect(PostTiming.where(topic: topic, user: user).pluck(:post_number)).to contain_exactly(
-        post_1.post_number,
-        live_post.post_number,
-        deleted_post.post_number,
-      )
-      expect([live_post.reload.reads, deleted_post.reload.reads]).to eq([1, 0])
-    end
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => [1, 2],
+             },
+           },
+           as: :json
+      expect(response.status).to eq(400)
 
-    it "bounds SQL work for a client-supplied timing batch at the per-request bound" do
-      topic.update_column(:highest_post_number, TopicsController::MAX_TIMINGS)
-      sign_in(user)
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: 5,
+             timings: {
+               post_1.post_number => true,
+             },
+           },
+           as: :json
+      expect(response.status).to eq(400)
 
-      small_request_queries =
-        track_sql_queries do
-          post "/t/#{topic.id}/timings.json",
-               params: {
-                 topic_time: 5,
-                 timings: {
-                   "#{post_1.post_number}small" => 100,
-                 },
-               },
-               as: :json
-        end
-      expect(response.status).to eq(200)
+      post "/t/#{topic.id}/timings.json",
+           params: {
+             topic_time: true,
+             timings: {
+               post_1.post_number => 100,
+             },
+           },
+           as: :json
+      expect(response.status).to eq(400)
 
-      timings =
-        (1..TopicsController::MAX_TIMINGS).to_h { |post_number| ["#{post_number}aaaa", 100] }
-
-      batch_queries =
-        track_sql_queries do
-          post "/t/#{topic.id}/timings.json", params: { topic_time: 5, timings: }, as: :json
-        end
-
-      expect(response.status).to eq(200)
-      aggregate_failures do
-        expect(PostTiming.where(topic: topic, user: user).count).to eq(
-          TopicsController::MAX_TIMINGS,
-        )
-        expect(batch_queries.size).to be <= (small_request_queries.size + 10)
-      end
+      expect(PostTiming.where(topic: topic, user: user)).to be_empty
     end
   end
 

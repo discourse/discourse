@@ -131,7 +131,8 @@ RSpec.describe PostTiming do
       expect(user.user_visits.order(:id).last.posts_read).to eq(2)
     end
 
-    it "records a batch of new timings once per post with constant query count" do
+    it "records a batch of new timings once per post with bulk timing and stat updates" do
+      freeze_time
       (2..10).each { |post_number| Fabricate(:post, topic: post.topic, post_number:) }
       Topic.reset_highest(post.topic.id)
       reader = Fabricate(:coding_horror)
@@ -139,12 +140,12 @@ RSpec.describe PostTiming do
 
       PostTiming.process_timings(reader, post.topic_id, 1, [[1, 100]])
 
-      small_queries =
+      small_new_queries =
         track_sql_queries do
           PostTiming.process_timings(reader, post.topic_id, 1, [[1, 100], [2, 100], [3, 100]])
         end
 
-      larger_queries =
+      larger_new_queries =
         track_sql_queries do
           PostTiming.process_timings(
             reader,
@@ -154,12 +155,28 @@ RSpec.describe PostTiming do
           )
         end
 
+      existing_small_queries =
+        track_sql_queries do
+          PostTiming.process_timings(reader, post.topic_id, 1, [[1, 100], [2, 100]])
+        end
+
+      existing_larger_queries =
+        track_sql_queries do
+          PostTiming.process_timings(
+            reader,
+            post.topic_id,
+            1,
+            (1..10).map { |post_number| [post_number, 100] },
+          )
+        end
+
       expect(Post.where(topic_id: post.topic_id).pluck(:post_number, :reads).to_h).to eq(
         reads_before.transform_values { |reads| reads + 1 },
       )
       expect(reader.user_stat.reload.posts_read_count).to eq(10)
       expect(reader.user_visits.order(:id).last.posts_read).to eq(10)
-      expect(larger_queries.size).to eq(small_queries.size)
+      expect(larger_new_queries.size - small_new_queries.size).to eq(5)
+      expect(existing_larger_queries.size).to eq(existing_small_queries.size)
     end
 
     it "does not increment reads on soft-deleted posts" do

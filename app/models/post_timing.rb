@@ -46,7 +46,7 @@ class PostTiming < ActiveRecord::Base
     )
   end
 
-  def self.record_new_timings(topic_id:, user_id:, timings:)
+  def self.record_new_timings(topic_id:, user_id:, timings:, private_message: nil)
     return [] if timings.empty?
 
     inserted =
@@ -68,16 +68,17 @@ class PostTiming < ActiveRecord::Base
     # still happen, if it happens we just don't care, its an invalid record anyway
     return [] if inserted.empty?
 
-    Post.where(
-      id:
-        Post
-          .where(topic_id: topic_id, post_number: inserted)
-          .order(:post_number)
-          .lock("FOR NO KEY UPDATE")
-          .select(:id),
-    ).update_all("reads = reads + 1")
+    inserted.each do |post_number|
+      Post.where(topic_id: topic_id, post_number: post_number).update_all("reads = reads + 1")
+    end
 
-    return inserted if Topic.exists?(id: topic_id, archetype: Archetype.private_message)
+    is_pm =
+      if private_message.nil?
+        Topic.with_deleted.exists?(id: topic_id, archetype: Archetype.private_message)
+      else
+        private_message
+      end
+    return inserted if is_pm
 
     UserStat.where(user_id: user_id).update_all(
       ["posts_read_count = posts_read_count + ?", inserted.length],
@@ -249,6 +250,7 @@ class PostTiming < ActiveRecord::Base
             user_id: current_user.id,
             timings:
               missing_post_numbers.map { |post_number| [post_number, normalized[post_number]] },
+            private_message: archetype == Archetype.private_message,
           )
         is_regular = deleted_at.nil? && archetype == Archetype.default
         new_posts_read = inserted.length if is_regular

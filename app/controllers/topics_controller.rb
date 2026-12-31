@@ -1117,7 +1117,8 @@ class TopicsController < ApplicationController
   end
 
   def timings
-    if timings_exceed_limit?(params[:timings])
+    timings = parse_timings_param(params[:timings])
+    if timings.nil?
       return(
         render_json_error(
           I18n.t("topic_timings.too_many_timings", count: MAX_TIMINGS),
@@ -1126,12 +1127,8 @@ class TopicsController < ApplicationController
       )
     end
 
-    allowed_params = topic_params
-
+    topic_time = parse_topic_time_param(params[:topic_time])
     topic_id = find_visible_topic_from_topic_id.id
-    topic_time = allowed_params[:topic_time].to_i
-    timings =
-      allowed_params[:timings].to_h.map { |post_number, time| [post_number.to_i, time.to_i] }
 
     # ensure we capture current user for the block
     user = current_user
@@ -1474,20 +1471,29 @@ class TopicsController < ApplicationController
       end
   end
 
-  def topic_params
-    params.permit(:topic_id, :topic_time, timings: {})
-  end
+  def parse_timings_param(raw_timings)
+    return [] unless raw_timings.respond_to?(:each_pair)
 
-  def timings_exceed_limit?(raw_timings)
-    return false unless raw_timings.respond_to?(:each_key)
+    timings = []
+    raw_timings.each_pair do |post_number, time|
+      return nil if timings.length >= MAX_TIMINGS
 
-    count = 0
-    raw_timings.each_key do
-      count += 1
-      return true if count > MAX_TIMINGS
+      unless time.nil? || time.is_a?(String) || time.is_a?(Numeric)
+        raise Discourse::InvalidParameters.new(:timings)
+      end
+
+      timings << [post_number.to_i, time.to_i]
     end
 
-    false
+    timings
+  end
+
+  def parse_topic_time_param(raw_topic_time)
+    unless raw_topic_time.nil? || raw_topic_time.is_a?(String) || raw_topic_time.is_a?(Numeric)
+      raise Discourse::InvalidParameters.new(:topic_time)
+    end
+
+    raw_topic_time.to_i
   end
 
   def find_visible_topic_from_topic_id
