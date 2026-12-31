@@ -6910,7 +6910,6 @@ en:
         one: "%{count} new"
         other: "%{count} new"
       toggle_section: "Toggle section"
-      toggle_named_section: "Toggle %{name}"
       more: "More"
       all_categories: "All categories"
       all_tags: "All tags"

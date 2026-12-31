@@ -236,22 +236,10 @@ RSpec.describe "Plugin admin pages with everything on" do
     expect(page).to have_title(/\AFootnotes - Formatting - Composer - Admin - /)
   end
 
-  it "shows the sidebar's sections and features in the same order in All settings" do
+  it "shows the sidebar's sections, and their cards, in the same order in All settings" do
     visit("/admin/all-settings")
     expect(page).to have_css(".admin-all-settings__group")
-    sidebar =
-      page
-        .all(".sidebar-section-nested")
-        .to_h do |group|
-          if group.has_no_css?(".sidebar-section-link", wait: 0)
-            group.find(".sidebar-section-header-toggle[aria-expanded='false']").click
-          end
-          links = group.all(".sidebar-section-link", minimum: 1)
-          [
-            group.find(".sidebar-section-header-link").text,
-            links.map { _1["data-link-name"][/feature_(.+)/, 1] },
-          ]
-        end
+    sections = page.all("[data-link-name^='admin_ia_section_']").to_h { [_1.text, _1[:href]] }
     all_settings =
       page
         .all(".admin-all-settings__section")
@@ -263,10 +251,13 @@ RSpec.describe "Plugin admin pages with everything on" do
         end
     all_settings.delete(I18n.t("admin_js.admin.new_navigation.all_settings.outside_features"))
 
-    expect(all_settings.keys).to eq(sidebar.keys & all_settings.keys)
+    expect(all_settings.keys).to eq(sections.keys & all_settings.keys)
     all_settings.each do |section, features|
+      visit(sections[section])
+      expect(page).to have_css(".d-page-header__title", exact_text: section)
+      cards = page.all(".admin-feature-card", minimum: 1).map { _1["data-feature-id"] }
       listed = features - AdminFeatures.core[:hidden]
-      expect(listed).to eq(sidebar[section] & listed), section
+      expect(listed).to eq(cards & listed), section
     end
   end
 end

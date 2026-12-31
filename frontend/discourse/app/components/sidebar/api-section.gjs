@@ -40,15 +40,10 @@ export default class SidebarApiSection extends Component {
         @collapsable={{this.collapsable}}
         @collapsedByDefault={{@section.collapsedByDefault}}
         @displaySection={{@section.displaySection}}
-        @expanded={{@section.expanded}}
         @expandWhenActive={{@expandWhenActive}}
         @headerActions={{@section.actions}}
         @headerActionsIcon={{@section.actionsIcon}}
         @headerActionsInline={{@section.actionsInline}}
-        @headerActive={{@section.headerActive}}
-        @headerCurrent={{@section.headerCurrent}}
-        @headerHref={{@section.headerHref}}
-        @headerLinkName={{@section.headerLinkName}}
         @headerLinkText={{@section.text}}
         @headerLinkTitle={{@section.title}}
         @hideSectionHeader={{@section.hideSectionHeader}}
@@ -58,7 +53,6 @@ export default class SidebarApiSection extends Component {
         @persistentActions={{@section.persistentActions}}
         @scrollActiveLinkIntoView={{@scrollActiveLinkIntoView}}
         @sectionName={{@section.sectionKey}}
-        @toggleExpanded={{@section.toggleExpanded}}
         @willDestroy={{@section.willDestroy}}
         as |linkDrop|
       >

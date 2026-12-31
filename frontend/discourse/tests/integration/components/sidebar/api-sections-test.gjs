@@ -1,12 +1,4 @@
-import { tracked } from "@glimmer/tracking";
-import {
-  click,
-  fillIn,
-  find,
-  findAll,
-  render,
-  rerender,
-} from "@ember/test-helpers";
+import { click, fillIn, find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Sidebar from "discourse/components/sidebar";
@@ -156,105 +148,7 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
     assert.dom(".sidebar-section-link").hasText("Pages");
   });
 
-  test("a section with a link for a heading, that keeps its own state", async function (assert) {
-    const expanded = tracked(false);
-    const Guides = section({
-      name: "guides",
-      text: "Guides",
-      links: [link("pages", "Pages", true)],
-    });
-    configurePanel(this.owner, [
-      class extends Guides {
-        headerHref = "#guides";
-        toggleExpanded = () => (expanded.value = !expanded.value);
-
-        get expanded() {
-          return expanded.value;
-        }
-      },
-    ]);
-    const heading = ".sidebar-section-header-link";
-    const toggle = ".sidebar-section-header-toggle";
-
-    await render(
-      <template>
-        <ApiSections @collapsable={{true}} @expandActiveSection={{true}} />
-      </template>
-    );
-    assert.dom(heading).hasAttribute("href", "#guides");
-    assert.dom(".sidebar-section-link").doesNotExist("though it's active");
-    assert.dom(heading).hasClass("active", "stands in for the hidden link");
-    assert.dom(toggle).hasAria("label", "Toggle Guides");
-
-    await click(toggle);
-    assert.dom(".sidebar-section-link").exists();
-    assert.dom(toggle).hasAria("expanded", "true");
-    assert.dom(heading).doesNotHaveClass("active");
-
-    await click(toggle);
-    assert.dom(".sidebar-section-link").doesNotExist();
-  });
-
-  test("a heading's link is highlighted for a page without a link", async function (assert) {
-    const Guides = section({
-      name: "guides",
-      text: "Guides",
-      links: [link("pages", "Pages")],
-    });
-    configurePanel(this.owner, [
-      class extends Guides {
-        headerHref = "#guides";
-        headerActive = true;
-        expanded = true;
-      },
-    ]);
-
-    await render(<template><ApiSections @collapsable={{true}} /></template>);
-
-    assert.dom(".sidebar-section-link").exists();
-    assert
-      .dom(".sidebar-section-header-link")
-      .hasClass("active")
-      .doesNotHaveAria("current", "page");
-  });
-
-  test("a heading's link scrolls into view on its own page", async function (assert) {
-    const Guides = section({
-      name: "guides",
-      text: "Guides",
-      links: [link("pages", "Pages")],
-    });
-    const current = tracked(false);
-    configurePanel(this.owner, [
-      class extends Guides {
-        headerHref = "#guides";
-        toggleExpanded = () => {};
-
-        get headerCurrent() {
-          return current.value;
-        }
-      },
-    ]);
-
-    await render(
-      <template>
-        <div class="scroller" style="height: 200px; overflow-y: auto">
-          <div style="height: 600px"></div>
-          <ApiSections
-            @collapsable={{true}}
-            @scrollActiveLinkIntoView={{true}}
-          />
-        </div>
-      </template>
-    );
-    assert.strictEqual(find(".scroller").scrollTop, 0);
-
-    current.value = true;
-    await rerender();
-    assert.true(find(".scroller").scrollTop > 0);
-  });
-
-  test("a heading's link stays in view in the menu, which focuses its first link", async function (assert) {
+  test("the current link stays in view in the menu, which focuses its first link", async function (assert) {
     const Pages = section({
       name: "pages",
       text: "Pages",
@@ -263,16 +157,9 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
     const Guides = section({
       name: "guides",
       text: "Guides",
-      links: [link("guide", "Guide")],
+      links: [link("guide", "Guide", true)],
     });
-    configurePanel(this.owner, [
-      Pages,
-      class extends Guides {
-        headerHref = "#guides";
-        headerCurrent = true;
-        toggleExpanded = () => {};
-      },
-    ]);
+    configurePanel(this.owner, [Pages, Guides]);
     sinon
       .stub(
         this.owner.lookup("service:sidebar-state").currentPanel,
@@ -294,7 +181,7 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
     assert.dom(".sidebar-sections__back-to-forum").isFocused();
     const bottom = (selector) =>
       Math.floor(find(selector).getBoundingClientRect().bottom);
-    assert.true(bottom(".sidebar-section-header-link") <= bottom(".scroller"));
+    assert.true(bottom(".sidebar-section-link.active") <= bottom(".scroller"));
   });
 
   test("items take precedence over links", async function (assert) {

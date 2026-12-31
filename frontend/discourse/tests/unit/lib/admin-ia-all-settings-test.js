@@ -5,7 +5,10 @@ import {
   settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
-import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
+import {
+  findAdminIaFeature,
+  findAdminIaPage,
+} from "discourse/admin/lib/admin-ia-registry";
 import { setAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import PreloadStore from "discourse/lib/preload-store";
 import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
@@ -63,19 +66,22 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     assert.strictEqual(groups.at(-1).nameKey, "legacy");
   });
 
-  test("mirrors the sidebar's sections and features, and the features' tabs", function (assert) {
+  test("mirrors the sidebar's sections, their cards and the features' tabs", function (assert) {
     addAdminFeature(chatFeature());
     // "Community › Discussions › Settings" for every tab, each with a setting
     const places = [];
     const names = [];
     const tabSettings = {};
-    const groups = newNavigationSections({ router: {} }).flatMap(
-      (heading) => heading.groups ?? []
-    );
-    for (const group of groups) {
-      for (const link of group.links) {
-        const { item } =
-          findAdminIaFeature(link.name.replace("admin_ia_feature_", "")) ?? {};
+    const sections = newNavigationSections({ router: {} })
+      .slice(1)
+      .flatMap((heading) => heading.links);
+    for (const section of sections) {
+      const page = findAdminIaPage(
+        section.name.replace("admin_ia_section_", "")
+      );
+      const parts = page.parts.length ? page.parts : [page];
+      for (const card of parts.flatMap((part) => part.items)) {
+        const { item } = findAdminIaFeature(card.id) ?? {};
         for (const tab of item?.tabs ?? []) {
           const name = tab.settings?.[0] ?? `${item.id}/${tab.id}`;
           names.push(name);
@@ -86,7 +92,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
             tabSettings[`${item.id}/${tab.id}`] = { common: [name] };
           }
           places.push(
-            [group.text, item.name, item.tabs.length > 1 && tab.name]
+            [section.text, item.name, item.tabs.length > 1 && tab.name]
               .filter(Boolean)
               .join(" › ")
           );

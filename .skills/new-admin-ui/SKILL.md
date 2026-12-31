@@ -35,11 +35,11 @@ git grep -n 'parity: extension-points.outlet.admin-api-keys' HEAD dev/admin-char
 
 Keep these true in every change to the map, a feature or a plugin's declarations. If a request needs to break one, raise it with the team first.
 
-- **One hierarchy.** The sidebar, the pages of cards, the breadcrumbs and All settings show the same sections, features and tabs, with the same names in the same order. A setting in Community › Events › Advanced on the feature's page is under Community › Events › Advanced in All settings.
+- **One hierarchy.** The sidebar's sections, the pages of cards, the breadcrumbs and All settings show the same sections, features and tabs, with the same names in the same order. The sidebar stops at the sections. A setting in Community › Events › Advanced on the feature's page is under Community › Events › Advanced in All settings.
 - **One source for it.** Sections and features come from `adminIaOutline` in `app/lib/admin-ia-groups.js`, tabs from `admin/lib/admin-ia-registry.js`, both read from `admin_features.yml`. Change a place there. Never list sections or sort features in a view.
 - **How All settings shows it.** A section is a heading that doesn't collapse, a feature a group that does, and a tab a subheading that doesn't. A feature with a single tab has no subheading, as its page shows no tabs. Only settings outside the map (No other home, Legacy) are under Other.
 
-`admin-ia-all-settings-test.js` ("mirrors the sidebar's sections and features, and the features' tabs") checks core's map, and `admin_everything_on_plugin_pages_spec.rb` checks the order with every bundled plugin on.
+`admin-ia-all-settings-test.js` ("mirrors the sidebar's sections, their cards and the features' tabs") checks core's map, and `admin_everything_on_plugin_pages_spec.rb` checks the order with every bundled plugin on.
 
 These principles come from the two supplied Meta summaries of [the design goals](https://meta.discourse.org/t/420271/99), [page types](https://meta.discourse.org/t/420271/104), [plugin ownership and native clients](https://meta.discourse.org/t/420271/186) and [the later list-first decision](https://meta.discourse.org/t/420271/264). The first summary describes #48153. Its 13 sections, 89 features, 217 tabs and roughly 130 KB registry (27 KB gzipped) are historical measurements with bundled plugins. Recheck the target before relying on them. The proposed priority order among goals was one author’s interpretation.
 

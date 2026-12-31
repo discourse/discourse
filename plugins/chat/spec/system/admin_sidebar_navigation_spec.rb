@@ -10,14 +10,12 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
     sign_in(admin)
   end
 
-  let(:community_group) { "a[href='/admin/features/community']" }
-
   it "shows a single link to Chat's section before and after toggling the sidebar" do
     visit("/admin")
-    expect(page).to have_css(community_group, text: "Community", count: 1)
+    expect(sidebar).to have_section_link("Community", href: "/admin/features/community", count: 1)
     find(".header-sidebar-toggle").click
     find(".header-sidebar-toggle").click
-    expect(page).to have_css(community_group, text: "Community", count: 1)
+    expect(sidebar).to have_section_link("Community", href: "/admin/features/community", count: 1)
   end
 
   it "does not show plugin links in the admin sidebar in safe mode" do

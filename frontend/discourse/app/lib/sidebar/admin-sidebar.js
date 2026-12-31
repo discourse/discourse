@@ -187,8 +187,7 @@ function defineAdminSection(
   adminSidebarStateManager,
   router,
   currentUser,
-  headerActionContext,
-  adminSidebarGroups
+  headerActionContext
 ) {
   const AdminNavSection = class extends BaseCustomSidebarSection {
     moveLink = (...args) => this.adminNavSectionData.onLinkMove?.(...args);
@@ -232,54 +231,9 @@ function defineAdminSection(
       );
     }
 
-    // A heading's groups (Site details, Appearance), each a section of its own
-    get items() {
-      const links = this.links.map((link) => ({ type: "link", link }));
-      const groups = (this.adminNavSectionData.groups ?? []).map((group) => ({
-        type: "section",
-        section: defineAdminSection(
-          group,
-          this.adminSidebarStateManager,
-          router,
-          currentUser,
-          headerActionContext,
-          adminSidebarGroups
-        ),
-      }));
-      return [...links, ...groups];
-    }
-
+    // The headings (Favorites, Customize) don't collapse.
     get collapsable() {
-      return Boolean(this.adminNavSectionData.href);
-    }
-
-    get expanded() {
-      return this.collapsable
-        ? adminSidebarGroups.open === this.adminNavSectionData.name
-        : undefined;
-    }
-
-    get toggleExpanded() {
-      return this.collapsable
-        ? () => adminSidebarGroups.toggle(this.adminNavSectionData.name)
-        : undefined;
-    }
-
-    get headerHref() {
-      const { href } = this.adminNavSectionData;
-      return href && getURL(href);
-    }
-
-    get headerLinkName() {
-      return this.adminNavSectionData.linkName;
-    }
-
-    get headerActive() {
-      return this.adminNavSectionData.active?.();
-    }
-
-    get headerCurrent() {
-      return this.adminNavSectionData.current?.();
+      return false;
     }
 
     get displaySection() {
@@ -425,8 +379,6 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       "service:admin-features-favorites"
     );
 
-    const adminSidebarGroups = owner.lookup("service:admin-sidebar-groups");
-
     this.adminSidebarStateManager = owner.lookup(
       "service:admin-sidebar-state-manager"
     );
@@ -449,8 +401,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
         this.adminSidebarStateManager,
         router,
         currentUser,
-        { adminFeaturesFavorites, currentUser, designWizard, router },
-        adminSidebarGroups
+        { adminFeaturesFavorites, currentUser, designWizard, router }
       )
     );
   }

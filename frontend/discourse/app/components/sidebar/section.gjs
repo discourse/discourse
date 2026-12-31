@@ -97,11 +97,6 @@ export default class SidebarSection extends Component {
       return true;
     }
 
-    // Set by a section that keeps its own state (`toggleExpanded`).
-    if (this.args.expanded !== undefined) {
-      return this.args.expanded;
-    }
-
     if (this.activeExpanded) {
       return true;
     }
@@ -109,17 +104,6 @@ export default class SidebarSection extends Component {
     return !this.sidebarState.isSectionCollapsed(
       this.args.sectionName,
       this.args.collapsedByDefault
-    );
-  }
-
-  // A heading that is a link stands in for the current page's link while its
-  // section is closed, or when the page is in the section but has no link.
-  get headerLinkActive() {
-    return (
-      Boolean(this.args.headerCurrent) ||
-      (this.isActive
-        ? !this.displaySectionContent
-        : Boolean(this.args.headerActive))
     );
   }
 
@@ -171,9 +155,7 @@ export default class SidebarSection extends Component {
   toggleSectionDisplay(_, event) {
     this.activeExpanded = false;
 
-    if (this.args.toggleExpanded) {
-      this.args.toggleExpanded();
-    } else if (this.displaySectionContent) {
+    if (this.displaySectionContent) {
       this.sidebarState.collapseSection(this.args.sectionName);
     } else {
       this.sidebarState.resetLinkReveal(
@@ -394,17 +376,12 @@ export default class SidebarSection extends Component {
           >
             <SectionHeader
               @collapsable={{@collapsable}}
-              @href={{@headerHref}}
-              @isActive={{if @headerHref this.headerLinkActive this.isActive}}
-              @isCurrent={{@headerCurrent}}
+              @isActive={{this.isActive}}
               @isExpanded={{this.displaySectionContent}}
-              @linkName={{@headerLinkName}}
-              @name={{@headerLinkText}}
-              @scrollIntoView={{@scrollActiveLinkIntoView}}
               @sidebarSectionContentId={{this.sidebarSectionContentId}}
               @toggleSectionDisplay={{this.toggleSectionDisplay}}
             >
-              {{#if (and @collapsable (not @headerHref))}}
+              {{#if @collapsable}}
                 <span class="sidebar-section-header-caret">
                   {{dIcon this.headerCaretIcon}}
                 </span>
