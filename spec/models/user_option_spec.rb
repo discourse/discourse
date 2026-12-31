@@ -94,8 +94,16 @@ RSpec.describe UserOption do
 
     it "sets composition_mode from the default site setting" do
       SiteSetting.default_composition_mode = UserOption.composition_mode_types[:markdown]
-      user = Fabricate(:user)
-      expect(user.user_option.composition_mode).to eq(UserOption.composition_mode_types[:markdown])
+      markdown_user = Fabricate.build(:user)
+      markdown_user.save!
+      expect(markdown_user.user_option.composition_mode).to eq(
+        UserOption.composition_mode_types[:markdown],
+      )
+
+      SiteSetting.default_composition_mode = UserOption.composition_mode_types[:rich]
+      rich_user = Fabricate.build(:user)
+      rich_user.save!
+      expect(rich_user.user_option.composition_mode).to eq(UserOption.composition_mode_types[:rich])
     end
 
     it "stores each supported default calendar" do
