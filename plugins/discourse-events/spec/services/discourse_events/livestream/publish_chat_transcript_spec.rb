@@ -294,6 +294,85 @@ RSpec.describe DiscourseEvents::Livestream::PublishChatTranscript do
       end
     end
 
+    context "with a deleted chat thread" do
+      let!(:deleted_thread) do
+        Fabricate(
+          :chat_thread,
+          channel: chat_channel,
+          original_message_user: viewer,
+          title: "Removed thread",
+        )
+      end
+      let!(:deleted_reply) do
+        Fabricate(
+          :chat_message,
+          chat_channel:,
+          thread: deleted_thread,
+          user: viewer,
+          message: "Hidden reply",
+        )
+      end
+
+      before do
+        chat_channel.update!(threading_enabled: true)
+        deleted_thread.update!(replies_count: 1)
+        deleted_thread.original_message.trash!
+      end
+
+      it "omits replies and titles of deleted threads while keeping visible threads" do
+        visible_thread =
+          Fabricate(
+            :chat_thread,
+            channel: chat_channel,
+            original_message_user: viewer,
+            title: "Visible thread",
+          )
+        visible_reply =
+          Fabricate(
+            :chat_message,
+            chat_channel:,
+            thread: visible_thread,
+            user: viewer,
+            message: "Visible reply",
+          )
+        visible_thread.update!(replies_count: 1)
+
+        result
+
+        expect(event_post.reload.raw).to include(visible_reply.message, visible_thread.title)
+        expect(event_post.raw).not_to include(deleted_reply.message)
+        expect(event_post.raw).not_to include(deleted_thread.title)
+      end
+
+      it "omits replies and titles of purged threads from recurring replies" do
+        event.update_columns(recurrence: "every_week")
+        deleted_thread.original_message.destroy!
+        visible_message =
+          Fabricate(:chat_message, chat_channel:, user: viewer, message: "Channel message")
+
+        expect { result }.to change { topic.posts.count }.by(1)
+
+        reply = topic.posts.last
+        expect(reply.raw).to include(visible_message.message)
+        expect(reply.raw).not_to include(deleted_reply.message)
+        expect(reply.raw).not_to include(deleted_thread.title)
+      end
+
+      it "does not publish a transcript when only deleted thread replies exist" do
+        expect { result }.not_to change { [topic.posts.count, event_post.reload.raw] }
+        expect(topic_chat_channel.reload.last_transcribed_message_id).to be_nil
+        expect(chat_channel.reload).to be_closed
+      end
+
+      it "keeps replies when threading is disabled on the channel" do
+        chat_channel.update!(threading_enabled: false)
+
+        result
+
+        expect(event_post.reload.raw).to include(deleted_reply.message)
+      end
+    end
+
     context "when the livestream is over" do
       it "closes the chat channel and remembers having done so" do
         result
