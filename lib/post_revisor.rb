@@ -424,7 +424,6 @@ class PostRevisor
     end
 
     @post.acting_user = @editor
-    @post.user_submitted_raw = (@fields[:raw] if @opts[:user_submitted])
     @topic.acting_user = @editor
     @revised_at = @opts[:revised_at] || Time.now
     @last_version_at = @post.last_version_at || Time.now
@@ -961,7 +960,7 @@ class PostRevisor
   end
 
   def plugin_callbacks
-    DiscourseEvent.trigger(:before_edit_post, @post, @fields)
+    DiscourseEvent.trigger(:before_edit_post, @post, @fields, self)
     DiscourseEvent.trigger(:validate_post, @post)
   end
 

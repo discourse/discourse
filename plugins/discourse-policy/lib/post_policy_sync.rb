@@ -2,13 +2,47 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    def self.call(doc:, post:, submitted: false)
-      new(doc:, post:, submitted:).call
+    QUOTE_TAG = /\[(?:quote|chat)[\s=\]]/i
+
+    def self.submit(post:, previous_raw:)
+      return if !post.raw.match?(/policy/i)
+
+      doc = cooked_fragment(post.raw)
+      policy = policy_node(doc)
+      return if policy.nil? || after_quote?(policy)
+
+      previous_policies = cooked_fragment(previous_raw).css(".policy")
+      return if previous_policies.any? { |previous| previous.to_h == policy.to_h }
+
+      new(doc:, post:, submitted: true).call
+    rescue StandardError => error
+      post.association(:post_policy).reset
+      Discourse.warn_exception(error, message: "Failed to apply the policy in post #{post.id}")
+    end
+
+    def self.reconcile(doc:, post:)
+      Post.transaction do
+        current_raw = Post.with_deleted.lock.where(id: post.id).pick(:raw)
+        new(doc:, post:, submitted: false).call if current_raw == post.raw
+      end
     end
 
     def self.policy_node(doc)
       doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
     end
+
+    def self.after_quote?(policy)
+      policy
+        .xpath("ancestor::* | preceding::*")
+        .any? { |node| node.matches?(".quote, .chat-transcript") } ||
+        policy.xpath("preceding::text()").any? { |node| node.text.match?(QUOTE_TAG) }
+    end
+
+    def self.cooked_fragment(text)
+      Nokogiri::HTML5.fragment(PrettyText.cook(text))
+    end
+
+    private_class_method :new, :after_quote?, :cooked_fragment
 
     def initialize(doc:, post:, submitted:)
       @doc = doc
@@ -170,6 +204,7 @@ module DiscoursePolicy
         end
       else
         post_policy.renew_days = nil
+        post_policy.renew_interval = nil
         post_policy.renew_start = nil
         post_policy.next_renew_at = nil
       end
@@ -194,11 +229,9 @@ module DiscoursePolicy
     end
 
     def apply_reminder(post_policy:, policy_node:)
-      reminder = policy_node["data-reminder"]
-      return if reminder.blank?
-
-      post_policy.reminder = reminder
-      post_policy.last_reminded_at ||= Time.zone.now
+      post_policy.reminder = policy_node["data-reminder"].presence
+      post_policy.last_reminded_at =
+        post_policy.reminder && (post_policy.last_reminded_at || Time.zone.now)
     end
 
     def sync_policy_node_attributes(policy_node:, post_policy:)

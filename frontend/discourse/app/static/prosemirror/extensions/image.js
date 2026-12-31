@@ -239,7 +239,12 @@ const extension = {
         ? ' "' + node.attrs.title.replace(/["[]/g, "\\$&") + '"'
         : "";
 
-      state.write(`![${alt}${dimensions}${extras}](${escapedSrc}${title})`);
+      state.write(
+        `![${alt}${dimensions}${extras}](${escapedSrc}${title})`.replace(
+          /[\r\n]+/g,
+          " "
+        )
+      );
     },
   },
 

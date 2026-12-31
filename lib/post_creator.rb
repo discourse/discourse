@@ -601,8 +601,6 @@ class PostCreator
       locale
     ].each { |a| post.public_send("#{a}=", @opts[a]) if @opts[a].present? }
 
-    post.user_submitted_raw = post.raw if @opts[:user_submitted]
-
     if post.system_generated_post_length_overhead.to_i.positive?
       post.system_generated_post_length_overhead_actor = @opts[:acting_user] || @user
     end

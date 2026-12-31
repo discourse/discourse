@@ -72,10 +72,23 @@ after_initialize do
     true
   end
 
-  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.call(doc:, post:) }
+  on(:post_created) do |post, opts|
+    if opts[:user_submitted] && post.raw == opts[:raw]
+      DiscoursePolicy::PostPolicySync.submit(post:, previous_raw: "")
+    end
+  end
+
+  on(:before_edit_post) do |post, fields, revisor|
+    previous_raw, = revisor.post_changes["raw"]
+    if previous_raw && revisor.opts[:user_submitted] && post.raw == fields[:raw]
+      DiscoursePolicy::PostPolicySync.submit(post:, previous_raw:)
+    end
+  end
+
+  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.reconcile(doc:, post:) }
 
   on(:post_moved) do |new_post, _original_topic_id, old_post|
-    if new_post.id != old_post.id && !new_post.wiki? && (policy = old_post.post_policy)
+    if new_post.id != old_post.id && !old_post.wiki? && (policy = old_post.post_policy)
       new_post.post_policy = policy.dup.tap { |copy| copy.groups = policy.groups }
       new_post.upsert_custom_fields(DiscoursePolicy::HAS_POLICY => true)
     end

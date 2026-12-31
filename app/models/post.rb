@@ -93,8 +93,7 @@ class Post < ActiveRecord::Base
                 :system_generated_post_length_overhead,
                 :system_generated_post_length_overhead_actor,
                 :skip_unique_check,
-                :skip_validation,
-                :user_submitted_raw
+                :skip_validation
 
   MISSING_UPLOADS = "missing uploads"
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"

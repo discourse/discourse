@@ -133,7 +133,7 @@ const extension: RichEditorExtension = {
           ? ` "${mark.attrs.title.replace(/["[]/g, "\\$&")}"`
           : "";
 
-        return `${attachment}](${href}${title})`;
+        return `${attachment}](${href}${title})`.replace(/[\r\n]+/g, " ");
       },
       mixable: true,
     },
