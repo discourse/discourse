@@ -186,10 +186,75 @@ RSpec.describe DistributedCache do
   it "deduplicates dirty trackers for repeated clears within the same transaction" do
     ActiveRecord::Base.transaction(requires_new: true) do
       5.times { cache.clear }
-      dirty = cache.instance_variable_get(:@dirty_transactions)
-      expect(dirty.values.sum(&:size)).to eq(1)
+      expect(cache.instance_variable_get(:@dirty_transactions).size).to eq(1)
       raise ActiveRecord::Rollback
     end
+  end
+
+  it "consolidates committed sibling savepoints to one tracker and one commit clear" do
+    messages =
+      MessageBus.track_publish("/distributed_hash") do
+        ActiveRecord::Base.transaction(requires_new: true) do
+          10.times { ActiveRecord::Base.transaction(requires_new: true) { cache.clear } }
+          expect(cache.instance_variable_get(:@dirty_transactions).size).to eq(1)
+        end
+      end
+
+    expect(messages.size).to eq(1)
+    expect(cache.instance_variable_get(:@dirty_transactions)).to be_empty
+  end
+
+  it "stays dirty and rebinds when an inner savepoint commits inside a non-joinable outer transaction" do
+    target_cache = cache
+    target_cache.fetch_local("k", ttl_seconds: 60.0) { "initial" }
+    seen_during_inner_commit = nil
+
+    ActiveRecord::Base.transaction(requires_new: true, joinable: false) do
+      ActiveRecord::Base.transaction(requires_new: true) do
+        ActiveRecord::Base.connection.add_transaction_record(
+          Class
+            .new do
+              define_method(:committed!) do |*|
+                seen_during_inner_commit =
+                  target_cache.fetch_local("k", ttl_seconds: 60.0) { "during_commit" }
+              end
+
+              define_method(:before_committed!) { |*| }
+              define_method(:rolledback!) { |*| }
+              define_method(:trigger_transactional_callbacks?) { true }
+            end
+            .new,
+        )
+        target_cache.clear
+      end
+      expect(seen_during_inner_commit).to eq("during_commit")
+      expect(target_cache.fetch_local("k", ttl_seconds: 60.0) { "outer_dirty" }).to eq(
+        "outer_dirty",
+      )
+      expect(target_cache.instance_variable_get(:@dirty_transactions).size).to eq(1)
+      raise ActiveRecord::Rollback
+    end
+
+    expect(target_cache.fetch_local("k", ttl_seconds: 60.0) { "rebuilt" }).to eq("initial")
+    expect(target_cache.instance_variable_get(:@dirty_transactions)).to be_empty
+  end
+
+  it "settles and clears in committed! when no real transaction remains open" do
+    cache.fetch_local("k", ttl_seconds: 60.0) { "before" }
+    connection = ActiveRecord::Base.connection
+    tracker = nil
+    connection.stubs(:transaction_open?).returns(true)
+    connection.stubs(:current_transaction).returns(stub(open?: true, state: nil))
+    connection.stubs(:add_transaction_record).with { |record| tracker = record }
+    DB.stubs(:transaction_open?).returns(true)
+
+    cache.clear
+
+    connection.stubs(:transaction_open?).returns(false)
+    tracker.committed!
+
+    expect(cache.instance_variable_get(:@dirty_transactions)).to be_empty
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "after" }).to eq("after")
   end
 
   it "does not mark a new transaction dirty after a connection resets its transaction manager" do
@@ -208,13 +273,14 @@ RSpec.describe DistributedCache do
     expect(cache.instance_variable_get(:@dirty_transactions)).to be_empty
   end
 
-  it "prunes trackers whose owning thread has died" do
-    connection = ActiveRecord::Base.connection
-    dead_owner = stub(alive?: false)
+  it "prunes trackers when ownership transfers to another live owner or the pool is discarded" do
+    original_owner = stub(alive?: true)
+    reaper_owner = stub(alive?: true)
+    pool = stub(discarded?: false)
     fake_connection =
       stub(
-        owner: dead_owner,
-        pool: connection.pool,
+        owner: original_owner,
+        pool: pool,
         transaction_manager: Object.new,
         transaction_open?: true,
         current_transaction: stub(open?: true, state: nil),
@@ -225,9 +291,21 @@ RSpec.describe DistributedCache do
     DB.stubs(:transaction_open?).returns(true)
     cache.clear
 
+    fake_connection.stubs(:owner).returns(reaper_owner)
     ActiveRecord::Base.unstub(:connection)
     DB.unstub(:transaction_open?)
     expect(cache.fetch_local("k", ttl_seconds: 60.0) { "fresh" }).to eq("fresh")
+    expect(cache.instance_variable_get(:@dirty_transactions)).to be_empty
+
+    fake_connection.stubs(:owner).returns(original_owner)
+    ActiveRecord::Base.stubs(:connection).returns(fake_connection)
+    DB.stubs(:transaction_open?).returns(true)
+    cache.clear
+
+    pool.stubs(:discarded?).returns(true)
+    ActiveRecord::Base.unstub(:connection)
+    DB.unstub(:transaction_open?)
+    expect(cache.fetch_local("k2", ttl_seconds: 60.0) { "fresh2" }).to eq("fresh2")
     expect(cache.instance_variable_get(:@dirty_transactions)).to be_empty
   end
 end

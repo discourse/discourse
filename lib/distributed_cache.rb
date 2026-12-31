@@ -13,6 +13,7 @@ class DistributedCache < MessageBus::DistributedCache
     def initialize(cache:, connection:, db:, transaction:)
       @cache = cache
       @connection = connection
+      @owner = connection.owner
       @pool = connection.pool
       @transaction_manager = connection.transaction_manager
       @db = db
@@ -22,13 +23,13 @@ class DistributedCache < MessageBus::DistributedCache
 
     def open?
       return false if @settled
-      return false if !@connection.owner&.alive? || !@connection.transaction_open?
+      return false if !@owner&.alive? || !@connection.owner.equal?(@owner)
+      return false if !@connection.transaction_open? || @pool.discarded?
       return false if !@connection.pool.equal?(@pool)
       return false if !@connection.transaction_manager.equal?(@transaction_manager)
       return true if @transaction.open?
 
-      state = @transaction.state
-      state&.committed? && !state.fully_committed?
+      @transaction.state&.committed? || false
     end
 
     def rebind!(transaction)
@@ -175,11 +176,10 @@ class DistributedCache < MessageBus::DistributedCache
 
     @dirty_mutex.synchronize do
       prune_dirty_transactions!
-      trackers = (@dirty_transactions[dirty_key] ||= {})
-      return if trackers.key?(transaction.object_id)
+      return if @dirty_transactions.key?(dirty_key)
 
       tracker = TransactionDirtyTracker.new(cache: self, connection:, db:, transaction:)
-      trackers[transaction.object_id] = tracker
+      @dirty_transactions[dirty_key] = tracker
     end
 
     connection.add_transaction_record(tracker)
@@ -190,20 +190,13 @@ class DistributedCache < MessageBus::DistributedCache
     rebind = false
 
     @dirty_mutex.synchronize do
-      trackers = @dirty_transactions[dirty_key]
-      if trackers
-        old_id = tracker.transaction.object_id
-        trackers.delete(old_id) if trackers[old_id].equal?(tracker)
-
-        if trackers.key?(transaction.object_id)
-          tracker.mark_settled!
-        else
-          tracker.rebind!(transaction)
-          trackers[transaction.object_id] = tracker
-          rebind = true
-        end
-      else
+      existing = @dirty_transactions[dirty_key]
+      if existing && !existing.equal?(tracker) && existing.open?
         tracker.mark_settled!
+      else
+        tracker.rebind!(transaction)
+        @dirty_transactions[dirty_key] = tracker
+        rebind = true
       end
     end
 
@@ -213,19 +206,11 @@ class DistributedCache < MessageBus::DistributedCache
   def untrack_dirty_transaction!(tracker:)
     dirty_key = [tracker.transaction_manager.object_id, tracker.db]
     @dirty_mutex.synchronize do
-      trackers = @dirty_transactions[dirty_key]
-      return if trackers.nil?
-
-      transaction_id = tracker.transaction.object_id
-      trackers.delete(transaction_id) if trackers[transaction_id].equal?(tracker)
-      @dirty_transactions.delete(dirty_key) if trackers.empty?
+      @dirty_transactions.delete(dirty_key) if @dirty_transactions[dirty_key].equal?(tracker)
     end
   end
 
   def prune_dirty_transactions!
-    @dirty_transactions.delete_if do |_key, trackers|
-      trackers.keep_if { |_id, tracker| tracker.open? }
-      trackers.empty?
-    end
+    @dirty_transactions.keep_if { |_key, tracker| tracker.open? }
   end
 end
