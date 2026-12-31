@@ -458,6 +458,7 @@ RSpec.describe UsernameValidator do
       end
     end
   end
+
   describe ".clashing_with_existing_route?" do
     it "returns true when a username clashes with an existing route" do
       expect(UsernameValidator.clashing_with_existing_route?("check_username")).to eq(true)
