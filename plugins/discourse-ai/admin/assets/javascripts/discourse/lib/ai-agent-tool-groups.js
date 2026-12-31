@@ -76,6 +76,8 @@ const TOOL_GROUPS = {
     "SilenceUser",
     "SuspendUser",
     "UnlistTopic",
+    "UnsilenceUser",
+    "UnsuspendUser",
   ],
   site_settings: [
     "ChangeSiteSetting",
