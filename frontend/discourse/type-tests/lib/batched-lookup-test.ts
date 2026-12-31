@@ -1,6 +1,5 @@
 import { expectTypeOf } from "expect-type";
 import { BatchedLookup } from "discourse/lib/batched-lookup";
-import { MultiCache } from "discourse/lib/multi-cache";
 
 interface Gadget {
   id: number;
@@ -22,8 +21,3 @@ expectTypeOf(lookup.fetch([1])).resolves.toEqualTypeOf<
 // Keys must match the fetcher's.
 // @ts-expect-error a string key is not a number
 void lookup.fetch(["1"]);
-
-// The old name is the same class.
-expectTypeOf<MultiCache<number, Gadget>>().toEqualTypeOf<
-  BatchedLookup<number, Gadget>
->();

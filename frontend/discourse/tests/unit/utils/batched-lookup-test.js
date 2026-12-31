@@ -2,7 +2,6 @@ import { run } from "@ember/runloop";
 import { settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { BatchedLookup } from "discourse/lib/batched-lookup";
-import { MultiCache } from "discourse/lib/multi-cache";
 
 module("Unit | Utils | batched-lookup", function (hooks) {
   let requests, lookup;
@@ -154,9 +153,5 @@ module("Unit | Utils | batched-lookup", function (hooks) {
 
     requests[1].resolve(new Map([[10, "new"]]));
     assert.strictEqual((await response).get(10), "new");
-  });
-
-  test("the old name and path give the same class", function (assert) {
-    assert.strictEqual(MultiCache, BatchedLookup);
   });
 });
