@@ -132,4 +132,119 @@ describe Chat::AgentTools do
       expect(result[:status]).to eq("error")
     end
   end
+
+  describe Chat::AgentTools::SendChatMessage do
+    it "sends a message as the requester in a private conversation and refuses shared or restricted contexts" do
+      ctx = private_context
+      expect(described_class.name).to eq("chat_message_create")
+      expect(described_class.available_for_context?(ctx)).to eq(true)
+
+      result =
+        described_class.new(
+          { channel_id: channel.id, message: "Hello from agent" },
+          bot_user: Discourse.system_user,
+          llm: nil,
+          context: ctx,
+        ).invoke
+
+      created = Chat::Message.find(result[:id])
+      expect(created.user_id).to eq(user.id)
+      expect(created.chat_channel_id).to eq(channel.id)
+      expect(created.message).to eq("Hello from agent")
+
+      private_channel = Fabricate(:private_category_channel)
+      expect(
+        described_class.new(
+          { channel_id: private_channel.id, message: "Blocked" },
+          bot_user: Discourse.system_user,
+          llm: nil,
+          context: ctx,
+        ).invoke[
+          :status
+        ],
+      ).to eq("error")
+
+      shared = public_context
+      expect(described_class.available_for_context?(shared)).to eq(false)
+      expect(
+        described_class.new(
+          { channel_id: channel.id, message: "Blocked in shared" },
+          bot_user: Discourse.system_user,
+          llm: nil,
+          context: shared,
+        ).invoke,
+      ).to eq(
+        status: "error",
+        error: I18n.t("discourse_ai.ai_bot.mcp_tool.private_conversation_required"),
+      )
+    end
+
+    it "does not queue an AI reply loop when sending to a bot DM and enforces chat rate limits" do
+      SiteSetting.discourse_ai_enabled = true
+      SiteSetting.ai_bot_enabled = true
+      SiteSetting.ai_bot_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
+      Group.refresh_automatic_groups!(:trust_level_0)
+      llm_model = Fabricate(:fake_model)
+      SiteSetting.ai_default_llm_model = "custom:#{llm_model.id}"
+      agent =
+        AiAgent.create!(
+          name: "ChatLoopTestAgent",
+          description: "Test",
+          system_prompt: "Test",
+          default_llm_id: llm_model.id,
+          allowed_group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+          allow_chat_direct_messages: true,
+        )
+      agent.ensure_user!
+      dm_channel = Fabricate(:direct_message_channel, users: [user, agent.user])
+
+      expect do
+        Chat::CreateMessage.call(
+          params: {
+            chat_channel_id: dm_channel.id,
+            message: "Direct user message",
+          },
+          guardian: user.guardian,
+        )
+      end.to change { Jobs::CreateAiChatReply.jobs.size }.by(1)
+
+      expect do
+        result =
+          described_class.new(
+            { channel_id: dm_channel.id, message: "Hello bot" },
+            bot_user: agent.user,
+            llm: nil,
+            context: private_context,
+          ).invoke
+        expect(Chat::Message.find(result[:id]).user_id).to eq(user.id)
+      end.not_to change { Jobs::CreateAiChatReply.jobs.size }
+
+      ctx = private_context
+      begin
+        RateLimiter.enable
+        SiteSetting.chat_allowed_messages_for_other_trust_levels = 1
+        expect(
+          described_class.new(
+            { channel_id: channel.id, message: "First allowed" },
+            bot_user: Discourse.system_user,
+            llm: nil,
+            context: ctx,
+          ).invoke,
+        ).to include(channel_id: channel.id)
+
+        expect do
+          limited =
+            described_class.new(
+              { channel_id: channel.id, message: "Rate limited" },
+              bot_user: Discourse.system_user,
+              llm: nil,
+              context: ctx,
+            ).invoke
+          expect(limited[:status]).to eq("error")
+        end.not_to change(Chat::Message, :count)
+      ensure
+        RateLimiter.disable
+      end
+    end
+  end
 end

@@ -144,9 +144,14 @@ module Chat
         )
 
       def self.call(arguments:, request_context:)
-        if !request_context.guardian.can_chat?
-          raise DiscourseMcp::ToolError, "Unable to create chat message"
-        end
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          create!(arguments, guardian: request_context.guardian),
+        )
+      end
+
+      def self.create!(arguments, guardian:)
+        raise DiscourseMcp::ToolError, "Unable to create chat message" if !guardian.can_chat?
+        Chat::MessageRateLimiter.run!(guardian.user)
         result =
           Chat::CreateMessage.call(
             params: {
@@ -155,15 +160,15 @@ module Chat
               thread_id: arguments["thread_id"],
               in_reply_to_id: arguments["reply_to_message_id"],
             },
-            guardian: request_context.guardian,
+            guardian:,
           )
         raise DiscourseMcp::ToolError, "Unable to create chat message" if result.failure?
         message = result.message_instance
-        DiscourseMcp::ToolHelpers.text_and_structured(
+        {
           id: message.id,
           channel_id: message.chat_channel_id,
           created_at: message.created_at.iso8601,
-        )
+        }
       end
     end
   end
