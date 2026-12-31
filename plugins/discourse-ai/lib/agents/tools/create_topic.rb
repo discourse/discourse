@@ -7,18 +7,16 @@ module DiscourseAi
         MCP_IDENTIFIER = "discourse_create_topic"
 
         def self.signature
-          schema = mcp_json_schema
-          schema["properties"].delete("author_username")
           {
             name: name,
             description:
               "Creates a topic (not a personal message) as the requester. When the site holds the topic for review, queued is true and the IDs are null. Do not submit a queued topic again.",
-            json_schema: schema,
+            json_schema: mcp_json_schema(without: [:author_username]),
           }
         end
 
         def invoke
-          if !context.user&.human?
+          if !context&.user.is_a?(User) || !context.user.human?
             return error_response(I18n.t("discourse_ai.ai_bot.topic_writes.errors.not_allowed"))
           end
 

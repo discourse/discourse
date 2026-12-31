@@ -184,4 +184,54 @@ describe DiscourseAi::Agents::Tools do
       error: I18n.t("discourse_ai.ai_bot.topic_writes.errors.not_allowed"),
     )
   end
+
+  it "queues approval when require_approval is enabled on the agent for UpdateTopic and SetPostDeleted" do
+    llm_model = Fabricate(:fake_model)
+    agent =
+      AiAgent.create!(
+        name: "ApprovalTopicWritesAgent",
+        description: "Test",
+        system_prompt: "Test",
+        tools: %w[UpdateTopic SetPostDeleted],
+        require_approval: true,
+        default_llm_id: llm_model.id,
+        allowed_group_ids: [Group::AUTO_GROUPS[:staff]],
+      )
+    agent.ensure_user!
+    bot = DiscourseAi::Agents::Bot.as(agent.user, agent: agent.class_instance.new, model: llm_model)
+
+    other_topic = Fabricate(:topic, user:, category:)
+    Fabricate(:post, topic: other_topic, user:)
+    destination = Fabricate(:category)
+    ctx = DiscourseAi::Agents::BotContext.new(user: admin, messages: [])
+
+    update_tool =
+      DiscourseAi::Agents::Tools::UpdateTopic.new(
+        { topic_id: other_topic.id, category_id: destination.id },
+        bot_user: agent.user,
+        llm: nil,
+        context: ctx,
+      )
+    update_result = bot.send(:invoke_tool, update_tool, ctx) { |*_| }
+    expect(update_result[:status]).to eq("pending_approval")
+    expect(other_topic.reload.category_id).to eq(category.id)
+    expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success
+    expect(other_topic.reload.category_id).to eq(destination.id)
+
+    admin_topic = Fabricate(:topic, user: admin, category:)
+    opening_post = Fabricate(:post, topic: admin_topic, user: admin)
+    Fabricate(:post, topic: admin_topic, user:, post_number: 2)
+    delete_tool =
+      DiscourseAi::Agents::Tools::SetPostDeleted.new(
+        { post_id: opening_post.id, deleted: true },
+        bot_user: agent.user,
+        llm: nil,
+        context: ctx,
+      )
+    delete_result = bot.send(:invoke_tool, delete_tool, ctx) { |*_| }
+    expect(delete_result[:status]).to eq("pending_approval")
+    expect(admin_topic.reload.deleted_at).to be_nil
+    expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success
+    expect(admin_topic.reload.deleted_at).to be_present
+  end
 end
