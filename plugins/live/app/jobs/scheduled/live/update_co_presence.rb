@@ -11,7 +11,7 @@ module Jobs
       def execute(_args)
         return unless SiteSetting.live_enabled && SiteSetting.live_analytics_enabled
 
-        each_active_room do |room_id|
+        ::Live::ParticipantTracker.recently_active_room_ids.each do |room_id|
           # Bounded by the site capacity ceiling even if Redis holds strays,
           # since the pair count below grows quadratically.
           user_ids =
@@ -30,16 +30,6 @@ module Jobs
       end
 
       private
-
-      def each_active_room(&block)
-        namespace = ::Live::ParticipantTracker::KEY_NAMESPACE
-        key_pattern = /#{Regexp.escape(namespace)}:(\d+):participants/
-        Discourse
-          .redis
-          .scan_each(match: "#{namespace}:*:participants") do |key|
-            yield Regexp.last_match(1).to_i if key =~ key_pattern
-          end
-      end
 
       def upsert_co_presence(user_a, user_b, date)
         record =
