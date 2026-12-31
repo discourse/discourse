@@ -1132,14 +1132,8 @@ class TopicsController < ApplicationController
       )
     end
 
-<<<<<<< refs/backport/target
-    topic_id = allowed_params[:topic_id].to_i
-    topic_time = allowed_params[:topic_time].to_i
-    timings = allowed_params[:timings].to_h || {}
-=======
+    topic_id = params.permit(:topic_id)[:topic_id].to_i
     topic_time = parse_topic_time_param(params[:topic_time])
-    topic_id = find_visible_topic_from_topic_id.id
->>>>>>> refs/backport/source
 
     # ensure we capture current user for the block
     user = current_user
