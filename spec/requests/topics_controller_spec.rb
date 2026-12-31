@@ -1893,8 +1893,6 @@ RSpec.describe TopicsController do
 
       PostTiming.create!(topic: topic, user: user, post_number: 2, msecs: 100)
 
-      user.user_stat.update!(first_unread_at: Time.now + 1.week)
-
       topic_user = TopicUser.find_by(topic_id: topic.id, user_id: user.id)
 
       topic_user.update!(last_read_post_number: 2)
@@ -1927,9 +1925,6 @@ RSpec.describe TopicsController do
       expect(TopicUser.where(topic: topic, user: user, last_read_post_number: 1).exists?).to eq(
         true,
       )
-
-      user.user_stat.reload
-      expect(user.user_stat.first_unread_at).to eq_time(topic.updated_at)
 
       first_notification.reload
       second_notification.reload

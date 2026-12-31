@@ -129,14 +129,25 @@ class TopicsBulkAction
     highest_number_source_column =
       @user.whisperer? ? "highest_staff_post_number" : "highest_post_number"
 
-    sql = <<~SQL
+    # A first read up to the public maximum may leave trailing whispers unread.
+    builder = UserStat.tracking_update_builder <<~SQL
       UPDATE topic_users tu
       SET last_read_post_number = t.#{highest_number_source_column}
       FROM topics t
-      WHERE t.id = tu.topic_id AND tu.user_id = :user_id AND t.id IN (:topic_ids)
+      WHERE t.id = tu.topic_id
+        AND tu.user_id = :user_id
+        AND t.id IN (:topic_ids)
+        AND (tu.last_read_post_number IS NULL OR tu.last_read_post_number < t.#{highest_number_source_column})
+      RETURNING tu.user_id,
+                tu.notification_level >= :tracking AND t.archetype <> 'private_message'
+                  AND tu.last_read_post_number < t.highest_staff_post_number AS needs_invalidation
     SQL
 
-    DB.exec(sql, user_id: @user.id, topic_ids: @topic_ids)
+    builder.exec(
+      user_id: @user.id,
+      topic_ids: @topic_ids,
+      tracking: TopicUser.notification_levels[:tracking],
+    )
     TopicTrackingState.publish_dismiss_new_posts(@user.id, topic_ids: @topic_ids.sort)
 
     @changed_ids.concat @topic_ids

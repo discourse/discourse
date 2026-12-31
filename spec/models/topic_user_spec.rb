@@ -67,6 +67,32 @@ RSpec.describe TopicUser do
     TopicUser.change(user, topic, last_emailed_post_number: 1)
   end
 
+  describe ".update_last_read" do
+    it "includes older topics when the user crosses the tracking threshold or starts reading" do
+      promoted, started =
+        Fabricate.times(2, :topic, highest_post_number: 3, updated_at: 2.years.ago)
+      Fabricate(:topic_user_regular, user: new_user, topic: promoted, last_read_post_number: 1)
+      Fabricate(:topic_user_tracking, user: new_user, topic: started, last_read_post_number: nil)
+      UserStat.refresh_unread_checkpoint(new_user.id)
+
+      TopicUser.update_last_read(new_user, promoted.id, 2, 1, 1001)
+      TopicUser.update_last_read(new_user, started.id, 1, 1, 1)
+
+      expect(TopicQuery.new(new_user).list_unread.topics).to contain_exactly(promoted, started)
+    end
+
+    it "advances a tracked read position without writing to user_stats" do
+      historical = Fabricate(:topic, highest_post_number: 3, updated_at: 2.years.ago)
+      state = Fabricate(:topic_user_tracking, user:, topic: historical, last_read_post_number: 1)
+      UserStat.refresh_unread_checkpoint(user.id)
+
+      queries = track_sql_queries { TopicUser.update_last_read(user, historical.id, 2, 0, 1) }
+
+      expect(state.reload.last_read_post_number).to eq(2)
+      expect(queries.grep(/UPDATE "?user_stats"?/i)).to be_empty
+    end
+  end
+
   describe "unpinned" do
     it "defaults to blank" do
       ensure_topic_user

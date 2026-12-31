@@ -14,6 +14,23 @@ RSpec.describe UserOption do
     end
   end
 
+  it "includes historical unread topics after lowering the automatic tracking threshold" do
+    user = Fabricate(:user)
+    topic = Fabricate(:topic, highest_post_number: 2, updated_at: 2.years.ago)
+    Fabricate(
+      :topic_user_regular,
+      user:,
+      topic:,
+      last_read_post_number: 1,
+      total_msecs_viewed: 1000,
+    )
+    UserStat.refresh_unread_checkpoint(user.id)
+
+    user.user_option.update!(auto_track_topics_after_msecs: 0)
+
+    expect(TopicQuery.new(user).list_unread.topics).to eq([topic])
+  end
+
   describe "defaults" do
     fab!(:user)
 

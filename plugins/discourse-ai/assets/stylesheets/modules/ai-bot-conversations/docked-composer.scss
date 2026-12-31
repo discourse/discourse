@@ -296,8 +296,20 @@ body.has-ai-bot-docked-composer {
   padding: 0.25em;
 }
 
-// Floating scroll indicator: appears above the composer when content is below.
-// Shows animated dots while streaming, a chevron-down arrow otherwise.
+.ai-bot-docked-composer__status:has(.docked-composer-presence) {
+  // Keep the editor in the same place when presence or the down button changes.
+  display: grid;
+  place-items: center;
+  block-size: 2.25rem;
+
+  .ai-bot-scroll-indicator {
+    position: static;
+    transform: none;
+    max-inline-size: 100%;
+  }
+}
+
+// Floats above composers without a reply presence row.
 .ai-bot-scroll-indicator {
   position: absolute;
   bottom: calc(100% + 0.75em);
@@ -306,21 +318,45 @@ body.has-ai-bot-docked-composer {
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.4em 0.8em;
+  max-inline-size: calc(
+    100% - var(--docked-composer-content-offset) - var(--space-4)
+  );
   background: var(--secondary);
   border: 1px solid var(--content-border-color);
   border-radius: 2em;
-  cursor: pointer;
 
-  // reset native button styles
-  appearance: none;
-  font: inherit;
+  &:not(:has(.presence-users, .ai-bot-scroll-indicator__button)) {
+    visibility: hidden;
+  }
 
-  .d-icon {
-    width: 0.875em;
-    height: 0.875em;
-    color: var(--primary-medium);
+  &:has(.presence-users) {
+    padding-inline-start: var(--space-2);
+    padding-block: var(--space-1);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ai-bot-presence-pop 420ms cubic-bezier(0.2, 0.75, 0.25, 1);
+
+      .presence-users {
+        animation: ai-bot-presence-reveal 220ms ease-out 90ms backwards;
+      }
+    }
+  }
+
+  &:has(.presence-users):not(:has(.ai-bot-scroll-indicator__button)) {
+    padding-inline-end: var(--space-2);
+  }
+
+  &__button.btn {
+    flex-shrink: 0;
+    min-height: auto;
+    padding: 0.4em 0.8em;
+    border-radius: 2em;
+
+    .d-icon {
+      width: 0.875em;
+      height: 0.875em;
+      color: var(--primary-medium);
+    }
   }
 
   &:hover {
@@ -353,6 +389,42 @@ body.has-ai-bot-docked-composer {
     &:nth-child(3) {
       animation-delay: 0.4s;
     }
+  }
+}
+
+@keyframes ai-bot-presence-pop {
+  0% {
+    clip-path: circle(4px);
+    filter: blur(1.5px);
+    transform: scale(0.85, 0.85);
+  }
+
+  42% {
+    clip-path: circle(100%);
+    filter: blur(0);
+    transform: scale(1.08, 0.84);
+  }
+
+  68% {
+    transform: scale(0.97, 1.07);
+  }
+
+  86% {
+    transform: scale(1.01, 0.98);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ai-bot-presence-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 

@@ -135,13 +135,14 @@ class TagUser < ActiveRecord::Base
   end
 
   def self.auto_watch(opts)
-    builder = DB.build <<~SQL
+    builder = UserStat.tracking_update_builder(<<~SQL, topic_touched: opts[:topic_touched])
       UPDATE topic_users
          SET notification_level = CASE WHEN should_watch THEN :watching ELSE :tracking END
            , notifications_reason_id = CASE WHEN should_watch THEN :auto_watch_tag ELSE NULL END
         FROM (
             SELECT tu.topic_id
                  , tu.user_id
+                 , tu.notification_level = :regular AS was_regular
                  , CASE WHEN MAX(tag_users.notification_level) = :watching THEN true ELSE false END should_watch
                  , CASE WHEN MAX(tag_users.notification_level) IS NULL AND tu.notification_level = :watching AND tu.notifications_reason_id = :auto_watch_tag THEN true ELSE false END should_track
                FROM topic_users tu
@@ -153,6 +154,8 @@ class TagUser < ActiveRecord::Base
       WHERE X.topic_id = topic_users.topic_id
         AND X.user_id = topic_users.user_id
         AND (should_track OR should_watch)
+      RETURNING topic_users.user_id,
+                X.should_watch AND X.was_regular AND topic_users.last_read_post_number IS NOT NULL AS needs_invalidation
     SQL
 
     builder.where("tu.notification_level IN (:tracking, :regular, :watching)")
@@ -165,17 +168,17 @@ class TagUser < ActiveRecord::Base
     user_ids = opts[:user_ids] || opts[:user_id]
     builder.where("tu.user_id IN (:user_ids)", user_ids:) if user_ids.present?
 
-    builder.exec(
+    builder.query_single(
       watching: notification_levels[:watching],
       tracking: notification_levels[:tracking],
       regular: notification_levels[:regular],
       auto_watch_tag: TopicUser.notification_reasons[:auto_watch_tag],
       user_changed: TopicUser.notification_reasons[:user_changed],
-    )
+    ).first
   end
 
   def self.auto_track(opts)
-    builder = DB.build <<~SQL
+    builder = UserStat.tracking_update_builder(<<~SQL, topic_touched: opts[:topic_touched])
       UPDATE topic_users
          SET notification_level = :tracking
            , notifications_reason_id = :auto_track_tag
@@ -191,6 +194,7 @@ class TagUser < ActiveRecord::Base
          AND COALESCE(topic_users.notifications_reason_id, 0) != :user_changed
          AND topic_users.topic_id = X.topic_id
          AND topic_users.user_id = X.user_id
+      RETURNING topic_users.user_id, topic_users.last_read_post_number IS NOT NULL AS needs_invalidation
     SQL
 
     if topic_id = opts[:topic_id]
@@ -200,12 +204,12 @@ class TagUser < ActiveRecord::Base
     user_ids = opts[:user_ids] || opts[:user_id]
     builder.where("tu.user_id IN (:user_ids)", user_ids:) if user_ids.present?
 
-    builder.exec(
+    builder.query_single(
       tracking: notification_levels[:tracking],
       regular: notification_levels[:regular],
       auto_track_tag: TopicUser.notification_reasons[:auto_track_tag],
       user_changed: TopicUser.notification_reasons[:user_changed],
-    )
+    ).first
   end
 
   def self.notification_levels_for(user, guardian: nil)

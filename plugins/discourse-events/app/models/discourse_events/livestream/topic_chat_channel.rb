@@ -108,6 +108,7 @@ module DiscourseEvents
         messages =
           chat_channel
             .chat_messages
+            .excluding_deleted_threads
             .where.not(id: reference_message_id)
             .where("chat_messages.id > ?", last_transcribed_message_id.to_i)
             .includes(:user, :chat_channel)
