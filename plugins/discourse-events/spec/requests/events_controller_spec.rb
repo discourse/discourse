@@ -871,7 +871,7 @@ module DiscourseEvents::Events
         end
 
         context "when watching user is not logged" do
-          before { sign_out }
+          before { delete "/session/#{user.username}.json" }
 
           context "when topic is public" do
             it "can see the event" do
