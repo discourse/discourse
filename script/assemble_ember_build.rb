@@ -3,6 +3,7 @@
 # rubocop:disable Discourse/NoChdir
 
 require "bundler/setup"
+require "etc"
 require "fileutils"
 require "tempfile"
 require "open3"
@@ -133,6 +134,126 @@ ensure
   FileUtils.rm_rf(DOWNLOAD_EXTRACT_DIR) if File.exist?(DOWNLOAD_EXTRACT_DIR)
 end
 
+def terminate_process_groups(entries)
+  return if entries.empty?
+
+  Thread.handle_interrupt(SignalException => :never) do
+    entries.each do |entry|
+      Process.kill("TERM", -entry[:pid])
+    rescue Errno::ESRCH, Errno::EPERM
+      nil
+    end
+
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3.0
+    still_running = false
+    loop do
+      entries.each { |entry| entry[:wait_thr].join(0) }
+      still_running =
+        entries.any? do |entry|
+          next true if entry[:wait_thr].alive?
+
+          begin
+            Process.kill(0, -entry[:pid])
+            true
+          rescue Errno::ESRCH, Errno::EPERM
+            false
+          end
+        end
+      break if !still_running || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+      sleep 0.05
+    end
+
+    if still_running
+      entries.each do |entry|
+        begin
+          Process.kill("KILL", -entry[:pid])
+        rescue Errno::ESRCH, Errno::EPERM
+          nil
+        end
+        entry[:wait_thr].join(1)
+      end
+    end
+  end
+end
+
+def run_concurrent_builds(tasks)
+  log_mutex = Mutex.new
+  results = Queue.new
+  running = []
+  finished = []
+  reader_threads = []
+  waiter_threads = []
+
+  tasks.each do |task|
+    spawn_opts = { pgroup: true }
+    spawn_opts[:chdir] = task[:chdir] if task[:chdir]
+    Thread.handle_interrupt(SignalException => :never) do
+      stdin, output, wait_thr = Open3.popen2e(task[:env], *task[:cmd], **spawn_opts)
+      stdin.close
+      running << { task:, output:, wait_thr:, pid: wait_thr.pid }
+    end
+  end
+
+  running.each do |entry|
+    reader_threads << Thread.new(entry) do |proc_entry|
+      proc_entry[:output].each_line do |line|
+        log_mutex.synchronize { STDERR.puts "[#{proc_entry[:task][:name]}] #{line}" }
+      end
+    rescue IOError, SystemCallError
+      nil
+    ensure
+      proc_entry[:output].close if !proc_entry[:output].closed?
+    end
+
+    waiter_threads << Thread.new(entry) do |proc_entry|
+      status = nil
+      error = nil
+      begin
+        status = proc_entry[:wait_thr].value
+        proc_entry[:task][:on_success].call if status.success? && proc_entry[:task][:on_success]
+      rescue => err
+        error = err
+      ensure
+        results << { entry: proc_entry, status:, error: }
+      end
+    end
+  end
+
+  failure = nil
+  running.size.times do
+    result = results.pop
+    if result[:status]&.success? && result[:error].nil?
+      finished << result[:entry]
+      next
+    end
+
+    failure ||= result
+    to_terminate = finished.include?(result[:entry]) ? [] : [result[:entry]]
+    running.each do |other|
+      next if other == result[:entry] || finished.include?(other)
+      to_terminate << other if other[:task][:cancel_on_sibling_failure]
+    end
+    if to_terminate.any?
+      terminate_process_groups(to_terminate)
+      to_terminate.each { |entry| finished << entry if !finished.include?(entry) }
+    end
+  end
+
+  waiter_threads.each(&:join)
+  reader_threads.each { |thread| thread.join(1) }
+
+  if failure
+    detail = failure[:error] ? failure[:error].message : failure[:status].to_s
+    raise "Command failed (#{failure[:entry][:task][:name]}): #{detail}"
+  end
+ensure
+  unfinished = running.reject { |entry| finished.include?(entry) }
+  terminate_process_groups(unfinished) if unfinished.any?
+  waiter_threads.each { |thread| thread.join(1) }
+  reader_threads.each { |thread| thread.join(1) }
+  running.each { |entry| entry[:output].close if !entry[:output].closed? }
+end
+
 build_cmd = %w[pnpm build]
 build_env = { "CI" => "1", "SKIP_DB_AND_REDIS" => "1" }
 
@@ -140,21 +261,46 @@ core_build_reusable =
   existing_core_build_usable? ||
     (!ci_minify? && download_prebuild_assets! && existing_core_build_usable?)
 
-if core_build_reusable
-  log "Reusing existing core ember build. All done."
-else
-  log "Running full core build..."
-  system(build_env, *build_cmd, exception: true, chdir: EMBER_APP_DIR)
-  File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info))
-end
-
+build_plugins = ENV["LOAD_PLUGINS"] != "0"
 build_plugin_env = { "SKIP_DB_AND_REDIS" => "1" }
 
 # Plugin JS usually comes from a prebuilt bundle. When there's no bundle, e.g.
 # in a theme's CI running against a custom core ref, we build it here instead.
 build_plugin_env["LOAD_PLUGINS"] = ENV.fetch("LOAD_PLUGINS", "1")
+build_plugin_cmd = %w[bin/rake assets:precompile:build_plugins]
+concurrent_build = Etc.nprocessors >= 8 && ENV["DISCOURSE_CONCURRENT_EMBER_BUILD"] != "0"
 
-system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
+if core_build_reusable
+  log "Reusing existing core ember build. All done."
+  system(build_plugin_env, *build_plugin_cmd, exception: true) if build_plugins
+elsif build_plugins && concurrent_build
+  log "Running full core and plugin builds concurrently..."
+  expected_build_info = build_info
+  run_concurrent_builds(
+    [
+      {
+        name: "core",
+        env: build_env,
+        cmd: build_cmd,
+        chdir: EMBER_APP_DIR,
+        cancel_on_sibling_failure: true,
+        on_success: -> { File.write(BUILD_INFO_FILE, JSON.pretty_generate(expected_build_info)) },
+      },
+      {
+        name: "plugins",
+        env: build_plugin_env,
+        cmd: build_plugin_cmd,
+        cancel_on_sibling_failure: false,
+      },
+    ],
+  )
+else
+  log "Running full core build..."
+  expected_build_info = build_info
+  system(build_env, *build_cmd, exception: true, chdir: EMBER_APP_DIR)
+  File.write(BUILD_INFO_FILE, JSON.pretty_generate(expected_build_info))
+  system(build_plugin_env, *build_plugin_cmd, exception: true) if build_plugins
+end
 
 if ARGV.include?("--compress")
   files = [
