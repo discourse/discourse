@@ -34,7 +34,8 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
     before { topic.tags = [public_tag, staff_tag] }
 
     it "keeps short posts intact and elides the middle of long posts" do
-      long_post = Fabricate(:post, raw: ("word " * 200).strip, topic: topic, user: user)
+      long_post =
+        Fabricate(:post, raw: ("first " * 100 + "last " * 100).strip, topic: topic, user: user)
 
       expect(research_text).to include(
         post.raw,
@@ -42,7 +43,9 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
         "Post url: /t/-/#{topic.id}/#{long_post.post_number}",
         "... elided 100 tokens ...",
       )
-      expect(research_text.scan(/\bword\b/).size).to eq(100)
+      opening, ending = research_text.split("... elided 100 tokens ...")
+      expect(opening.strip.lines.last.strip).to eq(("first " * 50).strip)
+      expect(ending.strip.lines.first.strip).to eq(("last " * 50).strip)
     end
 
     it "lists the tags that an anonymous user can see" do

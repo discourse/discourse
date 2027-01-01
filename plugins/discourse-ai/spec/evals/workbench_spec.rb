@@ -332,7 +332,7 @@ RSpec.describe DiscourseAi::Evals::Workbench do
       responses = [8, 5].map { |rating| { rating:, explanation: "Feedback" }.to_json }
       allow(runner).to receive(:run).and_return(
         [
-          "answer",
+          "There are 42 users.",
           { raw: "SELECT 1", metadata: { name: "My Query", description: "Counts users" } },
         ],
       )
@@ -343,8 +343,14 @@ RSpec.describe DiscourseAi::Evals::Workbench do
         result = described_class.new(output:, judge_llm:).execute_eval(eval_case, llm)
         expect(result[:classified].pluck(:result)).to eq(%i[pass fail])
         expect(result[:classified].last[:message]).to include("LLM Rating")
-        expect(prompts.first.messages.to_s).to include("answer")
-        expect(prompts.last.messages.to_s).to include("SELECT 1", "My Query", "Counts users")
+        expect(prompts.first.messages.last[:content]).to include(
+          "Candidate output:\nThere are 42 users.",
+        )
+        expect(prompts.last.messages.last[:content]).to include(
+          "SELECT 1",
+          "My Query",
+          "Counts users",
+        )
       end
     end
   end
