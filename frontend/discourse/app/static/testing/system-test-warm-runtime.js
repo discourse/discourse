@@ -61,6 +61,67 @@ function stylesheetSignature(el) {
 const STAFF_EXTRA_LOCALE_PATTERN =
   /\/extra-locales\/[^/]+\/[^/]+\/(admin|wizard)\.js(\?|$)/;
 
+const SYNCED_HEAD_SINGLE_SELECTORS = [
+  'meta[name="csrf-token"]',
+  'meta[name="csrf-param"]',
+  'meta[name="description"]',
+  'meta[name="robots"]',
+  'meta[name="color-scheme"]',
+  'meta[name="google-site-verification"]',
+  'meta[name="discourse_theme_id"]',
+  'meta[name="discourse_theme_preview"]',
+  'meta[name="discourse_current_homepage"]',
+  'meta[name="discourse-track-view-session-id"]',
+  "meta#discourse-error",
+  'meta[name="fragment"]',
+  'meta[name="shared_session_key"]',
+  'meta[name="apple-itunes-app"]',
+  "meta#data-discourse-setup",
+  'meta[name="discourse/config/environment"]',
+  "meta#data-authentication",
+  'link[rel="canonical"]',
+  'link[rel="icon"]',
+  'link[rel="apple-touch-icon"]',
+  'link[rel="search"]',
+  "link#manifest-link",
+];
+
+const SYNCED_HEAD_MULTI_SELECTORS = [
+  'meta[name="theme-color"]',
+  'meta[property^="og:"]',
+  'meta[property^="article:"]',
+  'meta[name^="twitter:"]',
+  'link[rel="alternate"]',
+  'link[rel="prev"]',
+  'link[rel="next"]',
+];
+
+const MANAGED_HEAD_SELECTOR = [
+  ...SYNCED_HEAD_SINGLE_SELECTORS,
+  ...SYNCED_HEAD_MULTI_SELECTORS,
+  "meta[charset]",
+  'meta[name="generator"]',
+  'meta[name="viewport"]',
+  'meta[name="discourse-base-uri"]',
+  'link[rel="preload"]',
+  'link[rel="modulepreload"]',
+  'link[rel="stylesheet"]',
+  'link[rel="manifest"]',
+].join(", ");
+
+function isManagedHeadElement(el) {
+  if (el.tagName === "TITLE" || el.tagName === "SCRIPT") {
+    return true;
+  }
+  if (el.tagName === "STYLE" && el.dataset.rolldownModuleId) {
+    return true;
+  }
+  if (el.tagName === "META" || el.tagName === "LINK") {
+    return el.matches(MANAGED_HEAD_SELECTOR);
+  }
+  return false;
+}
+
 function isStaffExtraLocaleScript(src) {
   return Boolean(src && STAFF_EXTRA_LOCALE_PATTERN.test(src));
 }
@@ -133,14 +194,7 @@ function computeRuntimeKey(doc, cspKey) {
     .map((s) => `${s.id || ""}|${s.type || ""}|${s.textContent.trim()}`);
 
   const customHeadHtml = [...doc.head.children]
-    .filter(
-      (el) =>
-        el.tagName !== "TITLE" &&
-        el.tagName !== "META" &&
-        el.tagName !== "LINK" &&
-        el.tagName !== "SCRIPT" &&
-        !(el.tagName === "STYLE" && el.dataset.rolldownModuleId)
-    )
+    .filter((el) => !isManagedHeadElement(el))
     .map((el) => el.outerHTML);
 
   const customBodyHtml = [...doc.body.children]
@@ -817,6 +871,9 @@ export function installWarmSystemRuntime({
         localStorage.clear();
       } catch {}
       window.name = "";
+      try {
+        window.history.replaceState(null, "", "/__warm_fallback__");
+      } catch {}
     }
     performance.clearMarks();
     performance.clearMeasures();
@@ -1020,50 +1077,17 @@ export function installWarmSystemRuntime({
       for (const attr of [...fetchedDoc.body.attributes]) {
         document.body.setAttribute(attr.name, attr.value);
       }
-      document.body.removeAttribute("style");
       EmbedMode.init();
 
       document.title = fetchedDoc.title;
 
-      for (const selector of [
-        'meta[name="csrf-token"]',
-        'meta[name="csrf-param"]',
-        'meta[name="description"]',
-        'meta[name="robots"]',
-        'meta[name="color-scheme"]',
-        'meta[name="google-site-verification"]',
-        'meta[name="discourse_theme_id"]',
-        'meta[name="discourse_theme_preview"]',
-        'meta[name="discourse_current_homepage"]',
-        'meta[name="discourse-track-view-session-id"]',
-        "meta#discourse-error",
-        'meta[name="fragment"]',
-        'meta[name="shared_session_key"]',
-        'meta[name="apple-itunes-app"]',
-        "meta#data-discourse-setup",
-        'meta[name="discourse/config/environment"]',
-        "meta#data-authentication",
-        'link[rel="canonical"]',
-        'link[rel="icon"]',
-        'link[rel="apple-touch-icon"]',
-        'link[rel="search"]',
-        "link#manifest-link",
-      ]) {
+      for (const selector of SYNCED_HEAD_SINGLE_SELECTORS) {
         syncSingleElement(document.head, fetchedDoc, selector);
       }
 
-      syncElementBySelector(
-        document.head,
-        fetchedDoc,
-        'meta[name="theme-color"]'
-      );
-      syncElementBySelector(document.head, fetchedDoc, 'link[rel="alternate"]');
-      syncElementBySelector(document.head, fetchedDoc, 'meta[property^="og:"]');
-      syncElementBySelector(
-        document.head,
-        fetchedDoc,
-        'meta[name^="twitter:"]'
-      );
+      for (const selector of SYNCED_HEAD_MULTI_SELECTORS) {
+        syncElementBySelector(document.head, fetchedDoc, selector);
+      }
       syncElementBySelector(
         document.head,
         fetchedDoc,
@@ -1229,9 +1253,15 @@ export function installWarmSystemRuntime({
       }
     }
 
-    return warmVisit(url, expectedCspKey, expectedShellId, {
+    const result = await warmVisit(url, expectedCspKey, expectedShellId, {
       pushHistory: true,
     });
+    if (!result.adopted) {
+      try {
+        window.history.replaceState(null, "", "/__warm_fallback__");
+      } catch {}
+    }
+    return result;
   }
 
   window.__discourseWarmRuntime = {
