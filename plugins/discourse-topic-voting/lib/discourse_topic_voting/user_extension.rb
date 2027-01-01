@@ -27,9 +27,9 @@ module DiscourseTopicVoting
       !reached_voting_limit?
     end
 
-    def reached_voting_limit?
+    def reached_voting_limit?(votes_count: nil)
       return false unless SiteSetting.topic_voting_enable_vote_limits
-      vote_count >= vote_limit
+      (votes_count || vote_count) >= vote_limit
     end
 
     def vote_limit
@@ -37,9 +37,9 @@ module DiscourseTopicVoting
       SiteSetting.public_send("topic_voting_tl#{trust_level}_vote_limit")
     end
 
-    def votes_left
+    def votes_left(votes_count: nil)
       return nil unless SiteSetting.topic_voting_enable_vote_limits
-      [vote_limit - vote_count, 0].max
+      [vote_limit - (votes_count || vote_count), 0].max
     end
   end
 end

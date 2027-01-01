@@ -170,15 +170,9 @@ after_initialize do
     results
   end
 
-  add_to_serializer(:current_user, :votes_exceeded) do
-    return false unless SiteSetting.topic_voting_enable_vote_limits
-    votes_count >= object.vote_limit
-  end
+  add_to_serializer(:current_user, :votes_exceeded) { object.reached_voting_limit?(votes_count:) }
   add_to_serializer(:current_user, :votes_count) { @topic_voting_votes_count ||= object.vote_count }
-  add_to_serializer(:current_user, :votes_left) do
-    return nil unless SiteSetting.topic_voting_enable_vote_limits
-    [object.vote_limit - votes_count, 0].max
-  end
+  add_to_serializer(:current_user, :votes_left) { object.votes_left(votes_count:) }
   add_to_serializer(:current_user, :vote_limit) { object.vote_limit }
 
   topic_votes_value_from = ->(values) do
