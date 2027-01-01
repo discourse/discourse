@@ -9,12 +9,18 @@ describe "bin/qunit" do
         [JSON.parse(parsed_result[:args]), JSON.parse(parsed_result[:env])]
       end
 
+    parsed_server_env =
+      if server_result = out.match(/Server env: (?<env>\{.+?\})/m)
+        JSON.parse(server_result[:env])
+      end
+
     OpenStruct.new(
       out: out,
       err: err,
       status: status.exitstatus,
       args: parsed_args,
       env: parsed_env,
+      server_env: parsed_server_env,
       launched_server: out.include?("[dry-run] skipping server startup"),
     )
   end
@@ -254,6 +260,11 @@ describe "bin/qunit" do
     result = run("--standalone")
     expect(result.status).to eq(0)
     expect(result.launched_server).to eq(true)
+    expect(result.server_env).to include(
+      "DISCOURSE_SKIP_EAGER_LOAD" => "1",
+      "DISCOURSE_SKIP_PRELOAD_RAILS" => "1",
+      "APP_SERVER_FORK_THROTTLE" => "0",
+    )
   end
 
   it "enables the browser watchdog with default settings" do
