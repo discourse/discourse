@@ -394,6 +394,19 @@ RSpec.describe UserUpdater do
       expect(user.card_background_upload).to eq(nil)
     end
 
+    it "accepts a public upload as a background when its access control post is deleted" do
+      user = Fabricate(:user, trust_level: 2, refresh_auto_groups: true)
+      upload = Fabricate(:upload, access_control_post: Fabricate(:post, deleted_at: Time.zone.now))
+
+      UserUpdater.new(user, user).update(
+        profile_background_upload_url: upload.url,
+        card_background_upload_url: upload.url,
+      )
+
+      expect(user.reload.profile_background_upload).to eq(upload)
+      expect(user.card_background_upload).to eq(upload)
+    end
+
     context "with profile and card backgrounds" do
       fab!(:profile_background, :upload)
       fab!(:card_background, :upload)

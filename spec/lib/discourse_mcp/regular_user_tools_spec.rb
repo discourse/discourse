@@ -656,6 +656,20 @@ describe DiscourseMcp::Tools do
       expect(user.user_profile.reload.bio_raw).to eq("Updated profile")
     end
 
+    it "rejects a background upload the user cannot see" do
+      upload = Fabricate(:secure_upload, user:)
+
+      expect do
+        described_class.call(
+          arguments: {
+            "username" => user.username,
+            "profile_background_upload_url" => upload.url,
+          },
+          request_context: request_context(user),
+        )
+      end.to raise_error(DiscourseMcp::ToolError, I18n.t("mcp.errors.upload_not_found"))
+    end
+
     it "does not turn staff access into permission to edit another profile" do
       [moderator, admin].each do |staff_user|
         expect do
