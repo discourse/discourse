@@ -271,12 +271,12 @@ jobs:
           - name: Check SKIP_DB_AND_REDIS bootability and reload
             if: matrix.build_type == 'backend'
             run: |
-              if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner "Rails.application.reloader.reload!; puts 'booted successfully'"); then
+              if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner 'Rails.application.reloader.reload!; puts "booted successfully"'); then
                 echo
                 echo "---------------------------------------------"
                 echo
-                echo "::error::SKIP_DB_AND_REDIS boot or Rails.application.reloader.reload! failed. Make sure the app boots and reloads without accessing the database or Redis."
-                echo "To reproduce locally, run \`SKIP_DB_AND_REDIS=1 RAILS_DB='nonexistent' bin/rails runner \"Rails.application.reloader.reload!; puts 'booted successfully'\"\`."
+                echo "::error::SKIP_DB_AND_REDIS boot or Rails.application.reloader.reload! failed. See the error above and ensure the app boots and reloads without accessing the database or Redis."
+                echo "To reproduce locally, run \`CI=1 RAILS_ENV=test LOAD_PLUGINS=${LOAD_PLUGINS} SKIP_DB_AND_REDIS=1 RAILS_DB=nonexistent bin/rails runner 'Rails.application.reloader.reload!; puts \"booted successfully\"'\`."
                 echo
                 exit 1
               fi
