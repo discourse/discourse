@@ -19,7 +19,8 @@ class PostAlerter
     notification_type:,
     excerpt: nil,
     username: nil,
-    group_name: nil
+    group_name: nil,
+    mention_notification_id: nil
   )
     return if user.suspended?
 
@@ -79,14 +80,20 @@ class PostAlerter
       end
 
       # A caller-provided excerpt isn't the post's text, so its translation doesn't apply.
-      push_notification(user, payload, keep_excerpt: excerpt.present?)
+      push_notification(user, payload, keep_excerpt: excerpt.present?, mention_notification_id:)
 
       # deprecated. use push_notification instead
       DiscourseEvent.trigger(:post_notification_alert, user, payload)
     end
   end
 
-  def self.push_notification(user, payload, keep_excerpt: false)
+  def self.push_notification(
+    user,
+    payload,
+    keep_excerpt: false,
+    skip_wait: false,
+    mention_notification_id: nil
+  )
     return if !user.active? || user.do_not_disturb?
 
     # This DiscourseEvent needs to be independent of the push_notification_filters for some use cases.
@@ -105,16 +112,27 @@ class PostAlerter
       return
     end
 
-    push_window = SiteSetting.push_notification_time_window_mins
-    if push_window > 0 && user.seen_since?(push_window.minutes.ago)
-      delay = (push_window - (Time.now - user.last_seen_at) / 60)
-    end
-
     job_args = { user_id: user.id, payload: payload }
+    wait = skip_wait ? 0 : SiteSetting.push_notification_time_window_mins.minutes
+    # Reading the content cancels the push, so recent activity doesn't need to. Other
+    # content, like reminders about a post already read, still relies on activity.
+    if skip_wait
+      job_args[:bypass_time_window] = true
+    elsif mention_notification_id
+      job_args.merge!(bypass_time_window: true, mention_notification_id:)
+    elsif PushNotificationContent.for(user, payload).unread?
+      job_args.merge!(bypass_time_window: true, skip_if_read: true)
+    end
     job_args[:keep_excerpt] = true if keep_excerpt
 
-    if delay.present?
-      Jobs.enqueue_in(delay.minutes, :deliver_push_notification, **job_args)
+    # An active user's last_seen_at can be this old, which would cut their time to read.
+    # Counting from the event instead would let a later push arrive before this one.
+    if wait > 0 && job_args[:bypass_time_window]
+      wait += SiteSetting.active_user_rate_limit_secs.seconds
+    end
+
+    if wait > 0 && user.seen_since?(wait.ago)
+      Jobs.enqueue_at(user.last_seen_at + wait, :deliver_push_notification, **job_args)
     else
       Jobs.enqueue(:deliver_push_notification, **job_args)
     end
@@ -774,6 +792,7 @@ class PostAlerter
         notification_type: type,
         username: original_username,
         group_name: group&.name,
+        mention_notification_id: type == Notification.types[:mentioned] ? created.id : nil,
       )
     end
 
@@ -786,7 +805,8 @@ class PostAlerter
     notification_type:,
     excerpt: nil,
     username: nil,
-    group_name: nil
+    group_name: nil,
+    mention_notification_id: nil
   )
     self.class.create_notification_alert(
       user: user,
@@ -795,6 +815,7 @@ class PostAlerter
       excerpt: excerpt,
       username: username,
       group_name: group_name,
+      mention_notification_id:,
     )
   end
 

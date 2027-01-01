@@ -53,6 +53,20 @@ RSpec.describe PushNotificationPusher do
       )
     end
 
+    it "limits web push delivery to the remaining lifetime" do
+      freeze_time
+      create_subscription
+      payload = {
+        notification_type: 1,
+        translated_title: "Incoming call",
+        expires_at: 1.minute.from_now.to_i,
+      }
+      freeze_time(15.seconds.from_now)
+
+      WebPush.expects(:payload_send).with { |args| args[:ttl] == 45 }
+      described_class.push(user, payload)
+    end
+
     it "correctly guesses an image if missing" do
       message = execute_push(notification_type: -1)
       expect(message[:icon]).to match(%r{\A/assets/push-notifications/discourse-\w{8}.png\z})

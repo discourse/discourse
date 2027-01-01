@@ -1636,7 +1636,7 @@ RSpec.describe PostAlerter do
 
       expect { mention_post }.to change { Jobs::DeliverPushNotification.jobs.count }
       expect(Jobs::DeliverPushNotification.jobs[0]["at"]).to be_within(30.seconds).of(
-        5.minutes.from_now.to_f,
+        6.minutes.from_now.to_f,
       )
     end
 
@@ -1658,8 +1658,9 @@ RSpec.describe PostAlerter do
 
         # SiteSetting.push_notification_time_window_mins is 10
         # last_seen_at is 5 minutes ago
-        # 10 minutes from now - 5 minutes ago = 5 minutes
-        delay = 5.minutes.from_now.to_f
+        # last_seen_at can be 1 minute out of date
+        # 10 minutes + 1 minute - 5 minutes ago = 6 minutes
+        delay = 6.minutes.from_now.to_f
 
         expect { mention_post }.to change { Jobs::DeliverPushNotification.jobs.count }
         expect(Jobs::DeliverPushNotification.jobs[0]["at"]).to be_within(30.seconds).of(delay)

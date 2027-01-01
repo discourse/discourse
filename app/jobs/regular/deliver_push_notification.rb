@@ -4,6 +4,8 @@ module Jobs
   class DeliverPushNotification < ::Jobs::Base
     def execute(args)
       payload = args[:payload].with_indifferent_access
+      return if payload[:expires_at] && payload[:expires_at] <= Time.current.to_i
+
       token = args[:localization_wait_token]
       return if token && !PushNotificationLocalizationWait.claim(payload[:post_id], token)
 
@@ -28,6 +30,17 @@ module Jobs
            )
         return
       end
+
+      return if user.suspended? || user.do_not_disturb?
+
+      # A mention can be added by editing a previously read post. Its own
+      # notification is marked read on a new view or explicit dismissal.
+      if args[:mention_notification_id]
+        return unless user.notifications.exists?(id: args[:mention_notification_id], read: false)
+      end
+
+      content = PushNotificationContent.for(user, payload)
+      return if !content.visible? || (args[:skip_if_read] && !content.unread?)
 
       if SiteSetting.content_localization_enabled
         post = Post.includes(:localizations).find_by(id: payload[:post_id]) if payload[:post_id]

@@ -37,6 +37,15 @@ RSpec.describe HubPushNotificationPusher do
     expect(stub).not_to have_been_requested
   end
 
+  it "skips a notification that expired before hub delivery" do
+    setup_hub_client(user)
+    stub = stub_request(:post, "https://hub.example.com/push")
+
+    described_class.push(user, payload.merge("expires_at" => 1.second.ago.to_i))
+
+    expect(stub).not_to have_been_requested
+  end
+
   it "sends HTTP POST to push_url" do
     setup_hub_client(user)
 

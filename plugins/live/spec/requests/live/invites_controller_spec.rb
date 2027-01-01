@@ -263,6 +263,34 @@ RSpec.describe Live::InvitesController do
         expect(ring_messages.first.data[:caller_username]).to eq(room_owner.username)
       end
 
+      it "sends the call's push right away, even if the invitee is active" do
+        Fabricate(:bound_push_subscription, user: invitee)
+        invitee.update!(last_seen_at: Time.zone.now)
+        sign_in(room_owner)
+
+        post "/live/rooms/#{call_room.id}/invites.json", params: { usernames: [invitee.username] }
+
+        job = Jobs::DeliverPushNotification.jobs.last
+        expect(job["at"]).to be_nil
+
+        PushNotificationPusher.expects(:push).once
+        Jobs::DeliverPushNotification.new.execute(job["args"].first.symbolize_keys)
+      end
+
+      it "drops the push when the job starts after ringing has ended" do
+        freeze_time
+        Fabricate(:bound_push_subscription, user: invitee)
+        sign_in(room_owner)
+
+        post "/live/rooms/#{call_room.id}/invites.json", params: { usernames: [invitee.username] }
+
+        args = Jobs::DeliverPushNotification.jobs.last["args"].first.symbolize_keys
+        freeze_time(Live::RoomInviter::RING_SECONDS.seconds.from_now)
+        PushNotificationPusher.expects(:push).never
+        HubPushNotificationPusher.expects(:push).never
+        Jobs::DeliverPushNotification.new.execute(args)
+      end
+
       it "rings again once the previous ring has run out, but not while it is still sounding" do
         sign_in(room_owner)
 
