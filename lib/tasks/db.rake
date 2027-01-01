@@ -261,12 +261,38 @@ task "db:migrate" => %w[
       STDERR.puts e
     end
 
-    execute_db_migration
-    Rake::Task["db:schema:cache:dump"].invoke if Rails.env.development? && !ENV["RAILS_DB"]
-  end
+    multisite_pid = nil
+    if !Discourse.is_parallel_test? && MultisiteTestHelpers.load_multisite?
+      if !GlobalSetting.mini_racer_single_threaded
+        PrettyText.reset_context
+        AssetProcessor.reset_context
+      end
+      Discourse.before_fork
+      multisite_pid =
+        Process.fork do
+          Demon::DiscourseVips.release_inherited_worker if defined?(Demon::DiscourseVips)
+          MessageBus.after_fork
+          Discourse.redis.reconnect
+          Rails.cache.reconnect
+          Discourse.cache.reconnect
+          Logster.store.redis.reconnect
+          Sidekiq.redis_pool.reload(&:close)
+          Rake::Task["db:abort_if_pending_migrations"].clear
+          MultisiteTestHelpers.with_multisite_test_connection { execute_db_migration }
+        end
+    end
 
-  if !Discourse.is_parallel_test? && MultisiteTestHelpers.load_multisite?
-    MultisiteTestHelpers.with_multisite_test_connection { execute_db_migration }
+    multisite_status = nil
+    begin
+      execute_db_migration
+      Rake::Task["db:schema:cache:dump"].invoke if Rails.env.development? && !ENV["RAILS_DB"]
+    ensure
+      _, multisite_status = Process.waitpid2(multisite_pid) if multisite_pid
+    end
+
+    if multisite_status && !multisite_status.success?
+      raise "Multisite test database migration failed"
+    end
   end
 end
 
