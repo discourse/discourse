@@ -39,8 +39,10 @@ module DiscourseEvents
       def ensure_can_export_post_event
         return if !SiteSetting.discourse_post_event_enabled
 
-        post_event = DiscourseEvents::Events::Event.find(export_params[:args][:id])
-        post_event && guardian.can_act_on_discourse_post_event?(post_event)
+        post_event = DiscourseEvents::Events::Event.find_by(id: export_params[:args][:id])
+        raise Discourse::NotFound if post_event.blank? || !guardian.can_see?(post_event.post)
+
+        guardian.can_act_on_discourse_post_event?(post_event)
       end
     end
   end

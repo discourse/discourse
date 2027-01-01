@@ -3,6 +3,8 @@
 module DiscourseEvents
   class EventsController < BaseController
     requires_login except: %i[index show agenda]
+    before_action -> { find_visible_event!(params[:id]) },
+                  only: %i[invite destroy csv_bulk_invite bulk_invite]
     skip_before_action :check_xhr, only: [:index], if: :ics_request?
 
     def index
@@ -158,8 +160,7 @@ module DiscourseEvents
     end
 
     def show
-      event = Events::Event.includes(:image_upload).find(params[:id])
-      guardian.ensure_can_see!(event.post)
+      event = find_visible_event!(params[:id])
 
       serializer = Events::EventSerializer.new(event, scope: guardian)
       render_json_dump(serializer)

@@ -871,7 +871,7 @@ module DiscourseEvents::Events
         end
 
         context "when watching user is not logged" do
-          before { sign_out }
+          before { delete "/session/#{user.username}.json" }
 
           context "when topic is public" do
             it "can see the event" do
@@ -882,10 +882,10 @@ module DiscourseEvents::Events
           end
 
           context "when topic is not public" do
-            before { event_1.post.topic.convert_to_private_message(Discourse.system_user) }
-
             it "can’t see the event" do
-              get "/discourse-post-event/events/#{event_1.id}.json"
+              event = Fabricate(:event, post: Fabricate(:private_message_post))
+
+              get "/discourse-post-event/events/#{event.id}.json"
 
               expect(response.status).to eq(404)
             end

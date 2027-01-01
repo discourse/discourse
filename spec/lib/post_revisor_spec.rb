@@ -80,6 +80,38 @@ describe PostRevisor do
       expect(post.rendering_user_id).to eq(rendering_user.id)
     end
 
+    it "uses the author for a system raw rewrite after another user changed only the title" do
+      author = Fabricate(:user)
+      post = Fabricate(:post, user: author)
+      described_class.new(post).revise!(admin, { title: "A clearer title for this topic" })
+
+      described_class.new(post.reload).revise!(
+        Discourse.system_user,
+        { raw: "#{post.raw}\n\nMechanically rewritten content." },
+      )
+
+      expect(post.reload.rendering_user_id).to eq(author.id)
+    end
+
+    it "uses the latest raw editor for a system raw rewrite when no rendering user is stored" do
+      editor = Fabricate(:user, refresh_auto_groups: true)
+      post = Fabricate(:post, user: admin, wiki: true)
+      described_class.new(post).revise!(
+        editor,
+        { raw: "#{post.raw}\n\nEdited by another human." },
+        force_new_version: true,
+      )
+      post.rendering_user_id = nil
+      post.save_custom_fields
+
+      described_class.new(post.reload).revise!(
+        Discourse.system_user,
+        { raw: "#{post.raw}\n\nMechanically rewritten content." },
+      )
+
+      expect(post.reload.rendering_user_id).to eq(editor.id)
+    end
+
     it "uses an explicit rendering user for an automated raw rewrite" do
       previous_rendering_user = Fabricate(:user)
       rendering_user = Fabricate(:user)

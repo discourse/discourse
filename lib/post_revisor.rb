@@ -714,7 +714,7 @@ class PostRevisor
         if @opts.has_key?(:rendering_user_id)
           @opts[:rendering_user_id]
         elsif @editor.id == Discourse::SYSTEM_USER_ID
-          @post.rendering_user_id || @post.last_editor_id || @post.user_id
+          @post.rendering_user_id || latest_raw_editor_id || @post.user_id
         else
           @editor.id
         end
@@ -1046,6 +1046,15 @@ class PostRevisor
 
   def raw_changed?
     @fields.has_key?(:raw) && @fields[:raw] != cached_original_raw && @post_successfully_saved
+  end
+
+  def latest_raw_editor_id
+    @post
+      .post_revisions
+      .where.not(user_id: [nil, Discourse::SYSTEM_USER_ID])
+      .reorder(number: :desc)
+      .detect { |revision| revision.modifications.key?("raw") }
+      &.user_id
   end
 
   def topic_title_changed?

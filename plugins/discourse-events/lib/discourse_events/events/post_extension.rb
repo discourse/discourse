@@ -38,6 +38,10 @@ module DiscourseEvents
         persisted_overhead
       end
 
+      def event_editor
+        event_rollover_validation_actor || User.find_by(id: rendering_user_id || user_id)
+      end
+
       def valid_event
         return unless raw_changed?
 
