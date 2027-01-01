@@ -144,7 +144,7 @@ export function activeSectionId(routeInfo) {
   }
 
   // Any other page of a plugin belongs to the section that places it most, its
-  // own feature's first.
+  // own feature's first, or else to the one with the list of plugins.
   let plugin;
   for (let route = routeInfo; route && !plugin; route = route.parent) {
     plugin = route.name === "adminPlugins.show" && route.params?.plugin_id;
@@ -152,9 +152,11 @@ export function activeSectionId(routeInfo) {
   if (plugin) {
     const count = (s) => s.plugins.filter((id) => id === plugin).length;
     const owns = (s) => s.items.some((item) => item.plugin === plugin);
-    return adminIaNavSections()
+    const sections = adminIaNavSections();
+    const placing = sections
       .filter((s) => count(s))
-      .sort((a, b) => count(b) - count(a) || owns(b) - owns(a))[0]?.id;
+      .sort((a, b) => count(b) - count(a) || owns(b) - owns(a))[0];
+    return (placing ?? findFeatureIn(sections, "plugins")?.section)?.id;
   }
 }
 

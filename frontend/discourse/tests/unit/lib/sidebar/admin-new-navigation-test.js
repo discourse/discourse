@@ -92,6 +92,11 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "or in its own feature's, when another has a tab of it too"
     );
     assert.strictEqual(
+      activeSectionId(route("adminPlugins.show", { plugin_id: "unplaced" })),
+      "advanced",
+      "or with the list of plugins, when no section places it"
+    );
+    assert.strictEqual(
       activeSectionId(route("admin.dashboard")),
       undefined,
       "Home"
