@@ -15,6 +15,9 @@ ca:
         name: "Nom"
         tag_names: "Etiquetes"
         category_ids: "Categories"
+      move_card_to_column:
+        source_type_topic: "Tema"
+        topic_id: "ID de tema"
     boards:
       status:
         all: "Tots"

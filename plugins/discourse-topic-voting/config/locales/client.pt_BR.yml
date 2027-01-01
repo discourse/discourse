@@ -11,6 +11,14 @@ pt_BR:
         categories:
           discourse_topic_voting: "Votação em tópicos do Discourse"
   js:
+    filter:
+      token_label:
+        votes_min:
+          one: "%{count}+ voto"
+          other: "%{count}+ votos"
+        votes_max:
+          one: "Até %{count} voto"
+          other: "Até %{count} votos"
     category:
       sort_options:
         votes: "Votos"

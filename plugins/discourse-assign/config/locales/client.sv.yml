@@ -68,6 +68,8 @@ sv:
         to_self: "Omtilldela till mig"
         to_self_help: "Omtilldela ämne till mig"
         help: "Redigera tilldelningsdetaljer"
+      command_center:
+        group_subtitle: "Grupp"
       reassign_modal:
         title: "Tilldela om ämne"
       topic_level_menu:
@@ -195,6 +197,7 @@ sv:
           assigns:
             one: "Är du säker? Du har %{count} olästa tilldelningsmeddelande."
             other: "Är du säker? Du har %{count} olästa tilldelningsmeddelande."
+          assigns_capped: "Är du säker? Du har %{count} olästa tilldelningsmeddelande."
     user_menu:
       view_all_assigned: "visa alla tilldelade"
       tabs:

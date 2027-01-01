@@ -422,6 +422,10 @@ be:
       few: "не больш за %{count}"
       many: "не больш за %{count}"
       other: "не больш за %{count}"
+    select_period:
+      custom_range_apply: "Прымяніць"
+      custom_range_start: "Ад"
+      custom_range_end: "Каму"
     related_messages:
       title: "Звязаныя паведамленні"
       pill: "Звязаныя паведамленні"
@@ -906,6 +910,7 @@ be:
       subcategories_label: "падкатэгорыі"
       remove_filter: "выдаліць фільтр"
       category: "Катэгорыя"
+      categories: "катэгорыі"
       reorder:
         apply_all: "Прымяніць"
         position: "Пазіцыя"
@@ -1374,6 +1379,10 @@ be:
       home: "Галоўная старонка"
     category_row:
       subcategories: "+ Падкатэгорыі"
+    color_palette_picker:
+      active: "Актыўныя"
+      light: "Светлая"
+      dark: "Цёмная"
     select_kit:
       delete_item: "Выдаліць %{name}"
       components:
@@ -1389,6 +1398,27 @@ be:
     filter_controls:
       reset: "Скінуць"
       sort_label: "сартаваць па"
+    select_user:
+      user: "Карыстальнік"
+      users: "карыстальнікаў"
+      group_type: "Група"
+      email_type: "Электронная пошта"
+    select_group:
+      group: "Група"
+      groups: "Груп"
+    select_topic:
+      topic: "Тэма"
+      topics: "тэмы"
+      message: "Паведамленне"
+      messages: "Паведамленні"
+    d_select:
+      placeholder: "Выбраць…"
+      no_results: "Няма вынікаў"
+      aria_label: "Параметры"
+      footer_label: "Дзеянні"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Няма"
     composer:
       options: "Параметры"
       ai_content:
@@ -1959,6 +1989,11 @@ be:
       selector_tags: "тэгі"
       selector_remove_filter: "выдаліць фільтр"
       tags: "Тэгі"
+      tag_count_hidden:
+        one: "%{count} тэма"
+        few: "%{count} тэмы"
+        many: "%{count} тэм"
+        other: "%{count} тэма"
       add_synonyms: "Дадаць"
       description: "Апісанне"
       settings:
@@ -1998,7 +2033,6 @@ be:
     mobile_tab_bar:
       new_topic: "Новая тэма"
       create: "Ствараць"
-      more: "Яшчэ"
       back: "Назад"
       topics: "тэмы"
     trust_levels:
@@ -2008,6 +2042,10 @@ be:
         member: "член"
         regular: "рэгулярны"
         leader: "лідар"
+      titles:
+        member: "Член"
+        regular: "рэгулярнае"
+        leader: "лідэр"
     sidebar:
       more: "Яшчэ"
       all_categories: "Усе катэгорыі"
@@ -2096,6 +2134,8 @@ be:
           default: "Увядзіце правільнае значэнне."
           email: "Увядзіце правільны адрас электроннай пошты."
     filter:
+      date_editor:
+        apply: "Прымяніць"
       description:
         yesterday: "Учора"
     discovery:
@@ -2124,6 +2164,7 @@ be:
         tracking_tracking: "Адсочваць"
         tracking_regular: "рэгулярнае"
         tracking_muted: "Без апавяшчэнняў"
+        post_number_by_user: "Допіс №%{number} ад карыстальніка @%{username}"
       subtitles:
         category: "Катэгорыя"
         user: "Карыстальнік"

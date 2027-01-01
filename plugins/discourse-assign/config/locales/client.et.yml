@@ -17,6 +17,8 @@ et:
         title: "Määra"
       reassign:
         title: "Muuda"
+      command_center:
+        group_subtitle: "Rühm"
       topic_level_menu:
         unassign_with_ellipsis: "Eemalda määramine..."
       assign_modal:

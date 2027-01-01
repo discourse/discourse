@@ -1,0 +1,33 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ko:
+  js:
+    suggested_edits:
+      review:
+        view_source: "출처"
+        full_post:
+          added: "추가됨"
+          removed: "제거됨"
+          status:
+            rejected: "거부됨"
+          undo: "실행 취소"
+          keep_editing: "편집 유지"
+        preview:
+          retry: "재시도"
+        reason: "이유"
+        accept: "동의"
+        reject: "거부"
+        edit: "편집"
+        save_edit: "저장"
+        cancel_edit: "취소"
+        remaining:
+          other: "%{count} 남았습니다"
+        expand_context: "확장"
+        collapse_context: "축소"
+      banner:
+        review: "검토"
+        edit: "편집"

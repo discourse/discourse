@@ -17,6 +17,10 @@ da:
         slug: "Alias (Slug)"
         tag_names: "Mærker"
         category_ids: "Kategorier"
+      move_card_to_column:
+        column_id: "Kolonne"
+        source_type_topic: "Emne"
+        topic_id: "Emne ID"
     boards:
       status:
         all: "Alle"
@@ -25,6 +29,9 @@ da:
         remove_card: "Fjern"
         new_topic: "Nyt emne..."
         title: "Titel"
+        attachments:
+          title: "Vedhæftede filer"
+          browse: "Vælg filer"
         tags: "Mærker"
         assigned_to: "Tildelt til"
         topic_reply_count:

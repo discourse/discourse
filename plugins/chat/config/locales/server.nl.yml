@@ -316,3 +316,10 @@ nl:
   category:
     cannot_delete:
       has_chat_channels: "Kan deze categorie niet verwijderen omdat deze chatkanalen heeft."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Chatbericht sturen"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Chatbericht sturen"

@@ -142,7 +142,7 @@ de:
         default: Das schlichte, ruhige Leselayout, das im Blog integriert ist.
         broadsheet: Ein redaktionelles Zeitungslayout mit Serifen-Überschriften und einem nummerierten Raster für Beiträge.
         discourse-blog: Abgerundete Karten auf einem sanften lavendelfarbenen Hintergrund mit einem hervorgehobenen Aufmacher-Artikel.
-      invalid: "Gib einen Namen (bis zu 100 Zeichen), sechsstellige hexadezimale Farben sowie CSS/JavaScript mit jeweils höchstens 65.536 Bytes an."
+      invalid: "Gib einen Namen (bis zu 100 Zeichen), eine Beschreibung mit höchstens 200 Zeichen, sechsstellige hexadezimale Farben und CSS/JavaScript mit jeweils höchstens 65.536 Bytes an."
       limit: Du kannst bis zu 30 Blog-Themes speichern. Lösche zuerst ein nicht verwendetes Theme.
       stale: Dieses Theme wurde geändert. Lade es neu und überprüfe den neuesten Entwurf, bevor du fortfährst.
       active_delete: Aktiviere ein anderes Theme, bevor du dieses löschst.

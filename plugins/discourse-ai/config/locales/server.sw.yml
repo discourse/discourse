@@ -10,6 +10,8 @@ sw:
       yaxis: "Tarehe"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Tafuta"
       presets:
         image_generation_custom:
           name: "Binafsi"
@@ -34,6 +36,9 @@ sw:
           open: "Fungua"
           closed: "Imefungwa"
           active: "Amilifu"
+        pin_states:
+          unpinned: "Imeondolewa"
+          pinned: "Imebandikwa"
         solution_post: "Taarifa #%{number}"
         user_duration:
           one: "siku %{count}"

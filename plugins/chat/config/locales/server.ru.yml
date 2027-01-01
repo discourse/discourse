@@ -299,6 +299,11 @@ ru:
     transcript:
       default_thread_title: "Цепочка сообщений"
       split_thread_range: "сообщения от %{start} до %{end} из %{total}"
+      more_replies:
+        one: "Ещё %{count} ответ — в [ветке чата](%{url})."
+        few: "Ещё %{count} ответа — в [ветке чата](%{url})."
+        many: "Ещё %{count} ответов — в [ветке чата](%{url})."
+        other: "Ещё %{count} ответа — в [ветке чата](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:
@@ -471,3 +476,22 @@ ru:
       scopes:
         chat_read: "Читать сообщения чата в доступных вам каналах"
         chat_write: "Отправлять сообщения в чат"
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_chat_channels: "Получить список каналов чата"
+        get_chat_messages: "Получить сообщения чата"
+        send_chat_message: "Отправить сообщение в чат"
+    ai_bot:
+      tool_summary:
+        chat_channel_list: "Получить список каналов чата"
+        discourse_get_chat_messages: "Получить сообщения чата"
+        chat_message_create: "Отправить сообщение в чат"
+      tool_help:
+        chat_channel_list: "Получить список каналов чата, на которые вы подписаны"
+        discourse_get_chat_messages: "Читать сообщения из канала чата"
+        chat_message_create: "Отправить сообщение в канал чата"
+      tool_description:
+        chat_channel_list: "Получен список каналов чата"
+        discourse_get_chat_messages: "Прочитаны сообщения чата"
+        chat_message_create: "Отправлено сообщение в чат"

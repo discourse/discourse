@@ -265,6 +265,9 @@ es:
     transcript:
       default_thread_title: "Hilo"
       split_thread_range: "mensajes %{start} a %{end} de %{total}"
+      more_replies:
+        one: "Hay %{count} respuesta más en el [hilo del chat](%{url})."
+        other: "Hay %{count} respuestas más en el [hilo del chat](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:
@@ -411,3 +414,22 @@ es:
       scopes:
         chat_read: "Leer mensajes de chat en los canales que puedes ver"
         chat_write: "Enviar mensajes de chat"
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_chat_channels: "Listar canales de chat"
+        get_chat_messages: "Obtener mensajes de chat"
+        send_chat_message: "Enviar mensaje de chat"
+    ai_bot:
+      tool_summary:
+        chat_channel_list: "Listar canales de chat"
+        discourse_get_chat_messages: "Obtener mensajes de chat"
+        chat_message_create: "Enviar mensaje de chat"
+      tool_help:
+        chat_channel_list: "Lista los canales de chat que sigues"
+        discourse_get_chat_messages: "Lee los mensajes de un canal de chat"
+        chat_message_create: "Enviar un mensaje a un canal de chat"
+      tool_description:
+        chat_channel_list: "Canales de chat listados"
+        discourse_get_chat_messages: "Mensajes de chat leídos"
+        chat_message_create: "Se ha enviado un mensaje de chat"

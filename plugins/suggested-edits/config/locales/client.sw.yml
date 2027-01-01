@@ -1,0 +1,23 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sw:
+  js:
+    suggested_edits:
+      review:
+        full_post:
+          status:
+            rejected: "Imekataliwa"
+          undo: "Tendua"
+        reason: "Sababu"
+        reject: "Kataa"
+        edit: "Hariri"
+        save_edit: "Hifadhi"
+        cancel_edit: "Batili"
+        expand_context: "Panua"
+        collapse_context: "Kunja"
+      banner:
+        edit: "Hariri"

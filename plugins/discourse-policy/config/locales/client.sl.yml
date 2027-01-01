@@ -13,6 +13,9 @@ sl:
           label: Skupine
         version:
           label: Verzija
+        reminder:
+          daily: Dnevno
+          weekly: Tedensko
         accept:
           label: Odobri
         revoke:

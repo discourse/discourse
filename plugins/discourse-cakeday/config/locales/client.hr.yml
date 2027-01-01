@@ -11,6 +11,8 @@ hr:
         user_title: "Danas vam je rođendan!"
         title: "Danas mi je rođendan!"
         label: "Datum rođenja"
+        month: "Mjesec"
+        day: "Dan"
       anniversary:
         user_title: "Danas je godišnjica vašeg učlanjenja na forum!"
         title: "Danas je godišnjica mog učlanjenja na forum!"

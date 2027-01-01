@@ -337,6 +337,12 @@ da:
           participant_posts:
             one: "%{count} indlæg"
             other: "%{count} indlæg"
+          summary_posts:
+            one: "%{formatted_number} indlæg"
+            other: "%{formatted_number} indlæg"
+          summary_topics:
+            one: "%{formatted_number} emne"
+            other: "%{formatted_number} emner"
         hierarchy:
           topics_count:
             one: "%{count} emne"

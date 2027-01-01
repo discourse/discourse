@@ -1664,6 +1664,16 @@ sv:
           participant_reactions:
             one: "%{count} reaktion"
             other: "%{count} reaktioner"
+          all_concepts: "Alla begrepp"
+          zoom_in_group: "Zooma in"
+          percent: "%{value} %"
+          sentiment: "Sentiment"
+          summary_posts:
+            one: "%{formatted_number} inlägg"
+            other: "%{formatted_number} inlägg"
+          summary_topics:
+            one: "%{formatted_number} ämne"
+            other: "%{formatted_number} ämnen"
         hierarchy:
           heading: "Hierarki"
           lineage_label: "Överordnade begrepp"
@@ -2515,6 +2525,10 @@ sv:
           show_all_matching: "Visa alla matchande ämnen"
       user_preferences:
         empty: "Det finns inga relevanta inställningar just nu"
+      command_center:
+        group: "AI"
+        new_conversation: "Nytt AI-samtal"
+        conversation_subtitle: "AI-samtal"
     review:
       statuses:
         approved_tool_action:

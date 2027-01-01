@@ -127,6 +127,7 @@ uk:
         grantee_added: "Додано %{name} як %{permission}"
         grantee_removed: "Видалено %{name}"
         grantee_permission_changed: "%{name} тепер %{permission}"
+        grantee_permission: "Дозвіл для %{name}"
         mandatory_acl_tooltip: "Цей дозвіл обов'язковий для %{name} і його не можна видалити"
         mandatory: "Обов’язкове"
         disallowed: "Заборонено"
@@ -443,6 +444,7 @@ uk:
       facebook: "Поділитися у Facebook"
       email: "Надіслати електронною поштою"
       url: "Скопіювати та поширити посилання"
+      private_context: "Публікація приватного контенту в соціальних мережах заборонена."
     word_connector:
       comma: ", "
       last_item: "та"
@@ -550,6 +552,7 @@ uk:
     broken_transformer_alert: "Сталася помилка. Ваш сайт може працювати неправильно."
     broken_block_alert: "Виявлено помилку конфігурації блоку. Перегляньте консоль браузера для отримання детальної інформації."
     broken_block_factory_alert: "Не вдалося завантажити блок. Деякі елементи інтерфейсу можуть відображатися неправильно."
+    broken_rich_editor_plugin_alert: "Не вдалося завантажити плагін редактора форматованого тексту. Деякі функції редагування можуть бути недоступні."
     broken_drag_and_drop_alert: "Не вдалося виконати обробку перетягування. Дія, можливо, не завершена."
     on_before_category_types_change_error: "Виникла помилка при зміні типів категорій. Перевірте консоль браузера для отримання додаткової інформації."
     critical_deprecation:
@@ -671,6 +674,14 @@ uk:
       other: "не більше %{count}"
     period_chooser:
       aria_label: "Фільтрувати за періодом"
+    select_period:
+      aria_label: "Фільтрувати за періодом"
+      custom_range: "Користувацька"
+      custom_range_title: "Вибрати дату та час"
+      custom_range_apply: "Застосувати"
+      custom_range_start: "Від"
+      custom_range_end: "До"
+      custom_range_order: "Дата завершення не може бути раніше дати початку."
     related_messages:
       title: "Повʼязані повідомлення"
       pill: "Повʼязані повідомлення"
@@ -1078,6 +1089,7 @@ uk:
       category: "Категорія"
       category_help: "Виберіть категорію Закону ЄС про цифрові послуги, яка найкраще описує порушення. <a href='https://transparency.dsa.ec.europa.eu/page/documentation#16.-category-%26-specification' rel='noopener noreferrer' target='_blank'>Переглянути визначення категорій…</a>"
       category_prompt: "Оберіть категорію"
+      category_definitions: "Переглянути визначення категорій…"
       save: "Зберегти класифікацію"
     review:
       continue_to_editor: "Перейти до редактора"
@@ -1453,6 +1465,7 @@ uk:
         many: "років"
         other: "років"
       relative: "Відносна"
+      unit: "Юніт"
     time_shortcut:
       now: "Зараз"
       in_one_hour: "За одну годину"
@@ -1641,6 +1654,9 @@ uk:
           muted_tags_instructions: "Користувачі не будуть повідомлені про нові теми з цими теґами, і вони не з’являться в списку останніх тем."
         logs:
           title: "Журнали"
+          all_actions: "Усі дії"
+          filter_subject: "Фільтр за темою…"
+          no_results: "Жоден журнал не відповідає цим фільтрам."
           when: "Коли"
           action: "Дія"
           acting_user: "Ініціатор"
@@ -1804,6 +1820,8 @@ uk:
     categories:
       categories_label: "розділи"
       subcategories_label: "підрозділи"
+      filter_by_categories_label: "Фільтрувати за: категоріями"
+      filter_by_subcategories_label: "Фільтрувати за: підкатегоріями"
       no_subcategories: "немає підрозділів"
       remove_filter: "прибрати фільтр"
       plus_more_count:
@@ -1813,6 +1831,7 @@ uk:
         other: "+ще %{count}"
       view_all: "подивитись все"
       category: "Розділ"
+      categories: "розділи"
       category_list: "Показати список розділів"
       page_layout: "Макет сторінки категорій"
       reorder:
@@ -2005,6 +2024,7 @@ uk:
         mute_option_title: "Ви не отримуватимете сповіщень, особистих повідомлень чи прямих повідомлень у чаті від цього користувача."
         normal_option: "Нормальний"
         notification_level_for_user: "Повідомлення від %{username}: %{level}"
+        notifications_from_user: "Повідомлення від %{username}"
         normal_option_title: "Ви отримаєте сповіщення, коли цей користувач відповість вам, цитуватиме або згадуватиме вас."
       notification_schedule:
         title: "Графік сповіщень"
@@ -2020,6 +2040,8 @@ uk:
         saturday: "Субота"
         sunday: "Неділя"
         to: "до"
+        start_time: "%{day} час початку"
+        end_time: "%{day} час закінчення"
       activity_stream: "Активність"
       read: "Прочитані"
       read_help: "Нещодавно прочитані теми"
@@ -2288,6 +2310,13 @@ uk:
       messages:
         all: "усі вхідні"
         inbox: "Вхідні"
+        inboxes: "Вхідні"
+        has_new_or_unread: "є нові або непрочитані повідомлення"
+        new_or_unread_count:
+          one: "%{count} нове або непрочитане повідомлення"
+          few: "%{count} нові або непрочитані повідомлення"
+          many: "%{count} нових або непрочитаних повідомлення"
+          other: "%{count} нових або непрочитаних повідомлення"
         personal: "Особисті"
         latest: "Останні"
         sent: "Надіслані"
@@ -2520,8 +2549,8 @@ uk:
         save: "Зберегти"
         title: "Ключі доступу"
         short_description: "Ключі доступу – це заміна пароля, яка підтверджує вашу особу біометрично (наприклад, дотик, faceID) або через PIN-код/пароль пристрою."
-        added_date: "Додано %{date}"
-        last_used_date: "Останнє використання %{date}"
+        added_when: "Додано %{when}"
+        last_used_when: "Останнє використання %{when}"
         never_used: "Ніколи не використовувався"
         not_allowed_error: "Процес реєстрації ключа або закінчився, або його було скасовано, або він не дозволений."
         already_added_error: "Ви вже зареєстрували цей ключ. Вам не потрібно реєструвати його знову."
@@ -3358,6 +3387,8 @@ uk:
       confirm_title: Продовжити у %{site_name}
       logging_in_as: Ввійти як %{email}
       confirm_button: Завершити Вхід
+      password_removal_explanation: "Раніше під час реєстрації вашої електронної адреси було вказано пароль, але обліковий запис так і не було активовано. З метою захисту вашого облікового запису, якщо ви продовжите, цей пароль буде видалено, щоб ніхто інший не міг ним скористатися. Ви зможете й надалі входити в систему за допомогою електронної пошти."
+      confirm_password_removal: "Продовжити без цього пароля"
     code_login:
       login_title: "Увійти за допомогою коду"
       email_label: "E-mail"
@@ -3608,8 +3639,31 @@ uk:
         other: "в цьому розділі %{count} тем"
       read_only: "тільки для читання"
       read_only_description: "Ця категорія доступна лише для читання, тому ви не можете вибрати її для цієї теми"
+    color_palette_picker:
+      active: "Активний"
+      label: "Кольорова палітра"
+      light: "Світла"
+      dark: "Темна"
+    font_picker:
+      label: "Шрифт"
     timezone_input:
       ambiguous_ist: "IST неоднозначний, будь ласка, виберіть певний часовий пояс (наприклад: Азія/Калькутта)"
+      label: "Часовий пояс"
+      city_in_country: "%{city}, %{country}"
+      device: "Часовий пояс вашого пристрою"
+      utc: "Всесвітній координований час"
+      regions:
+        utc: "UTC"
+        africa: "Африка"
+        america: "Америка"
+        antarctica: "Антарктида"
+        arctic: "Арктика"
+        asia: "Азія"
+        atlantic: "Атлантичний океан"
+        australia: "Австралія"
+        europe: "Європа"
+        indian: "Індійський океан"
+        pacific: "Тихий океан"
     select_kit:
       delete_item: "Видалити %{name}"
       filter_by: "Фільтрувати за: %{name}"
@@ -3658,6 +3712,7 @@ uk:
       from: Від
       to: До
     file_size_input:
+      unit: "Одиниця"
       error:
         size_too_large: "%{provided_file_size} перевищує максимально допустимий %{max_file_size}"
         size_too_small: "%{provided_file_size} є меншим за мінімальний дозволений %{min_file_size}"
@@ -3676,6 +3731,7 @@ uk:
       symbols: Символи
       flags: Прапори
       recent: Нещодавно використані
+      skin_tone: Колір шкіри
       default_tone: Без відтінку шкіри
       light_tone: Світлий тон шкіри
       medium_light_tone: Помірно світлий тон шкіри
@@ -3708,6 +3764,144 @@ uk:
       favorites: "Вибране"
       selected_icon: "Обрана іконка: %{iconName}"
       clear: "Очистити піктограму"
+    select_user:
+      user: "Користувач"
+      users: "Користувачі"
+      user_or_group: "Користувач або група"
+      users_or_groups: "Користувачі або групи"
+      user_or_email: "Користувач або електронна пошта"
+      users_or_emails: "Користувачі або електронні адреси"
+      user_group_or_email: "Користувач, група або електронна пошта"
+      users_groups_or_emails: "Користувачі, групи або електронні адреси"
+      group_type: "Група"
+      email_type: "E-mail"
+      unknown_type: "Не знайдено"
+      type_to_search: "Введіть для пошуку користувачів"
+      type_to_search_with_groups: "Введіть для пошуку користувачів або груп"
+      recent_users: "Останні користувачі. Введіть для пошуку інших."
+      recent_users_with_groups: "Нещодавні користувачі. Введіть запит, щоб знайти інших або групи."
+    select_group:
+      group: "Група"
+      groups: "Групи"
+    select_locale:
+      language: "Мова"
+      languages: "Мови"
+    select_notification_level:
+      level: "Рівень сповіщень"
+    select_permission:
+      permission: "Дозвіл"
+    select_topic:
+      topic: "Тема"
+      topics: "Теми"
+      message: "Повідомлення"
+      messages: "Повідомлення"
+      search_placeholder: "Введіть назву теми, URL-адресу або ідентифікатор"
+      message_search_placeholder: "Введіть заголовок повідомлення, URL-адресу або ідентифікатор"
+      unresolved: "Тема #%{id}"
+    d_select:
+      create_option: "Додати «%{label}»"
+      type_to_add: "Введіть текст, щоб додати новий"
+      search_or_add: "Пошук або додавання нового"
+      placeholder: "Виберіть…"
+      add_placeholder: "Додати…"
+      search_placeholder: "Пошук…"
+      no_results: "Не знайдено результатів"
+      no_results_for: "Немає результатів для запиту «%{query}»"
+      aria_label: "Параметри"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, %{count} вибрано"
+        few: "%{label}, %{count} вибрано"
+        many: "%{label}, %{count} вибрано"
+        other: "%{label}, %{count} вибрано"
+      footer_label: "Дії"
+      clear: "Очистити вибір"
+      selection_cleared: "Вибір очищено"
+      clear_all: "Очистити все"
+      min_chars:
+        one: "Продовжуйте вводити ще %{count} символ…"
+        few: "Продовжуйте вводити ще %{count} символи…"
+        many: "Продовжуйте вводити ще %{count} символів…"
+        other: "Продовжуйте вводити ще %{count} символів…"
+      maximum:
+        one: "Ви можете вибрати лише %{count} елемент. Видаліть один, щоб додати інший."
+        few: "Ви можете вибрати лише %{count} елементи. Видаліть один, щоб додати інший."
+        many: "Ви можете вибрати лише %{count} елементів. Видаліть один, щоб додати інший."
+        other: "Ви можете вибрати лише %{count} елементів. Видаліть один, щоб додати інший."
+      minimum:
+        one: "Введіть хоча б %{count} елемент."
+        few: "Введіть хоча б %{count} елементи."
+        many: "Введіть хоча б %{count} елементів."
+        other: "Введіть хоча б %{count} елементів."
+      remove_hint: "Натисніть Backspace або Delete, щоб видалити"
+      locked_hint: "Не можна видалити"
+      chips_label: "Вибрані елементи"
+      strip_label: "Вибрані елементи"
+      remove_selected: "Видалити %{item}"
+      chips_hint: "Натисніть стрілку вліво, щоб перейти до вибраних елементів."
+      chips_hint_rtl: "Натисніть стрілку праворуч, щоб перейти до вибраних елементів."
+      selected_options_hint: "Вибрані елементи відображаються при відкритті списку."
+      selected_count:
+        one: "%{count} вибрано"
+        few: "%{count} вибрано"
+        many: "%{count} вибрано"
+        other: "%{count} вибрано"
+      updating_selection: "Оновлення вибору…"
+      paste_cancelled: "Вставка скасована"
+      option_selected: "Вибрано %{item}"
+      option_added: "Додано %{item}"
+      options_added:
+        one: "%{count} додано"
+        few: "%{count} додано"
+        many: "%{count} додано"
+        other: "%{count} додано"
+      options_not_added_held:
+        one: "%{count} не додано: вже вибрано"
+        few: "%{count} не додано: вже вибрано"
+        many: "%{count} не додано: вже вибрано"
+        other: "%{count} не додано: вже вибрано"
+      options_not_added_limit:
+        one: "%{count} не додано: перевищено ліміт"
+        few: "%{count} не додано: перевищено ліміт"
+        many: "%{count} не додано: перевищено ліміт"
+        other: "%{count} не додано: перевищено ліміт"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "Усі вже вибрано"
+      option_removed: "Видалено %{item}"
+      options_removed:
+        one: "%{count} видалено"
+        few: "%{count} видалено"
+        many: "%{count} видалено"
+        other: "%{count} видалено"
+      load_error: "Не вдалося завантажити результати."
+      retry: "Повторити спробу"
+      unresolved_value: "Невідомий елемент (%{value})"
+      results_count:
+        one: "%{count} результат"
+        few: "%{count} результати"
+        many: "%{count} результатів"
+        other: "%{count} результатів"
+      results_loaded:
+        one: "%{count} результат завантажено"
+        few: "%{count} результати завантажено"
+        many: "%{count} результатів завантажено"
+        other: "%{count} результатів завантажено"
+      filtered_results: "%{results} для «%{query}», %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "%{count} з них вибрано"
+        few: "%{count} з них вибрано"
+        many: "%{count} з них вибрано"
+        other: "%{count} з них вибрано"
+      none_of_results_selected: "жодний з них не обрано"
+      max_loaded: "Відображаються лише перші результати. Продовжуйте вводити текст, щоб звузити пошук."
+      still_loading: "Завантаження триває…"
+      loading_more: "Завантаження додаткових результатів…"
+      loading_complete: "Завантажено більше результатів"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Немає"
+      loading_label: "Завантаження…"
     shared_drafts:
       title: "Спільні чернетки"
       notice: "Цю тему бачать лише ті, хто може публікувати спільні чернетки."
@@ -3759,6 +3953,7 @@ uk:
       translations:
         title: "Переклад матеріалу"
         select: "Виберіть переклад"
+        language: "Мова перекладу"
         save: "Зберегти переклад"
         original_content: "Оригінальна публікація"
         translation_preview: "Попередній перегляд перекладу"
@@ -3948,6 +4143,21 @@ uk:
       yourself_confirm:
         title: "Забули вказати одержувачів?"
         body: "У списку одержувачів зараз тільки ви самі!"
+      slow_mode:
+        title: "Повільний режим увімкнено"
+        can_post_status: "Ви можете опублікувати зараз."
+        can_post_detail: "Після цього вам потрібно буде зачекати %{duration} , щоб публікувати знову."
+        cooldown_status: "Ви можете знову публікувати %{time}."
+        cooldown_detail: "Продовжуйте писати, ваш чернетка збережена."
+        restricted_status: "Тільки учасники %{groups} можуть відповісти зараз."
+        restricted_status_certain_groups: "Наразі можуть відповідати лише певні групи."
+        restricted_detail: "Ваш чернетка збережена на випадок змін."
+        reply_in: "Відповісти в %{countdown}"
+        cooldown_tooltip: "Ви можете знову публікувати %{time}"
+        restricted_tooltip: "Тільки учасники %{groups} можуть відповідати, коли ввімкнено повільний режим"
+        restricted_tooltip_certain_groups: "Лише певні групи можуть відповідати, коли ввімкнено повільний режим"
+        posted_toast_title: "Відповідь опубліковано"
+        posted_toast_message: "Увімкнено «повільний режим». Ви можете знову публікувати дописи тут: %{time}."
       user_not_seen_in_a_while:
         single: "Людину, якій ви надсилаєте повідомлення, <b>%{usernames}</b>, не зʼявлялась тут вже давно – %{time_ago}. Вона може не отримати ваше повідомлення. Можливо вам доведеться шукати альтернативні методи звʼязку з %{usernames}."
         multiple: "Наступні особи, яким ви надсилаєте повідомлення: <b>%{usernames}</b>, не зʼявлялись тут вже давно – %{time_ago}. Вони можуть не отримати ваше повідомлення. Можливо вам доведеться шукати альтернативні методи звʼязку з ними."
@@ -4103,6 +4313,7 @@ uk:
           few: "%{count} непрочитаних сповіщення"
           many: "%{count} непрочитаних сповіщень"
           other: "%{count} непрочитаних сповіщень"
+        regular_capped: "%{count} непрочитаних сповіщень"
         message:
           one: "%{count} непрочитане повідомлення"
           few: "%{count} непрочитані повідомлення"
@@ -4131,21 +4342,6 @@ uk:
       reviewable_items: "елементи, що потребують перевірки"
       watching_first_post_label: "Нова тема"
       user_moved_post: "%{username} переміщено"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} та %{count} інший</span> %{description}"
-        few: "<span class='multi-user'>%{username} та %{count} інших</span> %{description}"
-        many: "<span class='multi-user'>%{username} та %{count} інші</span> %{description}"
-        other: "<span class='multi-user'>%{username} та %{count} інші</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} і ще %{count}"
@@ -4167,31 +4363,19 @@ uk:
         few: "вподобав(ла) %{count} ваших дописи"
         many: "вподобав(ла) %{count} ваших дописів"
         other: "вподобав(ла) %{count} ваших дописів"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "пов'язано з %{count} вашим повідомленням"
         few: "посилання з %{count} вашими публікаціями"
         many: "посилання з %{count} вашими публікаціями"
         other: "посилання з %{count} вашими публікаціями"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> прийняв(ла) ваше запрошення"
       invitee_accepted_your_invitation: "прийняв(ла) ваше запрошення"
-      moved_post: "<span>%{username}</span> перемістив %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Отримано '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Нова тема</span> %{description}"
       membership_request_accepted: "Запит на вступ прийнятий '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} відкритий запит на членство до '%{group_name}'"
         few: "%{count} відкритих запити на членство до '%{group_name}'"
         many: "%{count} відкритих запитів на членство до '%{group_name}'"
         other: "%{count} відкритих запитів на членство до '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Доступні нові функції!"
       admin_problems: "Нова порада на інформаційній панелі вашого сайту"
       upcoming_changes:
@@ -4212,16 +4396,19 @@ uk:
             few: "Ви впевнені? У вас є %{count} важливих повідомлення."
             many: "Ви впевнені? У вас є %{count} важливих повідомлень."
             other: "Ви впевнені? У вас є %{count} важливих повідомлень."
+          default_capped: "Ви впевнені? У вас є %{count} важливих повідомлення."
           bookmarks:
             one: "Ви впевнені? У вас є %{count} непрочитане нагадування про закладки."
             few: "Ви впевнені? У вас є %{count} непрочитаних нагадування про закладки."
             many: "Ви впевнені? У вас є %{count} непрочитаних нагадувань про закладки."
             other: "Ви впевнені? У вас є %{count} непрочитаних нагадувань про закладки."
+          bookmarks_capped: "Ви впевнені? У вас є %{count} непрочитаних нагадувань про закладки."
           messages:
             one: "Ви впевнені? У вас є %{count} непрочитане особисте повідомлення."
             few: "Ви впевнені? У вас є %{count} непрочитані особисті повідомлення."
             many: "Ви впевнені? У вас є %{count} непрочитаних особистих повідомлень."
             other: "Ви впевнені? У вас є %{count} непрочитаних особистих повідомлень."
+          messages_capped: "Ви впевнені? У вас є %{count} непрочитаних особистих повідомлень."
         dismiss: "Відхилити"
         cancel: "Скасувати"
       group_message_summary:
@@ -4438,6 +4625,7 @@ uk:
       view_all_bookmarks: "переглянути всі закладки"
       view_all_messages: "переглянути всі особисті повідомлення"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Всі сповіщення"
         replies: "Відповіді"
         replies_with_unread:
@@ -5007,12 +5195,24 @@ uk:
       deleted: "Тему було видалено"
       slow_mode_update:
         title: "Повільний режим"
+        subtitle: "Зменшіть інтенсивність обговорення гострої або актуальної теми. Це не вплине на персонал."
+        post_once_every: "Публікуйте раз на"
         ends: "Закінчується"
+        ends_never_help: "Залишається увімкненим, поки модератор його не вимкне."
+        ends_at_help: "Вимкнути <strong>%{date}</strong>."
+        limit_groups_title: "Обмежити коло осіб, які можуть відповідати"
+        limit_groups_description: "Тільки учасники цих груп можуть публікувати дописи. Усі інші все ще можуть читати та ставити лайки. Співробітники завжди можуть відповідати."
         limit_groups_placeholder: "Виберіть групи…"
+        limit_groups_required: "Виберіть хоча б одну групу."
+        show_notice_title: "Показати повідомлення"
+        show_notice_description: "Поясніть, чому тема була уповільнена. Показується в верхній частині теми."
         enable: "Увімкнути"
         update: "Оновити"
+        turn_off: "Вимкнути повільний режим"
         hours: "годин"
         minutes: "хвилини"
+        invalid_duration: "Вкажіть тривалість не менше 1 хвилини."
+        invalid_end_time: "Виберіть дату та час у майбутньому."
         durations:
           10_minutes: "10 хвилин"
           15_minutes: "15 хвилин"
@@ -5025,13 +5225,37 @@ uk:
           24_hours: "24 години"
           custom: "Користувацька"
         ends_options:
+          never: "Доки не буде вимкнено"
           later_today: "Пізніше сьогодні"
           tomorrow: "Завтра"
+          two_days: "Через два дні"
           next_week: "На наступному тижні"
+          two_weeks: "Через два тижні"
           next_month: "Наступного місяця"
+          custom: "Виберіть дату та час…"
       slow_mode_notice:
+        title: "Повільний режим увімкнено"
         edit: "Редагувати"
+        edit_title: "Редагувати повільний режим"
+        remove_title: "Вимкнути повільний режим"
+        one_post_every: "Один допис кожні %{duration}"
+        members_can_reply: "Учасники %{groups} можуть відповідати"
+        certain_groups_can_reply: "Певні групи можуть відповідати"
+        until_turned_off: "Доки не буде вимкнено"
         ends_on: "Закінчується %{date}"
+        heading: "Повільний режим: один допис кожні %{duration}"
+        staff_detail_unrestricted_forever: "Увімкнено, доки не буде вимкнено. Персонал не постраждає."
+        staff_detail_unrestricted_until: "Кінець %{date}. Це не стосується співробітників."
+        staff_detail_restricted_forever: "Члени %{groups} можуть відповісти. Ввімкнено до вимкнення. Персонал не зазнає впливу."
+        staff_detail_restricted_until: "Учасники %{groups} можуть відповідати. Закінчується %{date}. Персонал не постраждає."
+        staff_detail_certain_groups_forever: "Певні групи можуть відповідати. Увімкнено, доки не вимкнено. Персонал не постраждає."
+        staff_detail_certain_groups_until: "Певні групи можуть відповідати. Кінець %{date}. Персонал не постраждає."
+        member_can_post_detail: "Ви можете опублікувати допис вже зараз."
+        cooldown_heading: "Ви можете опублікувати допис знову через %{time}"
+        cooldown_detail: "Увімкнено «повільний режим»: один допис кожні %{duration}."
+        restricted_heading: "Тільки учасники %{groups} можуть відповідати, коли ввімкнено повільний режим"
+        restricted_heading_certain_groups: "Лише певні групи можуть відповідати, коли ввімкнено повільний режим"
+        restricted_detail: "Ви все ще можете читати, ставити лайки та позначати публікації."
         units:
           minute:
             one: "хвилина"
@@ -5053,6 +5277,7 @@ uk:
             few: "%{count} хвилини"
             many: "%{count} хвилин"
             other: "%{count} хвилин"
+          hours_and_minutes: "%{hours} %{minutes}"
       topic_status_update:
         title: "Таймер Теми"
         save: "Встановити Таймер"
@@ -5066,6 +5291,7 @@ uk:
         min_duration: "Тривалість повинна бути більше ніж 0"
         max_duration: "Тривалість повинна бути менше ніж 20 років"
         duration: "Тривалість"
+        timer_type: "Тип таймера"
       publish_to_category:
         title: "Розклад публікації"
       temp_open:
@@ -5740,6 +5966,7 @@ uk:
           label: "Приховане зі стрічок"
           description: "Це редагування пропускається під час перегляду історії редагувань, але його вміст залишається загальнодоступним."
         show_all_edits: "Показати всі зміни"
+        visibility_label: "Видимість"
         visibility:
           listed:
             title: "У списку"
@@ -5836,6 +6063,13 @@ uk:
         login_to_set_languages: "Увійдіть, щоб налаштувати більше мов"
     category:
       none: "(без розділу)"
+      select_with_subcategories: "%{category} і всі підкатегорії"
+      select_with_subcategories_count:
+        one: "%{category} (%{count} тема) та всі підкатегорії"
+        few: "%{category} (%{count} теми) та всі підкатегорії"
+        many: "%{category} (%{count} тем) та всі підкатегорії"
+        other: "%{category} (%{count} тем) та всі підкатегорії"
+      read_only_description: "Ця категорія доступна лише для читання, тому ви не можете вибрати її для цієї теми"
       all: "Всі розділи"
       choose: "Категорія…"
       edit: "Редагувати"
@@ -6210,6 +6444,8 @@ uk:
         many: "ще %{count}"
         other: "ще %{count}"
     topic_statuses:
+      slow_mode:
+        help: "Повільний режим увімкнено"
       warning:
         help: "Це офіційне попередження."
       bookmarked:
@@ -6229,6 +6465,7 @@ uk:
       pinned:
         title: "Закріплені"
         help: "Ця тема для вас закріплена; вона буде показана вгорі свого розділу"
+      pin_label: "Закріплення теми"
       hot:
         title: "Гаряче"
       unlisted:
@@ -6552,7 +6789,7 @@ uk:
         search_open: "Відкрити пошук інтерфейсу адміністратора"
         search_full_page: "Відкрити повносторінковий пошук адміністратора"
     badges:
-      granted_on: "Видана %{date}"
+      granted_when: "Видана %{when}"
       others_count:
         one: "Надано іншим %{count} раз"
         few: "Надано іншим %{count} рази"
@@ -6622,18 +6859,50 @@ uk:
       selector_tags: "теґи"
       selector_no_tags: "без теґів"
       selector_remove_filter: "прибрати фільтр"
+      filter_by_tags_label: "Фільтрувати за: тегами"
       tags: "Теґи"
+      tag: "Теґ"
+      tag_groups_label: "Групи тегів"
+      tag_group_label: "Група тегів"
+      tag_count_hidden:
+        one: "%{count} тема"
+        few: "%{count} тем"
+        many: "%{count} тем"
+        other: "%{count} тем"
+      tag_count_badge: "x%{count}"
       choose_for_topic: "Додаткові теги…"
       choose_for_topic_required:
-        one: "виберіть принаймні %{count} тег…"
-        few: "виберіть принаймні %{count} теги…"
-        many: "виберіть принаймні %{count} тегів…"
-        other: "виберіть принаймні %{count} тегів…"
+        one: "Виберіть принаймні %{count} тег…"
+        few: "Виберіть принаймні %{count} теги…"
+        many: "Виберіть принаймні %{count} тегів…"
+        other: "Виберіть принаймні %{count} тегів…"
       choose_for_topic_required_group:
-        one: "виберіть тег %{count} із «%{name}»…"
-        few: "виберіть теги %{count} з '%{name}'…"
-        many: "виберіть %{count} теґів з '%{name}'.…"
-        other: "вибрати %{count} тегів з '%{name}'..."
+        one: "Виберіть тег %{count} із «%{name}»…"
+        few: "Виберіть теги %{count} з '%{name}'…"
+        many: "Виберіть %{count} теґів з '%{name}'.…"
+        other: "Вибрати %{count} тегів з '%{name}'..."
+      choose_more_required_group:
+        one: "Виберіть ще «%{count}» тег з «%{name}»…"
+        few: "Виберіть ще «%{count}» теги з «%{name}»…"
+        many: "Виберіть ще «%{count}» тегів з «%{name}»…"
+        other: "Виберіть ще «%{count}» тегів з «%{name}»…"
+      choose_more_required:
+        one: "Виберіть щонайменше ще %{count} тег…"
+        few: "Виберіть щонайменше ще %{count} теги…"
+        many: "Виберіть щонайменше ще %{count} тегів…"
+        other: "Виберіть щонайменше ще %{count} тегів…"
+      add_more_tags: "Додати ще теги…"
+      required_tags_progress:
+        one: "%{selected} з %{count} обов’язкових тегів вибрано"
+        few: "%{selected} з %{count} обов’язкових тегів вибрано"
+        many: "%{selected} з %{count} обов’язкових тегів вибрано"
+        other: "%{selected} з %{count} обов’язкових тегів вибрано"
+      max_tags_reached:
+        one: "Ви можете вибрати лише %{count} тег. Видаліть один, щоб додати інший."
+        few: "Ви можете вибрати лише %{count} теги. Видаліть один, щоб додати інший."
+        many: "Ви можете вибрати лише %{count} тегів. Видаліть один, щоб додати інший."
+        other: "Ви можете вибрати лише %{count} тегів. Видаліть один, щоб додати інший."
+      filter_to_narrow_tags: "Показано найпопулярніші теги. Введіть текст, щоб здійснити пошук серед усіх них."
       info: "Показати інформацію про тег"
       default_info: "Цей теґ не обмежений розділами та не має синонімів."
       staff_info: "Щоб додати обмеження, додайте цей теґ у <a href=%{basePath}/tag_groups>групу теґів</a>."
@@ -6834,7 +7103,6 @@ uk:
       new_personal_message: "Нове особисте повідомлення"
       create: "Створити"
       menu: "Меню"
-      more: "Більше"
       menu_with_reviewables:
         one: "Меню, %{count} елемент для перегляду"
         few: "Меню, %{count} елементи для перегляду"
@@ -6870,7 +7138,14 @@ uk:
         member: "учасник"
         regular: "активний"
         leader: "провідник"
+      titles:
+        newuser: "Новий користувач"
+        basic: "Звичайний користувач"
+        member: "Учасник"
+        regular: "Звичайний"
+        leader: "Лідер"
       detailed_name: "%{level}: %{name}"
+      level: "Рівень %{level}"
     pick_files_button:
       unsupported_file_picked: "Ви вибрали непідтримуваний файл. Підтримуються такі типи файлів – %{types}."
     user_activity:
@@ -6932,6 +7207,7 @@ uk:
         deselect_button_text: "Зняти вибір із усіх"
         reset_to_defaults: "Відновити налаштування за замовчуванням"
         filter_dropdown:
+          label: "Показати"
           all: "Все"
           selected: "Вибрано"
           unselected: "Не вибрано"
@@ -7133,6 +7409,11 @@ uk:
       exceeded: "Перевищено максимальну кількість символів."
     form_template_chooser:
       select_template: "Виберіть шаблони форм"
+    select_form_template:
+      label: "Шаблон форми"
+      label_multiple: "Шаблони форм"
+      placeholder: "Виберіть шаблони форм"
+      none_yet: "Шаблонів форм поки що немає"
     form_templates:
       upload_field:
         type_and_extension_required: "Виберіть файл, що відповідає %{types} з одним із цих розширень: %{extensions}."
@@ -7180,6 +7461,145 @@ uk:
     safari_15_warning: "Ваш браузер незабаром буде несумісний з цією спільнотою. Щоб продовжити участь, будь ласка, оновіть свій браузер або <a href='%{url}'>дізнайтеся більше</a>."
     filter:
       placeholder: "Фільтрувати теми за категорією, тегом або іншими критеріями"
+      remove_token: "Видалити %{token}"
+      edit_token: "Змінити %{name}"
+      edit_token_placeholder: "Пошук %{name}…"
+      search_topic_placeholder: "Шукати тему або введіть ID…"
+      add_filter: "Додати фільтр"
+      search_filters: "Фільтри пошуку…"
+      edit_as_text: "Редагувати як текст"
+      back_to_filters: "Назад до фільтрів"
+      use_builder: "Використовуйте конструктор фільтрів"
+      match_mode:
+        label: "Як зіставити теми"
+        include: "Включити"
+        exclude: "Виключити"
+      edit_excluded_token: "Змінити виключення %{name}: %{value}"
+      category_token:
+        this_category_only: "Тільки ця категорія"
+        exclude_subcategories: "Виключити підкатегорії"
+        only: "тільки %{categories}"
+      date_editor:
+        relative: "Відносна"
+        amount: "Кількість одиниць часу"
+        unit: "Одиниця часу"
+        apply: "Застосувати"
+        days:
+          one: "день тому"
+          few: "дні тому"
+          many: "днів тому"
+          other: "днів тому"
+        weeks:
+          one: "тиждень тому"
+          few: "тижні тому"
+          many: "тижнів тому"
+          other: "тижнів тому"
+        months:
+          one: "місяць тому"
+          few: "місяці тому"
+          many: "місяців тому"
+          other: "місяців тому"
+        years:
+          one: "рік тому"
+          few: "роки тому"
+          many: "років тому"
+          other: "років тому"
+        specific_date: "Конкретна дата"
+      token_label:
+        likes_min:
+          one: "%{count}+ вподобань"
+          few: "%{count}+ вподобань"
+          many: "%{count}+ вподобань"
+          other: "%{count}+ вподобань"
+        likes_max:
+          one: "До %{count} вподобання"
+          few: "До %{count} вподобань"
+          many: "До %{count} вподобань"
+          other: "До %{count} вподобань"
+        likes_op_min:
+          one: "%{count}+ лайк за перший допис"
+          few: "%{count}+ лайки за перший допис"
+          many: "%{count}+ лайків за перший допис"
+          other: "%{count}+ лайків за перший допис"
+        posts_min:
+          one: "%{count}+ публікація"
+          few: "%{count}+ публікація"
+          many: "%{count}+ публікація"
+          other: "%{count}+ публікація"
+        posts_max:
+          one: "До %{count} публікації"
+          few: "До %{count} публікацій"
+          many: "До %{count} публікацій"
+          other: "До %{count} публікацій"
+        posters_min:
+          one: "%{count}+ учасник"
+          few: "%{count}+ учасники"
+          many: "%{count}+ учасників"
+          other: "%{count}+ учасників"
+        posters_max:
+          one: "До %{count} учасника"
+          few: "До %{count} учасників"
+          many: "До %{count} учасників"
+          other: "До %{count} учасників"
+        views_min:
+          one: "%{count}+ перегляд"
+          few: "%{count}+ перегляди"
+          many: "%{count}+ переглядів"
+          other: "%{count}+ переглядів"
+        views_max:
+          one: "До %{count} перегляду"
+          few: "До %{count} переглядів"
+          many: "До %{count} переглядів"
+          other: "До %{count} переглядів"
+        created_after_days:
+          one: "Створено минулого дня"
+          few: "Створено за останні %{count} дні"
+          many: "Створено за останні %{count} днів"
+          other: "Створено за останні %{count} днів"
+        created_after_weeks:
+          one: "Створено минулого тижня"
+          few: "Створено за останні %{count} тижні"
+          many: "Створено за останні %{count} тижнів"
+          other: "Створено за останні %{count} тижнів"
+        created_after_months:
+          one: "Створений за останній місяць"
+          few: "Створено за останні %{count} місяці"
+          many: "Створено за останні %{count} місяців"
+          other: "Створено за останні %{count} місяців"
+        created_after_years:
+          one: "Створено минулого року"
+          few: "Створено за останні %{count} роки"
+          many: "Створено за останні %{count} років"
+          other: "Створено за останні %{count} років"
+        created_before_days:
+          one: "Створено понад день тому"
+          few: "Створено понад %{count} дні тому"
+          many: "Створено понад %{count} днів тому"
+          other: "Створено понад %{count} днів тому"
+        created_before_weeks:
+          one: "Створено понад тиждень тому"
+          few: "Створено понад %{count} тижні тому"
+          many: "Створено понад %{count} тижнів тому"
+          other: "Створено понад %{count} тижнів тому"
+        created_before_months:
+          one: "Створено більше місяця тому"
+          few: "Створено понад %{count} місяці тому"
+          many: "Створено понад %{count} місяців тому"
+          other: "Створено понад %{count} місяців тому"
+        created_before_years:
+          one: "Створено більше року тому"
+          few: "Створено понад %{count} роки тому"
+          many: "Створено понад %{count} років тому"
+          other: "Створено понад %{count} років тому"
+        created_after_today: "Створено сьогодні"
+        created_before_today: "Створено до сьогодні"
+        created_after_date: "Створено з %{date}"
+        created_before_date: "Створено до %{date}"
+        activity_after_days:
+          one: "Активність за останній день"
+          few: "Активність за останні %{count} дні"
+          many: "Активність за останні %{count} днів"
+          other: "Активність за останні %{count} днів"
       description:
         yesterday: "Вчора"
         last_week: "Минулого тижня"
@@ -7252,6 +7672,7 @@ uk:
             default: "%{filter} теми в %{category} без тегів"
         categories: "Всі розділи"
     language_switcher:
+      label: "Мова"
       title: "Змінити мову сайту"
     command_center:
       modal_title: "Командний центр"
@@ -7290,14 +7711,23 @@ uk:
         search: "Пошук"
       scopes:
         admin: "Адміністратор"
+        commands: "Команди"
+        entities: "Категорії та теги"
       actions:
         insert_link: "Вставити посилання"
         toggle_preview: "Перемикання попереднього перегляду"
+        show_preview: "Показати попередній перегляд"
         toggle_fullscreen: "Перемикання повноекранного режиму"
+        enter_fullscreen: "Панель редактора на весь екран"
+        exit_fullscreen: "Вийти з повноекранного режиму редактора"
+        minimize_composer: "Згорнути редактор тексту"
+        discard_edit: "Скасувати зміни"
         upload_file: "Завантажити файл"
         create_topic: "Нова тема"
         new_topic_in_category: "Нова тема в %{category}"
         edit_category: "Редагувати категорію"
+        search_this_category: "Пошук у %{category}"
+        edit_tag: "Редагувати тег"
         new_message: "Нове особисте повідомлення"
         go_to_profile: "Перейти до профілю"
         message_user: "Повідомлення @%{username}"
@@ -7312,8 +7742,13 @@ uk:
         color_mode_light: "Перейти в світлий режим"
         color_mode_dark: "Перейти в темний режим"
         color_mode_auto: "Перейти в автоматичний режим вибору кольорів"
+        set_status: "Встановити власний статус"
+        pause_notifications: "Призупинити сповіщення"
+        resume_notifications: "Сповіщення про відновлення"
         log_out: "Вийти"
         reply_to_topic: "Відповісти на тему"
+        move_to_category_placeholder: "Фільтр категорій..."
+        jump_to_post: "Перейти до публікації"
         bookmark_topic: "Додати тему в закладки"
         edit_topic_bookmark: "Редагувати закладку теми"
         copy_topic_link: "Копіювати посилання на тему"
@@ -7327,6 +7762,13 @@ uk:
         tracking_regular: "Звичайний"
         tracking_muted: "Приглушені"
         search_this_topic: "Пошук у цій темі"
+        post_number_by_user: "Допис #%{number} від @%{username}"
+        defer_topic: "Позначити тему як непрочитану"
+        print_topic: "Роздрукувати тему"
+        set_topic_timer: "Встановити таймер теми"
+        slow_mode: "Повільний режим"
+        delete_topic: "Видалити тему"
+        topic_moderation_history: "Історія модерації"
         open_topic_admin_menu: "Відкрити меню адміністратора теми"
         pin_topic: "Закріпити тему"
         unpin_topic: "Відкріпити тему"
@@ -8332,7 +8774,7 @@ uk:
           average_session_duration:
             label: "Середня тривалість сеансу"
         series:
-          logged_in_human: "Ви увійшли"
+          logged_in_human: "Авторизовані"
           anonymous_human: "Анонімний"
           likely_crawler: "Ймовірні сканери"
         partial:
@@ -8390,6 +8832,7 @@ uk:
         custom_date_range: Вибрати дату та час
         loading: "Завантаження панелі інструментів…"
         fetch_error: "Не вдалося завантажити панель інструментів. Спробуйте оновити сторінку."
+        retry_section: "Повторити спробу"
         stable: "стабільна"
         sections:
           highlights:
@@ -8682,7 +9125,6 @@ uk:
             last_3_months: "відносно останніх 3 місяців"
             previous_period: "в порівнянні з попереднім періодом"
         site_traffic:
-          fetch_error: "Не вдалося завантажити трафік сайту. Спробуйте оновити сторінку."
           headline:
             last_7_days:
               one: "%{formatted_count} перегляд сторінки за останні 7 днів"
@@ -8734,17 +9176,14 @@ uk:
           top_countries:
             title: "Топ країн"
             empty: "Немає даних країни за цей період."
-            error: "Не вдалося завантажити топ країн. Спробуйте оновити сторінку."
           top_referrers:
             title: "Найкращі реферали"
             empty: "Дані про рефералів за цей період відсутні."
-            error: "Не вдалося завантажити кращі реферери. Спробуйте оновити сторінку."
           top_entry_urls:
             title: "Найпопулярніші URL-адреси"
             empty: "Дані про URL-адреси за цей період відсутні."
-            error: "Не вдалося завантажити URL-адреси найпопулярніших записів. Спробуйте оновити сторінку."
           series:
-            logged_in: "Ви увійшли"
+            logged_in: "Авторизовані"
             anonymous: "Анонімний"
             embedded: "Вбудовані перегляди сторінок"
             crawlers: "Сканери"
@@ -8929,10 +9368,13 @@ uk:
         delete: Видалити назавжди
         no_api_keys: "У вас ще немає ключів API."
         filtered_by_username: "Показано ключі API для %{username}"
+        filtered_by_uses_default: "Активні ключі, що використовують список IP-адрес за замовчуванням"
         show_all: "Показати всі ключі"
         no_keys_for_user: "Для цього облікового запису немає ключів API."
+        no_keys_using_default: "Жоден активний ключ не використовує список IP-адрес за замовчуванням."
         load_more: "Завантажити більше ключів"
         ip_access:
+          title: "IP-доступ"
           any: "Будь-який"
           restricted: "Обмежено"
           blocked: "Заблоковано"
@@ -8964,9 +9406,41 @@ uk:
         single_user: "Один користувач"
         user_placeholder: Введіть ім’я користувача
         description_placeholder: Для чого цей ключ буде використовуватися?
+        allowed_ips: Дозволені IP-адреси
         ip:
+          title: "IP-доступ"
           site: "Типово для сайту"
+          only: "Тільки певні IP-адреси"
+          extend: "Стандартні налаштування сайту + конкретні IP-адреси"
+          block: "Блокувати всі запити"
           default_label: "Типово для сайту:"
+          edit_default: "Редагувати за замовчуванням"
+          required: "Додайте IP-адресу або діапазон CIDR."
+          any: "IP-адреса"
+          blocked: "Усі запити заблоковано."
+          confirm_site: "Замінити IP-адреси цього ключа на стандартні для сайту?"
+          save_site: "Використовувати типовий сайт"
+          confirm_create_blocked: "За замовчуванням сайт блокує всі запити. Все одно створити цей ключ?"
+          create_blocked: "Створити заблокований ключ"
+          invalid: "Недійсний список. Усі запити заблоковано."
+          repair: "Заблоковано недійсним записом. Відредагуйте список або виберіть сайт за замовчуванням."
+          default_empty_blocked: "Сайт за замовчуванням порожній. Усі запити заблоковано."
+          default_invalid_blocked: "Значення сайту за замовчуванням недійсне. Усі запити заблоковано."
+          default_empty_own_only: "Сайт за замовчуванням порожній. Застосовуються лише IP-адреси цього ключа."
+          default_invalid_own_only: "Значення сайту за замовчуванням недійсне. Застосовуються лише IP-адреси цього ключа."
+          unrestricted_default: "За замовчуванням дозволено будь-яку IP-адресу. Виберіть «Тільки певні IP-адреси», щоб обмежити доступ."
+          unrestricted_entries: "Ці діапазони дозволяють всі IP-адреси."
+          combined_any: "Разом ці діапазони дозволяють використовувати будь-яку IP-адресу."
+          entries:
+            one: "%{count} запис"
+            few: "%{count} записи"
+            many: "%{count} записів"
+            other: "%{count} записів"
+          confirm_blocked: "Це зупинить усі запити, що використовують цей ключ."
+          confirm_any: "Це дозволить запити з будь-якої IP-адреси."
+          save_blocked: "Блокувати всі запити"
+          save_any: "Дозволити всі IP-адреси"
+          saved: "IP-доступ оновлено"
         save: Зберегти
         new_key: Новий ключ
         revoked: Відкликано
@@ -8975,11 +9449,22 @@ uk:
         never_expires: Ніколи
         expiry:
           title: Закінчується
+          one_month: Через 1 місяць
+          three_months: Через 3 місяці
+          six_months: Через 6 місяців
+          one_year: Через 1 рік
+          custom: У певну дату
           never: Ніколи
           until: "До %{date}"
+          expires_at: Діє до
+          timezone: "Час у вашому місцевому часовому поясі (%{zone})"
+          future: Виберіть дату та час у майбутньому.
+          never_warning: Цей ключ залишається активним до його скасування.
         delete: Видалити назавжди
+        not_shown_again: Скопіюйте цей ключ зараз. Ви його більше не побачите.
         continue: Продовжити
         scopes:
+          description: "Виберіть кінцеві точки та додаткові параметри. Розділіть значення комами."
           title: Області використання
           one_or_more: Потрібно вибрати принаймні одну сферу.
           granular: Детальне налаштування
@@ -9009,6 +9494,8 @@ uk:
               delete: Видалити допис.
               recover: Відновити повідомлення.
               list: Список останніх публікацій і приватних повідомлень. Також підтримується RSS.
+            private_messages:
+              list: Відображати особисті повідомлення у папках «Вхідні», «Надіслані», «Нові», «Непрочитані» та «Архів» користувача. Доступ до цих папок для всіх користувачів повинен бути обмежений конкретними іменами користувачів.
             revisions:
               read: "Отримайте останню або певну версію."
               modify: "Приховати, показати, прибрати зі списку, повторно додати до списку або скасувати зміни."
@@ -9347,6 +9834,7 @@ uk:
             invalid_applies_to: "Обов'язкові"
             topic: "теми"
             post: "дописи"
+            userprofile: "профілі користувачів"
             chat_message: "повідомлення чату"
             enabled: "Увімкніть цей користувацький прапорець після збереження"
             create_warning: "Після використання користувацького прапора його можна лише вимкнути або відредагувати, але не видалити."
@@ -9819,6 +10307,15 @@ uk:
             text: "Підвал"
             title: "Базовий HTML, який буде відображено внизу сторінки"
           email: "E-mail"
+          email_header_text:
+            text: "Текст заголовка"
+            title: "Необов’язковий заголовок електронного листа у вигляді простого тексту. Залиште поле порожнім, щоб текст було взято із заголовка HTML. Ключі перекладу підставляються автоматично."
+          email_footer_text:
+            text: "Текст нижнього колонтитула"
+            title: "Необов’язковий підпис електронного листа у вигляді простого тексту. Залиште поле порожнім, щоб текст взяти з HTML-підпису. Ключі перекладу та URL-адреса для скасування підписки підставляються автоматично."
+          email_header:
+            text: "Заголовок електронного листа"
+            title: "Базовий HTML-код, який відображатиметься у верхній частині всіх вихідних електронних листів. Посилання для відписки та будь-які ключі перекладу теми замінюються автоматично."
           email_footer:
             text: "Нижній колонтитул електронного листа"
             title: "Базовий HTML-код, який відображатиметься внизу всіх вихідних електронних листів. Посилання для відписки та будь-які ключі перекладу теми замінюються автоматично."
@@ -9897,6 +10394,7 @@ uk:
           select_base:
             title: "Виберіть базову колірну палітру"
             description: "Базова палітра:"
+            new_title: "Нова палітра кольорів"
           non_default_theme_warning: "Ваші <a href='%{link}'>особисті налаштування</a> для теми відрізняються від налаштувань за замовчуванням. Зміни, які ви тут внесете, можуть не застосовуватися до вас, але застосовуватимуться до всіх, хто використовує налаштування за замовчуванням (%{themeName})."
           custom_schemes_warning: "Ваші особисті уподобання <a href='%{link}'></a> для %{colorModes} колірної палітри відрізняються від стандартної. Зміни в палітрі %{colorModes} можуть не застосовуватися до вас, але застосовуватимуться до всіх, хто використовує стандартну палітру."
           light: "світла"
@@ -10142,6 +10640,7 @@ uk:
           filter: "Фільтр:"
           title: "Дії персоналу"
           clear_filters: "Показати все"
+          active_filter: "%{label}: %{value}"
           staff_user: "Користувач"
           target_user: "Цільовий користувач"
           subject: "Тема"
@@ -10151,6 +10650,7 @@ uk:
           previous_value: "Попередні"
           new_value: "Нові"
           show: "Показати деталі"
+          show_changes: "Показати зміни"
           scheduled_duration: "Запланована тривалість"
           scheduled_expiry: "Запланований термін дії"
           indefinite: "Безстроково"
@@ -10163,7 +10663,14 @@ uk:
           api_key_allowed_ips_none: "Немає"
           actions:
             permanently_delete_post_revisions: "назавжди видалити редакції публікації"
+            mcp_access_rule_updated: "Оновити правило доступу MCP"
+            mcp_access_rule_deleted: "Видалити правило доступу MCP"
+            mcp_authorization_revoked: "Скасувати авторизацію MCP"
+            mcp_client_created: "Створити клієнт MCP OAuth"
             mcp_client_updated: "Оновити клієнт MCP OAuth"
+            mcp_client_trust_updated: "Змінити стан довіри клієнта MCP OAuth"
+            mcp_primitives_updated: "Оновлення можливостей MCP"
+            mcp_primitive_emergency_block_updated: "Блокування або розблокування можливості MCP"
             create_user: "Створити користувача"
             delete_user: "видалення користувача"
             create_bot: "Створити бота"
@@ -10171,6 +10678,7 @@ uk:
             change_trust_level: "зміна рівня довіри"
             change_username: "зміна імені користувача"
             change_site_setting: "зміна налаштувань сайту"
+            update_site_setting_localizations: "Оновити переклади налаштувань сайту"
             change_theme: "змінити тему"
             delete_theme: "видалити тему"
             change_site_text: "змінити текст сайту"
@@ -10201,6 +10709,7 @@ uk:
             revoke_moderation: "відкликати повноваження модератора"
             backup_create: "створити резервну копію"
             deleted_tag: "вилучити теґ"
+            update_dashboard_sections: "Оновлення розділів панелі адміністратора"
             update_directory_columns: "оновити стовпці каталогу"
             deleted_unused_tags: "вилучити теґи, що не використовуються"
             created_tag: "створений тег"
@@ -10292,6 +10801,7 @@ uk:
             upcoming_change_toggled: "майбутню зміну переключено"
             upcoming_change_available: "доступні майбутні зміни"
             change_site_setting_groups: "змінити групи налаштувань сайту"
+            discourse_id_register: "Реєстрація сайту за допомогою Discourse ID"
             discourse_id_regenerate_credentials: "відновити облікові дані Discourse ID"
             configure_category_type: "налаштування типу категорії"
             unconfigure_category_type: "скасувати налаштування типу категорії"
@@ -10335,6 +10845,7 @@ uk:
           term: "Правило"
           searches: "Пошуки"
           click_through_rate: "CTR"
+          search_type: "Тип пошуку"
           types:
             all_search_types: "Всі типи пошуку"
             header: "Шапка"
@@ -10411,10 +10922,10 @@ uk:
         title: "Шаблони форм"
         back: "Назад до шаблонів форм"
         translation_removal_confirm:
-          one: "Ця зміна видаляє переклад %{count} (%{languages}). Переклади видалених полів, видалених варіантів вибору та перейменованих варіантів вибору не можна зберегти. Зберегти все одно?"
-          few: "Ця зміна видаляє %{count} переклади (%{languages}). Переклади видалених полів, видалених варіантів вибору та перейменованих варіантів вибору не можна зберегти. Зберегти все одно?"
-          many: "Ця зміна видаляє %{count} перекладів (%{languages}). Переклади видалених полів, видалених варіантів вибору та перейменованих варіантів вибору не можна зберегти. Зберегти все одно?"
-          other: "Ця зміна видаляє %{count} перекладів (%{languages}). Переклади видалених полів, видалених варіантів вибору та перейменованих варіантів вибору не можна зберегти. Зберегти все одно?"
+          one: "Ця зміна видаляє переклад %{count} (%{languages}). Переклади вилучених полів та видалених варіантів не можуть зберігатися. Зберегти все одно?"
+          few: "Ця зміна видаляє переклади %{count} (%{languages}). Переклади вилучених полів та видалених варіантів не можуть зберігатися. Зберегти все одно?"
+          many: "Ця зміна видаляє переклади %{count} (%{languages}). Переклади видалених полів та видалених варіантів не можна зберегти. Зберегти все одно?"
+          other: "Ця зміна видаляє %{count} перекладів (%{languages}). Переклади видалених полів та видалених варіантів не можна зберегти. Зберегти все одно?"
         help: "Створіть структуру шаблону форми, яку можна використовувати для створення нових тем."
         new_template: "Новий шаблон"
         list_table:
@@ -11359,8 +11870,16 @@ uk:
         color_list:
           add: "Додати колір"
           already_listed: "Вже є у списку"
+          color: "Колір %{position}"
+          new_color: "Новий колір"
         ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "IP-адреса не може бути порожньою."
+          invalid_entry: '«%{entry}» не є IP-адресою або діапазоном CIDR.'
+          list_label: "Дозволені IP-адреси"
+          placeholder: "IP-адреса або CIDR, наприклад, 192.0.2.1 або 2001:db8::/32"
           remove_entry: "Видалити %{entry}"
+          too_many: "Ліміт: %{max} записів. Групуйте адреси за допомогою CIDR."
         json_schema:
           edit: Відкрити редактор
           modal_title: "Редагувати %{name}"
@@ -11371,11 +11890,35 @@ uk:
           add_document_types: "Документи"
           add_types_title: "Дозволити розширення %{types}"
           add_types_toast: "%{types} типи файлів додані"
+          already_allowed: "Вже дозволено: %{types}"
         mandatory_group: "Група обов’язкова"
         requires_confirmation_messages:
           default:
             prompt: "Зміна цього параметра може мати далекосяжні або непередбачувані наслідки для вашого сайту. Ви впевнені, що хочете продовжити?"
             confirm: "Так, я впевнений"
+          allowed_user_locales:
+            prompt: "Користувачі, чия збережена мова буде видалена, використовуватимуть мову сайту за замовчуванням. Їхні збережені налаштування будуть збережені та використані знову, якщо ці мови будуть дозволені пізніше. Продовжити?"
+            confirm: "Так, оновити мови інтерфейсу"
+          api_key_default_allowed_ips:
+            prompt: "Змінити значення за замовчуванням для ключів API? IP-адреси, специфічні для ключів, все ще застосовуються."
+            prompt_with_count:
+              one: "Змінити значення за замовчуванням для %{count} активного ключа? IP-адреси, специфічні для ключа, все ще застосовуються."
+              few: "Змінити значення за замовчуванням для %{count} активних ключів? IP-адреси, специфічні для ключа, все ще застосовуються."
+              many: "Змінити значення за замовчуванням для %{count} активних ключів? IP-адреси, специфічні для ключа, все ще застосовуються."
+              other: "Змінити значення за замовчуванням для %{count} активних ключів? IP-адреси, специфічні для ключа, все ще застосовуються."
+            clear: "Очистити налаштування за замовчуванням? Працюватимуть лише IP-адреси, встановлені на окремих ключах."
+            clear_with_count:
+              one: "Очистити значення за замовчуванням для %{count} активного ключа? Працюватимуть лише IP-адреси, встановлені для цього ключа."
+              few: "Очистити значення за замовчуванням для %{count} активних ключів? Працюватимуть лише IP-адреси, встановлені для цих ключів."
+              many: "Очистити значення за замовчуванням для %{count} активних ключів? Працюватимуть лише IP-адреси, встановлені для цих ключів."
+              other: "Очистити значення за замовчуванням для %{count} активних ключів? Працюватимуть лише IP-адреси, встановлені для цих ключів."
+            open: "Дозволити використання ключів API за замовчуванням з будь-якої IP-адреси?"
+            open_with_count:
+              one: "Дозволити %{count} активного ключа з будь-якої IP-адреси?"
+              few: "Дозволити %{count} активних ключів з будь-якої IP-адреси?"
+              many: "Дозволити %{count} активних ключів з будь-якої IP-адреси?"
+              other: "Дозволити %{count} активних ключів з будь-якої IP-адреси?"
+            confirm: "Оновити за замовчуванням"
           min_password_length:
             prompt: "Ви збираєтеся змінити свою політику паролів. Це вплине на всіх користувачів, які змінюють свої паролі відтепер. Ви впевнені, що хочете продовжити?"
             confirm: "Так, оновити політику паролів"

@@ -18,6 +18,10 @@ he:
         slug: "מזהה ייצוגי"
         tag_names: "תגיות"
         category_ids: "קטגוריות"
+      move_card_to_column:
+        source_type_card: "כרטיס"
+        source_type_topic: "נושא"
+        topic_id: "מזהה נושא"
     boards:
       status:
         all: "הכול"
@@ -26,6 +30,10 @@ he:
         remove_card: "הסרה"
         new_topic: "נושא חדש..."
         title: "כותרת"
+        attachments:
+          title: "קבצים מצורפים"
+          browse: "בחירת קבצים"
+          remove: "הסרת %{filename}"
         tags: "תגיות"
         assigned_to: "הוקצה לטובת"
         topic_reply_count:

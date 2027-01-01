@@ -126,6 +126,7 @@ ca:
       search:
         short_title: Cerca
         no_results: "No hi ha resultats"
+        sort_label: "Ordena per"
         sort:
           relevance: "Importància"
           latest: "Més recents"

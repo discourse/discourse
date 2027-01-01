@@ -25,6 +25,9 @@ fa_IR:
           label: گروه‌ها
         version:
           label: نسخه
+        reminder:
+          daily: روزانه
+          weekly: هفتگی
         accept:
           label: پذیرفتن
         revoke:

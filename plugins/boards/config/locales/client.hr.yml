@@ -17,6 +17,10 @@ hr:
         slug: "Puž"
         tag_names: "Oznake"
         category_ids: "Kategorije"
+      move_card_to_column:
+        column_id: "Stupac"
+        source_type_topic: "Tema"
+        topic_id: "ID teme"
     boards:
       status:
         all: "Sve"
@@ -25,6 +29,8 @@ hr:
         remove_card: "Ukloni"
         new_topic: "Nova tema..."
         title: "Titula"
+        attachments:
+          browse: "Odaberite datoteke"
         tags: "Oznake"
         assigned_to: "Dodijeljeno"
         topic_reply_count:

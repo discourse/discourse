@@ -59,6 +59,8 @@ fi:
         to_self: "Osoita uudelleen minulle"
         to_self_help: "Osoita ketju uudelleen minulle"
         help: "Muokkaa osoituksen tietoja"
+      command_center:
+        group_subtitle: "Ryhmä"
       reassign_modal:
         title: "Osoita ketju uudelleen"
       topic_level_menu:
@@ -172,6 +174,7 @@ fi:
           assigns:
             one: "Oletko varma? Sinulla on %{count} lukematon osoitusilmoitus."
             other: "Oletko varma? Sinulla on %{count} lukematonta osoitusilmoitusta."
+          assigns_capped: "Oletko varma? Sinulla on %{count} lukematonta osoitusilmoitusta."
     user_menu:
       view_all_assigned: "näytä kaikki osoitetut"
       tabs:

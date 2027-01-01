@@ -11,6 +11,8 @@ lt:
         user_title: "Šiandien tavo gimtadienis!"
         title: "Šiandien mano gimtadienis!"
         label: "Gimtadienis"
+        month: "Per mėnesį"
+        day: "Diena"
     cakeday:
       today: "Šiandien"
       tomorrow: "Rytoj"

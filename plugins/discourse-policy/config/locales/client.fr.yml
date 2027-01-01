@@ -49,6 +49,8 @@ fr:
           label: Rappel
           description: La fréquence à laquelle une notification de rappel doit être envoyée pour accepter la police
           no_reminder: (Pas de rappel)
+          daily: Chaque jour
+          weekly: Chaque semaine
         accept:
           label: Accepter
           description: Texte utilisé sur le bouton d'acceptation

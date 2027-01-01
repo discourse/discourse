@@ -12,6 +12,9 @@ sq:
           label: Grupet
         version:
           label: Versioni
+        reminder:
+          daily: Ditore
+          weekly: Javore
         accept:
           label: Pranoni
         revoke:

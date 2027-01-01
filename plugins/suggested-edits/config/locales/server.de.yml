@@ -1,0 +1,34 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+de:
+  site_settings:
+    suggested_edits_enabled: "Erlaube Mitgliedern, Änderungen am ersten Beitrag eines Themas vorzuschlagen, die Prüfer oder der Verfasser übernehmen können. Du musst mindestens eine der Einstellungen {{setting:suggested_edits_included_categories}} oder {{setting:suggested_edits_included_tags}} festlegen, damit diese Funktion verfügbar ist."
+    suggested_edits_suggest_groups: "Gruppen, deren Mitglieder Änderungen vorschlagen können"
+    suggested_edits_review_groups: "Gruppen, deren Mitglieder vorgeschlagene Änderungen überprüfen und übernehmen können. Administratoren können immer überprüfen, ebenso der Verfasser des Beitrags."
+    suggested_edits_included_categories: "Kategorien, in denen Mitglieder Änderungen vorschlagen können. Unterkategorien sind nicht eingeschlossen, füge also jede gewünschte einzeln hinzu. Ein Thema qualifiziert sich über seine Kategorie oder seine Schlagwörter."
+    suggested_edits_included_tags: "Schlagwörter, mit denen Mitglieder Änderungen an einem Thema vorschlagen können, unabhängig davon, in welcher Kategorie es sich befindet."
+    suggested_edits_max_creates_per_minute: "Maximale Anzahl erstellter Änderungsvorschläge pro Benutzer und Minute"
+    suggested_edits_max_revisions_per_minute: "Maximale Anzahl an Überarbeitungen von Änderungsvorschlägen pro Benutzer und Minute"
+    suggested_edits_silent_accept: "Themen nicht nach oben schieben, wenn vorgeschlagene Änderungen angenommen werden"
+  suggested_edits:
+    filter:
+      description: "Themen mit ausstehenden Änderungsvorschlägen"
+    applied_reason: "Änderung genehmigt von @%{username}"
+    applied_reworded_reason: "Umformuliert auf Grundlage eines Änderungsvorschlags von @%{username}"
+    full_post:
+      no_visible_change: "Diese Änderung bewirkt keinen sichtbaren Unterschied im Beitrag. Ihr Quelltext wird hier angezeigt."
+      too_complex: "Diese Änderung kann nicht an ihrer Stelle im Beitrag angezeigt werden. Ihr Quelltext wird hier angezeigt."
+    errors:
+      no_changes: "Der Vorschlag muss sich vom ursprünglichen Beitrag unterscheiden."
+      no_selected_changes: "Wähle mindestens eine gültige Änderung aus, die übernommen werden soll."
+      cannot_apply_as_written: "Dieser Vorschlag kann nicht mehr in dieser Form übernommen werden."
+      invalid_selected_changes: "Eine oder mehrere ausgewählte Änderungen sind ungültig."
+      not_pending: "Dieser Bearbeitungsvorschlag ist nicht mehr ausstehend."
+      already_pending: "Du hast für diesen Beitrag bereits einen ausstehenden Bearbeitungsvorschlag."
+      post_changed: "Dieser Beitrag wurde bearbeitet, während du an deinem Vorschlag gearbeitet hast. Kopiere deine Änderungen und erstelle dann einen neuen Vorschlag auf Grundlage der aktuellen Version."
+      suggestion_changed: "Dieser Vorschlag oder der zugehörige Beitrag wurde geändert, während du ihn überprüft hast. Lade die Seite neu und versuche es erneut."
+      stale: "Dieser Vorschlag ist veraltet, da der Beitrag seit seiner Erstellung bearbeitet wurde."

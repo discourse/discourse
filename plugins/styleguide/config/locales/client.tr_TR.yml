@@ -38,6 +38,52 @@ tr_TR:
             delete: "Sil"
         multi_select:
           title: "Çoklu seçim"
+        select_comparison:
+          value: "Değer:"
+          empty: "boş"
+          actions: "Eylemler"
+          families:
+            all: "Tümü"
+            tags: "etiketler"
+            categories: "kategoriler"
+            content: "İçerik"
+            notifications: "Bildirimler"
+            time: "Saat"
+            appearance: "Görünüm"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "seç"
+          recipes:
+            domains:
+              all: "Tümü"
+              categories: "kategoriler"
+              tags: "etiketler"
+              content: "İçerik"
+              notifications: "Bildirimler"
+              time: "Saat"
+              access: "Erişim"
+          groups:
+            appearance:
+              title: "Görünüm"
+          none_label: "Hiçbiri"
+          disabled_example: "Devre Dışı"
+          form_kit_locale: "Dil"
+          list_clear: "Tümünü temizle"
+          topic_visibility:
+            public: "Genel"
+            private: "Özel"
+          sort_orders:
+            latest: "En son"
+            top: "En iyi"
+          content:
+            error_retry: "Tekrar Dene"
+            picker_selected:
+              one: "%{count} tane seçildi"
+              other: "%{count} tane seçildi"
+          showcases:
+            trails:
+              closed: "Kapalı"
         reorderable_list:
           policies_pinned: "Sabitlendi"
           policies_required: "Gerekli"
@@ -50,6 +96,10 @@ tr_TR:
           title: "Yazı Tipi Sistemi"
         colors:
           title: "Renkler"
+          state_colors:
+            save: "Kaydet"
+            delete: "Sil"
+            danger_box_title: "Yedekleme başarısız"
         design_variables:
           type: "Tür"
           default: "Varsayılan"
@@ -62,6 +112,11 @@ tr_TR:
           full_list: "Font Awesome Simgelerinin tam listesine bakın"
         forms:
           title: "Formlar"
+          inputs:
+            types:
+              all: "Tümü"
+              text: "Metin"
+              color: "Renkler"
         buttons:
           title: "Düğmeler"
         dropdowns:

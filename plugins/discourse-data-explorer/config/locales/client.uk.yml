@@ -135,6 +135,7 @@ uk:
         query_json: "Визначення запиту (JSON)"
       run_time: "Запит виконано за %{value} мс."
       cached_result_notice: "Показ кешованих результатів з %{relative_time}."
+      unsaved_result_notice: "Перегляд незбережених змін. Щоб зберегти їх, збережіть запит."
       result_count:
         one: "%{count} результат."
         few: "%{count} результатів."

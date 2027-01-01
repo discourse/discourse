@@ -48,6 +48,9 @@ ru:
       destroy_automation:
         confirm: "Действительно удалить `%{name}`?"
       fields:
+        text_list:
+          placeholder: "Введите значение, чтобы добавить его"
+          add_more_placeholder: "Добавить ещё…"
         key_value:
           label_without_count: "Настроить"
           label_with_count:

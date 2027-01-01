@@ -288,6 +288,14 @@ bs_BA:
             one: "%{count} objava"
             few: "%{count} objave"
             other: "%{count} objava"
+          summary_posts:
+            one: "%{formatted_number} objava"
+            few: "%{formatted_number} objave"
+            other: "%{formatted_number} objava"
+          summary_topics:
+            one: "%{formatted_number} tema"
+            few: "%{formatted_number} teme"
+            other: "%{formatted_number} teme"
         hierarchy:
           topics_count:
             one: "%{count} tema"

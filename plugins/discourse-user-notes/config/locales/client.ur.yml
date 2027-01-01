@@ -8,6 +8,8 @@ ur:
   js:
     user_notes:
       title: "صارف کے نوٹس"
+      command_center:
+        view_notes: "صارف کے نوٹس"
       attach: "صارف کا نوٹ شامل کریں"
       attach_note_description: "اس صارف کے بارے میں ایک نوٹ شامل کریں جو صرف عملہ دیکھ سکتا ہے"
       remove: "صارف کا نوٹ ہٹائیں"

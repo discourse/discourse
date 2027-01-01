@@ -297,6 +297,12 @@ te:
           participant_posts:
             one: "%{count} పోస్ట్"
             other: "%{count} పోస్ట్‌లు"
+          summary_posts:
+            one: "%{formatted_number} పోస్ట్"
+            other: "%{formatted_number} పోస్ట్‌లు"
+          summary_topics:
+            one: "%{formatted_number} విషయం"
+            other: "%{formatted_number} విషయాలు"
         hierarchy:
           topics_count:
             one: "%{count} విషయం"

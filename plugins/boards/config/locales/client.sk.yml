@@ -18,6 +18,11 @@ sk:
         slug: "Slug"
         tag_names: "Značky"
         category_ids: "Kategórie"
+      move_card_to_column:
+        column_id: "Stĺpec"
+        source_type_card: "Karta"
+        source_type_topic: "Téma"
+        topic_id: "ID témy"
     boards:
       status:
         all: "Všetky"
@@ -27,6 +32,9 @@ sk:
         remove_card: "Odstrániť"
         new_topic: "Nová téma..."
         title: "Názov"
+        attachments:
+          title: "Prílohy"
+          browse: "Výber súborov"
         tags: "Značky"
         assigned_to: "Priradené k"
         topic_reply_count:

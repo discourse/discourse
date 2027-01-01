@@ -236,6 +236,7 @@ da:
       search:
         short_title: Søg
         no_results: "Ingen resultater fundet"
+        sort_label: "Sorter efter"
         sort:
           relevance: "Relevans"
           latest: "Seneste"
@@ -298,6 +299,7 @@ da:
         cancel: "Annuller"
       command_center:
         group: "Chat"
+        message_subtitle: "Chatbesked"
     notifications:
       chat_invitation_html: "<span>%{username}</span> <span>inviterede dig til at deltage i en chatkanal</span>"
       chat_quoted: "<span>%{username}</span> %{description}"

@@ -12,6 +12,8 @@ ca:
       title: "😐 Neutre"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Cerca"
       presets:
         image_generation_custom:
           name: "Personalitzat"
@@ -37,6 +39,9 @@ ca:
           closed: "Tancat"
           active: "Actiu"
           deleted: "Suprimit"
+        pin_states:
+          unpinned: "Desclavat"
+          pinned: "Afixat"
         solution_post: "Publicació #%{number}"
         duration_label: "Duració:"
         user_duration:

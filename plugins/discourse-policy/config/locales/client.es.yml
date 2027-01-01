@@ -49,6 +49,8 @@ es:
           label: Recordatorio
           description: Con qué frecuencia se debe enviar una notificación de recordatorio para aceptar la política
           no_reminder: (Sin recordatorio)
+          daily: Diariamente
+          weekly: Semanalmente
         accept:
           label: Aceptar
           description: Texto utilizado en el botón aceptar

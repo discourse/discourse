@@ -8,4 +8,6 @@ ko:
   js:
     user_notes:
       title: "사용자 노트"
+      command_center:
+        view_notes: "사용자 노트"
       delete_confirm: "해당 사용자 노트를 삭제 하시겠습니까?"

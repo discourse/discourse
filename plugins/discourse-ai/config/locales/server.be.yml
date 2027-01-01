@@ -9,6 +9,9 @@ be:
     emotion_neutral:
       title: "😐 нейтральны"
   discourse_ai:
+    tools:
+      catalog_names:
+        search: "Пошук"
     ai_bot:
       navigation:
         users:
@@ -27,6 +30,8 @@ be:
         topic_states:
           closed: "Закрыта"
           active: "Актыўныя"
+        pin_states:
+          pinned: "Замацаваныя"
         solution_post: "Паведамленне #%{number}"
         user_duration:
           one: "%{count} дзень"

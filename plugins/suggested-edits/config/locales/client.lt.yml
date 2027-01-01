@@ -1,0 +1,37 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+lt:
+  js:
+    suggested_edits:
+      review:
+        view_source: "Šaltinis"
+        full_post:
+          added: "Pridėta"
+          removed: "Pašalintas"
+          status:
+            accepted: "Priimta"
+            rejected: "Atmesta"
+          undo: "Anuliuoti"
+          keep_editing: "Tęskite redagavimą"
+        preview:
+          retry: "Bandykite dar kartą"
+        reason: "Priežastis"
+        accept: "Priimti"
+        reject: "Atmesti"
+        edit: "Redaguoti"
+        save_edit: "Saugoti"
+        cancel_edit: "Atšaukti"
+        remaining:
+          one: "Liko %{count}"
+          few: "Liko %{count}"
+          many: "Liko %{count}"
+          other: "Liko %{count}"
+        expand_context: "Praplėsti"
+        collapse_context: "Sutraukti"
+      banner:
+        review: "Apžvalga"
+        edit: "Redaguoti"

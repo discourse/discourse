@@ -18,6 +18,11 @@ tr_TR:
         slug: "Kısa ad"
         tag_names: "Etiketler"
         category_ids: "Kategoriler"
+      move_card_to_column:
+        column_id: "Sütun"
+        source_type_card: "Kart"
+        source_type_topic: "Konu"
+        topic_id: "Konu kimliği"
     boards:
       status:
         all: "Tümü"
@@ -27,6 +32,10 @@ tr_TR:
         remove_card: "Kaldır"
         new_topic: "Yeni konu..."
         title: "Başlık"
+        attachments:
+          title: "Ekler"
+          browse: "Dosya seç"
+          remove: "%{filename} öğesini kaldır"
         tags: "Etiketler"
         assigned_to: "Şuraya atandı:"
         view_topic: "Konuyu görüntüle"

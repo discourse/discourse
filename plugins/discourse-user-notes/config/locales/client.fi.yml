@@ -8,4 +8,6 @@ fi:
   js:
     user_notes:
       title: "Käyttäjähuomiot"
+      command_center:
+        view_notes: "Käyttäjähuomiot"
       delete_confirm: "Oletko varma, että haluat poistaa kyseisen käyttäjähuomion?"

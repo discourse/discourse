@@ -18,6 +18,10 @@ ur:
         slug: "سلگ"
         tag_names: "ٹیگز"
         category_ids: "زمرہ جات"
+      move_card_to_column:
+        column_id: "کالم"
+        source_type_topic: "ٹاپک"
+        topic_id: "ٹاپک ID"
     boards:
       status:
         all: "تمام"
@@ -27,6 +31,9 @@ ur:
         remove_card: "مٹائیں"
         new_topic: "نیا موضوع..."
         title: "عنوان"
+        attachments:
+          title: "منسلکات"
+          remove: "%{filename} ہٹائیں"
         tags: "ٹیگز"
         assigned_to: "کو تفویض کیا گیا"
         topic_reply_count:

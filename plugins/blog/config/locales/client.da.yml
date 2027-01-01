@@ -28,6 +28,7 @@ da:
         new_theme_short: Nyt tema
         themes: Temaer
         theme_name: Tema navn
+        theme_description: Beskrivelse
         edit: Rediger
         activate: Aktiver
         preview: Forhåndsvisning

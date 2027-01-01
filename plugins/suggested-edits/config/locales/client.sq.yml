@@ -1,0 +1,30 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sq:
+  js:
+    suggested_edits:
+      review:
+        full_post:
+          added: "Shtuar"
+          removed: "U hoq"
+          status:
+            rejected: "Rejected"
+          undo: "Zhbëj"
+        reason: "Arsye"
+        accept: "Pranoni"
+        reject: "Refuzo"
+        edit: "Redaktoni"
+        save_edit: "Ruani"
+        cancel_edit: "Anulo"
+        remaining:
+          one: "edhe %{count} gërmë"
+          other: "edhe %{count} gërma"
+        expand_context: "Zgjeroni"
+        collapse_context: "Zvogëloni"
+      banner:
+        review: "Shqyrtuar"
+        edit: "Redaktoni"

@@ -43,6 +43,9 @@ id:
   discourse_ai:
     ai_artifact:
       view_changes: "Lihat Perubahan"
+    tools:
+      catalog_names:
+        search: "Cari"
     ai_helper:
       prompts:
         custom_prompt: "Perintah Khusus"

@@ -38,3 +38,14 @@ es:
     oauth:
       scopes:
         discourse_reactions_write: "Reaccionar a publicaciones"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_post_reaction: "Establecer reacción a la publicación"
+    ai_bot:
+      tool_summary:
+        discourse_reactions_post_reaction_set: "Establecer reacción a la publicación"
+      tool_help:
+        discourse_reactions_post_reaction_set: "Añadir, cambiar o eliminar tu reacción en una publicación"
+      tool_description:
+        discourse_reactions_post_reaction_set: "Reacción %{reaction} actualizada en la publicación %{post_id}"

@@ -5,13 +5,49 @@
 # https://translate.discourse.org/
 
 uk:
+  category_types:
+    documentation:
+      name: "Документація"
+      description: "Упорядкуйте документацію за допомогою спеціального індексу на бічній панелі."
   reports:
     doc_categories_missing_topics:
+      title: "Документи – теми не проіндексовані"
+      description: "Список тем з категорій документації, які не індексуються в бічній панелі"
       labels:
+        index_category: "Категорія індексу"
         topic: "Тема"
     doc_categories_extraneous_items:
+      title: "Документи – Зайві елементи"
+      description: "Список елементів, індексованих у категоріях документації, які не відповідають жодній темі категорії"
       labels:
+        index_category: "Категорія індексу"
         item: "Елемент"
         reason: "Причина"
   documentation:
+    initial_sections: "Початкові розділи бічної панелі"
+    include_topics: "Включити наявні теми"
     all_topics: "Всі теми"
+    numbered_section: "%{title} (%{number})"
+    errors:
+      sidebar_changed: "Під час редагування бічна панель змінилася. Оновіть категорію, щоб побачити останню версію бічної панелі, а потім знову застосуйте свої зміни."
+      private_topic: "Теми з інших приватних категорій не можуть бути включені до цього покажчика."
+      only_one_auto_index_section: "Для кожного індексу дозволено використовувати лише один розділ автоматичного індексування."
+      index_topic_managed: "Цей індекс керується темою. Спочатку очистіть тему індексу, щоб редагувати його безпосередньо."
+      section_depth_limit: "Розділи можуть бути вкладені до %{max} рівнів глибини."
+      too_many_sections: "Забагато розділів. Максимум %{max}."
+      too_many_links: "Забагато посилань у розділі. Максимум %{max}."
+      invalid_sections: "Розділи мають бути масивом."
+      index_admin_required: "Лише адміністратори сайту можуть редагувати індекс документації."
+      index_editor_unavailable: "Редактор покажчика документації недоступний для цієї категорії."
+      index_section_not_found: "Цей розділ відсутній в індексі цієї документації."
+      index_section_title_required: "Тільки перший розділ верхнього рівня може бути без назви, і він не може мати підрозділів."
+      index_topic_unavailable: "Тему не знайдено або недоступна для посилання."
+      index_topic_link_not_found: "Зазначений розділ не посилається на цю тему."
+      invalid_section_move: "Розділ не може бути переміщений відносно себе або до одного з його нащадків."
+      auto_index_section_must_be_at_root: "Розділ автоіндексації має залишатися на верхньому рівні."
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Читати приватне повідомлення"

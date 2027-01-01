@@ -11,6 +11,8 @@ zh_TW:
         user_title: "今天是您的生日！"
         title: "今天是我的生日！"
         label: "生日"
+        month: "月"
+        day: "日"
       anniversary:
         user_title: "今天是您加入社群的週年紀念日！"
         title: "今天是我加入社群的週年紀念日！"

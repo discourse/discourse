@@ -1133,10 +1133,6 @@ sl:
     email_reject_screened_email:
       title: "E-sporočilo zavrnjeno - nadzorovan e-naslov"
       subject_template: "[%{email_prefix}] Napaka e-pošte -- blokiran e-naslov"
-      text_body_template: |
-        Žal nam je, ampak vaše e-sporočilo poslano na %{destination} (z naslovom %{former_title}) ni bilo sprejeto.
-
-        Vaše e-sporočilo je bilo poslano na blokiran e-naslov. Poskusite poslati na drug e-naslov ali [kontaktirajte osebje](%{base_url}/about).
     email_reject_not_allowed_email:
       title: "E-sporočilo zavrnjeno - nedovoljen e-naslov"
       text_body_template: |

@@ -15,3 +15,9 @@ sv:
         reason: "Anledning"
   documentation:
     all_topics: "Alla ämnen"
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Läs privata inlägg"

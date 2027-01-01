@@ -10,6 +10,8 @@ sl:
       group_everyone: "Vsi"
       reassign:
         title: "Uredi"
+      command_center:
+        group_subtitle: "Skupina"
       assign_modal:
         note_label: Opomba
         optional_label: "(neobvezno)"

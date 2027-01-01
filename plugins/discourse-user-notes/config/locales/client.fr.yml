@@ -8,6 +8,8 @@ fr:
   js:
     user_notes:
       title: "Notes d'utilisateur"
+      command_center:
+        view_notes: "Notes d'utilisateur"
       attach: "Ajouter une note sur l'utilisateur"
       attach_note_description: "Ajouter une note sur cet utilisateur, visible uniquement par les responsables"
       remove: "Supprimer la note sur l'utilisateur"

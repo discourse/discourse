@@ -10,6 +10,8 @@ bs_BA:
       yaxis: "Datum"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Pretraži"
       presets:
         image_generation_custom:
           name: "Custom"
@@ -35,6 +37,9 @@ bs_BA:
           closed: "Zatvoreno"
           active: "Active"
           deleted: "Isbrisano"
+        pin_states:
+          unpinned: "Unpinned"
+          pinned: "Zakačena"
         solution_post: "Dijeli post #%{number}"
         duration_label: "Trajanje:"
         user_duration:

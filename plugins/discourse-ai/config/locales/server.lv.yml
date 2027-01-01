@@ -9,6 +9,9 @@ lv:
     overall_sentiment:
       yaxis: "Datums"
   discourse_ai:
+    tools:
+      catalog_names:
+        search: "Meklēt"
     ai_bot:
       navigation:
         users:
@@ -31,6 +34,9 @@ lv:
           closed: "Slēgts"
           active: "Aktīvs"
           deleted: "Dzēsts"
+        pin_states:
+          unpinned: "Atsprausts"
+          pinned: "Piesprausts"
         solution_post: "Ieraksts #%{number}"
         duration_label: "Ilgums:"
         user_duration:

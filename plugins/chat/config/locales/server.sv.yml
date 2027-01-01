@@ -388,3 +388,10 @@ sv:
       scopes:
         chat_read: "Läsa chattmeddelanden i kanaler du kan se"
         chat_write: "Skicka chattmeddelanden"
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Skicka ett chattmeddelande"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Skicka ett chattmeddelande"

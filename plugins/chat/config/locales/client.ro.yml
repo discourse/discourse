@@ -196,6 +196,7 @@ ro:
       search:
         short_title: Caută
         no_results: "Nu s-au găsit rezultate"
+        sort_label: "Sortează după"
         sort:
           relevance: "Relevanță"
           latest: "Ultimele"

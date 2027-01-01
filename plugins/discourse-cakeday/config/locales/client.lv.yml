@@ -6,6 +6,10 @@
 
 lv:
   js:
+    user:
+      date_of_birth:
+        month: "Mēneša"
+        day: "Diena"
     cakeday:
       today: "Šodienas"
       tomorrow: "Rītdien"

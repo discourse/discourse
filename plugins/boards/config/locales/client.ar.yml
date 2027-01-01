@@ -18,6 +18,11 @@ ar:
         slug: "المسار"
         tag_names: "الوسوم"
         category_ids: "الفئات"
+      move_card_to_column:
+        column_id: "العمود"
+        source_type_card: "بطاقة"
+        source_type_topic: "الموضوع"
+        topic_id: "معرِّف الموضوع"
     boards:
       status:
         all: "الكل"
@@ -26,6 +31,10 @@ ar:
         remove_card: "إزالة"
         new_topic: "موضوع جديد..."
         title: "العنوان"
+        attachments:
+          title: "المرفقات"
+          browse: "اختيار الملفات"
+          remove: "إزالة %{filename}"
         tags: "الوسوم"
         assigned_to: "معيَّنة إلى"
         view_topic: "عرض الموضوع"

@@ -11,6 +11,8 @@ zh_CN:
         user_title: "今天是您的生日！"
         title: "今天是我的生日！"
         label: "出生日期"
+        month: "月"
+        day: "天"
       anniversary:
         user_title: "今天是您加入我们社区的纪念日！"
         title: "今天是我加入此社区的纪念日！"

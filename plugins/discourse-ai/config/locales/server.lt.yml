@@ -33,6 +33,8 @@ lt:
         delete_category: "Ištrinti kategoriją"
         edit_category: "Atnaujinti kategoriją"
         list_categories: "Kategorijų sąrašas"
+        search: "Paieška"
+        list_tags: "Sąrašo žymos"
       presets:
         image_generation_custom:
           name: "Išskirtinės"
@@ -110,6 +112,9 @@ lt:
           deleted: "Ištrinta"
           listed: "Įtraukti į sąrašą"
           unlisted: "Neįtrauktas į sąrašą"
+        pin_states:
+          unpinned: "Panaikintas prisegimas"
+          pinned: "Prisegta"
         no_solution: "Nėra sprendimo"
         solution_post: "Įrašas #%{number}"
         mark_solution_question: "Ar norite pažymėti %{post} kaip sprendimą?"
@@ -180,6 +185,7 @@ lt:
       tool_summary:
         github_diff: "GitHub skirtumas"
         flag_post: "Vėliavų stulpas"
+        discourse_create_topic: "Sukurti temą"
         suspend_user: "Sustabdyti naudotojo"
         silence_user: "Nutildyti vartotoją"
         delete_category: "Ištrinti kategoriją"

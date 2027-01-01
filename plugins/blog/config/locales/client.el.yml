@@ -30,6 +30,7 @@ el:
         new_theme_short: Νέο θέμα
         themes: Θέματα
         theme_name: Όνομα θέματος
+        theme_description: Περιγραφή
         edit: Επεξεργασία
         activate: Ενεργοποίηση
         preview: Προεπισκόπηση

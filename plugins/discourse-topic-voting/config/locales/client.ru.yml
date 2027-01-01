@@ -11,6 +11,18 @@ ru:
         categories:
           discourse_topic_voting: "Голосование за темы в Discourse"
   js:
+    filter:
+      token_label:
+        votes_min:
+          one: "%{count}+ голос"
+          few: "%{count}+ голоса"
+          many: "%{count}+ голосов"
+          other: "%{count}+ голоса"
+        votes_max:
+          one: "До %{count} голоса"
+          few: "До %{count} голосов"
+          many: "До %{count} голосов"
+          other: "До %{count} голоса"
     category:
       sort_options:
         votes: "Голоса"

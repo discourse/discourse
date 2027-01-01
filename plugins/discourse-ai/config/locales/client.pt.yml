@@ -403,6 +403,12 @@ pt:
           participant_posts:
             one: "%{count} mensagem"
             other: "%{count} mensagens"
+          summary_posts:
+            one: "%{formatted_number} mensagem"
+            other: "%{formatted_number} mensagens"
+          summary_topics:
+            one: "%{formatted_number} tópico"
+            other: "%{formatted_number} tópicos"
         hierarchy:
           topics_count:
             one: "%{count} tópico"
@@ -545,3 +551,5 @@ pt:
         search_type: "IA"
         search_messages: "Mensagens"
         ask_ai: "IA"
+      command_center:
+        group: "IA"

@@ -25,6 +25,8 @@ sw:
         help: "Pangia Mada kwa Mtumiaji"
       reassign:
         title: "Hariri"
+      command_center:
+        group_subtitle: "Kikundi"
       topic_level_menu:
         unassign_with_ellipsis: "Haijakabithiwa..."
       assign_modal:

@@ -11,6 +11,8 @@ ro:
         user_title: "Astăzi este ziua ta!"
         title: "Astăzi este ziua mea!"
         label: "Data nașterii"
+        month: "Lună"
+        day: "Zi"
       anniversary:
         user_title: "Astăzi este aniversarea zilei în care te-ai alăturat comunității noastre!"
         title: "Astăzi este aniversarea zilei în care m-am alăturat acestei comunități!"

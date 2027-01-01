@@ -928,6 +928,13 @@ nl:
           participant_reactions:
             one: "%{count} reactie"
             other: "%{count} reacties"
+          sentiment: "Sentiment"
+          summary_posts:
+            one: "%{formatted_number} bericht"
+            other: "%{formatted_number} berichten"
+          summary_topics:
+            one: "%{formatted_number} topic"
+            other: "%{formatted_number} topics"
         hierarchy:
           topics_count:
             one: "%{count} topic"
@@ -1471,6 +1478,8 @@ nl:
           related_discussions: "Gerelateerde topics"
       user_preferences:
         empty: "Er zijn op dit moment geen relevante instellingen beschikbaar"
+      command_center:
+        group: "AI"
     review:
       statuses:
         approved_tool_action:

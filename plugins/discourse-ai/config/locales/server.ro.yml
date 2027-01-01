@@ -27,6 +27,8 @@ ro:
       yaxis: "Dată"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Caută"
       presets:
         image_generation_custom:
           name: "Personalizat"
@@ -58,6 +60,9 @@ ro:
           closed: "Închis"
           active: "Activă"
           deleted: "Șters"
+        pin_states:
+          unpinned: "Ne-fixate"
+          pinned: "Fixat"
         solution_post: "Distribuie postarea #%{number}"
         duration_label: "Durată:"
         user_duration:

@@ -269,3 +269,10 @@ it:
   category:
     cannot_delete:
       has_chat_channels: "Impossibile eliminare questa categoria perché ha canali di chat."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Invia messaggio di chat"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Invia messaggio di chat"

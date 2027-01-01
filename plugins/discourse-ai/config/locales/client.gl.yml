@@ -303,6 +303,12 @@ gl:
           participant_posts:
             one: "%{count} publicación"
             other: "%{count} publicacións"
+          summary_posts:
+            one: "%{formatted_number} publicación"
+            other: "%{formatted_number} publicacións"
+          summary_topics:
+            one: "%{formatted_number} tema"
+            other: "%{formatted_number} temas"
         hierarchy:
           topics_count:
             one: "%{count} tema"

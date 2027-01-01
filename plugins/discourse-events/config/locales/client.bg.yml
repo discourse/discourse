@@ -88,6 +88,9 @@ bg:
             days:
               one: "ден"
               other: "дни"
+            weeks:
+              one: "седмица"
+              other: "седмици"
       composer_actions:
         create_topic:
           label: "Създаване на тема"

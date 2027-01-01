@@ -26,3 +26,12 @@ th:
     chat_approval:
       default_approve_label: "อนุมัติ"
       default_deny_label: "ปฏิเสธ"
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "ส่งข้อความแชท"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "ส่งข้อความแชท"
+      tool_help:
+        chat_message_create: "ส่งข้อความไปยังช่องแชท"

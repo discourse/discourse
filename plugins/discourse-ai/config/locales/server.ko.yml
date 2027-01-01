@@ -12,6 +12,8 @@ ko:
       title: "😐 중립국"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "검색"
       presets:
         image_generation_custom:
           name: "사용자 정의"
@@ -39,6 +41,9 @@ ko:
           closed: "닫힘"
           active: "활성화 사용자"
           deleted: "삭제됨"
+        pin_states:
+          unpinned: "고정 해제"
+          pinned: "핀 지정됨"
         solution_post: "게시물 #%{number}"
         duration_label: "기간:"
         user_duration:

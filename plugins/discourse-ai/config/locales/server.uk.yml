@@ -413,16 +413,22 @@ uk:
         edit_category: "Оновити категорію"
         find_category: "Знайти категорії"
         get_category: "Отримати налаштування категорії"
+        save_draft: "Зберегти як чернетку"
+        upload_file: "Завантажити файл"
         get_setup_guide: "Отримати посібник з налаштування сайту"
         get_source_version: "Отримати вихідну версію"
         read_source: "Читати джерело"
         search_source: "Джерело пошуку"
         list_authoring_guides: "Посібники зі створення списків"
         read_authoring_guide: "Читати посібник з написання текстів"
+        delete_theme: "Видалити тему"
         list_categories: "Список категорій"
+        read: "Читати тему"
+        read_post: "Читати публікацію"
         get_post_replies: "Отримувати відповіді на дописи"
         get_topic_view_stats: "Отримати статистику переглядів теми"
         list_latest_posts: "Список останніх публікацій"
+        search: "Пошук"
         list_tags: "Список тегів"
         set_category_permissions: "Налаштувати дозволи категорії"
       presets:
@@ -734,6 +740,10 @@ uk:
           deleted: "Вилучено"
           listed: "У списку"
           unlisted: "Приховане зі стрічок"
+        pin_states:
+          unpinned: "Не закріплені"
+          pinned: "Закріплені"
+          pinned_globally: "Закріплено глобально"
         no_solution: "Немає рішення"
         solution_post: "Повідомлення №%{number}"
         mark_solution_question: "Ви хочете позначити %{post} як рішення?"
@@ -999,6 +1009,10 @@ uk:
           read_private:
             name: "Читати приват"
             description: "Включіть теми, які може бачити заявник. Агент може використовувати приватні результати у спільних розмовах."
+        discourse_read_topic_posts:
+          read_private:
+            name: "Читати приватне повідомлення"
+            description: "Включити публікації з категорій, які може бачити заявник. Агент може використовувати приватні результати у спільних розмовах."
         read_post:
           read_private:
             name: "Читати приватне повідомлення"
@@ -1006,6 +1020,19 @@ uk:
           max_invocations:
             name: "Максимальна кількість викликів"
             description: "Максимальна кількість разів, коли цей інструмент може працювати протягом одного ходу агента; залиште порожнім, якщо немає обмежень"
+        discourse_list_groups:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_get_group:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_list_group_members:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_list_group_posts:
+          read_private:
+            name: "Читати приватне повідомлення"
+            description: "Включіть повідомлення, які запитувач може бачити. Агент може використовувати приватні результати у спільних розмовах."
         discourse_get_post_replies:
           read_private:
             name: "Читати приватне повідомлення"
@@ -1020,10 +1047,19 @@ uk:
           read_private:
             name: "Читати приватне повідомлення"
             description: "Включіть повідомлення, які запитувач може бачити. Агент може використовувати приватні результати у спільних розмовах."
+        discourse_list_user_actions:
+          read_private:
+            name: "Читати приватне повідомлення"
+        discourse_list_directory_items:
+          read_private:
+            name: "Читати приватне повідомлення"
         discourse_get_topic_view_stats:
           read_private:
             name: "Читати приватне повідомлення"
             description: "Включити кількість переглядів для тем, які може бачити заявник. Агент може використовувати приватні результати у спільних розмовах."
+        discourse_search_tag_groups:
+          read_private:
+            name: "Читати приватне повідомлення"
         discourse_list_latest_posts:
           read_private:
             name: "Читати приватне повідомлення"
@@ -1032,6 +1068,14 @@ uk:
           read_private:
             name: "Читати приватне повідомлення"
             description: "Включіть теми, які може бачити заявник. Агент може використовувати приватні результати у спільних розмовах."
+        discourse_filter_topics:
+          read_private:
+            name: "Читати приватне повідомлення"
+            description: "Включіть теми, які може бачити заявник. Агент може використовувати приватні результати у спільних розмовах."
+        discourse_search_posts:
+          read_private:
+            name: "Читати приватне повідомлення"
+            description: "Включити публікації з категорій, які може бачити заявник. Агент може використовувати приватні результати у спільних розмовах."
         search:
           search_private:
             name: "Пошук Приватний"
@@ -1069,11 +1113,11 @@ uk:
           name: "Виконання коду (нативне)"
           help: "Дозволяє моделі писати та запускати код Python в ізольованому середовищі постачальника, коли агент примусово використовує підтримуваний Gemini LLM."
       tool_summary:
-        load_admin_tools: "Інструменти адміністрування завантажень"
         tool_discovery: "Пошук та завантаження інструментів"
         theme_app_handoff: "Перевірка того, як створювати теми за допомогою застосунку на базі штучного інтелекту"
         connect_ai_app: "Як підключити ваш додаток на базі штучного інтелекту"
         install_popular_theme: "Встановити тему"
+        discourse_delete_theme: "Видалити тему"
         enable_mcp_theme_access: "Дозвольте програмам зі штучним інтелектом створювати теми"
         load_discourse_website_page: "Завантажити сторінку веб-сайту Discourse"
         read_artifact: "Читати артефакти"
@@ -1093,6 +1137,7 @@ uk:
         users: "Список користувачів"
         flag_post: "Поскаржитися"
         close_topic: "Закрити тему"
+        discourse_create_topic: "Створити тему"
         suspend_user: "Призупинити користувача"
         silence_user: "Заблокувати користувача"
         unlist_topic: "Видалити тему зі списку"
@@ -1115,6 +1160,14 @@ uk:
         perform_reviewable_action: "Дія черги перевірки"
         add_reviewable_note: "Додати примітку до черги на перевірку"
         assign: "Призначити тему"
+        discourse_invite_group_members: "Запросити учасників у групу"
+        discourse_manage_group_owners: "Керування власниками групи"
+        discourse_manage_group_membership: "Керування членством у групі"
+        discourse_handle_group_membership_request: "Обробка запиту на членство в групі"
+        discourse_save_draft: "Зберегти як чернетку"
+        discourse_upload_file: "Завантажити файл"
+        discourse_list_private_messages: "Список особистих повідомлень"
+        discourse_read_private_message: "Прочитати особисте повідомлення"
         mark_as_solved: "Позначити як вирішене"
         search: "Пошук"
         tags: "Список тегів"
@@ -1124,10 +1177,13 @@ uk:
         image: "Створити зображення"
         google: "Шукати в Google"
         read: "Читати тему"
+        discourse_read_topic_posts: "Читати повідомлення теми"
         read_post: "Читати публікацію"
         discourse_get_post_replies: "Отримувати відповіді на дописи"
         discourse_get_topic_view_stats: "Отримати статистику переглядів теми"
         discourse_list_latest_posts: "Список останніх публікацій"
+        discourse_filter_topics: "Фільтрувати теми"
+        discourse_search_posts: "Пошук публікацій"
         setting_context: "Пошук контексту налаштування сайту"
         schema: "Пошук схеми бази даних"
         search_settings: "Пошук налаштувань сайту"
@@ -1136,9 +1192,19 @@ uk:
         list_upcoming_changes: "Перелік майбутніх змін"
         list_mcp_activity: "Перелічіть дії вашого агента штучного інтелекту"
         discourse_get_setup_guide: "Отримати посібник з налаштування сайту"
+        discourse_get_report: "Отримати звіт"
+        discourse_list_site_settings: "Список налаштувань сайту"
+        discourse_list_users: "Список облікових записів користувачів"
+        discourse_create_user: "Створити користувача"
+        discourse_manage_user_activation: "Керування активацією користувача"
         discourse_source_version: "Отримати вихідну версію"
         discourse_read_source: "Читати джерело"
         discourse_search_source: "Джерело пошуку"
+        discourse_create_webhook: "Створити вебхук"
+        discourse_update_webhook: "Оновити вебхук"
+        discourse_delete_webhook: "Видалити вебхук"
+        discourse_ping_webhook: "Пінгувати вебхук"
+        discourse_redeliver_webhook_event: "Повторна відправка події вебхука"
         discourse_list_authoring_guides: "Посібники зі створення списків"
         discourse_read_authoring_guide: "Читати посібник з написання текстів"
         change_site_setting: "Зміна налаштувань сайту"
@@ -1155,10 +1221,18 @@ uk:
         researcher: "Дослідження"
         researcher_dry_run: "Підготовка дослідження"
       tool_help:
-        load_admin_tools: "Завантажте інструменти адміністрування, необхідні для запиту."
         tool_discovery: "Знайти та завантажити вибрані інструменти для поточної відповіді."
         theme_app_handoff: "Поясніть, як створювати теми за допомогою AI-додатку через MCP-сервер"
         install_popular_theme: "Встановіть готову тему, що підтримується Discourse, без її публікації"
+        discourse_create_theme: "Створити тему або компонент теми"
+        discourse_update_theme: "Оновлення теми або компонента теми"
+        discourse_delete_theme: "Видалення теми або компонента теми"
+        discourse_set_theme_code: "Заміна CSS або JavaScript у редагованій темі"
+        discourse_install_theme: "Встановлення теми з URL-адреси Git або архіву"
+        discourse_sync_remote_theme: "Перевірка оновлень або оновлення віддаленої теми Git"
+        discourse_upload_theme_asset: "Завантажити файл ресурсу для теми"
+        discourse_update_theme_setting: "Оновлення або скасування налаштувань теми"
+        discourse_update_theme_translations: "Оновлення перевизначень перекладу теми для локалізації"
         enable_mcp_theme_access: "Дозвольте AI-додаткам створювати теми через MCP-сервер"
         load_discourse_website_page: "Завантажте названу сторінку з офіційного сайту Discourse"
         read_artifact: "Читати веб-артефакти за допомогою ШІ Бота"
@@ -1184,6 +1258,9 @@ uk:
         delete_topic: "Видалити тему"
         edit_post: "Редагування вмісту публікації"
         change_topic_tags: "Редагування тегів у темі"
+        discourse_create_tag_group: "Створіть групу тегів з її тегами та дозволами"
+        discourse_update_tag_group: "Оновлення назви, тегів або дозволів групи тегів"
+        discourse_delete_tag_group: "Видалення групи тегів"
         create_tag: "Створити новий тег"
         edit_tag: "Перейменування тегу або зміна його опису"
         create_category: "Створити розділ"
@@ -1198,6 +1275,16 @@ uk:
         perform_reviewable_action: "Виконати дію над елементом черги на перегляд"
         add_reviewable_note: "Додати примітку до елемента черги перевірки"
         assign: "Призначити або скасувати призначення теми користувачеві чи групі"
+        discourse_create_group: "Створити користувацьку групу"
+        discourse_update_group: "Оновити налаштування групи"
+        discourse_delete_group: "Видалення власної групи"
+        discourse_manage_group_members: "Додавання або видалення учасників групи"
+        discourse_invite_group_members: "Додавання або запрошення користувачів до групи електронною поштою"
+        discourse_manage_group_owners: "Додавати або видаляти власників групи"
+        discourse_manage_group_membership: "Приєднатися до групи, вийти з неї або подати заявку на членство в групі"
+        discourse_handle_group_membership_request: "Схвалити або відхилити запит на вступ до групи"
+        discourse_list_private_messages: "Виводити список особистих повідомлень та повідомлень ваших груп"
+        discourse_read_private_message: "Прочитайте особисте повідомлення, в якому ви берете участь"
         mark_as_solved: "Позначити або скасувати позначку публікації як прийнятого рішення"
         search: "Пошук у всіх публічних темах на форумі"
         tags: "Список всіх тегів на форумі"
@@ -1209,14 +1296,27 @@ uk:
         edit_image: "Редагувати зображення за допомогою Open AI GPT моделі"
         google: "Пошук запиту в Google"
         read: "Читати публічну тему на форумі"
+        discourse_read_topic_posts: "Переглянути вибрані дописи з теми за встановленим режимом"
         read_post: "Прочитати саме цей допис на форумі"
         discourse_get_post_replies: "Отримати відповіді на допис або дописи, на які він відповідає"
+        discourse_filter_topics: "Фільтрувати теми за запитом або переглянути найпопулярніші теми"
+        discourse_search_posts: "Пошук повідомлень на всьому форумі"
         setting_context: "Пошук контексту налаштування сайту"
         schema: "Пошук схеми бази даних"
         search_settings: "Пошук налаштувань сайту"
         search_discourse_navigation: "Знайти перевірені посилання на доступні сторінки на цьому сайті"
         read_site_setting: "Зчитування поточного значення параметра сайту"
         list_upcoming_changes: "Список доступних майбутніх змін та стан їх розгортання"
+        discourse_get_report: "Прочитати один адміністративний звіт з датами та фільтрами"
+        discourse_list_site_settings: "Список параметрів сайту і їх значень, з прихованими секретами"
+        discourse_list_users: "Список облікових записів користувачів для персоналу"
+        discourse_create_user: "Створити обліковий запис користувача з правами адміністратора"
+        discourse_manage_user_activation: "Активація, затвердження або деактивація облікового запису користувача"
+        discourse_create_webhook: "Створити вебхук"
+        discourse_update_webhook: "Оновлення місця призначення, подій або налаштувань вебхука"
+        discourse_delete_webhook: "Видалення вебхука"
+        discourse_ping_webhook: "Надіслати подію ping до вебхука"
+        discourse_redeliver_webhook_event: "Повторно надіслати одну подію вебхука"
         change_site_setting: "Зміна значення параметра сайту"
         generate_appearance_change: "Створюйте читабельні палітри та вибирайте шрифти з кольорів бренду або вебсайту"
         save_appearance_change: "Збереження палітр або нової теми без їх активації"
@@ -1228,7 +1328,6 @@ uk:
         javascript_evaluator: "Оцініть JavaScript"
         researcher: "Дослідження інформації форуму за допомогою AI Bot"
       tool_description:
-        load_admin_tools: "Завантаження інструментів адміністрування"
         load_discourse_website_page: "Завантажено сторінку %{page_name} з офіційного вебсайту Discourse"
         read_artifact: "Зчитайте веб-артефакт за допомогою AI Bot"
         view_image: "Перевірено зображення, доступне під час виконання цього завдання"
@@ -1254,6 +1353,9 @@ uk:
         delete_topic: "Видалення теми %{topic_id} (видалено: %{deleted})"
         edit_post: "Редагування допису %{post_id}"
         change_topic_tags: "Редагування тегів за темою %{topic_id}: %{tags}"
+        discourse_create_tag_group: "Створити групу тегів '%{name}'"
+        discourse_update_tag_group: "Оновити групу тегів %{tag_group_id}"
+        discourse_delete_tag_group: "Видалити групу тегів %{tag_group_id}"
         create_tag: "Створення тегу '%{name}'"
         edit_tag: "Редагування тегу '%{name}' (%{fields})"
         create_category: "Створення категорії '%{name}'"
@@ -1269,10 +1371,23 @@ uk:
         perform_reviewable_action: "Виконання %{action} на переглянутому %{reviewable_id}"
         add_reviewable_note: "Додавання примітки до перегляду %{reviewable_id}"
         assign: "Призначення теми %{topic_id} (призначено: %{assigned})"
+        discourse_create_group: "Створити групу '%{name}'"
+        discourse_update_group: "Оновити групу %{group_id}"
+        discourse_delete_group: "Видалити групу %{group_id}"
+        discourse_manage_group_members: "%{action} учасники групи %{group_id}"
+        discourse_invite_group_members: "Запросити учасників до групи %{group_id}"
+        discourse_manage_group_owners: "%{action} власники групи %{group_id}"
+        discourse_manage_group_membership: "%{action} група %{group_id}"
+        discourse_handle_group_membership_request: "Запит на членство %{action} для «%{username}» у групі %{group_id}"
+        discourse_list_private_messages: "Перелік ваших особистих повідомлень"
+        discourse_read_private_message: "Читати особисте повідомлення %{topic_id}"
         mark_as_solved: "Позначення повідомлення %{post_id} як вирішеного (вирішено: %{solved})"
         read: "Читання: <a href='%{url}'>%{title}</a>"
+        discourse_read_topic_posts: "Переглянути дописи з обраної теми"
         read_post: "Читання допису: <a href='%{url}'>%{title}</a>"
         discourse_get_post_replies: "Отримав відповіді на цей допис %{post_id}"
+        discourse_filter_topics: "Відфільтровані теми"
+        discourse_search_posts: "Пошук публікацій"
         time: "Час у %{timezone} %{time}"
         summarize: "Підсумок <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Встановіть остаточний короткий виклад теми"
@@ -1338,6 +1453,25 @@ uk:
           many: "Знайдено %{count} пунктів призначення"
           other: "Знайдено %{count} пунктів призначення"
         read_site_setting: "Налаштування сайту читання %{setting_name}"
+        discourse_get_report: "Прочитайте звіт %{report_type}"
+        discourse_list_site_settings: "Перелік налаштувань сайту"
+        discourse_list_users: "Перелік облікових записів користувачів"
+        discourse_create_user: "Створити користувача '%{username}'"
+        discourse_manage_user_activation: "Запустити '%{action}' для користувача '%{username}'"
+        discourse_create_webhook: "Створити вебхук"
+        discourse_update_webhook: "Оновлення webhook %{webhook_id}"
+        discourse_delete_webhook: "Видалити вебхук %{webhook_id}"
+        discourse_ping_webhook: "Вебхук Ping %{webhook_id}"
+        discourse_redeliver_webhook_event: "Подія повторної доставки %{event_id} для веб-хука %{webhook_id}"
+        discourse_create_theme: "Створити тему '%{name}'"
+        discourse_update_theme: "Оновити тему %{theme_id}"
+        discourse_delete_theme: "Видалити тему %{theme_id}"
+        discourse_set_theme_code: "Оновити код у темі %{theme_id}"
+        discourse_install_theme: "Встановлення теми"
+        discourse_sync_remote_theme: "Запустити '%{action}' на віддаленій темі %{theme_id}"
+        discourse_upload_theme_asset: "Завантажити ресурс теми %{filename}"
+        discourse_update_theme_setting: "Оновити налаштування '%{name}' для теми %{theme_id}"
+        discourse_update_theme_translations: "Оновлення %{target_locale} перекладів в темі %{theme_id}"
         list_upcoming_changes: "Перелік майбутніх змін"
         change_site_setting: "Зміна налаштувань сайту %{setting_name} на '%{value}'"
         generate_appearance_change: "Вбудовані палітри"
@@ -1586,6 +1720,31 @@ uk:
           invalid_value: "Недійсне значення: %{error}"
           failed: "Не вдалося змінити налаштування сайту."
         success: "Налаштування сайту %{setting_name} змінено на «%{value}»."
+      mcp_tool:
+        private_conversation_required: "Цей інструмент можна використовувати лише в приватному чаті з помічником."
+        no_room: "У цій відповіді не залишилось місця. Робіть менше викликів за раз."
+        approval_required: "Ця дія потребує схвалення, перш ніж її можна буде виконати."
+        not_allowed: "Ви не можете запустити цей інструмент."
+        unavailable: "Цей інструмент недоступний на цьому сайті."
+      list_private_messages:
+        errors:
+          not_allowed: "Асистент може відображати лише ваші особисті повідомлення та повідомлення з груп, до яких ви належите."
+      get_report:
+        errors:
+          not_allowed: "Переглядати звіти можуть лише співробітники, а користуватися кешем звітів — лише адміністратори."
+          private_message_report: "Звіти, які можуть відображати особисті повідомлення, недоступні для помічника."
+      list_site_settings:
+        errors:
+          not_allowed: "Перелік налаштувань сайту можуть переглядати лише адміністратори."
+      list_user_accounts:
+        errors:
+          not_allowed: "Тільки співробітники можуть переглядати список облікових записів користувачів."
+      create_user_account:
+        errors:
+          not_allowed: "Тільки адміністратори можуть створювати облікові записи користувачів."
+      manage_user_activation:
+        errors:
+          not_allowed: "Тільки персонал може керувати активацією користувачів."
       list_upcoming_changes:
         errors:
           not_allowed: "Тільки адміністратори можуть переглядати майбутні зміни."

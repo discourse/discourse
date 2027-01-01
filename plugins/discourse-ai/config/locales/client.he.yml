@@ -763,6 +763,15 @@ he:
             one: "פוסט"
             two: "שני פוסטים"
             other: "שני פוסטים"
+          sentiment: "רגש"
+          summary_posts:
+            one: "פוסט"
+            two: "שני פוסטים"
+            other: "שני פוסטים"
+          summary_topics:
+            one: "נושא"
+            two: "%{formatted_number} נושאים"
+            other: "%{formatted_number} נושאים"
         hierarchy:
           topics_count:
             one: "נושא"
@@ -1189,6 +1198,8 @@ he:
           related_discussions: "נושאים קשורים"
       user_preferences:
         empty: "אין הגדרות תואמות זמינות בשלב זה"
+      command_center:
+        group: "בינה מלאכותית"
     review:
       types:
         reviewable_ai_post:

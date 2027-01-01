@@ -457,6 +457,7 @@ de:
             trial: Testzeitraum (Tage)
             trial_help: Abonnements für diesen Plan beginnen automatisch mit einer kostenlosen Testphase dieser Länge
             group: Benutzergruppe
+            no_group: Keine Gruppe
             group_help: Dies ist die Discourse-Benutzergruppe, der der Kunde bei der Erstellung des Abonnements hinzugefügt wird.
             active: Aktiv
             created_at: Erstellt

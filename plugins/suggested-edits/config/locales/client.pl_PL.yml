@@ -1,0 +1,161 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pl_PL:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            suggested_edits:
+              suggest_edits: "Sugerowanie edycji wpisów (listowanie, przeglądanie, tworzenie, aktualizacja, wycofywanie)."
+      site_settings:
+        categories:
+          suggested_edits: "Sugerowane zmiany"
+  js:
+    suggested_edits:
+      suggest_edit_title: "Zaproponuj edycję tego wpisu"
+      composer:
+        action_title: "Sugerowanie edycji"
+        save_label: "Prześlij sugestię"
+        no_changes: "We wpisie nie wprowadzono żadnych zmian."
+        add_reason: "Dodaj powód"
+        edit_reason: "Edytuj powód"
+        done_editing_reason: "Powód zakończenia edycji"
+        reason_placeholder: "Dlaczego sugerujesz tę edycję?"
+      modal:
+        review_title: "Przejrzyj sugerowaną edycję"
+      review:
+        change_label: "Zmień %{number}"
+        previous: "Poprzednia sugestia"
+        next: "Następna sugestia"
+        view_mode: "Jak pokazać zmiany"
+        view_full_post: "Pełny wpis"
+        view_inline: "Wbudowany"
+        view_side_by_side: "Obok siebie"
+        view_source: "Źródło"
+        full_post:
+          added: "Dodano"
+          added_excerpt: "Dodano: %{excerpt}"
+          changed: "Zmieniono"
+          changed_excerpt: "Zmieniono: %{excerpt}"
+          removed: "Usunięto"
+          removed_excerpt: "Usunięto: %{excerpt}"
+          changes_label: "Zmiany w tym wpisie"
+          post_label: "Opublikuj wpis z proponowanymi zmianami"
+          stepper_label: "Wybrana zmiana"
+          position: "Zmień %{number} z %{total}"
+          item_name: "Zmień %{number} z %{total}: %{label} (%{status})"
+          status:
+            accepted: "Zaakceptowano"
+            edited: "Zredagowano i zaakceptowano"
+            mixed: "Częściowo zaakceptowano"
+            rejected: "Odrzucony"
+            undecided: "Nie zdecydowano"
+          previous: "Poprzednia zmiana"
+          next: "Następna zmiana"
+          show_item: "Pokaż tę zmianę we wpisie"
+          return_to_item: "Powrót do zmiany %{number}"
+          decided:
+            accepted: "Zmiana %{number} została zaakceptowana."
+            rejected: "Zmiana %{number} została odrzucona."
+            undecided: "Zmiana %{number} jest ponownie niepewna."
+            all_accepted:
+              one: "%{count} zmiana została zaakceptowana."
+              few: "%{count} zmiany zostały zaakceptowane."
+              many: "%{count} zmian zostało zaakceptowanych."
+              other: "%{count} zmian zostało zaakceptowanych."
+          back_to_change: "Powrót do zmiany %{number}."
+          now_on: "Teraz przy zmianie %{number} z %{total}: %{label}"
+          undo: "Cofnij"
+          undone: "Przywrócono."
+          complete: "Recenzja ukończona"
+          complete_counts: "%{accepted} zaakceptowano · %{rejected} odrzucono"
+          nothing_to_apply: "Nic nie zostanie zastosowane. Odrzuć sugestię, aby ją zamknąć."
+          look_through: "Przejrzyj zmiany"
+          back_to_finished: "Powrót do zakończonego wpisu"
+          editing: "Zmiana edycji %{number}"
+          edit_part: "Nowy tekst, część %{part} z %{total}"
+          save_edit: "Zapisz i zaakceptuj"
+          leave_edit_confirm: "Pozostawić tę edycję? To, co wpisałeś, zostanie utracone."
+          keep_editing: "Kontynuuj edycję"
+          discard_edit: "Odrzuć moją edycję"
+        preview:
+          source_fallback: "Podgląd renderowany jest niedostępny. Wyświetlono źródło."
+          no_visible_change: "Brak widocznej różnicy. Podano źródło."
+          retry: "Ponów"
+          unavailable:
+            post_changed: "Podgląd renderowania jest niedostępny, ponieważ wpis zmienił się po wysłaniu tej sugestii. Sprawdź zmiany w źródle poniżej."
+            unsupported_post: "Sugestii nie można stosować do wpisów w tym formacie, więc tę można jedynie odrzucić."
+            too_complex: "Ta sugestia wprowadza zbyt duże zmiany we wpisie, aby wyświetlić podgląd. Sprawdź zmiany w kodzie źródłowym poniżej."
+            not_pending: "Podgląd renderowany nie jest dostępny, ponieważ ta sugestia nie jest już rozpatrywana."
+            rate_limited: "Ostatnio załadowano zbyt wiele podglądów. Odczekaj chwilę przed ponowną próbą lub sprawdź zmiany w kodzie źródłowym poniżej."
+            error: "Nie udało się załadować podglądu. Sprawdź zmiany w kodzie źródłowym poniżej."
+        revised: "Sugestia ta została zmieniona, więc zmiany zostały ponownie wczytane, a wszelkie decyzje zostały wyjaśnione."
+        resolved:
+          applied: "Ta sugestia została już zastosowana, więc nie można jej już przejrzeć."
+          dismissed: "Ta sugestia została odrzucona i nie można jej już rozpatrzyć."
+          withdrawn: "Autor wycofał tę sugestię i nie można jej już przejrzeć."
+        reason: "Powód"
+        accept: "Zaakceptuj"
+        reject: "Odrzuć"
+        edit: "Edytuj"
+        edit_label: "Nowy tekst zmiany %{number}"
+        save_edit: "Zapisz"
+        cancel_edit: "Anuluj"
+        edited: "Edytowano"
+        apply: "Zastosuj zmiany"
+        apply_changes:
+          one: "Zastosuj %{count} zmianę"
+          few: "Zastosuj %{count} zmiany"
+          many: "Zastosuj %{count} zmian"
+          other: "Zastosuj %{count} zmian"
+        apply_undecided_MF: "{applied, plural, one {Zastosować # zmianę} few {Zastosować # zmiany} many {Zastosować # zmian} other {Zastosować # zmian}} i pomińąć {undecided, plural, one {jedną} few {#} many {#} other {#}} bez zdecydowania?"
+        remaining:
+          one: "%{count} pozostał"
+          few: "%{count} pozostało"
+          many: "%{count} pozostał"
+          other: "%{count} pozostał"
+        next_undecided: "Przejdź do następnej niezdecydowanej zmiany"
+        more_actions: "Więcej działań"
+        accept_all: "Zaakceptuj wszystkie"
+        accept_remaining: "Zaakceptuj pozostałe"
+        discard: "Odrzuć sugestię"
+        discard_confirm: "Odrzucić tę sugestię? Żadne zmiany nie zostaną zastosowane."
+        keep_reviewing: "Kontynuuj przeglądanie"
+        leave: "Zostaw recenzję"
+        leave_confirm: "Twoje decyzje nie zostały jeszcze wdrożone. Jeśli teraz odejdziesz, zostaną utracone."
+        expand_context: "Rozwiń"
+        collapse_context: "Zwiń"
+        expand_above: "Rozwiń powyżej"
+        expand_below: "Rozwiń poniżej"
+        no_suggestions: "Nie ma sugerowanych zmian do sprawdzenia."
+        needs_other_reviewer: "Nie możesz już edytować tego wpisu, więc ktoś inny musi zatwierdzić Twoją sugestię."
+        read_only: "Nie możesz teraz edytować tego wpisu, więc możesz jedynie odrzucić tę sugestię. Wpis może być zablokowany lub jego temat zarchiwizowany."
+        stale_warning: "Ten wpis edytowano od momentu zgłoszenia tej sugestii. Zmiany mogą nie być już możliwe do zastosowania."
+        applied_success: "Sugerowana edycja została pomyślnie zastosowana."
+        discarded_success: "Sugerowana edycja została odrzucona."
+      banner:
+        pending_review:
+          one: "%{count} sugerowana edycja"
+          few: "%{count} sugerowane edycje"
+          many: "%{count} sugerowanych edycji"
+          other: "%{count} sugerowanych edycji"
+        review: "Przejrzyj"
+        own_pending: "Masz oczekującą sugerowaną edycję"
+        edit: "Edytuj"
+        withdraw: "Wycofaj"
+        withdraw_confirm: "Czy na pewno chcesz wycofać sugerowaną edycję?"
+      toast:
+        created: "Edytuj sugerowane!"
+        updated: "Sugestia zaktualizowana!"
+        withdrawn: "Sugestia wycofana."
+      badge:
+        title:
+          one: "%{count} sugerowana edycja"
+          few: "%{count} sugerowane edycje"
+          many: "%{count} sugerowanych edycji"
+          other: "%{count} sugerowanych edycji"

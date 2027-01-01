@@ -1,0 +1,39 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ja:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "提案された編集"
+  js:
+    suggested_edits:
+      review:
+        view_source: "ソース"
+        full_post:
+          added: "追加済み"
+          removed: "削除"
+          status:
+            rejected: "拒否"
+          undo: "元に戻す"
+          keep_editing: "編集を続ける"
+        preview:
+          retry: "再試行"
+        reason: "理由"
+        accept: "同意"
+        reject: "却下"
+        edit: "編集"
+        save_edit: "保存"
+        cancel_edit: "キャンセル"
+        edited: "編集"
+        remaining:
+          other: "残り %{count}"
+        expand_context: "展開"
+        collapse_context: "折りたたむ"
+      banner:
+        review: "レビュー"
+        edit: "編集"

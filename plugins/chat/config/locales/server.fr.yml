@@ -265,6 +265,9 @@ fr:
     transcript:
       default_thread_title: "Fil"
       split_thread_range: "messages %{start} à %{end} sur %{total}"
+      more_replies:
+        one: "%{count} autre réponse se trouve dans le [fil de discussion du chat](%{url})."
+        other: "%{count} autres réponses se trouvent dans le [fil de discussion du chat](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:
@@ -411,3 +414,22 @@ fr:
       scopes:
         chat_read: "Lire les messages de chat dans les canaux que vous pouvez voir"
         chat_write: "Envoyer des messages de chat"
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_chat_channels: "Lister les canaux de chat"
+        get_chat_messages: "Obtenir les messages de chat"
+        send_chat_message: "Envoyer un message de discussion"
+    ai_bot:
+      tool_summary:
+        chat_channel_list: "Lister les canaux de chat"
+        discourse_get_chat_messages: "Obtenir les messages de chat"
+        chat_message_create: "Envoyer un message de discussion"
+      tool_help:
+        chat_channel_list: "Lister les canaux de chat que vous suivez"
+        discourse_get_chat_messages: "Lire les messages d'un canal de chat"
+        chat_message_create: "Envoyer un message à un canal de chat"
+      tool_description:
+        chat_channel_list: "Canaux de chat répertoriés"
+        discourse_get_chat_messages: "Lire les messages de chat"
+        chat_message_create: "Message de chat envoyé"

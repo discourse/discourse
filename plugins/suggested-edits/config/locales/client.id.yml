@@ -1,0 +1,26 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+id:
+  js:
+    suggested_edits:
+      review:
+        full_post:
+          added: "Ditambahkan"
+          status:
+            rejected: "Ditolak"
+          undo: "Batalkan perintah"
+        reason: "Alasan"
+        accept: "Menerima"
+        reject: "Tolak"
+        edit: "Ubah"
+        save_edit: "Simpan"
+        cancel_edit: "Batal"
+        expand_context: "Perluas"
+        collapse_context: "Persempit"
+      banner:
+        review: "Ulasan"
+        edit: "Ubah"

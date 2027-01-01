@@ -42,6 +42,8 @@ zh_CN:
           label: 提醒
           description: 发送接受策略提醒通知的频率
           no_reminder: '（无提醒）'
+          daily: 每天
+          weekly: 每周
         accept:
           label: 接受
           description: 接受按钮上使用的文本

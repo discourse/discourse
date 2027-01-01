@@ -138,7 +138,6 @@ ja:
         out_of_sequence: "以降 '%{name}' のシーケンスが正しくありません。このテーマの最後の移行のバージョン番号は %{current} であり、新しい移行より上位です"
         syntax_error: "移行 '%{name}' を実行できませんでした。構文エラーがあります: %{error}"
         exceeded_memory_limit: "移行 '%{name}' は失敗しました。メモリ制限を超えています"
-        timed_out: "移行 '%{name}' はタイムアウトしました"
         no_exported_function: "移行 '%{name}' は移行を実行する関数をエクスポートしません"
         default_export_not_a_function: "移行 '%{name}' には関数でないデフォルトのエクスポートがあります。デフォルトのエクスポートは移行を実行する関数である必要があります"
         no_returned_value: "移行 '%{name}' は値を返しませんでした (または null または undefined を返しました)。Map オブジェクトを返す必要があります"
@@ -1603,10 +1602,7 @@ ja:
     set_locale_from_cookie: "ブラウザの「locale」Cookieを通じて匿名ユーザーのロケールを設定できるようにします"
     set_locale_from_param: "「tl」URL パラメーター (例: ?tl=es) を通じて匿名ユーザーのロケールを設定できるようにします"
     support_mixed_text_direction: "左から右および右から左の混在するテキスト方向をサポートする"
-    min_post_length: "投稿の最低許容文字数 (個人メッセージを除く)"
-    min_first_post_length: "最初の投稿 (トピック本文) の最低許容長さ (個人メッセージを除く)"
     prevent_uploads_only_posts: "投稿の最小長さをチェックするときに、Markdown コードのアップロードをカウントしない"
-    min_personal_message_post_length: "メッセージの投稿に許可される最低文字数 (最初の投稿と返信の両方)"
     max_post_length: "投稿の最大文字数"
     topic_featured_link_enabled: "ユーザーが機能リンクをトピックに関連付けることを許可します。オンの場合、トピックにハイライトされたリンクを添付できるため、公開され、十分な権限を持つユーザーは編集できます。機能リンクは関連する追加コンテンツを提供することで、トピックの理解度を高めることができます。"
     show_topic_featured_link_in_digest: "ダイジェストメールにトピックの注目のリンクを表示します。"
@@ -1736,7 +1732,6 @@ ja:
     moderators_change_post_ownership: "モデレーターによる投稿の所有権の変更を許可する"
     cors_origins: "CORS を許可。オリジンは http:// か https:// を含む必要があります。CORS を有効にするには、環境変数　DISCOURSE_ENABLE_CORS に true を設定する必要があります。"
     blocked_ip_blocks: "Discourse によって決してクロールされない非公開 IP ブロックリスト"
-    allowed_internal_hosts: "Discourse がワンボックスやその他の目的で安全にクロールできる内部ホストのリスト"
     allowed_onebox_iframes: "ワンボックス埋め込みを介して許可される iframe src ドメインのリスト。`*` はすべてのデフォルトのワンボックスエンジンを許可します。"
     allowed_iframes: "Discourse が投稿で安全に許可できる iframe src URL プレフィックスのリスト。* 「/」以外の任意の数の文字と一致させるために使用できます。"
     allowed_crawler_user_agents: "サイトへのアクセスを許可する必要のあるウェブクローラーのユーザーエージェント。警告！これを設定すると、ここにリストされていないすべてのクローラーが拒否されます！"
@@ -1750,7 +1745,6 @@ ja:
     display_personal_messages_tag_counts: "有効にすると、指定されたタグが付けられた個人メッセージの数が表示されます。"
     post_menu: "デフォルトの投稿メニュー項目の表示状態と順序を構成します。プラグインまたはテーマによって追加される追加項目は個別に管理されるため、このリストには表示されません。"
     post_menu_hidden_items: "展開記号がクリックされない限り投稿メニューでデフォルトで非表示になるメニュー項目。プラグインまたはテーマによって追加される追加項目は個別に管理されるため、このリストには表示されません。"
-    share_links: "共有ダイアログに表示する項目、表示順を指定。"
     allow_username_in_share_links: "ユーザー名を共有リンクに含めることを許可します。これは、ユニークビジター数に応じてバッジを与えるのに役立ちます。"
     site_contact_username: "自動送信メールの from に使用される有効なスタッフのユーザー名。空欄の場合デフォルトのシステムアカウントが使用されます。"
     site_contact_group_name: "自動的に送信されるすべての個人メッセージに招待されるグループ。"
@@ -2303,8 +2297,6 @@ ja:
     short_title: "短いタイトルはユーザーのホーム画面、ランチャー、またはスペースが限られている場所で使用されます。12 文字以内です。このタイトルを変更すると、PWA のユーザーに、アプリの更新またはアンインストールを求めるプロンプトが送信される場合があります。"
     gravatar_name: "Gravatar サービスプロバイダーの名前を指定します。この名前は通常、Gravatar アバターをサイトに提供するソースを特定するために使用されます。"
     gravatar_base_url: "Gravatar プロバイダーの API にアクセスするための URL を指定します。この設定は、メールアドレスをアバター画像が保存されている Gravatar URL に変換するために重要です。"
-    share_quote_buttons: "引用の共有ウィジェットに表示される項目と表示順を決定する。"
-    share_quote_visibility: "引用の共有ボタンをいつ表示するかを決定する: 表示しない、匿名ユーザーのみ、またはすべてのユーザー。 "
     allow_changing_staged_user_tracking: "ステージングユーザーのカテゴリとタグの通知設定を管理者ユーザーが変更することを許可する。"
     use_email_for_username_and_name_suggestions: "ユーザー名と名前の提案にメールアドレスの最初の部分を使用する。警告: 悪意のあるアクターがメンバーのメールアドレスを検出しやすくなります (多数のユーザーが「gmail.com」などの一般的なメールプロバイダーを使用しているため)。"
     show_bottom_topic_map: "トピックに 10 件以上の返信がある場合、トピックの下にトピックマップを表示します。"
@@ -3146,10 +3138,6 @@ ja:
     email_reject_screened_email:
       title: "メールの拒否 - スクリーン対象メール"
       subject_template: "[%{email_prefix}] メールの問題 -- メールがブロックされています"
-      text_body_template: |
-        %{destination} へのメールメッセージ (件名:「%{former_title}」) は送信されませんでした。
-
-        あなたの返信はブロックされているメールアドレスから送信されています。別のメールアドレスから送信するか、[スタッフメンバーにお問い合わせ](%{base_url}/about)ください。
     email_reject_not_allowed_email:
       title: "メールの拒否 - 許可されていないメール"
       text_body_template: |

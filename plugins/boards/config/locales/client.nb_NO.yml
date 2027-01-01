@@ -16,6 +16,9 @@ nb_NO:
         slug: "Navn i URL"
         tag_names: "Stikkord"
         category_ids: "Kategorier"
+      move_card_to_column:
+        source_type_topic: "Emne"
+        topic_id: "Emne-ID"
     boards:
       status:
         all: "Alle"

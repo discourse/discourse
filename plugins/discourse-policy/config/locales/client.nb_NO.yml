@@ -13,6 +13,9 @@ nb_NO:
           label: Grupper
         version:
           label: Versjon
+        reminder:
+          daily: Daglig
+          weekly: Ukentlig
         accept:
           label: Godta
         revoke:

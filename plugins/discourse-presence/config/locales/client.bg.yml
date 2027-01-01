@@ -10,6 +10,9 @@ bg:
       replying:
         one: "отговаря"
         other: "отговаря"
+      editing:
+        one: "редактира"
+        other: "редактират"
       replying_to_topic:
         one: "отговаря"
         other: "отговаря"

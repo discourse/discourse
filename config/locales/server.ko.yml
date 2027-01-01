@@ -1388,13 +1388,11 @@ ko:
     moderators_change_post_ownership: "운영자가 게시물 소유자를 변경할 수 있도록 허용"
     cors_origins: "교차 출처 요청(Cross-Origin Resource Sharing, CORS)의 허용된 출처입니다. 각 출처는 반드시 http:// 나 https://를 포함해야 합니다. DISCOURSE_ENABLE_CORS 환경 변수를 true로 설정해야 CORS를 활성화할 수 있습니다."
     blocked_ip_blocks: "Discourse에서 크롤링해서는 안 되는 개인 IP 차단 목록"
-    allowed_internal_hosts: "onebox 및 기타 목적을 위해 Discourse에서 안전하게 크롤링할 수 있는 내부 호스트 목록"
     allowed_onebox_iframes: "Onebox 임베드를 통해 허용되는 iframe src 도메인 목록입니다. `*` 는 모든 디폴트 Onebox 엔진을 허용합니다."
     allowed_crawler_user_agents: "사이트 액세스를 허용해야 하는 웹 크롤러의 사용자 에이전트입니다. 경고! 이것을 설정하면 여기에 나열되지 않은 모든 크롤러가 비활성화됩니다!"
     blocked_crawler_user_agents: "사이트 액세스가 허용되지 않아야 하는 웹 크롤러를 식별하는 사용자 에이전트 스트링에서 대소문자를 구분하지 않는 고유한 단어입니다. 허용 목록이 정의된 경우 적용되지 않습니다."
     content_security_policy_frame_ancestors: "CSP를 통해 iframe에 이 사이트를 임베드할 수 있는 사용자를 제한합니다. <a href='%{base_path}/admin/customize/embedding'>임베딩</a>에서 허용된 호스트를 제어합니다."
     invalidate_inactive_admin_email_after_days: "이 기간에 사이트를 방문하지 않은 관리자 계정은 로그인하기 전에 이메일 주소를 다시 확인해야 합니다. 비활성화하려면 0으로 설정하세요."
-    share_links: "공유 대화창에 표시할 항목과 순서를 결정합니다."
     site_contact_username: "모든 자동 메시지를 보낼 유효한 운영진 아이디입니다. 비워 두면 기본 시스템 계정이 사용됩니다."
     send_welcome_message: "모든 신규 사용자에게 퀵스타드 가이드와 환영 메시지를 전송합니다."
     send_tl1_welcome_message: "신규 신뢰 레벨 1 사용자에게 환영 메시지를 전송합니다."
@@ -1769,8 +1767,6 @@ ko:
     push_notifications_icon: "알림 코너에 표시되는 배지 아이콘입니다. 투명도가 있는 96×96 단색 PNG를 사용하는 것이 좋습니다."
     base_font: "사이트에서 대부분의 텍스트에 사용할 기본 글꼴입니다. 테마는 `--font-family` CSS 사용자 지정 프로퍼티를 통해 오버라이드할 수 있습니다."
     heading_font: "사이트 헤딩에 사용할 폰트입니다. 테마는 `--heading-font-family` CSS 사용자 지정 프로퍼티를 통해 재정의할 수 있습니다."
-    share_quote_buttons: "인용 공유 위젯에 표시되는 항목과 순서를 결정합니다."
-    share_quote_visibility: "인용 공유 버튼을 언제 표시할지 결정합니다. 표시 안 함, 익명 사용자만, 모든 사용자 중 선택합니다. "
     errors:
       invalid_css_color: "유효하지 않은 색상입니다. 색상 이름 또는 16진수 값을 입력하세요."
       invalid_email: "유효하지 않은 이메일 주소입니다."
@@ -2343,10 +2339,6 @@ ko:
     email_reject_screened_email:
       title: "이메일 거부, 스크린된 이메일"
       subject_template: "[%{email_prefix}] 이메일 문제 -- 차단된 이메일"
-      text_body_template: |
-        %{destination}(제목: %{former_title})에 보낸 이메일 메시지가 거부되었습니다.
-
-        차단된 이메일 주소를 사용하여 보낸 답장입니다. 다른 이메일 주소로 보내거나 [운영진에게 문의하세요](%{base_url}/about).
     email_reject_not_allowed_email:
       title: "이메일 거부, 허용되지 않는 이메일"
       text_body_template: |
@@ -3470,6 +3462,8 @@ ko:
       has_synonyms: '''%{tag_name}''에는 동의어가 있으므로 사용할 수 없습니다.'
     required_tags_from_group:
       other: "최소 %{count}개의 %{tag_group_name} 태그를 포함해야 합니다. 이 그룹의 태그는 %{tags}입니다. %{tags}."
+    required_tags_from_group_without_names:
+      other: "최소한 %{count} %{tag_group_name} 태그를 포함해야합니다."
     invalid_target_tag: "동의어의 동의어일 수 없습니다"
     synonyms_exist: "동의어가 존재하는 동안 허용되지 않습니다"
   rss_by_tag: "주제에 %{tag} 태그가 달렸습니다"

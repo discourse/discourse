@@ -698,6 +698,7 @@ ar:
         title: بحث في الدردشة
         aria_label: "الانتقال إلى البحث في الدردشة"
         no_results: "لم يتم العثور على نتائج"
+        sort_label: "الترتيب حسب"
         sort:
           relevance: "مدى الصلة بالموضوع"
           latest: "الحديثة"
@@ -881,6 +882,7 @@ ar:
           custom: "ردود الفعل مخصّصة"
       command_center:
         group: "الدردشة"
+        messages_group: "رسائل الدردشة"
         chat_with_group: "الدردشة مع %{group}"
     notifications:
       chat_invitation: "دعاك للانضمام إلى قناة دردشة"

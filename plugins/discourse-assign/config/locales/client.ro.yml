@@ -11,6 +11,8 @@ ro:
       assigned_to: "Atribuit la"
       reassign:
         title: "Editează"
+      command_center:
+        group_subtitle: "Grup"
       assign_modal:
         note_label: Notă
         optional_label: "(opțional)"

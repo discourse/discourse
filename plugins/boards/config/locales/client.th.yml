@@ -15,6 +15,9 @@ th:
         name: "ชื่อ"
         tag_names: "ป้าย"
         category_ids: "หมวดหมู่"
+      move_card_to_column:
+        source_type_topic: "หัวข้อ"
+        topic_id: "หมายเลขกระทู้"
     boards:
       status:
         all: "ทั้งหมด"

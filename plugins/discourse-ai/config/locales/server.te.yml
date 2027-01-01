@@ -15,6 +15,9 @@ te:
       reasons:
         invite_only: "ఆహ్వానం మాత్రమే"
     tools:
+      catalog_names:
+        upload_file: "ఫైల్‌ని అప్‌లోడ్ చేయండి"
+        search: "వెతుకు"
       presets:
         image_generation_custom:
           name: "అనురూప"
@@ -40,6 +43,9 @@ te:
         topic_states:
           closed: "మూసివేయబడినవి"
           active: "క్రియాశీల"
+        pin_states:
+          unpinned: "అన్‌పిన్ చెయ్యబడిన"
+          pinned: "పిన్ చేయబడింది"
         solution_post: "పోస్ట్ #%{number}"
         duration_label: "వ్యవధి:"
         user_duration:
@@ -56,6 +62,7 @@ te:
       tool_summary:
         suspend_user: "సభ్యుడిని సస్పెండు చేయండి"
         silence_user: "సభ్యుని నిశ్శబ్దం చేయండి"
+        discourse_upload_file: "ఫైల్‌ని అప్‌లోడ్ చేయండి"
         search: "శోధించండి"
         time: "కాలం"
       tool_help:

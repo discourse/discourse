@@ -271,3 +271,10 @@ el:
   category:
     cannot_delete:
       has_chat_channels: "Δεν είναι δυνατή η διαγραφή αυτής της κατηγορίας επειδή έχει κανάλια συνομιλίας."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Αποστολή μηνύματος συνομιλίας"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Αποστολή μηνύματος συνομιλίας"

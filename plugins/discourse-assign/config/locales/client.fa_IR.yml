@@ -18,6 +18,8 @@ fa_IR:
       group_everyone: "همه"
       reassign:
         title: "ویرایش"
+      command_center:
+        group_subtitle: "گروه"
       assign_modal:
         note_label: یادداشت
         optional_label: "(اختیاری)"

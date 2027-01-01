@@ -25,6 +25,8 @@ hy:
         help: "Վերագրել Թեման Օգտատիրոջը"
       reassign:
         title: "Խմբագրել"
+      command_center:
+        group_subtitle: "Խմբավորել"
       topic_level_menu:
         unassign_with_ellipsis: "Ետ կանչել վերագրումը..."
       assign_modal:

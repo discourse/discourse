@@ -299,6 +299,11 @@ pl_PL:
     transcript:
       default_thread_title: "Wątek"
       split_thread_range: "wiadomości od %{start} do %{end} z %{total}"
+      more_replies:
+        one: "%{count} odpowiedź więcej znajduje się w [wątku czatu](%{url})."
+        few: "%{count} odpowiedzi więcej znajdują się w [wątku czatu](%{url})."
+        many: "%{count} odpowiedzi więcej znajduje się w [wątku czatu](%{url})."
+        other: "%{count} odpowiedzi więcej znajduje się w [wątku czatu](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:
@@ -471,3 +476,22 @@ pl_PL:
       scopes:
         chat_read: "Przeczytaj wiadomości czatu w kanałach, które możesz zobaczyć"
         chat_write: "Wysyłaj wiadomości czatu"
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_chat_channels: "Wyświetl listę kanałów czatu"
+        get_chat_messages: "Uzyskaj wiadomości czatu"
+        send_chat_message: "Wyślij wiadomość czatu"
+    ai_bot:
+      tool_summary:
+        chat_channel_list: "Wyświetl listę kanałów czatu"
+        discourse_get_chat_messages: "Uzyskaj wiadomości czatu"
+        chat_message_create: "Wyślij wiadomość czatu"
+      tool_help:
+        chat_channel_list: "Wyświetl listę kanałów czatów, które obserwujesz"
+        discourse_get_chat_messages: "Odczyt wiadomości z kanału czatu"
+        chat_message_create: "Wyślij wiadomość do kanału czatu"
+      tool_description:
+        chat_channel_list: "Wyświetlone kanały czatu"
+        discourse_get_chat_messages: "Odczytaj wiadomości czatu"
+        chat_message_create: "Wysłano wiadomość czatu"

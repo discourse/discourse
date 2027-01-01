@@ -38,6 +38,51 @@ it:
             delete: "Elimina"
         multi_select:
           title: "Selezione multipla"
+        select_comparison:
+          value: "Valore:"
+          actions: "Azioni"
+          families:
+            all: "Tutte"
+            tags: "etichette"
+            categories: "categorie"
+            content: "Contenuto"
+            notifications: "Notifiche"
+            time: "Ora"
+            appearance: "Aspetto"
+          fruits:
+            apple: "Apple"
+        select:
+          title: "seleziona"
+          recipes:
+            domains:
+              all: "Tutte"
+              categories: "categorie"
+              tags: "etichette"
+              content: "Contenuto"
+              notifications: "Notifiche"
+              time: "Ora"
+              access: "Accesso"
+          groups:
+            appearance:
+              title: "Aspetto"
+          none_label: "Nessuna"
+          disabled_example: "Disabilitati"
+          form_kit_locale: "Lingua"
+          list_clear: "Deseleziona tutto"
+          topic_visibility:
+            public: "Pubblico"
+            private: "Privato"
+          sort_orders:
+            latest: "Più recenti"
+            top: "Popolari"
+          content:
+            error_retry: "Riprova"
+            picker_selected:
+              one: "%{count} selezionati"
+              other: "%{count} selezionati"
+          showcases:
+            trails:
+              closed: "Chiuso"
         reorderable_list:
           policies_pinned: "Appuntato"
           policies_required: "Obbligatorie"
@@ -50,6 +95,10 @@ it:
           title: "Sistema di caratteri"
         colors:
           title: "Colori"
+          state_colors:
+            save: "Salva"
+            delete: "Elimina"
+            danger_box_title: "Backup fallito"
         design_variables:
           type: "Tipo"
           default: "Predefinito"
@@ -58,6 +107,11 @@ it:
           full_list: "Vedi l'elenco completo delle icone Font Awesome"
         forms:
           title: "Moduli"
+          inputs:
+            types:
+              all: "Tutte"
+              text: "Testo"
+              color: "Colori"
         buttons:
           title: "Pulsanti"
         dropdowns:

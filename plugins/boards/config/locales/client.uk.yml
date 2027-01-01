@@ -38,12 +38,22 @@ uk:
         actor_username: "Виконано користувачем"
         acl: "Доступ до ради директорів"
         acl_description: "Виберіть, хто може переглядати, редагувати та керувати дошкою."
+      move_card_to_column:
+        board_id: "Дошка"
+        column_id: "Колонка"
+        source_type_card: "Картка"
+        source_type_topic: "Тема"
+        topic_id: "ID теми"
+        actor_username: "Виконано користувачем"
       card_moved:
         board_id: "Дошка"
         board_id_description: "Виберіть дошку, щоб обмежити цей тригер, або залиште поле порожнім для всіх дощок."
         board_id_placeholder: "Усі дошки"
     boards:
       filter_boards: "Фільтрувальні дошки"
+      command_center:
+        group: "Дошки"
+        board_subtitle: "Дошка"
       filter_boards_no_results: "Немає дощок, що відповідають вашому пошуку"
       status:
         all: "Всі"
@@ -119,7 +129,10 @@ uk:
         title_placeholder: "Назва картки..."
         notes: "Нотатки"
         notes_placeholder: "Додати нотатки..."
-        notes_files_unsupported: "Зображення та файли не можна додавати до нотаток картки."
+        attachments:
+          title: "Вкладення"
+          browse: "Виберіть файли"
+          remove: "Видалити %{filename}"
         tags: "Теґи"
         assigned_to: "Призначено для"
         view_topic: "Переглянути тему"

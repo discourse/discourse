@@ -1,0 +1,32 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fa_IR:
+  js:
+    suggested_edits:
+      review:
+        view_source: "منبع"
+        full_post:
+          added: "اضافه شده"
+          removed: "پاک شد"
+          status:
+            rejected: "رد شده"
+          undo: "بی‌اثر کردن"
+          keep_editing: "ادامه ویرایش"
+        reason: "دلیل"
+        accept: "پذیرفتن"
+        reject: "رد کردن"
+        edit: "ویرایش"
+        save_edit: "ذخیره"
+        cancel_edit: "لغو"
+        remaining:
+          one: "%{count} باقی مانده"
+          other: "%{count} باقی مانده"
+        expand_context: "باز کردن"
+        collapse_context: "جمع کردن"
+      banner:
+        review: "بازنگری"
+        edit: "ویرایش"

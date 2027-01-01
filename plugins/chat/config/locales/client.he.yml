@@ -542,6 +542,7 @@ he:
         title: חיפוש בצ׳אט
         aria_label: "מעבר לחיפוש בצ׳אט"
         no_results: "לא נמצאו תוצאות"
+        sort_label: "מיון לפי"
         sort:
           relevance: "רלוונטיות"
           latest: "אחרונות"
@@ -695,6 +696,7 @@ he:
           custom: "תגובות רגש מותאמות אישית"
       command_center:
         group: "צ׳אט"
+        messages_group: "הודעות צ׳אט"
         chat_with_group: "צ׳אט עם %{group}"
     notifications:
       chat_invitation: "נשלחה אליך הזמנה להצטרף לערוץ צ׳אט"

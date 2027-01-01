@@ -329,3 +329,10 @@ cs:
   category:
     cannot_delete:
       has_chat_channels: "Tuto kategorii nelze odstranit, protože obsahuje kanály chatu."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Odeslat zprávu chatu"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Odeslat zprávu chatu"

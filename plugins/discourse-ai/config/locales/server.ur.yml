@@ -21,6 +21,8 @@ ur:
         delete_category: "زمرہ مٹائیں"
         edit_category: "زمرہ اپ ڈیٹ کریں"
         list_categories: "زمرہ جات کی فہرست دیکھیں"
+        read: "موضوع پڑھیں"
+        search: "تلاش"
       presets:
         image_generation_custom:
           name: "اپنی مرضی کا"
@@ -55,6 +57,9 @@ ur:
           closed: "بند کیا"
           active: "فعال"
           deleted: "مٹائیں"
+        pin_states:
+          unpinned: "پن ہٹایا ہوا"
+          pinned: "پن کیا ہوا"
         solution_post: "دھاگہ #%{number}"
         duration_label: "دورانیہ:"
         user_duration:
@@ -77,6 +82,7 @@ ur:
             name: "الگورتھم کو اپ ڈیٹ کریں"
             description: "ایل ایل ایم کو مکمل طور پر تبدیل کرنے کے لئے کہیں، یا اپ ڈیٹ کرنے کے لئے ڈِیف استعمال کریں"
       tool_summary:
+        discourse_create_topic: "موضوع بنائیں"
         edit_tag: "ٹیگ ترمیم کریں"
         create_category: "زمرہ بنائیں"
         delete_category: "زمرہ مٹائیں"

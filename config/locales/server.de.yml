@@ -227,6 +227,7 @@ de:
         one: "%{count} angeforderte Berechtigung wird nicht gewährt"
         other: "%{count} angeforderte Berechtigungen werden nicht gewährt"
       withheld_explanation: "Dein Konto kann diese Berechtigungen nicht erteilen, daher funktionieren einige Funktionen der App möglicherweise nicht."
+      missing_required_scope: "Diese App muss die Berechtigung zum Lesen deines Profils (%{scope_id}) anfordern, um sich verbinden zu können."
       acts_as_you: "Die App handelt in deinem Namen und kann daher nur das tun, was auch dein Konto tun kann. Alles, was sie über diese Verbindung liest, wird an sie gesendet."
       redirect_html: "Durch die Autorisierung wirst du zu %{host} weitergeleitet."
       redirect_local_html: "Durch die Autorisierung wirst du zu einer App auf diesem Gerät (%{host}) weitergeleitet."
@@ -370,6 +371,8 @@ de:
     removed: "%{removed} entfernt"
   topics_bulk_action:
     too_many_topic_ids: "Du kannst nur eine Massenaktion für bis zu %{limit} Themen gleichzeitig ausführen."
+  topic_timings:
+    too_many_timings: "In einer einzigen Anfrage können nicht mehr als %{count} Beitragslesezeiten erfasst werden."
   inline_oneboxer:
     topic_page_title_post_number: "#%{post_number}"
     topic_page_title_post_number_by_user: "#%{post_number} von %{username}"
@@ -423,7 +426,7 @@ de:
         out_of_sequence: "Die Migration „%{name}“ ist nicht in der richtigen Reihenfolge. Die letzte Migration für dieses Theme hatte die Versionsnummer %{current}, welche höher ist als die neue Migration"
         syntax_error: "Die Migration „%{name}“ konnte nicht ausgeführt werden, da sie einen Syntaxfehler aufweist: %{error}"
         exceeded_memory_limit: "Die Migration „%{name}“ ist fehlgeschlagen, da das Speicherlimit überschritten wurde"
-        timed_out: "Zeitüberschreitung bei Migration „%{name}“"
+        out_of_fuel: "Migration „%{name}“ hat ihr gesamtes Ausführungskontingent verbraucht"
         no_exported_function: "Migration „%{name}“ exportiert keine Funktion, um die Migration durchzuführen"
         default_export_not_a_function: "Die Migration „%{name}“ hat einen Standardexport, der keine Funktion ist. Der Standardexport muss die Funktion sein, die die Migration durchführt"
         no_returned_value: "Die Migration „%{name}“ hat keinen Wert zurückgegeben (oder null oder undefiniert). Sie muss ein Map-Objekt zurückgeben"
@@ -1067,6 +1070,7 @@ de:
               unable_to_update: "Beim Aktualisieren dieses Themas ist ein Fehler aufgetreten."
               unable_to_tag: "Beim Versehen des Themas mit einem Schlagwort ist ein Fehler aufgetreten."
               unable_to_unlist: "Du kannst kein unsichtbares Thema erstellen."
+              featured_links_disabled: "Hervorgehobene Links sind auf dieser Website deaktiviert."
             featured_link:
               invalid: "ist ungültig. URL sollte http:// oder https:// enthalten."
               not_allowed: "ist in dieser Kategorie nicht zulässig."
@@ -2191,10 +2195,10 @@ de:
     set_locale_from_cookie: "Ermöglicht die Einstellung des Gebietsschemas eines anonymen Benutzers über das Browser-Cookie „locale“"
     set_locale_from_param: "Ermöglicht das Festlegen des Gebietsschemas eines anonymen Benutzers über den URL-Parameter „tl“, z. B. ?tl=es"
     support_mixed_text_direction: "Unterstütze die Vermischung von rechtsläufigem und linksläufigem Text"
-    min_post_length: "Minimal zulässige Beitragslänge in Zeichen (ohne persönliche Nachrichten)"
-    min_first_post_length: "Zulässige Mindestlänge des ersten Beitrags (Thementext) (ohne persönliche Nachrichten)"
+    min_post_length: "Minimal zulässige Beitragslänge in Zeichen (ohne persönliche Nachrichten). Für geflüsterte Beiträge und Administratoren gilt keine Beschränkung."
+    min_first_post_length: "Zulässige Mindestlänge des ersten Beitrags (Thementext) (ohne persönliche Nachrichten). Administratoren sind ausgenommen."
     prevent_uploads_only_posts: "Markdown-Code von Uploads bei der Prüfung der Mindestlänge des Beitrags (festgelegt mit der Einstellung „min post length“) nicht berücksichtigen"
-    min_personal_message_post_length: "Minimal zulässige Beitragslänge in Zeichen für Nachrichten (sowohl erster Beitrag als auch Antworten)"
+    min_personal_message_post_length: "Minimal zulässige Beitragslänge in Zeichen für Nachrichten (sowohl erster Beitrag als auch Antworten). Für Flüsterbeiträge und Administratoren gilt dies nicht."
     max_post_length: "Maximal zulässige Beitragslänge in Zeichen."
     topic_featured_link_enabled: "Ermöglicht es Benutzern, ihren Themen einen Feature-Link zuzuweisen. Wenn diese Funktion aktiviert ist, können Themen mit einem hervorgehobenen Link versehen werden, der öffentlich sichtbar ist und bearbeitet werden kann, wenn der Benutzer über ausreichende Berechtigungen verfügt. Der Feature-Link kann die Verständlichkeit eines Themas verbessern, indem er zusätzliche Inhalte bereitstellt."
     show_topic_featured_link_in_digest: "Zeige den hervorgehobene Themen-Link in der E-Mail-Zusammenfassung."
@@ -2360,7 +2364,6 @@ de:
     cors_origins: "Erlaubte Adressen für Cross-Origin-Requests (CORS). Jede Adresse muss http:// oder https:// enthalten. Die Umgebungsvariable DISCOURSE_ENABLE_CORS muss gesetzt sein, um CORS zu aktivieren."
     use_admin_ip_allowlist: "Administratoren können sich nur anmelden, wenn sie eine IP-Adresse nutzen, die in der <a href='%{base_path}/admin/logs/screened_ip_addresses'>Liste der gefilterten IPs</a> definiert ist."
     blocked_ip_blocks: "Eine Liste von privaten IP-Blöcken, die nie von Discourse indiziert werden sollen"
-    allowed_internal_hosts: "Eine Liste interner Hosts, die Discourse sicher indizieren kann (für Oneboxing und zu anderen Zwecken)"
     allowed_onebox_iframes: "Eine Liste von „iframe src“-Domains, die in Onebox-Einbettungen erlaubt sind. Mit `*` werden alle Standard-Onebox-Engines zugelassen."
     allowed_iframes: "Eine Liste von iframe-src-URL-Präfixen, die Discourse problemlos in Beiträgen erlauben kann. * kann verwendet werden, um beliebig vielen Nicht-/ Zeichen zu entsprechen."
     allowed_crawler_user_agents: "Browserkennungen von Webcrawlern, denen der Zugriff auf die Website erlaubt sein soll. WARNUNG! DIESE EINSTELLUNG BLOCKIERT ALLE HIER NICHT GELISTETEN CRAWLER!"
@@ -2386,7 +2389,7 @@ de:
     custom_homepage_crawler_route: "Der Pfad, der Webcrawlern angezeigt wird, wenn eine benutzerdefinierte Startseite aktiviert ist."
     post_menu: "Konfiguriere die Sichtbarkeit und Reihenfolge der Standard-Beitrags-Menüpunkte. Zusätzliche Elemente, die von Plug-ins oder Themes hinzugefügt werden, werden separat verwaltet und erscheinen nicht in dieser Liste."
     post_menu_hidden_items: "Die Menüpunkte, die standardmäßig im Beitragsmenü ausgeblendet werden, wenn nicht auf eine Erweiterungsellipse geklickt wird. Zusätzliche Elemente, die von Plug-ins oder Themes hinzugefügt werden, werden separat verwaltet und erscheinen nicht in dieser Liste."
-    share_links: "Legt fest, welche Dienste in welcher Reihenfolge im Teilen-Dialog auftauchen."
+    share_links: "Lege fest, welche Elemente im Dialog „Teilen“ erscheinen und in welcher Reihenfolge. Links zu sozialen Medien sind nur in öffentlichen Themen in öffentlichen Communitys verfügbar."
     allow_username_in_share_links: "Benutzernamen in Freigabelinks erlauben. Dies ist nützlich, um Abzeichen für einzelne Besucher zu vergeben."
     site_contact_username: "Gültiger Benutzername eines Team-Mitglieds, in dessen Namen alle automatisch erzeugten Nachrichten versendet werden sollen. Falls leer, wird das Standard-System-Konto verwendet."
     site_contact_group_name: "Die Gruppe, die zu allen automatisch versendeten, persönlichen Nachrichten eingeladen wird."
@@ -2823,7 +2826,7 @@ de:
     anonymous_posting_allowed_groups: "Gruppen, die den anonymen Modus nutzen dürfen. Für diese Einstellung muss die Einstellung {{setting:allow_anonymous_mode}} aktiviert sein."
     anonymous_account_duration_minutes: "Erzeuge alle N Minuten ein neues anonymes Konto je Benutzer, um die Anonymität zu gewährleisten. Beispiel: Ein Wert von 600 sorgt dafür, dass ein neues anonymes Konto erzeugt wird, wenn ein Benutzer in den anonymen Modus wechselt UND mindestens 600 Minuten seit dem letzten Beitrag dieses Benutzers vergangen sind."
     hide_user_profiles_from_public: "Deaktiviere Benutzerkarten und Benutzerprofile für anonyme Benutzer. Zusammengefasste Statistiken im Benutzerverzeichnis sind weiterhin zugänglich."
-    hide_new_user_profiles: "Verstecke Benutzerprofile der Vertrauensstufe 1 oder niedriger vor der Öffentlichkeit und bei Benutzern der Vertrauensstufe 1, bis sie zum ersten Mal posten. Diese Funktion ist auf Websites mit {{setting:must_approve_users}} und {{setting:invite_only}} bedingungslos deaktiviert."
+    hide_new_user_profiles: "Verberge die Profile von Benutzern mit Vertrauensstufe 0 und 1 vor allen unterhalb von Vertrauensstufe 2, bis sie ihr erstes Thema oder ihre erste Antwort erstellen. Danach sind Profile mit Vertrauensstufe 1 für alle sichtbar und Profile mit Vertrauensstufe 0 für Benutzer ab Vertrauensstufe 1. Diese Einstellung hat keine Auswirkung, wenn {{setting:must_approve_users}} oder {{setting:invite_only}} aktiviert ist."
     allow_users_to_hide_profile: "Benutzern erlauben, ihr Profil und ihre Präsenz auszublenden"
     hide_user_activity_tab: "Blende die Registerkarte „Aktivität“ in Benutzerprofilen (außer für Administratoren und den Benutzer selbst) aus."
     delete_associated_accounts_on_password_reset: "Entferne verknüpfte Konten, wenn der Benutzer sein Passwort ändert."
@@ -3048,8 +3051,8 @@ de:
     gravatar_name: "Gib den Namen des Gravatar-Dienstanbieters an. Dieser Name wird normalerweise verwendet, um die Quelle zu identifizieren, die Gravatar-Avatare für die Website bereitstellt."
     gravatar_base_url: "Gib die URL für den Zugriff auf die API des Gravatar-Anbieters an. Diese Einstellung ist wichtig für die Umwandlung von E-Mail-Adressen in Gravatar-URLs, für die Avatar-Bilder hinterlegt werden."
     gravatar_login_url: "URL relativ zu {{setting:gravatar_base_url}}, die dem Benutzer die Anmeldung beim Gravatar-Dienst ermöglicht."
-    share_quote_buttons: "Lege fest, welche Elemente im Widget zum Teilen von Zitaten erscheinen und in welcher Reihenfolge."
-    share_quote_visibility: "Bestimme, wann die Schaltflächen zum Teilen von Zitaten angezeigt werden sollen: nie, nur für anonyme Benutzer oder für alle Benutzer. "
+    share_quote_buttons: "Lege fest, welche Elemente im Widget zum Teilen von Zitaten erscheinen und in welcher Reihenfolge. Das Teilen von Zitaten ist nur in öffentlichen Themen in öffentlichen Communitys verfügbar."
+    share_quote_visibility: "Lege fest, wann Schaltflächen zum Teilen von Zitaten angezeigt werden: nie, nur für anonyme Benutzer oder für alle Benutzer. Das Teilen von Zitaten ist nur in öffentlichen Themen in öffentlichen Communitys verfügbar."
     allow_changing_staged_user_tracking: "Zulassen, dass die Kategorie- und Schlagwort-Benachrichtigungseinstellungen eines vorbereiteten Benutzers von einem Administratorbenutzer geändert werden."
     use_email_for_username_and_name_suggestions: "Verwende den ersten Teil von E-Mail-Adressen für Vorschläge für Benutzernamen und Namen. Achtung: Dies kann es böswilligen Akteuren erleichtern, die E-Mail-Adressen deiner Mitglieder herauszufinden (weil ein großer Teil geläufige Anbieter wie `gmail.com` nutzt)."
     use_name_for_username_suggestions: "Verwende den vollständigen Namen eines Benutzers, wenn bei SSO- und OAuth-Anmeldungen Benutzernamen vorgeschlagen werden."
@@ -3074,10 +3077,13 @@ de:
     enable_auto_grid_images: "Schließt Bilder automatisch in [grid]-Tags ein, wenn 3 oder mehr Bilder im Editor hochgeladen werden."
     enable_composer_redesign: "Aktiviere den überarbeiteten Editor."
     enable_new_reordering_controls: "Verwendet die gemeinsamen Steuerelemente zum Umsortieren bei Listeneinstellungen, Administrationslisten, den Spalten des Benutzerverzeichnisses und Seitenleisten-Links und stattet alle mit demselben Ziehgriff, Verschiebemenü und derselben Tastaturunterstützung aus."
+    enable_new_select_controls: "Ersetze Dropdown-Menüs durch die neuen Auswahlsteuerelemente, sobald die jeweilige Art von Dropdown-Menü umgestellt ist."
     enable_main_outlet_grid_layout_change: "Platziert den Editor innerhalb des Haupt-Layout-Rasters, damit Themes ihn in einer Rasterspalte positionieren können, und verwendet eine schmalere Seitenleiste."
+    refresh_state_colors: "Verwende ruhigere, besser lesbare Standardfarben für Erfolgs- und Gefahrenzustände und kennzeichne entfernten Text im Bearbeitungsverlauf durch Durchstreichen."
     flaggable_user_profiles: "Ermöglicht Mitgliedern, Profile zur Überprüfung durch Moderatoren zu melden, und Besuchern, rechtswidrige Inhalte auf öffentlichen Profilen zu melden, wenn anonymes Melden aktiviert ist."
     review_queue_consistent_answers: 'Verwende „Genehmigen“ und „Ablehnen“ für Registrierungen, Beiträge in der Warteschlange und Überprüfungen veröffentlichter Beiträge. Meldungen und der Überprüfungsverlauf zeigen, ob ein Problem gefunden wurde.'
     enable_composer_toolbar_customization: "Erlaubt Mitgliedern, in ihren Oberflächeneinstellungen auszuwählen, welche Schaltflächen in ihrer Editor-Symbolleiste angezeigt werden."
+    easy_filter_builder: "Erlaube Benutzern, auf der Seite /filter Filter hinzuzufügen und zu bearbeiten, indem sie Kategorien, Schlagwörter, Daten und andere Kriterien aus Menüs auswählen. Sie können jederzeit zum Texteditor wechseln."
     prioritize_recently_used_tags: "Wenn beim Erstellen oder Bearbeiten eines Themas Schlagwörter hinzugefügt werden, zeige die Schlagwörter, die das Mitglied kürzlich in seinen eigenen Themen verwendet hat, ganz oben in der Liste an – noch vor den beliebtesten Tags des Forums."
     experimental_impersonation_time_limit_minutes: "Nach welcher Zeitspanne das Schlüpfen in die Rolle eines Benutzers automatisch beendet wird."
     page_loading_indicator: "Die Ladeanzeige konfigurieren, die bei der Seitennavigation in Discourse erscheint. „Spinner“ ist ein ganzseitiger Indikator. „Slider“ zeigt einen schmalen Balken am oberen Rand des Bildschirms an."
@@ -3461,6 +3467,7 @@ de:
       different_users: "Beiträge unterschiedlicher Benutzer können nicht zusammengeführt werden."
       max_post_length: "Beiträge können nicht zusammengeführt werden, da die Länge des kombinierten Beitrags länger als erlaubt ist."
   move_posts:
+    first_post_is_whisper: "Ein Flüsterbeitrag kann nicht der erste Beitrag eines Themas sein."
     new_topic_moderator_post:
       one: "Ein Beitrag wurde in ein neues Thema verschoben: %{topic_link}"
       other: "%{count} Beiträge wurden in ein neues Thema verschoben: %{topic_link}"
@@ -4317,7 +4324,7 @@ de:
       text_body_template: |
         Entschuldige, aber deine E-Mail-Nachricht an %{destination} (Betreff: %{former_title}) konnte nicht zugestellt werden.
 
-        Deine Antwort wurde von einer blockierten E-Mail-Adresse gesendet. Probiere eine andere Absende-Adresse oder [kontaktiere ein Team-Mitglied](%{base_url}/about).
+        Deine Antwort wurde von einer blockierten E-Mail-Adresse gesendet. Wenn du glaubst, dass es sich um einen Fehler handelt, [kontaktiere ein Team-Mitglied](%{base_url}/about).
     email_reject_not_allowed_email:
       title: "E-Mail abgelehnt, weil E-Mail-Adresse nicht erlaubt"
       subject_template: "[%{email_prefix}] E-Mail-Problem – E-Mail blockiert"
@@ -5866,7 +5873,11 @@ de:
     required_tags_from_group:
       one: "Du musst mindestens %{count} „%{tag_group_name}“-Schlagwort hinzufügen. Die Schlagwörter in dieser Gruppe sind: %{tags}."
       other: "Du musst mindestens %{count} „%{tag_group_name}“-Schlagwörter hinzufügen. Die Schlagwörter in dieser Gruppe sind: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Sie müssen mindestens %{count} %{tag_group_name} Schlagwort enthalten."
+      other: "Sie müssen mindestens %{count} %{tag_group_name} Schlagwörter enthalten."
     limited_to_one_tag_from_group: "Die Schlagwörter %{tags} können nicht gleichzeitig verwendet werden. Bitte füge nur eines von ihnen ein."
+    limited_to_one_tag_from_group_without_names: "Einige der Schlagwörter dieses Themas können nicht gleichzeitig verwendet werden."
     invalid_target_tag: "kann kein Synonym für ein Synonym sein"
     synonyms_exist: "ist nicht erlaubt, solange Synonyme existieren"
     user_not_permitted: "Du darfst keine Themen mit Schlagwörtern versehen"

@@ -17,6 +17,9 @@ pt:
         slug: "Slug"
         tag_names: "Etiquetas"
         category_ids: "Categorias"
+      move_card_to_column:
+        source_type_topic: "Tópico"
+        topic_id: "Id. do Tópico"
     boards:
       status:
         all: "Todos"
@@ -25,6 +28,8 @@ pt:
         remove_card: "Remover"
         new_topic: "Novo tópico..."
         title: "Título"
+        attachments:
+          remove: "Remover %{filename}"
         tags: "Etiquetas"
         assigned_to: "Atribuído a"
         topic_reply_count:

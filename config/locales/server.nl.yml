@@ -147,7 +147,6 @@ nl:
         out_of_sequence: "Migratie '%{name}' is niet op volgorde. De laatste migratie voor dit thema had versienummer %{current} dat hoger is dan de nieuwe migratie"
         syntax_error: "Migratie '%{name}' is mislukt vanwege een syntaxisfout: %{error}"
         exceeded_memory_limit: "Migratie '%{name}' is mislukt omdat de geheugenlimiet is overschreden"
-        timed_out: "Time-out bij migratie '%{name}'"
         no_exported_function: "Migratie '%{name}' exporteert geen functie om de migratie uit te voeren"
         default_export_not_a_function: "Migratie '%{name}' heeft een standaardexport die geen functie is. De standaardexport moet de functie zijn die de migratie uitvoert"
         no_returned_value: "Migratie '%{name}' retourneerde geen waarde (of retourneerde null of ongedefinieerd). Deze moet een Map-object retourneren"
@@ -1713,10 +1712,7 @@ nl:
     set_locale_from_cookie: "Maakt het mogelijk om de taalinstelling van een anonieme gebruiker in te stellen via de browsercookie 'locale'"
     set_locale_from_param: "Maakt het mogelijk om de taal van een anonieme gebruiker in te stellen via de URL-parameter 'tl', bijvoorbeeld ?tl=nl"
     support_mixed_text_direction: "Gemengde links-naar-rechts- en rechts-naar-links-tekstrichtingen ondersteunen"
-    min_post_length: "Minimaal toegestane berichtlengte in tekens (exclusief persoonlijke berichten)"
-    min_first_post_length: "Minimaal toegestane lengte van eerste bericht (topictekst) (exclusief persoonlijke berichten)"
     prevent_uploads_only_posts: "Markdown-code in upload niet meetellen bij controle op minimale berichtlengte"
-    min_personal_message_post_length: "Minimaal toegestane berichtlengte in tekens voor berichten (zowel eerste bericht als antwoorden)"
     max_post_length: "Maximaal toegestane lengte van een bericht in tekens"
     topic_featured_link_enabled: "Hiermee kunnen gebruikers een uitlichtingslink koppelen aan hun topics. Als dit is ingeschakeld, kan aan een uitgelichte link worden gekoppeld aan topics die publiekelijk zichtbaar is en kan worden bewerkt als de gebruiker voldoende rechten heeft. De uitlichtingslink kan de begrijpbaarheid van een topic vergroten door gerelateerde extra content te bieden."
     show_topic_featured_link_in_digest: "Link naar uitgelichte topic weergeven in de digest-e-mail."
@@ -1848,7 +1844,6 @@ nl:
     change_post_ownership_allowed_groups: "Gebruikers in deze groepen toestaan om het eigendom van berichten te wijzigen"
     cors_origins: "Toegestane domeinen voor cross-origin-verzoeken (CORS). Elk domein moet http:// of https:// bevatten. De omgevingsvariabele DISCOURSE_ENABLE_CORS moet op true zijn ingesteld om CORS in te schakelen."
     blocked_ip_blocks: "Een lijst van private IP-blokken die nooit door Discourse mogen worden verkend"
-    allowed_internal_hosts: "Een lijst van interne hosts die Discourse veilig kan verkennen voor oneboxing en andere doeleinden"
     allowed_onebox_iframes: "Een lijst van iframe-src-domeinen die zijn toegestaan via Onebox-insluitingen. `*` staat alle standaard Onebox-engines toe."
     allowed_iframes: "Een lijst met iframe src URL-voorvoegsels die Discourse veilig kan toestaan in berichten. * kan worden gebruikt om een willekeurig aantal niet-/tekens te matchen."
     allowed_crawler_user_agents: "Useragents van webcrawlers die toegang tot de website dienen te hebben. WAARSCHUWING! INSTELLEN HIERVAN BLOKKEERT ALLE CRAWLERS DIE HIER NIET WORDEN VERMELD!"
@@ -1863,7 +1858,6 @@ nl:
     display_personal_messages_tag_counts: "Indien ingeschakeld, wordt het aantal persoonlijke berichten weergegeven dat is getagd met een bepaalde tag."
     post_menu: "Configureer de zichtbaarheid en volgorde van standaardopties in het plaatsingsmenu. Aanvullende opties die zijn toegevoegd door plug-ins of thema's worden afzonderlijk beheerd en komen niet voor in deze lijst."
     post_menu_hidden_items: "De menuopties die standaard worden verborgen in het plaatsingsmenu tenzij er op een uitvouwellips wordt geklikt. Aanvullende opties die zijn toegevoegd door plug-ins of thema's worden afzonderlijk beheerd en komen niet voor in deze lijst."
-    share_links: "Bepaal welke items in de deeldialoog worden weergegeven en in welke volgorde."
     allow_username_in_share_links: "Sta toe dat gebruikersnamen worden opgenomen in gedeelde links. Dit is handig om badges toe te kennen op basis van unieke bezoekers."
     site_contact_username: "Een geldige gebruikersnaam van een medewerker waarvandaan alle automatische berichten worden verzonden. Wanneer leeg gelaten, wordt de standaardaccount van het systeem gebruikt."
     site_contact_group_name: "De groep die wordt uitgenodigd voor alle automatisch gestuurde persoonlijke berichten."
@@ -2430,8 +2424,6 @@ nl:
     gravatar_enabled: "Gebruik de <a href='https://gravatar.com/'>Gravatar</a>-service voor gebruikersavatars. Door dit uit te schakelen voorkom je dat gebruikers overschakelen naar Gravatar voor hun avatars en heeft geen invloed op gebruikers die het al gebruiken."
     gravatar_name: "Geef de naam op van de Gravatar-provider. Deze naam wordt meestal gebruikt om de bron te identificeren die Gravatar-avatars aan de site levert."
     gravatar_base_url: "Geef de URL op voor toegang tot de API van de Gravatar-provider. Deze instelling is cruciaal voor het omzetten van e-mailadressen in Gravatar-URL's waar avatarafbeeldingen worden opgeslagen."
-    share_quote_buttons: "Bepaal welke items worden weergegeven in de widget voor het delen van citaten en in welke volgorde."
-    share_quote_visibility: "Bepaal wanneer de knoppen voor het delen van citaten moeten worden weergegeven: nooit, alleen voor anonieme gebruikers of voor alle gebruikers. "
     allow_changing_staged_user_tracking: "Sta toe dat de meldingsvoorkeuren voor categorieën en tags van een gefaseerde gebruiker worden gewijzigd door een beheerder."
     use_email_for_username_and_name_suggestions: "Gebruik het eerste deel van e-mailadressen als suggestie voor namen en gebruikersnamen. Waarschuwing: dit kan het makkelijker maken voor kwaadwillenden om het e-mailadres van je leden te achterhalen (omdat veel mensen gebruik maken van veelgebruikte aanbieders als 'gmail.com')."
     use_name_for_username_suggestions: "Gebruik de volledige naam van een gebruiker bij het voorstellen van gebruikersnamen tijdens SSO- en OAuth-registratieflows."
@@ -3409,10 +3401,6 @@ nl:
       title: "E-mail geweigerd gescreend e-mailadres"
       subject_template: "[%{email_prefix}] E-mailprobleem -- geblokkeerd e-mailadres"
       subject_template_improved: "%{email_prefix}: e-mailprobleem -- geblokkeerd e-mailadres"
-      text_body_template: |
-        Sorry, je e-mailbericht aan %{destination} (getiteld %{former_title}) werkte niet.
-
-        Je antwoord is verzonden vanaf een geblokkeerd e-mailadres. Probeer te verzenden vanaf een ander e-mailadres, of [neem contact op met een medewerker](%{base_url}/about).
     email_reject_not_allowed_email:
       title: "E-mail geweigerd e-mailadres niet toegestaan"
       subject_template: "[%{email_prefix}] E-mailprobleem -- geblokkeerd e-mailadres"

@@ -109,6 +109,7 @@ be:
       search:
         short_title: Пошук
         no_results: "Няма вынікаў"
+        sort_label: "сартаваць па"
         sort:
           latest: "апошняя"
       channel_list:

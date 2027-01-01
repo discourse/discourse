@@ -266,7 +266,11 @@ zh_TW:
         create_tag: "建立標籤"
         delete_category: "刪除分類"
         edit_category: "更新分類"
+        upload_file: "上傳檔案"
         list_categories: "列出分類"
+        read: "讀取主題"
+        read_post: "讀取貼文"
+        search: "搜索"
         list_tags: "列出標籤"
       presets:
         browse_web_jina:
@@ -436,6 +440,10 @@ zh_TW:
           closed: "已關閉"
           active: "啟用"
           deleted: "已刪除"
+        pin_states:
+          unpinned: "取消釘選"
+          pinned: "已置頂"
+          pinned_globally: "全域置頂"
         solution_post: "第 %{number} 則貼文"
         duration_label: "持續時間："
         user_duration:
@@ -632,12 +640,27 @@ zh_TW:
         read:
           read_private:
             name: "讀取私人內容"
+        discourse_read_topic_posts:
+          read_private:
+            name: "讀取私人內容"
         read_post:
           read_private:
             name: "讀取私人內容"
           max_invocations:
             name: "呼叫次數上限"
             description: "此工具在一個代理程式回合中可執行的次數上限；留白表示不設限"
+        discourse_list_groups:
+          read_private:
+            name: "讀取私人內容"
+        discourse_get_group:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_group_members:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_group_posts:
+          read_private:
+            name: "讀取私人內容"
         discourse_get_post_replies:
           read_private:
             name: "讀取私人內容"
@@ -650,13 +673,28 @@ zh_TW:
         discourse_list_user_posts:
           read_private:
             name: "讀取私人內容"
+        discourse_list_user_actions:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_directory_items:
+          read_private:
+            name: "讀取私人內容"
         discourse_get_topic_view_stats:
+          read_private:
+            name: "讀取私人內容"
+        discourse_search_tag_groups:
           read_private:
             name: "讀取私人內容"
         discourse_list_latest_posts:
           read_private:
             name: "讀取私人內容"
         discourse_topic_list:
+          read_private:
+            name: "讀取私人內容"
+        discourse_filter_topics:
+          read_private:
+            name: "讀取私人內容"
+        discourse_search_posts:
           read_private:
             name: "讀取私人內容"
         search:
@@ -710,6 +748,7 @@ zh_TW:
         users: "列出使用者"
         flag_post: "標記貼文"
         close_topic: "關閉主題"
+        discourse_create_topic: "建立主題"
         suspend_user: "停權使用者"
         silence_user: "將使用者禁言"
         unlist_topic: "將主題從清單移除"
@@ -731,6 +770,7 @@ zh_TW:
         perform_reviewable_action: "執行審核佇列動作"
         add_reviewable_note: "新增審核佇列備註"
         assign: "指派主題"
+        discourse_upload_file: "上傳檔案"
         mark_as_solved: "標記為已解決"
         search: "搜尋"
         tags: "列出標籤"
@@ -745,6 +785,7 @@ zh_TW:
         schema: "查詢資料庫結構描述"
         search_settings: "正在搜尋網站設定"
         read_site_setting: "讀取網站設定"
+        discourse_create_user: "創建使用者"
         change_site_setting: "變更網站設定"
         dall_e: "產生圖像"
         search_meta_discourse: "搜尋 Meta Discourse"

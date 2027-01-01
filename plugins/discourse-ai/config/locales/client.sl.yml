@@ -311,6 +311,16 @@ sl:
             two: "%{count} prispevka"
             few: "%{count} prispevki"
             other: "%{count} prispevkov"
+          summary_posts:
+            one: "%{formatted_number} prispevek"
+            two: "%{formatted_number} prispevka"
+            few: "%{formatted_number} prispevki"
+            other: "%{formatted_number} prispevkov"
+          summary_topics:
+            one: "%{formatted_number} tema"
+            two: "%{formatted_number} teme"
+            few: "%{formatted_number} teme"
+            other: "%{formatted_number} teme"
         hierarchy:
           topics_count:
             one: "%{count} tema"

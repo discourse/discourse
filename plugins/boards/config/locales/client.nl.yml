@@ -18,6 +18,11 @@ nl:
         slug: "Slug"
         tag_names: "Tags"
         category_ids: "Categorieën"
+      move_card_to_column:
+        column_id: "Kolom"
+        source_type_card: "Kaart"
+        source_type_topic: "Topic"
+        topic_id: "Topic-ID"
     boards:
       status:
         all: "Alles"
@@ -27,6 +32,10 @@ nl:
         remove_card: "Verwijderen"
         new_topic: "Nieuw topic..."
         title: "Titel"
+        attachments:
+          title: "Bijlagen"
+          browse: "Bestanden kiezen"
+          remove: "%{filename} verwijderen"
         tags: "Tags"
         assigned_to: "Toegewezen aan"
         view_topic: "Topic bekijken"

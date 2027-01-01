@@ -1,0 +1,28 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+bg:
+  js:
+    suggested_edits:
+      review:
+        change_label: "Промяна на %{number}"
+        full_post:
+          added: "Добавено"
+          removed: "Премахнато"
+          status:
+            rejected: "Отхвърлени"
+          undo: "Отмени"
+        reason: "Причина"
+        accept: "Приемам"
+        reject: "Отхвърли"
+        edit: "Редактиране"
+        save_edit: "Запазване"
+        cancel_edit: "Отказ"
+        expand_context: "Разгъване"
+        collapse_context: "Сгъване"
+      banner:
+        review: "Преглед"
+        edit: "Редактиране"

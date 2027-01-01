@@ -352,3 +352,12 @@ zh_CN:
   category:
     cannot_delete:
       has_chat_channels: "无法删除此类别，因为它有关联的聊天频道。"
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "发送聊天消息"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "发送聊天消息"
+      tool_help:
+        chat_message_create: "向聊天频道发送消息"

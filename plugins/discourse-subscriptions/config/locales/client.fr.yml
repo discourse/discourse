@@ -457,6 +457,7 @@ fr:
             trial: Nombre de jours de la période d'essai
             trial_help: Les abonnements à ce plan donneront automatiquement droit à cette période d'essai
             group: Groupe d'utilisateurs
+            no_group: Aucun groupe
             group_help: Il s'agit du groupe d'utilisateurs de Discourse auquel le client est ajouté lors de la création de l'abonnement.
             active: Actif
             created_at: Création

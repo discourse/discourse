@@ -7,6 +7,8 @@
 sr:
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Pretraži"
       presets:
         image_generation_custom:
           name: "Posebna"
@@ -28,6 +30,9 @@ sr:
         topic_states:
           open: "Otvori"
           active: "Aktivni"
+        pin_states:
+          unpinned: "Odkvačeno"
+          pinned: "Zakvačeno"
         solution_post: "Poruka #%{number}"
         user_duration:
           one: "%{count} дан"

@@ -18,6 +18,10 @@ ru:
           calendar_event_updated: "Событие в календаре обновлено."
           calendar_event_destroyed: "Событие в календаре уничтожено"
   js:
+    filter:
+      token_label:
+        event_after_date: "События начиная с %{date}"
+        event_before_date: "События до %{date}"
     notifications:
       titles:
         event_reminder: "напоминание о мероприятии"

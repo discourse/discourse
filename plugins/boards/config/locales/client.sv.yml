@@ -38,12 +38,22 @@ sv:
         actor_username: "Utförs av användare"
         acl: "Åtkomst till tavlan"
         acl_description: "Välj vilka som får visa, redigera och hantera tavlan."
+      move_card_to_column:
+        board_id: "Tavla"
+        column_id: "Kolumn"
+        source_type_card: "Kort"
+        source_type_topic: "Ämne"
+        topic_id: "Ämnes-ID"
+        actor_username: "Utförs av användare"
       card_moved:
         board_id: "Tavla"
         board_id_description: "Välj en tavla för att begränsa utlösaren, eller lämna fältet tomt för alla tavlor."
         board_id_placeholder: "Alla tavlor"
     boards:
       filter_boards: "Filtrera tavlor"
+      command_center:
+        group: "Tavlor"
+        board_subtitle: "Tavla"
       filter_boards_no_results: "Inga tavlor matchar sökningen"
       status:
         all: "Alla"
@@ -112,7 +122,10 @@ sv:
         title_placeholder: "Korttitel…"
         notes: "Anteckningar"
         notes_placeholder: "Lägg till anteckningar…"
-        notes_files_unsupported: "Det går inte att lägga till bilder och filer i kortanteckningar."
+        attachments:
+          title: "Bilagor"
+          browse: "Välj filer"
+          remove: "Ta bort %{filename}"
         tags: "Taggar"
         assigned_to: "Tilldelat till"
         view_topic: "Visa ämne"

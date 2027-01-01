@@ -1,0 +1,151 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pt_BR:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            suggested_edits:
+              suggest_edits: "Sugerir edições em postagens (listar, visualizar, criar, atualizar, retirar)."
+      site_settings:
+        categories:
+          suggested_edits: "Edições sugeridas"
+  js:
+    suggested_edits:
+      suggest_edit_title: "Sugerir uma edição para esta postagem"
+      composer:
+        action_title: "Sugerindo uma edição"
+        save_label: "Enviar sugestão"
+        no_changes: "Nenhuma alteração foi feita na postagem."
+        add_reason: "Adicionar motivo"
+        edit_reason: "Editar motivo"
+        done_editing_reason: "Concluir edição do motivo"
+        reason_placeholder: "Por que você está sugerindo esta edição?"
+      modal:
+        review_title: "Revisar edição sugerida"
+      review:
+        change_label: "Alteração %{number}"
+        previous: "Sugestão anterior"
+        next: "Próxima sugestão"
+        view_mode: "Como exibir as alterações"
+        view_full_post: "Postagem completa"
+        view_inline: "Em linha"
+        view_side_by_side: "Lado a lado"
+        view_source: "Origem"
+        full_post:
+          added: "Adicionado"
+          added_excerpt: "Adicionado: %{excerpt}"
+          changed: "Alterado"
+          changed_excerpt: "Alterado: %{excerpt}"
+          removed: "Removido(a)"
+          removed_excerpt: "Removido: %{excerpt}"
+          changes_label: "Alterações nesta postagem"
+          post_label: "Postagem com as alterações sugeridas"
+          stepper_label: "Alteração selecionada"
+          position: "Alteração %{number} de %{total}"
+          item_name: "Alteração %{number} de %{total}: %{label} (%{status})"
+          status:
+            accepted: "Aceita"
+            edited: "Editada e aceita"
+            mixed: "Parcialmente aceita"
+            rejected: "Recusados(as)"
+            undecided: "Não decidida"
+          previous: "Alteração anterior"
+          next: "Próxima alteração"
+          show_item: "Exibir esta alteração na postagem"
+          return_to_item: "Voltar para a alteração %{number}"
+          decided:
+            accepted: "Alteração %{number} aceita."
+            rejected: "Alteração %{number} rejeitada."
+            undecided: "A alteração %{number} voltou a ficar sem decisão."
+            all_accepted:
+              one: "%{count} alteração aceita."
+              other: "%{count} alterações aceitas."
+          back_to_change: "De volta à alteração %{number}."
+          now_on: "Agora na alteração %{number} de %{total}: %{label}"
+          undo: "Desfazer"
+          undone: "Desfeito."
+          complete: "Revisão concluída"
+          complete_counts: "%{accepted} aceitas · %{rejected} rejeitadas"
+          nothing_to_apply: "Nada será aplicado. Descarte a sugestão para fechá-la."
+          look_through: "Examinar alterações"
+          back_to_finished: "Voltar à postagem finalizada"
+          editing: "Editando a alteração %{number}"
+          edit_part: "Novo texto, parte %{part} de %{total}"
+          save_edit: "Salvar e aceitar"
+          leave_edit_confirm: "Sair desta edição? O que você digitou será perdido."
+          keep_editing: "Continuar editando"
+          discard_edit: "Descartar minha edição"
+        preview:
+          source_fallback: "Pré-visualização renderizada indisponível. Exibindo o código-fonte."
+          no_visible_change: "Nenhuma diferença visível. Exibindo o código-fonte."
+          retry: "Tentar novamente"
+          unavailable:
+            post_changed: "A pré-visualização renderizada não está disponível porque a postagem foi alterada depois que esta sugestão foi feita. Revise as alterações no código-fonte abaixo."
+            unsupported_post: "Não é possível aplicar sugestões a postagens neste formato, então esta só pode ser descartada."
+            too_complex: "Esta sugestão altera grande parte da postagem para ser pré-visualizada. Revise as alterações no código-fonte abaixo."
+            not_pending: "A pré-visualização renderizada não está disponível porque esta sugestão não está mais pendente."
+            rate_limited: "Muitas pré-visualizações foram carregadas recentemente. Aguarde um minuto antes de tentar novamente ou revise as alterações no código-fonte abaixo."
+            error: "Não foi possível carregar a pré-visualização. Revise as alterações no código-fonte abaixo."
+        revised: "Esta sugestão foi revisada, então suas alterações foram recarregadas e todas as decisões foram apagadas."
+        resolved:
+          applied: "Esta sugestão já foi aplicada, então não pode mais ser revisada."
+          dismissed: "Esta sugestão foi descartada, então não pode mais ser revisada."
+          withdrawn: "Esta sugestão foi retirada pelo autor, então não pode mais ser revisada."
+        reason: "Motivo"
+        accept: "Aceitar"
+        reject: "Rejeitar"
+        edit: "Editar"
+        edit_label: "Novo texto para a alteração %{number}"
+        save_edit: "Salvar"
+        cancel_edit: "Cancelar"
+        edited: "Editado(a)"
+        apply: "Aplicar alterações"
+        apply_changes:
+          one: "Aplicar %{count} alteração"
+          other: "Aplicar %{count} alterações"
+        apply_undecided_MF: "{applied, plural, one {Aplicar # alteração} other {Aplicar # alterações}} e deixar de fora {undecided, plural, one {a que} other {as #}} sobre as quais você ainda não decidiu?"
+        remaining:
+          one: "%{count} restante"
+          other: "%{count} restantes"
+        next_undecided: "Ir para a próxima alteração não decidida"
+        more_actions: "Mais ações"
+        accept_all: "Aceitar todas"
+        accept_remaining: "Aceitar restantes"
+        discard: "Descartar sugestão"
+        discard_confirm: "Descartar esta sugestão? Nenhuma das alterações será aplicada."
+        keep_reviewing: "Continuar revisando"
+        leave: "Sair da revisão"
+        leave_confirm: "Suas decisões ainda não foram aplicadas. Se você sair agora, elas serão perdidas."
+        expand_context: "Expandir"
+        collapse_context: "Recolher"
+        expand_above: "Expandir acima"
+        expand_below: "Expandir abaixo"
+        no_suggestions: "Não há edições sugeridas para revisar."
+        needs_other_reviewer: "Não é possível mais editar esta postagem, então outra pessoa precisa aprovar sua própria sugestão."
+        read_only: "Não é possível editar esta postagem agora, então você só pode descartar esta sugestão. A postagem pode estar bloqueada ou o tópico pode estar arquivado."
+        stale_warning: "Esta postagem foi editada depois que esta sugestão foi feita. As alterações podem não ser mais aplicadas corretamente."
+        applied_success: "Edição sugerida aplicada com sucesso."
+        discarded_success: "Edição sugerida descartada."
+      banner:
+        pending_review:
+          one: "%{count} edição sugerida"
+          other: "%{count} edições sugeridas"
+        review: "Revisar"
+        own_pending: "Você tem uma edição sugerida pendente"
+        edit: "Editar"
+        withdraw: "Retirar"
+        withdraw_confirm: "Tem certeza de que deseja retirar sua sugestão de edição?"
+      toast:
+        created: "Edição sugerida!"
+        updated: "Sugestão atualizada!"
+        withdrawn: "Sugestão retirada."
+      badge:
+        title:
+          one: "%{count} edição sugerida"
+          other: "%{count} edições sugeridas"

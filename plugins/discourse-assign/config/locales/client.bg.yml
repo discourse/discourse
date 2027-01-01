@@ -10,6 +10,8 @@ bg:
       group_everyone: "Всички"
       reassign:
         title: "Редактирай"
+      command_center:
+        group_subtitle: "Група"
       assign_modal:
         optional_label: "(по избор)"
         status_label: Статус

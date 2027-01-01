@@ -138,7 +138,6 @@ it:
         out_of_sequence: "La migrazione \"%{name}\" non è in sequenza. L'ultima migrazione per questo tema aveva la versione numero %{current} che è successiva alla nuova migrazione"
         syntax_error: "Impossibile eseguire la migrazione \"%{name}\" perché contiene un errore di sintassi: %{error}"
         exceeded_memory_limit: "La migrazione \"%{name}\" non è riuscita perché ha superato il limite di memoria"
-        timed_out: "La migrazione \"%{name}\" è scaduta"
         no_exported_function: "La migrazione \"%{name}\" non esporta una funzione per eseguire la migrazione"
         default_export_not_a_function: "La migrazione \"%{name}\" ha un'esportazione predefinita che non è una funzione. L'esportazione predefinita deve essere la funzione che esegue la migrazione"
         no_returned_value: "La migrazione \"%{name}\" non ha restituito alcun valore (o ha restituito null o non definito). Deve restituire un oggetto Map"
@@ -1651,10 +1650,7 @@ it:
     set_locale_from_cookie: "Consente di impostare le impostazioni locali di un utente anonimo tramite il cookie del browser 'locale'"
     set_locale_from_param: "Consente di impostare le impostazioni locali di un utente anonimo tramite il parametro URL 'tl', ad esempio ?tl=es"
     support_mixed_text_direction: "Supporto misto di direzioni del testo da sinistra a destra e da destra a sinistra"
-    min_post_length: "Lunghezza minima consentita del messaggio in caratteri (esclusi i messaggi personali)"
-    min_first_post_length: "Lunghezza minima consentita del primo messaggio (corpo dell'argomento) (esclusi i messaggi personali)"
     prevent_uploads_only_posts: "Non contare il codice markdown caricato quando controlli la lunghezza minima del messaggio"
-    min_personal_message_post_length: "Lunghezza minima consentita in caratteri per i messaggi (sia il primo messaggio che per le risposte)"
     max_post_length: "Lunghezza massima dei messaggi in caratteri"
     topic_featured_link_enabled: "Consente agli utenti di associare un link in evidenza al proprio argomento. Se questa funzionalità è attivata, gli argomenti potranno essere corredati di un link in evidenza pubblicamente visibile e modificabile dall'utente, se dispone dei permessi necessari. Il link in evidenza può essere usato per presentare contenuti aggiuntivi pertinenti che migliorano la comprensione dell'argomento."
     show_topic_featured_link_in_digest: "Mostra i collegamenti in primo piano dell'argomento nella email riepilogativa."
@@ -1778,7 +1774,6 @@ it:
     moderators_change_post_ownership: "Consenti ai moderatori di modificare la proprietà del messaggio"
     cors_origins: "Origini permesse per richieste cross-origin (CORS). Ogni origine deve includere http:// o https://. La variabile d'ambiente DISCOURSE_ENABLE_CORS deve essere impostata come true per abilitare CORS."
     blocked_ip_blocks: "Un elenco di blocchi di indirizzi IP privati che non dovrebbero mai essere sottoposti a indicizzazione per ricerche da Discourse"
-    allowed_internal_hosts: "Un elenco di host interni che Discourse può indicizzare in modo sicuro per la scansione onebox e altri scopi"
     allowed_onebox_iframes: "Un elenco dei domini iframe src permessi tramite gli incorporamenti di Onebox. `*` permetterà tutti i motori Onebox predefiniti."
     allowed_iframes: "Un elenco di prefissi URL iframe src che Discourse può consentire in sicurezza nei post. * può essere utilizzato per trovare la corrispondenza con qualsiasi numero di caratteri diversi da /."
     allowed_crawler_user_agents: "User Agent dei crawler Web che dovrebbero poter accedere al sito. ATTENZIONE! IMPOSTANDO TALE OPZIONE SARANNO BLOCCATI TUTTI I CRAWLER NON ELENCATI QUI!"
@@ -1792,7 +1787,6 @@ it:
     display_personal_messages_tag_counts: "Se abilitato, verrà visualizzato il conteggio dei messaggi personali contrassegnati con una determinata etichetta."
     post_menu: "Configura la visibilità e l'ordine delle voci di menu predefinite dei messaggi. Le voci aggiuntive aggiunte da plugin o temi vengono gestite separatamente e non appariranno in questo elenco."
     post_menu_hidden_items: "Le voci di menu da nascondere di default nel menu dei messaggi a meno che non si clicchi su un'ellissi di espansione. Le voci aggiuntive aggiunte da plugin o temi vengono gestite separatamente e non appariranno in questo elenco."
-    share_links: "Determina quali elementi appaiono nella finestra di condivisione e in quale ordine."
     allow_username_in_share_links: "Consenti ai nomi utente di essere inclusi nei link di condivisione. Questo permette di assegnare i distintivi in base ai visitatori unici."
     site_contact_username: "Un utente dello staff valido da cui inviare tutti i messaggi automatici. Se lasciato vuoto verrà usato l'account predefinito di Sistema."
     site_contact_group_name: "Il gruppo che riceve inviti per tutti i messaggi personali inviati automaticamente."
@@ -2331,8 +2325,6 @@ it:
     enable_user_tips: "Abilita i nuovi suggerimenti per utenti che descrivono le funzionalità chiave per gli utenti"
     gravatar_name: "Specifica il nome del fornitore di servizi Gravatar. Questo nome serve generalmente a identificare la sorgente che fornisce al sito gli avatar Gravatar."
     gravatar_base_url: "Definisci l'URL di accesso all'API del provider di Gravatar. Questa impostazione è necessaria per convertire gli indirizzi email negli URL di Gravatar presso cui verranno archiviate le immagini degli avatar."
-    share_quote_buttons: "Determina quali elementi appaiono nel widget di condivisione citazioni e in quale ordine."
-    share_quote_visibility: "Determina quando mostrare i pulsanti di condivisione delle citazioni: mai, solo agli utenti anonimi o a tutti gli utenti. "
     allow_changing_staged_user_tracking: "Consenti a un utente amministratore di modificare le preferenze di notifica di etichette e categorie di utenti provvisori."
     use_email_for_username_and_name_suggestions: "Usa la prima parte degli indirizzi e-mail per suggerire nome utente e nome. Attenzione: questo può facilitare a malintenzionati la scoperta dell'indirizzo e-mail dei tuoi membri (poiché molte persone usano provider email comuni come `gmail.com`)."
     show_bottom_topic_map: "Mostra la mappa degli argomenti in fondo all'argomento quando ha 10 o più risposte."
@@ -3101,10 +3093,6 @@ it:
     email_reject_screened_email:
       title: "Email Rifiutata Email Scansionata"
       subject_template: "[%{email_prefix}] Problema email -- Email Bloccata"
-      text_body_template: |
-        Spiacenti, ma il tuo messaggio email per %{destination} (intitolato %{former_title}) non ha funzionato.
-
-        La tua risposta è stata inviata da un indirizzo email bloccato. Prova a rispondere da un altro indirizzo email, o [contatta un membro dello staff](%{base_url}/about).
     email_reject_not_allowed_email:
       title: "Email Rifiuta Email Non Consentita"
       text_body_template: |
@@ -4317,6 +4305,9 @@ it:
     required_tags_from_group:
       one: "Devi includere almeno %{count} etichetta %{tag_group_name}. Le etichette in questo gruppo sono: %{tags}."
       other: "Devi includere almeno %{count} etichette %{tag_group_name}. Le etichette in questo gruppo sono: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Devi includere almeno %{count} %{tag_group_name} etichetta."
+      other: "Devi includere almeno %{count} %{tag_group_name} etichette."
     limited_to_one_tag_from_group: "Le etichette %{tags} non possono essere utilizzate contemporaneamente. Includine solo una."
     invalid_target_tag: "non può essere sinonimo di un sinonimo"
     synonyms_exist: "non è consentito finché esistono sinonimi"

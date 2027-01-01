@@ -18,6 +18,7 @@ zh_CN:
         destination: "目标"
         position: "位置"
       simple_mode:
+        more_editors: "+%{count}"
         updated: "更新时间"
       category_settings:
         sidebar_structure_editor:

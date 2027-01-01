@@ -12,6 +12,8 @@ ug:
       assigned_to: "تەقسىم قىلىندى"
       reassign:
         title: "تەھرىر"
+      command_center:
+        group_subtitle: "گۇرۇپپا"
       assign_modal:
         note_label: ئەسكەرتىش
         optional_label: "(تاللاشچان)"

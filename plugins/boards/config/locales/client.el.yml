@@ -17,6 +17,10 @@ el:
         slug: "Slug"
         tag_names: "Ετικέτες"
         category_ids: "Κατηγορίες"
+      move_card_to_column:
+        column_id: "Στήλη"
+        source_type_topic: "Νήμα"
+        topic_id: "ID Θέματος"
     boards:
       status:
         all: "Όλα"
@@ -26,6 +30,10 @@ el:
         remove_card: "Αφαίρεση"
         new_topic: "Νέο θέμα..."
         title: "Τίτλος"
+        attachments:
+          title: "Συνημμένα"
+          browse: "Επιλογή αρχείων"
+          remove: "Αφαίρεση %{filename}"
         tags: "Ετικέτες"
         assigned_to: "Ανατέθηκε σε"
         topic_reply_count:

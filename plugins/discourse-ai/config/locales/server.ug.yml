@@ -17,7 +17,10 @@ ug:
     tools:
       catalog_names:
         delete_category: "سەھىپە ئۆچۈر"
+        upload_file: "ھۆججەت يۈكلە"
         list_categories: "سەھىپە تىزىمىنى كۆرسەت"
+        read: "تېمىنى ئوقۇڭ"
+        search: "ئىزدە"
         list_tags: "بەلگە تىزىمىنى كۆرسىتىدۇ"
       presets:
         image_generation_custom:
@@ -54,6 +57,10 @@ ug:
           open: "ئاچ"
           closed: "تاقالدى"
           active: "ئاكتىپ"
+        pin_states:
+          unpinned: "چوققىلىما"
+          pinned: "چوققىلاندى"
+          pinned_globally: "ئومۇميۈزلۈك چوققىلىنىدۇ"
         solution_post: "يازما #%{number}"
         duration_label: "داۋاملىشىش ۋاقتى:"
         user_duration:
@@ -112,6 +119,7 @@ ug:
         silence_user: "ئىشلەتكۈچىنى ئۈنسىزلە"
         edit_post: "يازما تەھرىر"
         delete_category: "سەھىپە ئۆچۈر"
+        discourse_upload_file: "ھۆججەت يۈكلە"
         search: "ئىزدە"
         tags: "بەلگە تىزىمىنى كۆرسىتىدۇ"
         time: "ۋاقىت"

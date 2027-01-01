@@ -1136,6 +1136,21 @@ ar:
             few: "تفاعلان (%{count})"
             many: "تفاعلان (%{count})"
             other: "%{count} تفاعلات"
+          sentiment: "المشاعر"
+          summary_posts:
+            zero: "%{formatted_number} منشورات"
+            one: "منشور واحد (%{formatted_number})"
+            two: "منشوران (%{formatted_number})"
+            few: "%{formatted_number} منشورات"
+            many: "%{formatted_number} منشورات"
+            other: "%{formatted_number} منشورات"
+          summary_topics:
+            zero: "%{formatted_number} موضوعات"
+            one: "موضوع واحد (%{formatted_number})"
+            two: "موضوعان (%{formatted_number})"
+            few: "%{formatted_number} موضوعات"
+            many: "%{formatted_number} موضوعًا"
+            other: "%{formatted_number} موضوعات"
         hierarchy:
           topics_count:
             zero: "%{count} موضوع"
@@ -1759,6 +1774,8 @@ ar:
           related_discussions: "الموضوعات ذات الصلة"
       user_preferences:
         empty: "ليست هناك أي إعدادات متاحة ذات صلة في الوقت الحالي"
+      command_center:
+        group: "الذكاء الاصطناعي"
     review:
       statuses:
         approved_tool_action:

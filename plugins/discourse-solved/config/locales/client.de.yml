@@ -134,6 +134,7 @@ de:
       accepted_answer_post_number: "Beitrag %{post_number}"
       accepted_notification: "<p><span>%{username}</span> %{description}</p>"
       topic_status_filter:
+        label: "Nach Lösungsstatus filtern"
         all: "alle"
         solved: "gelöst"
         unsolved: "ungelöst"

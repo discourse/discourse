@@ -11,6 +11,8 @@ sw:
         user_title: "Leo ni siku yako ya kuzaliwa!"
         title: "Leo ni siku yangu ya kuzaliwa!"
         label: "Tarehe ya kuzaliwa"
+        month: "Mwezi"
+        day: "Siku"
       anniversary:
         user_title: "Leo ni siku uliyojiunga na jamii yetu!"
         title: "Leo ni kumbukumbu ya siku niliyojiunga na hii jumuia!"

@@ -285,6 +285,12 @@ sq:
           participant_posts:
             one: "%{count} postim"
             other: "%{count} postime"
+          summary_posts:
+            one: "%{formatted_number} postim"
+            other: "%{formatted_number} postime"
+          summary_topics:
+            one: "%{formatted_number} temë"
+            other: "Temat nga %{formatted_number}"
         hierarchy:
           topics_count:
             one: "%{count} temë"

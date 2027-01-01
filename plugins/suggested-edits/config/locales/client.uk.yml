@@ -1,0 +1,47 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+uk:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Запропоновані зміни"
+  js:
+    suggested_edits:
+      review:
+        view_side_by_side: "Поруч"
+        view_source: "Джерело"
+        full_post:
+          added: "Додано"
+          changed_excerpt: "Змінено: %{excerpt}"
+          removed: "Вилучені"
+          status:
+            accepted: "Схвалено"
+            rejected: "Відхилено"
+          undo: "Скасувати"
+          keep_editing: "Продовжити редагування"
+        preview:
+          retry: "Повторити спробу"
+        reason: "Причина"
+        accept: "Схвалити"
+        reject: "Відхилити"
+        edit: "Редагувати"
+        save_edit: "Зберегти"
+        cancel_edit: "Скасувати"
+        edited: "Відредаговано"
+        apply: "Застосувати зміни"
+        remaining:
+          one: "Залишилося не більше %{count} символи"
+          few: "Залишилося не більше %{count} символи"
+          many: "Залишилося не більше %{count} символи"
+          other: "Залишилося не більше %{count} символи"
+        more_actions: "Більше дій"
+        expand_context: "Розгорнути"
+        collapse_context: "Згорнути"
+      banner:
+        review: "Розглянути"
+        edit: "Редагувати"

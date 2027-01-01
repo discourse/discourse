@@ -39,6 +39,8 @@ sk:
           label: Pripomienka
           description: Ako často sa má posielať pripomienka na prijatie pravidiel
           no_reminder: (Žiadna pripomienka)
+          daily: Denne
+          weekly: Týždenne
         accept:
           label: Prijať
           description: Text použitý na tlačidle akceptovať

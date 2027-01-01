@@ -219,7 +219,10 @@ tr_TR:
         create_category: "Kategori oluştur"
         delete_category: "Kategoriyi sil"
         edit_category: "Kategoriyi güncelle"
+        upload_file: "Dosya yükle"
         list_categories: "Kategorileri listele"
+        read: "Konuyu oku"
+        search: "Ara"
         list_tags: "Etiketleri listele"
       presets:
         browse_web_jina:
@@ -352,6 +355,10 @@ tr_TR:
           closed: "Kapalı"
           active: "Aktif"
           deleted: "Silindi"
+        pin_states:
+          unpinned: "Sabitleme Kaldırıldı"
+          pinned: "Sabitlendi"
+          pinned_globally: "Küresel olarak sabitlendi"
         solution_post: "#%{number} numaralı gönderi"
         duration_label: "Süre:"
         user_duration:
@@ -562,6 +569,7 @@ tr_TR:
         list_reviewables: "İnceleme kuyruğunu görüntüle"
         perform_reviewable_action: "İnceleme kuyruğunda gerçekleştirilecek işlem"
         assign: "Konu Ata"
+        discourse_upload_file: "Dosya yükle"
         mark_as_solved: "Çözüldü olarak işaretle"
         search: "Ara"
         tags: "Etiketleri listele"
@@ -573,6 +581,7 @@ tr_TR:
         setting_context: "Site ayarı bağlamına bak"
         schema: "Veri tabanı şemasına bakın"
         search_settings: "Site ayarları aranıyor"
+        discourse_create_user: "Kullanıcı oluştur"
         dall_e: "Görüntü oluştur"
         search_meta_discourse: "Meta Discourse'ta arama yapın"
         javascript_evaluator: "JavaScript'i değerlendirin"

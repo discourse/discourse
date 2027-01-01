@@ -1,0 +1,43 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sv:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Föreslagna ändringar"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Källa"
+        full_post:
+          added: "Tillagd"
+          changed_excerpt: "Ändrat: %{excerpt}"
+          removed: "Borttagen"
+          status:
+            accepted: "Lösning godkänd"
+            rejected: "Avvisad"
+          undo: "Ångra"
+          keep_editing: "Fortsätt redigera"
+        preview:
+          retry: "Försök igen"
+        reason: "Anledning"
+        accept: "Godkänn"
+        reject: "Avvisa"
+        edit: "Redigera"
+        save_edit: "Spara"
+        cancel_edit: "Avbryt"
+        edited: "Redigerade"
+        remaining:
+          one: "%{count} kvar"
+          other: "%{count} kvar"
+        more_actions: "Fler åtgärder"
+        expand_context: "Utvidga"
+        collapse_context: "Fäll ihop"
+      banner:
+        review: "Granska"
+        edit: "Redigera"

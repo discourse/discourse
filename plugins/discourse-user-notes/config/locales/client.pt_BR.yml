@@ -8,6 +8,8 @@ pt_BR:
   js:
     user_notes:
       title: "Anotações de usuário(a)"
+      command_center:
+        view_notes: "Anotações de usuário(a)"
       attach: "Adicionar anotação de usuário(a)"
       attach_note_description: "adicionar uma anotação sobre este usuário que somente a equipe pode ver"
       remove: "Remover anotação de usuário(a)"

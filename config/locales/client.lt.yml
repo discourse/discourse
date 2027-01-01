@@ -124,6 +124,7 @@ lt:
         access_permission_remove_description: "Panaikinti šio gavėjo leidimą"
         add_group: "Pridėti naudotoją arba grupę"
         grantee_removed: "Pašalintas %{name}"
+        grantee_permission: "Leidimas %{name}"
         mandatory_acl_tooltip: "Šis leidimas yra būtinas %{name} ir jo negalima pašalinti."
         mandatory: "Privalomas"
         disallowed: "Neleidžiama"
@@ -542,6 +543,7 @@ lt:
     broken_transformer_alert: "Įvyko klaida. Jūsų svetainė gali neveikti tinkamai."
     broken_block_alert: "Aptikta bloko konfigūracijos klaida. Išsamesnės informacijos ieškokite naršyklės konsolėje."
     broken_block_factory_alert: "Nepavyko įkelti bloko. Kai kurie vartotojo sąsajos elementai gali būti rodomi neteisingai."
+    broken_rich_editor_plugin_alert: "Nepavyko įkelti raiškiojo teksto redaktoriaus papildinio. Kai kurios redagavimo funkcijos gali būti nepasiekiamos."
     broken_drag_and_drop_alert: "Nepavyko įvykdyti „vilk ir paleisk“ tvarkyklės. Veiksmas galbūt nebuvo užbaigtas."
     on_before_category_types_change_error: "Keičiant kategorijų tipus įvyko klaida. Daugiau informacijos rasite naršyklės konsolėje."
     critical_deprecation:
@@ -662,6 +664,14 @@ lt:
       other: "daugiausia iš %{count}"
     period_chooser:
       aria_label: "Filtruoti pagal laikotarpį"
+    select_period:
+      aria_label: "Filtruoti pagal laikotarpį"
+      custom_range: "Pasirinktinis…"
+      custom_range_title: "Pasirinktas datų intervalas"
+      custom_range_apply: "Kandidatuoti"
+      custom_range_start: "Nuo"
+      custom_range_end: "Kam"
+      custom_range_order: "Pabaigos data negali būti ankstesnė už pradžios datą."
     related_messages:
       title: "Susiję pranešimai"
       pill: "Susiję pranešimai"
@@ -1064,6 +1074,7 @@ lt:
       rule_prompt: "Pasirinkite bendruomenės taisyklę"
       category: "Kategorija"
       category_prompt: "Pasirinkite kategoriją"
+      category_definitions: "Peržiūrėti kategorijų apibrėžimus…"
       save: "Išsaugoti klasifikaciją"
     review:
       show_more: "Rodyti daugiau"
@@ -1417,6 +1428,7 @@ lt:
         many: "metų"
         other: "metų"
       relative: "Santykinis"
+      unit: "Vienetas"
     time_shortcut:
       now: "Dabar"
       in_one_hour: "Per vieną valandą"
@@ -1766,6 +1778,8 @@ lt:
     categories:
       categories_label: "kategorijos"
       subcategories_label: "subkategorijos"
+      filter_by_categories_label: "Filtruoti pagal: kategorijas"
+      filter_by_subcategories_label: "Filtruoti pagal: subkategorijas"
       no_subcategories: "nėra subkategorijų"
       remove_filter: "išjungti filtrus"
       plus_more_count:
@@ -1775,6 +1789,7 @@ lt:
         other: "+%{count} daugiau"
       view_all: "peržiūrėti visus"
       category: "Kategorija"
+      categories: "kategorijos"
       category_list: "Visos kategorijos"
       reorder:
         title: "Keisti kategorijų tvarką"
@@ -1924,6 +1939,7 @@ lt:
         mute_option: "Nutildyta"
         mute_option_title: "Iš šio vartotojo negausite jokių pranešimų, asmeninių žinučių ar tiesioginių pokalbių žinučių."
         normal_option: "Įprastas"
+        notifications_from_user: "Pranešimai iš %{username}"
         normal_option_title: "Būsite informuoti, jei šis vartotojas jums atsakys, cituos ar paminės jus."
       notification_schedule:
         title: "Pranešimų tvarkaraštis"
@@ -1939,6 +1955,8 @@ lt:
         saturday: "Šeštadienis"
         sunday: "Sekmadienis"
         to: "kam"
+        start_time: "%{day} pradžios laikas"
+        end_time: "%{day} pabaigos laikas"
       activity_stream: "Aktyvumas"
       read: "Perskaityti"
       read_help: "Neseniai skaitytos temos"
@@ -2205,6 +2223,13 @@ lt:
       messages:
         all: "visos pašto dėžutes"
         inbox: "Pranešimų dėžutė"
+        inboxes: "Gautieji"
+        has_new_or_unread: "yra naujų arba neskaitytų pranešimų"
+        new_or_unread_count:
+          one: "%{count} naujas arba neskaitytas pranešimas"
+          few: "%{count} nauji arba neskaityti pranešimai"
+          many: "%{count} naujų arba neskaitytų pranešimų"
+          other: "%{count} naujų arba neskaitytų pranešimų"
         personal: "Asmeninis"
         latest: "Paskutinės"
         sent: "Išsiųsti"
@@ -2417,8 +2442,8 @@ lt:
         save: "Išsaugoti"
         title: "Slaptažodžiai"
         short_description: "Slaptažodžiai yra slaptažodžių pakaitalai, kurie patvirtina jūsų tapatybę biometriniu būdu (pvz., lietimu, „FaceID“) arba naudojant įrenginio PIN kodą / slaptažodį."
-        added_date: "Pridėta %{date}"
-        last_used_date: "Paskutinį kartą naudota %{date}"
+        added_when: "Pridėta %{when}"
+        last_used_when: "Paskutinį kartą naudota %{when}"
         never_used: "Niekada nenaudota"
         not_allowed_error: "Slaptažodžio registracijos procesas arba baigėsi, arba buvo atšauktas, arba neleidžiamas."
         already_added_error: "Šį prieigos raktą jau užregistravote. Jums nereikia jo registruoti dar kartą."
@@ -3491,8 +3516,31 @@ lt:
         other: "%{count} temos šioje kategorijoje"
       read_only: "tik skaityti"
       read_only_description: "Ši kategorija yra skirta tik skaitymui, todėl negalite jos pasirinkti šiai temai"
+    color_palette_picker:
+      active: "Aktyvus"
+      label: "Spalvų paletė"
+      light: "Šviesi"
+      dark: "Tamsi"
+    font_picker:
+      label: "Šriftas"
     timezone_input:
       ambiguous_ist: "IST yra dviprasmiškas, pasirinkite konkrečią laiko juostą (pvz.: Azija/Kolkata)"
+      label: "Laiko juosta"
+      city_in_country: "%{city}, %{country}"
+      device: "Jūsų įrenginio laiko juosta"
+      utc: "Pasaulinis koordinuotasis laikas"
+      regions:
+        utc: "UTC"
+        africa: "Afrika"
+        america: "Amerikos"
+        antarctica: "Antarktida"
+        arctic: "Arktis"
+        asia: "Azija"
+        atlantic: "Atlanto vandenynas"
+        australia: "Australija"
+        europe: "Europa"
+        indian: "Indijos vandenynas"
+        pacific: "Ramusis vandenynas"
     select_kit:
       delete_item: "Ištrinti %{name}"
       filter_by: "Filtruoti pagal: %{name}"
@@ -3541,6 +3589,7 @@ lt:
       from: Nuo
       to: Kam
     file_size_input:
+      unit: "Vienetas"
       error:
         size_too_large: "%{provided_file_size} yra didesnis nei leistinas maksimalus %{max_file_size}"
         size_too_small: "%{provided_file_size} yra mažesnis nei leistinas minimalus %{min_file_size}"
@@ -3559,6 +3608,7 @@ lt:
       symbols: Simboliai
       flags: Pažymėjimai
       recent: Neseniai naudoti
+      skin_tone: Odos atspalvis
       default_tone: Nėra odos tono
       light_tone: Šviesus odos tonas
       medium_light_tone: Vidutinio šviesumo odos tonas
@@ -3590,6 +3640,71 @@ lt:
       favorites: "Mėgstamiausi"
       selected_icon: "Pasirinkta ikona: %{iconName}"
       clear: "Išvalyti ikoną"
+    select_user:
+      user: "Narys"
+      users: "Vartotojai"
+      user_or_group: "Vartotojas arba grupė"
+      users_or_groups: "Vartotojai arba grupės"
+      user_or_email: "Vartotojas arba el. pašto adresas"
+      users_or_emails: "Vartotojai arba el. pašto adresai"
+      user_group_or_email: "Vartotojas, grupė arba el. paštas"
+      users_groups_or_emails: "Vartotojai, grupės arba el. pašto adresai"
+      group_type: "Grupė"
+      email_type: "E. paštas"
+      unknown_type: "Nerasta"
+      type_to_search: "Įveskite, kad ieškotumėte naudotojų"
+      type_to_search_with_groups: "Įveskite tekstą, jei norite ieškoti vartotojų arba grupių"
+      recent_users: "Naujausi naudotojai. Įveskite tekstą, jei norite ieškoti kitų."
+      recent_users_with_groups: "Naujausi naudotojai. Įveskite tekstą, jei norite ieškoti kitų naudotojų arba grupių."
+    select_group:
+      group: "Grupė"
+      groups: "Grupės"
+    select_locale:
+      language: "Kalba"
+      languages: "Kalbos"
+    select_notification_level:
+      level: "Pranešimų lygis"
+    select_permission:
+      permission: "Leidimas"
+    select_topic:
+      topic: "Tema"
+      topics: "Temos"
+      message: "Žinutės"
+      messages: "Žinutės"
+      search_placeholder: "Įveskite temos pavadinimą, URL arba ID"
+      message_search_placeholder: "Įveskite pranešimo pavadinimą, URL arba ID"
+      unresolved: "Tema #%{id}"
+    d_select:
+      placeholder: "Pasirinkite…"
+      add_placeholder: "Pridėti…"
+      search_placeholder: "Paieška…"
+      no_results: "Nerasta jokių rezultatų"
+      aria_label: "Nustatymai"
+      footer_label: "Veiksmai"
+      clear_all: "Išvalyti viską"
+      minimum:
+        one: "Pasirinkite bent %{count} elementą."
+        few: "Pasirinkite bent %{count} elementus."
+        many: "Pasirinkite bent %{count} elementus."
+        other: "Pasirinkite bent %{count} elementus."
+      remove_selected: "Pašalinti %{item}"
+      selected_count:
+        one: "%{count} pasirinktų"
+        few: "%{count} pasirinkti"
+        many: "%{count} pasirinktų"
+        other: "%{count} pasirinktų"
+      option_added: "Pridėta %{item}"
+      option_removed: "Pašalintas %{item}"
+      retry: "Bandykite dar kartą"
+      results_count:
+        one: "%{count} rezultatas"
+        few: "%{count} rezultatų"
+        many: "%{count} rezultatų"
+        other: "%{count} rezultatų"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nėra"
+      loading_label: "Kraunama…"
     shared_drafts:
       title: "Bendrinami juodraščiai"
       notice: "Ši tema matoma tik tiems, kurie gali skelbti bendrinamus juodraščius."
@@ -3637,6 +3752,7 @@ lt:
       translations:
         title: "Verčiamas įrašas"
         select: "Pasirinkite vertimą"
+        language: "Vertimo kalba"
         save: "Išsaugoti vertimą"
         original_content: "Originalus įrašas"
         translation_preview: "Vertimo peržiūra"
@@ -3978,6 +4094,7 @@ lt:
           few: "%{count}nematyti pranešimai"
           many: "%{count}nematytų pranešimų"
           other: "%{count} nematyti pranešimai"
+        regular_capped: "%{count} nematyti pranešimai"
         message:
           one: "%{count} neskaityta žinutė"
           few: "%{count}neskaitytos žinutės"
@@ -4006,21 +4123,6 @@ lt:
       reviewable_items: "elementus, kuriuos reikia peržiūrėti"
       watching_first_post_label: "Nauja tema"
       user_moved_post: "%{username} perkeltas"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} ir %{count} kitas</span> %{description}"
-        few: "<span class='multi-user'>%{username} ir %{count} kiti</span> %{description}"
-        many: "<span class='multi-user'>%{username} ir %{count} kitų</span> %{description}"
-        other: "<span class='multi-user'>%{username} ir %{count} kitų</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} ir %{count} kitas"
@@ -4042,31 +4144,19 @@ lt:
         few: "patiko %{count} jūsų įrašai"
         many: "patiko %{count} jūsų įrašų"
         other: "patiko %{count} jūsų įrašų"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "susieta %{count} jūsų įrašas"
         few: "susieta %{count} jūsų įrašai"
         many: "susieta %{count} jūsų įrašų"
         other: "susieta %{count} jūsų įrašų"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> priėmė jūsų kvietimą"
       invitee_accepted_your_invitation: "priėmė jūsų kvietimą"
-      moved_post: "<span>%{username}</span> perkeltas %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Gavote '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nauja tema</span> %{description}"
       membership_request_accepted: "Narystė priimta „%{group_name}“"
       membership_request_consolidated:
         one: "%{count} atvira narystės užklausa „%{group_name}“"
         few: "%{count} atviros narystės užklausos „%{group_name}“"
         many: "%{count} atvirų narystės užklausų „%{group_name}“"
         other: "%{count} atvirų narystės užklausų „%{group_name}“"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Naujos funkcijos pasiekiamos!"
       admin_problems: "Nauji patarimai jūsų svetainės informacijos suvestinėje"
       upcoming_changes:
@@ -4087,16 +4177,19 @@ lt:
             few: "Ar esate tikras? Turite %{count} svarbius pranešimus."
             many: "Ar esate tikras? Turite %{count} svarbių pranešimų."
             other: "Ar esate tikras? Turite %{count} svarbių pranešimų."
+          default_capped: "Ar esate tikras? Turite %{count} svarbius pranešimus."
           bookmarks:
             one: "Ar tikrai? Turite %{count} neskaitytą žymių priminimą."
             few: "Ar tikrai? Turite %{count} neskaitytus žymių priminimus."
             many: "Ar tikrai? Turite %{count} neskaitytų žymių priminimų."
             other: "Ar tikrai? Turite %{count} neskaitytų žymių priminimų."
+          bookmarks_capped: "Ar tikrai? Turite %{count} neskaitytų žymių priminimų."
           messages:
             one: "Ar tikrai? Turite %{count} neskaitytą asmeninę žinutę."
             few: "Ar tikrai? Turite %{count} neskaitytas asmenines žinutes."
             many: "Ar tikrai? Turite %{count} neskaitytų asmeninių žinučių."
             other: "Ar tikrai? Turite %{count} neskaitytų asmeninių žinučių."
+          messages_capped: "Ar tikrai? Turite %{count} neskaitytų asmeninių žinučių."
         dismiss: "Praleisti"
         cancel: "Atšaukti"
       group_message_summary:
@@ -4310,6 +4403,7 @@ lt:
       view_all_bookmarks: "peržiūrėti visas žymes"
       view_all_messages: "peržiūrėti visas asmenines žinutes"
       tabs:
+        with_capped_count: "%{tab} (%{count})"
         all_notifications: "Visi pranešimai"
         replies: "Atsakymai"
         replies_with_unread:
@@ -4915,6 +5009,7 @@ lt:
         min_duration: "Trukmė turi būti didesnė nei 0"
         max_duration: "Trukmė turi būti trumpesnė nei 20 metų"
         duration: "Trukmė"
+        timer_type: "Laikmačio tipas"
       publish_to_category:
         title: "Suplanuokite leidybą"
       temp_open:
@@ -5582,6 +5677,7 @@ lt:
         diff_hidden: "Dalis šio įrašo redagavimo istorijos buvo paslėpta, todėl šio redagavimo negalima rodyti."
         unlisted:
           label: "Neįtrauktas į sąrašą"
+        visibility_label: "Matomumas"
         visibility:
           listed:
             title: "Įtraukti į sąrašą"
@@ -5667,6 +5763,13 @@ lt:
         login_to_set_languages: "Prisijunkite, kad nustatytumėte daugiau kalbų"
     category:
       none: "(be kategorijos)"
+      select_with_subcategories: "%{category} ir visos subkategorijos"
+      select_with_subcategories_count:
+        one: "%{category} (%{count} tema) ir visos subkategorijos"
+        few: "%{category} (%{count} temos) ir visos subkategorijos"
+        many: "%{category} (%{count} temų) ir visos subkategorijos"
+        other: "%{category} (%{count} temų) ir visos subkategorijos"
+      read_only_description: "Ši kategorija yra skirta tik skaitymui, todėl negalite jos pasirinkti šiai temai"
       all: "Visos kategorijos"
       choose: "Kategorija…"
       edit: "Redaguoti"
@@ -6032,6 +6135,7 @@ lt:
       pinned:
         title: "Prisegta"
         help: "Ši tema yra Pažymėta tik tau. Ji bus rodoma sąrašo kategorijos sąrašo viršuje."
+      pin_label: "Temos išskyrimas"
       hot:
         title: "Karšta"
       unlisted:
@@ -6350,7 +6454,7 @@ lt:
         search_open: "Atidaryti administratoriaus sąsajos paiešką"
         search_full_page: "Atidaryti viso puslapio administratoriaus paiešką"
     badges:
-      granted_on: "Suteikta %{date}"
+      granted_when: "Suteikta %{when}"
       others_count:
         one: "Suteiktas kitiems %{count} kartą"
         few: "Suteiktas kitiems %{count} kartus"
@@ -6420,18 +6524,50 @@ lt:
       selector_tags: "žymos"
       selector_no_tags: "nėra žymų"
       selector_remove_filter: "išjungti filtrus"
+      filter_by_tags_label: "Filtruoti pagal: žymas"
       tags: "Žymos"
+      tag: "Žymėti"
+      tag_groups_label: "Žymų grupės"
+      tag_group_label: "Žymų grupė"
+      tag_count_hidden:
+        one: "%{count} tema"
+        few: "%{count} temų"
+        many: "%{count} temų"
+        other: "%{count} temų"
+      tag_count_badge: "x%{count}"
       choose_for_topic: "Pasirinktinės žymos…"
       choose_for_topic_required:
-        one: "pasirinkite bent %{count} žymą…"
-        few: "pasirinkite bent %{count} žymas…"
-        many: "pasirinkite bent %{count} žymų…"
-        other: "pasirinkite bent %{count} žymų…"
+        one: "Pasirinkite bent %{count} žymą…"
+        few: "Pasirinkite bent %{count} žymas…"
+        many: "Pasirinkite bent %{count} žymų…"
+        other: "Pasirinkite bent %{count} žymų…"
       choose_for_topic_required_group:
-        one: "pasirinkite %{count} žymą iš '%{name}'…"
-        few: "pasirinkite %{count} žymas iš '%{name}'…"
-        many: "pasirinkite %{count} žymų iš '%{name}'…"
-        other: "pasirinkite %{count} žymų iš '%{name}'…"
+        one: "Pasirinkite %{count} žymą iš '%{name}'…"
+        few: "Pasirinkite %{count} žymas iš '%{name}'…"
+        many: "Pasirinkite %{count} žymų iš '%{name}'…"
+        other: "Pasirinkite %{count} žymų iš '%{name}'…"
+      choose_more_required_group:
+        one: "Pasirinkite dar %{count} žymą iš '%{name}'…"
+        few: "Pasirinkite dar %{count} žymas iš '%{name}'…"
+        many: "Pasirinkite dar %{count} žymų iš '%{name}'…"
+        other: "Pasirinkite dar %{count} žymų iš '%{name}'…"
+      choose_more_required:
+        one: "Pasirinkite bent dar %{count} žymą…"
+        few: "Pasirinkite bent dar %{count} žymas…"
+        many: "Pasirinkite bent dar %{count} žymų…"
+        other: "Pasirinkite bent dar %{count} žymų…"
+      add_more_tags: "Pridėti daugiau žymų…"
+      required_tags_progress:
+        one: "Pasirinkta %{selected} iš %{count} reikiamų žymų"
+        few: "Pasirinkta %{selected} iš %{count} reikiamų žymų"
+        many: "Pasirinkta %{selected} iš %{count} reikiamų žymų"
+        other: "Pasirinkta %{selected} iš %{count} reikiamų žymų"
+      max_tags_reached:
+        one: "Galite pasirinkti tik %{count} žymą. Pašalinkite vieną, kad pridėtumėte kitą."
+        few: "Galite pasirinkti tik %{count} žymas. Pašalinkite vieną, kad pridėtumėte kitą."
+        many: "Galite pasirinkti tik %{count} žymų. Pašalinkite vieną, kad pridėtumėte kitą."
+        other: "Galite pasirinkti tik %{count} žymų. Pašalinkite vieną, kad pridėtumėte kitą."
+      filter_to_narrow_tags: "Rodomos populiariausios žymos. Įveskite tekstą, kad ieškotumėte visų."
       info: "Rodyti žymos informaciją"
       default_info: "Ši žyma neapsiriboja jokiomis kategorijomis ir neturi sinonimų."
       staff_info: "Norėdami pridėti apribojimų, įtraukite šią žymą į <a href=%{basePath}/tag_groups>žymų grupę</a>."
@@ -6629,7 +6765,6 @@ lt:
     mobile_tab_bar:
       new_topic: "Nauja tema"
       create: "Sukurti"
-      more: "Daugiau"
       back: "Atgal"
       topics: "Temos"
       drafts:
@@ -6657,7 +6792,14 @@ lt:
         member: "narys"
         regular: "reguliarus"
         leader: "lyderis"
+      titles:
+        newuser: "Naujas vartotojas"
+        basic: "Paprastas vartotojas"
+        member: "Narys"
+        regular: "Nuolatinės"
+        leader: "Lyderis"
       detailed_name: "%{level}: %{name}"
+      level: "Lygis %{level}"
     pick_files_button:
       unsupported_file_picked: "Pasirinkote nepalaikomą failą. Palaikomi failų tipai - %{types}."
     user_activity:
@@ -6718,6 +6860,7 @@ lt:
         deselect_button_text: "Atšaukti visų pasirinkimą"
         reset_to_defaults: "Atkurti numatytuosius nustatymus"
         filter_dropdown:
+          label: "Rodyti"
           all: "Visos"
           selected: "Pasirinkta"
           unselected: "Nepasirinkta"
@@ -6919,6 +7062,11 @@ lt:
       exceeded: "Viršytas maksimalus leidžiamas simbolių skaičius."
     form_template_chooser:
       select_template: "Pasirinkite formos šablonus"
+    select_form_template:
+      label: "Formos šablonas"
+      label_multiple: "Formų šablonai"
+      placeholder: "Pasirinkite formos šablonus"
+      none_yet: "Dar nėra formų šablonų"
     form_templates:
       upload_field:
         upload: "Įkelti"
@@ -6965,6 +7113,277 @@ lt:
     safari_15_warning: "Jūsų naršyklė netrukus bus nesuderinama su šia bendruomene. Norėdami toliau dalyvauti, atnaujinkite naršyklę arba <a href='%{url}'>sužinokite daugiau</a>."
     filter:
       placeholder: "Filtruoti temas pagal kategoriją, žymą ar kitus kriterijus"
+      remove_token: "Pašalinti %{token}"
+      edit_token: "Keisti %{name}"
+      edit_token_placeholder: "Ieškoti %{name}…"
+      search_topic_placeholder: "Ieškokite temos arba įveskite ID…"
+      add_filter: "Pridėti filtrą"
+      search_filters: "Ieškoti filtro…"
+      edit_as_text: "Redaguoti kaip tekstą"
+      back_to_filters: "Atgal į filtrus"
+      use_builder: "Naudokite filtrų kūrimo priemonę"
+      match_mode:
+        label: "Kaip suderinti temas"
+        include: "Įtraukti"
+        exclude: "Neįtraukti"
+      edit_excluded_token: "Keisti neįtrauktus %{name}: %{value}"
+      category_token:
+        this_category_only: "Tik ši kategorija"
+        exclude_subcategories: "Neįtraukti subkategorijų"
+        only: "tik %{categories}"
+      date_editor:
+        relative: "Santykinis"
+        amount: "Laiko vienetų skaičius"
+        unit: "Laiko vienetas"
+        apply: "Kandidatuoti"
+        days:
+          one: "prieš dieną"
+          few: "prieš dienas"
+          many: "prieš dienų"
+          other: "prieš dienų"
+        weeks:
+          one: "prieš savaitę"
+          few: "prieš savaites"
+          many: "prieš savaičių"
+          other: "prieš savaičių"
+        months:
+          one: "prieš mėnesį"
+          few: "prieš mėnesius"
+          many: "prieš mėnesių"
+          other: "prieš mėnesių"
+        years:
+          one: "prieš metus"
+          few: "prieš metus"
+          many: "prieš metų"
+          other: "prieš metų"
+        specific_date: "Konkreti data"
+      token_label:
+        likes_min:
+          one: "%{count}+ „patinka“"
+          few: "%{count}+ „patinka“"
+          many: "%{count}+ „patinka“"
+          other: "%{count}+ „patinka“"
+        likes_max:
+          one: "Iki %{count} „patinka“"
+          few: "Iki %{count} „patinka“"
+          many: "Iki %{count} „patinka“"
+          other: "Iki %{count} „patinka“"
+        likes_op_min:
+          one: "%{count}+ pirmojo įrašo „patinka“"
+          few: "%{count}+ pirmojo įrašo „patinka“"
+          many: "%{count}+ pirmojo įrašo „patinka“"
+          other: "%{count}+ pirmojo įrašo „patinka“"
+        likes_op_max:
+          one: "Iki %{count} pirmojo įrašo „patinka“"
+          few: "Iki %{count} pirmojo įrašo „patinka“"
+          many: "Iki %{count} pirmojo įrašo „patinka“"
+          other: "Iki %{count} pirmojo įrašo „patinka“"
+        posts_min:
+          one: "%{count}+ įrašas"
+          few: "%{count}+ įrašai"
+          many: "%{count}+ įrašų"
+          other: "%{count}+ įrašų"
+        posts_max:
+          one: "Iki %{count} įrašo"
+          few: "Iki %{count} įrašų"
+          many: "Iki %{count} įrašų"
+          other: "Iki %{count} įrašų"
+        posters_min:
+          one: "%{count}+ dalyvis"
+          few: "%{count}+ dalyviai"
+          many: "%{count}+ dalyvių"
+          other: "%{count}+ dalyvių"
+        posters_max:
+          one: "Iki %{count} dalyvio"
+          few: "Iki %{count} dalyvių"
+          many: "Iki %{count} dalyvių"
+          other: "Iki %{count} dalyvių"
+        views_min:
+          one: "%{count}+ peržiūra"
+          few: "%{count}+ peržiūros"
+          many: "%{count}+ peržiūrų"
+          other: "%{count}+ peržiūrų"
+        views_max:
+          one: "Iki %{count} peržiūros"
+          few: "Iki %{count} peržiūrų"
+          many: "Iki %{count} peržiūrų"
+          other: "Iki %{count} peržiūrų"
+        created_after_days:
+          one: "Sukurta praėjusią dieną"
+          few: "Sukurta per pastarąsias %{count} dienas"
+          many: "Sukurta per pastarąsias %{count} dienų"
+          other: "Sukurta per pastarąsias %{count} dienų"
+        created_after_weeks:
+          one: "Sukurta praėjusią savaitę"
+          few: "Sukurta per pastarąsias %{count} savaites"
+          many: "Sukurta per pastarąsias %{count} savaičių"
+          other: "Sukurta per pastarąsias %{count} savaičių"
+        created_after_months:
+          one: "Sukurta praėjusį mėnesį"
+          few: "Sukurta per pastaruosius %{count} mėnesius"
+          many: "Sukurta per pastaruosius %{count} mėnesių"
+          other: "Sukurta per pastaruosius %{count} mėnesių"
+        created_after_years:
+          one: "Sukurta praėjusiais metais"
+          few: "Sukurta per pastaruosius %{count} metus"
+          many: "Sukurta per pastaruosius %{count} metų"
+          other: "Sukurta per pastaruosius %{count} metų"
+        created_before_days:
+          one: "Sukurta daugiau nei prieš dieną"
+          few: "Sukurta prieš daugiau nei %{count} dienas"
+          many: "Sukurta prieš daugiau nei %{count} dienų"
+          other: "Sukurta prieš daugiau nei %{count} dienų"
+        created_before_weeks:
+          one: "Sukurta daugiau nei prieš savaitę"
+          few: "Sukurta prieš daugiau nei %{count} savaites"
+          many: "Sukurta prieš daugiau nei %{count} savaičių"
+          other: "Sukurta prieš daugiau nei %{count} savaičių"
+        created_before_months:
+          one: "Sukurta daugiau nei prieš mėnesį"
+          few: "Sukurta prieš daugiau nei %{count} mėnesius"
+          many: "Sukurta prieš daugiau nei %{count} mėnesių"
+          other: "Sukurta prieš daugiau nei %{count} mėnesių"
+        created_before_years:
+          one: "Sukurta daugiau nei prieš metus"
+          few: "Sukurta daugiau nei prieš %{count} metus"
+          many: "Sukurta daugiau nei prieš %{count} metų"
+          other: "Sukurta daugiau nei prieš %{count} metų"
+        created_after_today: "Sukurta šiandien"
+        created_before_today: "Sukurta anksčiau nei šiandien"
+        created_after_date: "Sukurta nuo %{date}"
+        created_before_date: "Sukurta anksčiau nei %{date}"
+        activity_after_days:
+          one: "Paskutinė aktyvumo diena"
+          few: "Aktyvus pastarąsias %{count} dienas"
+          many: "Aktyvus pastarąsias %{count} dienų"
+          other: "Aktyvus pastarąsias %{count} dienų"
+        activity_after_weeks:
+          one: "Aktyvus praėjusią savaitę"
+          few: "Aktyvus pastarąsias %{count} savaites"
+          many: "Aktyvus pastarąsias %{count} savaičių"
+          other: "Aktyvus pastarąsias %{count} savaičių"
+        activity_after_months:
+          one: "Aktyvus praėjusį mėnesį"
+          few: "Aktyvus pastaruosius %{count} mėnesius"
+          many: "Aktyvus pastaruosius %{count} mėnesių"
+          other: "Aktyvus pastaruosius %{count} mėnesių"
+        activity_after_years:
+          one: "Aktyvus praėjusiais metais"
+          few: "Aktyvus pastaruosius %{count} metus"
+          many: "Aktyvus pastaruosius %{count} metų"
+          other: "Aktyvus pastaruosius %{count} metų"
+        activity_before_days:
+          one: "Per dieną nebuvo jokios veiklos"
+          few: "Nebuvo jokios veiklos %{count} dienas"
+          many: "Nebuvo jokios veiklos %{count} dienų"
+          other: "Nebuvo jokios veiklos %{count} dienų"
+        activity_before_weeks:
+          one: "Per savaitę nebuvo jokios veiklos"
+          few: "Jokios veiklos per %{count} savaites"
+          many: "Jokios veiklos per %{count} savaičių"
+          other: "Jokios veiklos per %{count} savaičių"
+        activity_before_months:
+          one: "Per mėnesį nebuvo jokios veiklos"
+          few: "Nebuvo jokios veiklos %{count} mėnesius"
+          many: "Nebuvo jokios veiklos %{count} mėnesių"
+          other: "Nebuvo jokios veiklos %{count} mėnesių"
+        activity_before_years:
+          one: "Per metus nebuvo jokios veiklos"
+          few: "Nebuvo jokios veiklos %{count} metus"
+          many: "Nebuvo jokios veiklos %{count} metų"
+          other: "Nebuvo jokios veiklos %{count} metų"
+        activity_after_today: "Aktyvus šiandien"
+        activity_before_today: "Šiandien veiklos nėra"
+        activity_after_date: "Aktyvus nuo %{date}"
+        activity_before_date: "Nėra veiklos nuo %{date}"
+        latest_post_after_days:
+          one: "Skelbė praėjusią dieną"
+          few: "Skelbė pastarąsias %{count} dienas"
+          many: "Skelbė pastarąsias %{count} dienų"
+          other: "Skelbė pastarąsias %{count} dienų"
+        latest_post_after_weeks:
+          one: "Skelbė praėjusią savaitę"
+          few: "Skelbė pastarąsias %{count} savaites"
+          many: "Skelbė pastarąsias %{count} savaičių"
+          other: "Skelbė pastarąsias %{count} savaičių"
+        latest_post_after_months:
+          one: "Skelbė praėjusį mėnesį"
+          few: "Skelbė pastaruosius %{count} mėnesius"
+          many: "Skelbė pastaruosius %{count} mėnesių"
+          other: "Skelbė pastaruosius %{count} mėnesių"
+        latest_post_after_years:
+          one: "Skelbė praėjusiais metais"
+          few: "Skelbė pastaruosius %{count} metus"
+          many: "Skelbė pastaruosius %{count} metų"
+          other: "Skelbė pastaruosius %{count} metų"
+        latest_post_before_days:
+          one: "Nėra įrašų paskutinę dieną"
+          few: "Nėra įrašų per paskutines %{count} dienas"
+          many: "Nėra įrašų per paskutines %{count} dienų"
+          other: "Nėra įrašų per paskutines %{count} dienų"
+        latest_post_before_weeks:
+          one: "Nėra įrašų paskutinę savaitę"
+          few: "Nėra įrašų per paskutines %{count} savaites"
+          many: "Nėra įrašų per paskutines %{count} savaičių"
+          other: "Nėra įrašų per paskutines %{count} savaičių"
+        latest_post_before_months:
+          one: "Nėra įrašų paskutinį mėnesį"
+          few: "Nėra įrašų per paskutinius %{count} mėnesius"
+          many: "Nėra įrašų per paskutinius %{count} mėnesių"
+          other: "Nėra įrašų per paskutinius %{count} mėnesių"
+        latest_post_before_years:
+          one: "Nėra įrašų per paskutinius metus"
+          few: "Nėra įrašų per paskutinius %{count} metus"
+          many: "Nėra įrašų per paskutinius %{count} metų"
+          other: "Nėra įrašų per paskutinius %{count} metų"
+        latest_post_after_today: "Paskelbta šiandien"
+        latest_post_before_today: "Šiandien nėra įrašų"
+        latest_post_after_date: "Paskelbta nuo %{date}"
+        latest_post_before_date: "Nėra įrašų nuo %{date}"
+        bookmarked_after_days:
+          one: "Pažymėta praėjusią dieną"
+          few: "Pažymėta per pastarąsias %{count} dienas"
+          many: "Pažymėta per pastarąsias %{count} dienų"
+          other: "Pažymėta per pastarąsias %{count} dienų"
+        bookmarked_after_weeks:
+          one: "Pažymėta praėjusią savaitę"
+          few: "Pažymėta per pastarąsias %{count} savaites"
+          many: "Pažymėta per pastarąsias %{count} savaičių"
+          other: "Pažymėta per pastarąsias %{count} savaičių"
+        bookmarked_after_months:
+          one: "Pažymėta praėjusį mėnesį"
+          few: "Pažymėta per pastaruosius %{count} mėnesius"
+          many: "Pažymėta per pastaruosius %{count} mėnesių"
+          other: "Pažymėta per pastaruosius %{count} mėnesių"
+        bookmarked_after_years:
+          one: "Pažymėta praėjusiais metais"
+          few: "Pažymėta per pastaruosius %{count} metus"
+          many: "Pažymėta per pastaruosius %{count} metų"
+          other: "Pažymėta per pastaruosius %{count} metų"
+        bookmarked_before_days:
+          one: "Pažymėta daugiau nei prieš dieną"
+          few: "Pažymėta daugiau nei prieš %{count} dienas"
+          many: "Pažymėta daugiau nei prieš %{count} dienų"
+          other: "Pažymėta daugiau nei prieš %{count} dienų"
+        bookmarked_before_weeks:
+          one: "Pažymėta daugiau nei prieš savaitę"
+          few: "Pažymėta daugiau nei prieš %{count} savaites"
+          many: "Pažymėta daugiau nei prieš %{count} savaičių"
+          other: "Pažymėta daugiau nei prieš %{count} savaičių"
+        bookmarked_before_months:
+          one: "Pažymėta daugiau nei prieš mėnesį"
+          few: "Pažymėta daugiau nei prieš %{count} mėnesius"
+          many: "Pažymėta daugiau nei prieš %{count} mėnesių"
+          other: "Pažymėta daugiau nei prieš %{count} mėnesių"
+        bookmarked_before_years:
+          one: "Pažymėta daugiau nei prieš metus"
+          few: "Pažymėta daugiau nei prieš %{count} metus"
+          many: "Pažymėta daugiau nei prieš %{count} metų"
+          other: "Pažymėta daugiau nei prieš %{count} metų"
+        bookmarked_after_today: "Pažymėta šiandien"
+        bookmarked_before_today: "Pažymėta iki šiandien"
+        bookmarked_after_date: "Pažymėta nuo %{date}"
+        bookmarked_before_date: "Pažymėta prieš %{date}"
       description:
         yesterday: "Vakar"
         last_week: "Praėjusią savaitę"
@@ -7037,10 +7456,16 @@ lt:
             default: "%{filter} temos %{category} be žymų"
         categories: "Visos kategorijos"
     language_switcher:
+      label: "Kalba"
       title: "Keisti svetainės kalbą"
     command_center:
+      placeholder_commands: "Filtruoti komandas..."
+      placeholder_entities: "Ieškoti kategorijų ir žymų..."
+      placeholder_users: "Ieškoti vartotojų ir grupių..."
       clear_input: "Išvalyti paiešką"
       back_to_parent: "Atgal"
+      copied_category_link: "Kategorijos nuoroda nukopijuota į iškarpinę"
+      copied_tag_link: "Žymos nuoroda nukopijuota į iškarpinę"
       groups:
         recent: "Naujausios"
         navigation: "Navigacija"
@@ -7056,21 +7481,83 @@ lt:
         search: "Paieška"
       scopes:
         admin: "Administratorius"
+        commands: "Komandos"
+        entities: "Kategorijos ir žymos"
+        users: "Vartotojai ir grupės"
       actions:
         insert_link: "Įterpti nuorodą"
+        show_preview: "Rodyti peržiūrą"
+        hide_preview: "Slėpti peržiūrą"
+        enter_fullscreen: "Įjungti viso ekrano redagavimo režimą"
+        exit_fullscreen: "Išeiti iš viso ekrano redagavimo režimo"
+        minimize_composer: "Sumažinti redaktorių"
+        save_and_close_composer: "Išsaugoti juodraštį ir uždaryti"
+        discard_draft: "Atmesti juodraštį"
+        discard_edit: "Atmesti pakeitimus"
         create_topic: "Nauja tema"
         edit_category: "Redaguoti kategoriją"
+        category_notifications: "Keisti kategorijos pranešimų lygį"
+        search_this_category: "Ieškoti %{category}"
+        search_this_category_placeholder: "Ieškoti %{category} viduje..."
+        search_this_category_all: "Ieškoti visoje %{category} pagal „%{query}“"
+        copy_category_link: "Kopijuoti kategorijos nuorodą"
+        new_topic_with_tag: "Nauja tema su #%{tag}"
+        tag_notifications: "Keisti žymos pranešimų lygį"
+        edit_tag: "Redaguoti žymą"
+        search_this_tag: "Ieškoti #%{tag}"
+        search_this_tag_placeholder: "Ieškoti #%{tag} viduje..."
+        search_this_tag_all: "Ieškoti visuose #%{tag} pagal „%{query}“"
+        copy_tag_link: "Kopijuoti žymos nuorodą"
         toggle_bulk_select: "Perjungti masinį pasirinkimą"
         color_mode: "Spalvų režimas"
+        set_status: "Nustatyti pasirinktinę būseną"
+        edit_status: "Redaguoti pasirinktinę būseną"
+        clear_status: "Išvalyti pasirinktinę būseną"
+        pause_notifications: "Pristabdyti pranešimus"
+        resume_notifications: "Atnaujinti pranešimus"
+        hide_presence: "Atsijungti (slėpti būseną)"
+        show_presence: "Prisijungti (rodyti būseną)"
+        switch_to_anon: "Perjungti į anoniminį režimą"
+        switch_from_anon: "Išeiti iš anoniminio režimo"
+        mark_notifications_read: "Pažymėti visus pranešimus kaip perskaitytus"
+        switch_language: "Keisti kalbą"
+        resume_draft: "Atnaujinti juodraštį"
         log_out: "Atsijungti"
         reply_to_topic: "Atsakyti į temą"
+        edit_topic: "Redaguoti temą"
+        move_to_category: "Perkelti temą į kategoriją"
+        move_to_category_placeholder: "Filtruoti kategorijas..."
+        add_tag: "Pridėti žymą prie temos"
+        add_tag_placeholder: "Ieškoti žymų, kurias norite pridėti..."
+        jump_to_post: "Pereiti prie įrašo"
+        jump_to_post_placeholder: "Įveskite įrašo numerį..."
+        jump_to_post_number: "Pereiti prie įrašo #%{number}"
+        jump_to_post_prompt: "Pereiti prie įrašo dialogo lango"
         bookmark_topic: "Žymos tema"
         edit_topic_bookmark: "Redaguoti temos žymą"
         share_topic: "Bendrinti temą"
         tracking_watching: "Stebiu"
+        tracking_watching_first_post: "Pirmojo įrašo žiūrėjimas"
         tracking_tracking: "Seku"
         tracking_regular: "Nuolatinės"
         tracking_muted: "Nutyldita"
+        search_this_topic_placeholder: "Ieškoti šioje temoje..."
+        search_this_topic_all: "Ieškoti visoje šioje temoje pagal „%{query}“"
+        post_number_by_user: "Įrašas #%{number} by @%{username}"
+        archive_pm: "Archyvuoti asmeninę žinutę"
+        unarchive_pm: "Perkelti asmeninę žinutę į gautuosius"
+        defer_topic: "Pažymėti temą kaip neskaitytą"
+        flag_topic: "Pažymėti temą"
+        print_topic: "Spausdinti temą"
+        set_topic_timer: "Nustatyti temos laikmatį"
+        slow_mode: "Lėtas režimas"
+        reset_bump_date: "Atstatyti atnaujinimo datas"
+        change_timestamp: "Keisti laiko žymą"
+        convert_to_pm: "Parašykite asmeninę žinutę"
+        convert_to_public: "Kurti viešą temą"
+        delete_topic: "Ištrinti temą"
+        recover_topic: "Atkurti temą"
+        topic_moderation_history: "Moderavimo istorija"
       subtitles:
         category: "Kategorija"
         tag: "Žymėti"
@@ -8109,7 +8596,10 @@ lt:
         not_found_error: Atsiprašome, ši ataskaita neegzistuoja
         custom_date_range: Pasirinktas datų intervalas
         loading: "Įkeliamas prietaisų skydelis…"
+        loading_section: "Kraunama %{section}…"
         fetch_error: "Nepavyko įkelti prietaisų skydelio. Pabandykite atnaujinti puslapį."
+        section_fetch_error: "Nepavyko įkelti %{section}."
+        retry_section: "Bandykite dar kartą"
         stable: "stabilus"
         sections:
           highlights:
@@ -8402,7 +8892,6 @@ lt:
             last_3_months: "palyginti su paskutiniais 3 mėnesiais"
             previous_period: "palyginti su ankstesniu laikotarpiu"
         site_traffic:
-          fetch_error: "Nepavyko įkelti svetainės srauto. Pabandykite atnaujinti puslapį."
           headline:
             last_7_days:
               one: "%{formatted_count} puslapio peržiūra per pastarąsias 7 dienas"
@@ -8454,15 +8943,15 @@ lt:
           top_countries:
             title: "Populiariausios šalys"
             empty: "Šio laikotarpio šalies duomenų nėra."
-            error: "Nepavyko įkelti populiariausių šalių. Pabandykite atnaujinti puslapį."
+            error: "Nepavyko įkelti populiariausių šalių."
           top_referrers:
             title: "Populiariausi nuorodų šaltiniai"
             empty: "Šiuo laikotarpiu nėra duomenų apie nuorodų šaltinius."
-            error: "Nepavyko įkelti populiariausių nuorodų šaltinių. Pabandykite atnaujinti puslapį."
+            error: "Nepavyko įkelti populiariausių nuorodų šaltinių."
           top_entry_urls:
             title: "Populiariausi pradiniai URL adresai"
             empty: "Šiam laikotarpiui nėra pradinių URL adresų duomenų."
-            error: "Nepavyko įkelti populiariausių pradinių URL adresų. Pabandykite atnaujinti puslapį."
+            error: "Nepavyko įkelti populiariausių įrašų URL."
           series:
             logged_in: "Prisijungęs"
             anonymous: "Anonimas"
@@ -8594,6 +9083,10 @@ lt:
               other: "%{count} vartotojų turi naujus el. pašto domenus ir bus įtraukti į grupę."
             automatic_membership_user_unknown_count: "Vartotojai, turintys vieną iš naujų el. pašto domenų, bus pridėti prie grupės."
             automatic_membership_associated_groups: "Vartotojai, kurie yra čia išvardytos paslaugos grupės nariai, bus automatiškai įtraukti į šią grupę, kai jie prisijungs prie paslaugos."
+            email_domains:
+              placeholder: "Įveskite domeną, kad jį pridėtumėte"
+              add_more_placeholder: "Pridėti kitą…"
+              not_allowed: "Domenuose negali būti |"
             primary_group: "Automatiškai nustatyk pagrindinę grupę"
           alert:
             primary_group: "Kadangi tai yra pirminė grupė, pavadinimas „%{group_name}“ bus naudojamas CSS klasėse, kurias gali peržiūrėti visi."
@@ -8810,6 +9303,7 @@ lt:
           timestamp: "Sukurta"
           completion: "Sukūrimo laikas"
           actions: "Veiksmai"
+          filter_by_status: "Filtruoti pagal statusą"
           filter_status:
             failed: "Nepavyko"
       home:
@@ -9135,6 +9629,10 @@ lt:
           select_base:
             title: "Pasirinkite pagrindinę spalvų paletę"
             description: "Pagrindinė paletė:"
+            new_title: "Nauja spalvų paletė"
+            copy_of: "Jūsų nauja paletė pradedama kurti kaip šios paletės kopija."
+            other_palettes: "Kitos paletės"
+            create: "Sukurti paletę"
           light: "šviesi"
           dark: "tamsi"
           title: "Spalvos"
@@ -9266,6 +9764,7 @@ lt:
         staff_actions:
           all: "visi"
           filter: "Filtruoti:"
+          action_filter: "Filtruoti pagal veiksmą"
           staff_user: "Narys"
           target_user: "Numatytas narys"
           subject: "Tema"
@@ -9397,6 +9896,7 @@ lt:
           term: "Terminas"
           searches: "Paieškos"
           click_through_rate: "CTR"
+          search_type: "Paieškos tipas"
           types:
             all_search_types: "Visi paieškos tipai"
             header: "Viršus"
@@ -9430,6 +9930,7 @@ lt:
           exists: "Jau egzistuoja"
           upload: "Pridėti iš failo"
           html_label: "HTML"
+          too_long: "Žodžiai negali būti ilgesni nei %{max} simbolių"
         test:
           button_label: "Bandymas"
           modal_title: "%{action}: išbandykite žiūrėtus žodžius"
@@ -9470,6 +9971,12 @@ lt:
           template: "Šablonas"
           translations: "Vertimai"
         translations:
+          progress: "%{translated} iš %{total} išversta"
+          needs_review:
+            one: "%{count} vertimas turi būti peržiūrėtas"
+            few: "%{count} vertimai turi būti peržiūrėti"
+            many: "%{count} vertimų turi būti peržiūrėta"
+            other: "%{count} vertimų turi būti peržiūrėta"
           kinds:
             label: "Pavadinimas"
             description: "Aprašymas"
@@ -9764,6 +10271,7 @@ lt:
         theme: "Tema arba komponentas"
         all_themes: "Visi svetainės tekstai"
         theme_disabled: "Neleidžiama"
+        theme_id: "ID %{id}"
         filters: "Filtrai"
         filters_active:
           one: "Filtras (%{count})"
@@ -9856,6 +10364,16 @@ lt:
         add_url: "pridėti URL"
         add_host: "pridėti šeimininką"
         add_group: "pridėti grupę"
+        compact_list:
+          placeholder: "Įveskite reikšmę, kad ją pridėtumėte"
+          add_more_placeholder: "Pridėti kitą…"
+          not_allowed: "Reikšmės negali turėti |"
+        value_list:
+          not_a_choice: "Nė vienas pasirinkimas neatitinka „%{value}“. Šis parametras priima tik jame išvardytus pasirinkimus."
+        host_list:
+          placeholder: "Įveskite prieglobos serverį, kurį norite pridėti"
+          add_more_placeholder: "Pridėti kitą prieglobos serverį…"
+          not_allowed: "Prieglobos serveryje negali būti *, ? arba |"
         uploaded_image_list:
           label: "Redaguoti sąrašą"
           empty: "Nuotraukų dar nėra. Prašome įkelti vieną."
@@ -9907,6 +10425,7 @@ lt:
         file_types_list:
           add_image_types: "Paveiksliukai"
           add_audio_types: "Audio"
+          add_common_types: "Pridėti dažniausiai pasitaikančius tipus"
       badges:
         status: Statusas
         title: Trofėjai
@@ -9994,6 +10513,7 @@ lt:
         delete: "Pašalinti"
         name: "Vardas"
         group: "Grupė"
+        group_search_placeholder: "Ieškoti arba sukurti grupę"
         all_groups: "Visos grupės"
         image: "Paveiksliukas"
         delete_confirm: "Ar tikrai nori ištrinti :%{name}: šypsenėlę?"

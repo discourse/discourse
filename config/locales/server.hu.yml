@@ -142,7 +142,6 @@ hu:
         out_of_sequence: "A(z) '%{name}' migráció nem megfelelő. A téma legutóbbi áttelepítésének verziószáma %{current} volt, amely magasabb, mint az új migrációé"
         syntax_error: "A(z) '%{name}' migráció futtatása nem sikerült, mert szintaktikai hibája van: %{error}"
         exceeded_memory_limit: "A(z) '%{name}' migrálása meghiúsult, mert túllépte a memóriakorlátot"
-        timed_out: "A(z) '%{name}' migráció időtúllépést szenvedett"
         no_exported_function: "A(z) '%{name}' áttelepítés nem exportál függvényt az áttelepítés végrehajtásához"
         default_export_not_a_function: "A(z) '%{name}' áttelepítésnek van egy alapértelmezett exportálása, amely nem függvény. Az alapértelmezett exportálásnak az áttelepítést végrehajtó funkciónak kell lennie"
         no_returned_value: "A(z) '%{name}' migráció nem adott vissza értéket (vagy null vagy undefined). Egy Map objektumot kell visszaadnia"
@@ -1690,10 +1689,7 @@ hu:
     set_locale_from_cookie: "Lehetővé teszi egy névtelen felhasználó nyelvi beállítását a \"locale\" böngésző süti segítségével."
     set_locale_from_param: "Lehetővé teszi egy névtelen felhasználó nyelvi beállítását a 'tl' URL paraméteren keresztül, pl. ?tl=es"
     support_mixed_text_direction: "Támogatja a vegyes balról jobbra és jobbról balra haladó szöveges irányokat"
-    min_post_length: "Minimálisan megengedett bejegyzéshossz karakterekben (a személyes üzeneteket kivéve)"
-    min_first_post_length: "Minimálisan megengedett első bejegyzés (téma törzse) hossza (a személyes üzeneteket kivéve)"
     prevent_uploads_only_posts: "Ne számítsuk a feltöltési markdown kódot a minimális bejegyzés hossza ellenőrzésénél"
-    min_personal_message_post_length: "Minimálisan megengedett bejegyzéshossz karakterekben üzeneteknél (mind az első bejegyzés, mind a válaszok esetében)"
     max_post_length: "Maximálisan megengedett bejegyzéshossz karakterekben"
     topic_featured_link_enabled: "Lehetővé teszi a felhasználók számára, hogy kiemelt linket társítsanak a témáikhoz. Ha be van kapcsolva, a témákhoz csatolható egy kiemelt link, amely nyilvánosan látható és szerkeszthető, ha a felhasználónak megfelelő jogosultságai vannak. A kiemelt link javíthatja a téma érthetőségét azáltal, hogy kapcsolódó további tartalmat biztosít."
     show_topic_featured_link_in_digest: "A téma kiemelt linkjének megjelenítése az összefoglaló e-mailben."
@@ -1824,7 +1820,6 @@ hu:
     change_post_ownership_allowed_groups: "Engedélyezze a bejegyzések tulajdonosának módosítását ezen csoportok tagjai számára."
     cors_origins: "Megengedett források a kereszteredetű kérelmek (CORS) számára. Minden eredetnek tartalmaznia kell a http:// vagy https:// címet. A CORS engedélyezéséhez a DISCOURSE_ENABLE_CORS env változót igaz értékre kell állítani."
     blocked_ip_blocks: "Privát IP-címtartományok listája, amelyeket a Discourse soha nem indexelhet"
-    allowed_internal_hosts: "Belső kiszolgálók listája, amelyeket a Discourse biztonságosan indexelhet oneboxing és egyéb célokra"
     allowed_onebox_iframes: "Az iframe src domainek listája, amelyek engedélyezettek a Onebox beágyazásokon keresztül. A * minden alapértelmezett Onebox motort engedélyez."
     allowed_iframes: "Az iframe src URL előtagok listája, amelyeket a Discourse biztonságosan engedélyez a bejegyzésekben. A * karakter tetszőleges számú, nem-/ karaktert helyettesíthet."
     allowed_crawler_user_agents: "Azon webes keresőrobotok felhasználói ügynökei, amelyek számára engedélyezett a webhely elérése. FIGYELMEZTETÉS! ENNEK BEÁLLÍTÁSA MEGTILTJA AZ ÖSSZES ITT NEM FELSOROLT KERESŐROBOT HOZZÁFÉRÉSÉT!"
@@ -1838,7 +1833,6 @@ hu:
     display_personal_messages_tag_counts: "Ha engedélyezve van, megjelenik az adott címkével ellátott személyes üzenetek száma."
     post_menu: "Állítsa be az alapértelmezett bejegyzés menüelemek láthatóságát és sorrendjét. A bővítmények vagy témák által hozzáadott további elemeket külön kezelik, és nem jelennek meg ebben a listában."
     post_menu_hidden_items: "Azok a menüelemek, amelyek alapértelmezetten rejtve vannak a bejegyzés menüben, hacsak nem kattintanak a kibontási pontra. A bővítmények vagy témák által hozzáadott további elemeket külön kezelik, és nem jelennek meg ebben a listában."
-    share_links: "Határozza meg, mely elemek jelenjenek meg a megosztási párbeszédablakban, és milyen sorrendben."
     allow_username_in_share_links: "Engedélyezze, hogy a felhasználónevek szerepeljenek a megosztási linkekben. Ez hasznos a jelvények jutalmazásához egyedi látogatók alapján."
     site_contact_username: "Stábtag felhasználónév, amelyről minden automatikus levél küldésre kerül. Ha üresen hagyja, akkor az alapértelmezett rendszerfiók kerül felhasználásra."
     site_contact_group_name: "Egy olyan csoport, amely meghívást kap minden automatikusan elküldött személyes üzenetre."
@@ -2398,8 +2392,6 @@ hu:
     gravatar_enabled: "A <a href='https://gravatar.com/'>Gravatar</a> szolgáltatás használata a felhasználói avatarokhoz. Ennek letiltása megakadályozza, hogy a felhasználók Gravatarra váltsanak, de nem érinti azokat a felhasználókat, akik már jelenleg is azt használják."
     gravatar_name: "Adja meg a Gravatar szolgáltató nevét. Ezt a nevet általában a Gravatar avatarokat biztosító forrás azonosítására használják a webhelyen."
     gravatar_base_url: "Adja meg a Gravatar szolgáltató API-jának elérési URL-jét. Ez a beállítás kulcsfontosságú az e-mail címek Gravatar URL-é alakításához, ahol az avatar képek tárolva vannak."
-    share_quote_buttons: "Határozza meg, hogy mely elemek jelenjenek meg az idézet megosztási widgetben, és milyen sorrendben."
-    share_quote_visibility: "Határozza meg, mikor jelenjenek meg az idézet megosztási gombok: soha, csak névtelen felhasználóknak, vagy minden felhasználónak. "
     allow_changing_staged_user_tracking: "Egy átmeneti felhasználó kategória- és címke értesítési beállításainak módosításának engedélyezése adminisztrátor által."
     use_email_for_username_and_name_suggestions: "Használja az e-mail címek első részét felhasználónév- és névjavaslatokhoz. Figyelmeztetés: Ez megkönnyítheti a rossz szereplők számára, hogy felfedezzék tagjaid e-mail-címét (mert sokan olyan általános e-mail-szolgáltatókat használnak, mint a \"gmail.com\")."
     show_bottom_topic_map: "Megjeleníti a téma térképét a téma alján, ha az legalább 10 választ tartalmaz."
@@ -3263,12 +3255,6 @@ hu:
     email_reject_screened_email:
       title: "E-mail elutasítása Szűrt e-mail"
       subject_template: "[%{email_prefix}] E-mail probléma -- Blokkolt e-mail"
-      text_body_template: |
-        Sajnáljuk, de az ide küldött %{destination} e-mail üzeneted (címe %{former_title}) nem ért célba.
-
-        Az e-mail cím, amiről válaszoltál le van tiltva.
-
-        Ha úgy gondolod, hogy ez egy hiba, [lépj kapcsolatba a személyzet tagjaial] (%{base_url}/about).
     email_reject_not_allowed_email:
       title: "E-mail elutasítása Nem engedélyezett e-mail"
       text_body_template: |

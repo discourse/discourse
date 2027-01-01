@@ -561,6 +561,16 @@ lt:
             few: "%{count} reakcijos"
             many: "%{count} reakcijų"
             other: "%{count} reakcijų"
+          summary_posts:
+            one: "%{formatted_number} pranešimas"
+            few: "%{formatted_number} pranešimai"
+            many: "%{formatted_number} pranešimų"
+            other: "%{formatted_number} pranešimų"
+          summary_topics:
+            one: "%{formatted_number} tema"
+            few: "%{formatted_number} temų"
+            many: "%{formatted_number} temų"
+            other: "%{formatted_number} temų"
         hierarchy:
           topics_count:
             one: "%{count} tema"
@@ -779,6 +789,8 @@ lt:
         search_all_topics: "Visos temos"
         search_messages: "Žinutės"
         ask_ai: "AI"
+      command_center:
+        group: "AI"
     review:
       types:
         reviewable_ai_tool_action:

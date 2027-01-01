@@ -15,6 +15,9 @@ et:
         name: "Nimi"
         tag_names: "Sildid"
         category_ids: "Liigid"
+      move_card_to_column:
+        source_type_topic: "Teema"
+        topic_id: "Teema ID"
     boards:
       status:
         all: "Kõik"

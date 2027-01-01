@@ -68,6 +68,8 @@ zh_CN:
         to_self: "重新指定给我"
         to_self_help: "将话题重新指定给我"
         help: "编辑指定详细信息"
+      command_center:
+        group_subtitle: "群组"
       reassign_modal:
         title: "重新指定话题"
       topic_level_menu:
@@ -192,6 +194,7 @@ zh_CN:
         body:
           assigns:
             other: "确定吗？您有 %{count} 个未读指定通知。"
+          assigns_capped: "确定吗？您有 %{count} 个未读指定通知。"
     user_menu:
       view_all_assigned: "查看所有指定"
       tabs:

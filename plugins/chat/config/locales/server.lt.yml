@@ -96,3 +96,12 @@ lt:
   user_notifications:
     chat_summary:
       from: "%{site_name}"
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Siųsti pokalbio pranešimą"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Siųsti pokalbio pranešimą"
+      tool_help:
+        chat_message_create: "Siųsti žinutę į pokalbių kanalą"

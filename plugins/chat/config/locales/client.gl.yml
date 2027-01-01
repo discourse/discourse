@@ -124,6 +124,7 @@ gl:
       search:
         short_title: Buscar
         no_results: "Non se atoparon resultados"
+        sort_label: "Ordenar por"
         sort:
           relevance: "Relevancia"
           latest: "Últimos"

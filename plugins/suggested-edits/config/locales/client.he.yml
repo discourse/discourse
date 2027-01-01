@@ -1,0 +1,38 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+he:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "עריכות מוצעות"
+  js:
+    suggested_edits:
+      review:
+        view_source: "מקור"
+        full_post:
+          added: "הוסיף"
+          removed: "הוסרה"
+          status:
+            rejected: "נדחה"
+          undo: "ביטול פעולה"
+          keep_editing: "להמשיך לערוך"
+        reason: "סיבה"
+        accept: "קבלה"
+        reject: "לדחות"
+        edit: "עריכה"
+        save_edit: "שמירה"
+        cancel_edit: "ביטול"
+        remaining:
+          one: "נותר אחד"
+          two: "%{count} נותרו"
+          other: "נותר אחד"
+        expand_context: "הרחבה"
+        collapse_context: "צמצום"
+      banner:
+        review: "סקירה"
+        edit: "עריכה"

@@ -5,22 +5,210 @@
 # https://translate.discourse.org/
 
 bg:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_rewind: "Ретроспекция в Discourse"
   js:
     discourse_rewind:
+      title: Ретроспекция
+      loading: "Настройване на алгоритъма за носталгия..."
+      viewing_other_user: "Разглеждаш отчета Ретроспекция в Discourse на <strong>%{username}</strong>."
+      cannot_view_rewind: >
+        Не можеш да видиш този отчет Ретроспекция в Discourse. Може би собственикът му не го е споделил публично?<br><br> $> _<br><br>
+      preferences:
+        enable_rewind: "Активирай Ретроспекция в Discourse. Това показва годишното обобщение на дейността в профила и на аватара ти."
+        share_publicly: "Споделяй обобщението Ретроспекция в Discourse с останалите членове на форума. Всеки член на форума ще може да види твоето обобщение Ретроспекция в Discourse."
+        cannot_share_when_profile_hidden: "За да споделиш Ретроспекция, трябва да позволиш на другите да виждат публичния ти профил."
+      profile_link: "Виж своята ретроспекция за %{rewindYear}"
       share:
         toggle_label:
-          private: "Затворени"
-          public: "Публични"
+          private: "Поверително"
+          public: "Публично"
+        confirm: "Прегледай внимателно своята Ретроспекция преди споделяне, тъй като може да съдържа данни от лични съобщения. По всяко време можеш отново да я направиш поверителна."
+        confirm_button:
+          enable: "Направи публично"
+          disable: "Запази поверително"
+        enabled_success: "Твоята Ретроспекция вече може да се споделя с останалите участници във форума."
+        disabled_success: "Твоята Ретроспекция вече е поверителна."
       reports:
+        activity_calendar:
+          title: Календар на дейността
+          cell_title:
+            visited_no_posts: "Посети форума на %{date} и само надничаше, без да публикуваш."
+            visited_no_posts_others: "%{username} посети форума на %{date} и само надничаше, без да публикува."
+            visited_with_posts:
+              one: "Направи %{count} публикация на %{date}."
+              other: "Направи %{count} публикации на %{date}."
+            visited_with_posts_others:
+              one: "%{username} направи %{count} публикация на %{date}."
+              other: "%{username} направи %{count} публикации на %{date}."
+            no_activity: "Нямаше те на %{date}."
+            no_activity_others: "%{username} не беше тук на %{date}."
+        top_words:
+          title: Употреба на думи
         reading_time:
           title: Време за четене
+          book_comparison: "Прекара <code>%{readingTime}</code> в четене на нашия сайт! За толкова време може да се прочете <i>%{bookTitle}</i>"
+          book_comparison_others: "%{username} прекара <code>%{readingTime}</code> в четене на нашия сайт! За толкова време може да се прочете <i>%{bookTitle}</i>"
+        post_used_reactions:
+          title: Най-често използвани реакции в теми
+          total_number: "Общ брой реакции: %{count}"
+        post_received_reactions:
+          title: Най-често получавани реакции в теми
+        fbff:
+          title: Твоят НДПЗФ (Най-добър приятел завинаги във форума)
+          title_others: "НДПЗФ (Най-добър приятел завинаги във форума) на %{username}"
+        most_viewed_categories:
+          title:
+            one: Най-разглежданата ти категория
+            other: Твоите %{count} най-разглеждани категории
+          title_others:
+            one: "Най-разглежданата категория на %{username}"
+            other: "Най-разглежданите %{count} категории на %{username}"
+        most_viewed_tags:
+          title:
+            one: Най-разглежданият ти етикет
+            other: Твоите %{count} най-разглеждани етикета
+          title_others:
+            one: "Най-разглежданият етикет на %{username}"
+            other: "Най-разглежданите %{count} етикета на %{username}"
+        best_topics:
+          view_topic: Виж темата
+          title:
+            one: Най-добрата ти тема
+            other: Твоите %{count} най-добри теми
+          title_others:
+            one: "Най-добрата тема на %{username}"
+            other: "Най-добрите %{count} теми на %{username}"
+        best_posts:
+          view_post: Виж публикацията
+          title:
+            one: Най-добрата ти публикация
+            other: Твоите %{count} най-добри публикации
+          title_others:
+            one: "Най-добрата публикация на %{username}"
+            other: "Най-добрите %{count} публикации на %{username}"
+        ai_usage:
+          total_requests: Общо заявки
+          total_tokens: Общо токени
+          success_rate: Успеваемост
+          wake_up: "Събуди се, %{username}..."
+          system_title: "ЗАСЕЧЕНО ИЗПОЛЗВАНЕ НА ИИ"
+          section_features: "ВОДЕЩИ ФУНКЦИОНАЛНОСТИ"
+          section_models: "ВОДЕЩИ МОДЕЛИ"
+        assignments:
+          total_assigned: Възложени на мен
+          total_assigned_others: "Възложени на %{username}"
+          completed: Завършени задачи
+          pending: Чакащи задачи
+          assigned_by_user: Възложени на други
+          completion_rate: Процент изпълнение
         chat_usage:
-          author: Вие
+          title: Дейност в чата
+          bot_name: XxRewindBotxX
+          author: Ти
           author_others: "%{username}"
+          channel_title: "#дейност-в-чата"
           status_online: "● на линия"
+          message_1:
+            one: "Изпрати <strong>%{count}</strong> съобщение тази година!"
+            other: "Изпрати <strong>%{count}</strong> съобщения тази година!"
+          reply_1: "лол яко B-)"
+          message_2_MF: |
+            Проведе { dm_count, plural,
+                one {<strong>#</strong> личен разговор}
+              other {<strong>#</strong> лични разговора}
+            } с { channel_count, plural,
+                one {<strong>#</strong> човек или група}
+              other {<strong>#</strong> души или групи}
+            }.
+          reply_2: "сУпЕрР :D"
+          message_3:
+            one: "Хората харесаха съобщенията ти! Получи <strong>%{count}</strong> реакция ❤️"
+            other: "Хората харесаха съобщенията ти! Получи <strong>%{count}</strong> реакции ❤️"
+          reply_3: "р0фл мн яко 8-)"
+          message_4: "Средната дължина на съобщенията ти беше <strong>%{length}</strong> символа"
+          message_5: "Любимите ти канали:"
+          dancing_baby_alt: "Танцуващо бебе"
         live_usage:
+          title: Телефонна сметка
+          subtitle: Извлечение за гласовите ти разговори
+          subtitle_others: "Извлечение за гласовите разговори на %{username}"
+          total_airtime: Общо време за разговори
+          call_count:
+            one: "в %{count} обаждане"
+            other: "в %{count} обаждания"
+          top_contacts: Най-много разговори с
+          top_rooms: Любими стаи
+          hours:
+            one: "%{count} ч"
+            other: "%{count} ч"
           minutes:
-            one: "%{count} минута"
-            other: "%{count} минути"
+            one: "%{count} мин"
+            other: "%{count} мин"
+          amount_due: "Дължима сума: нищо, разговорите са за наша сметка"
+        invites:
+          guest_book_title: Книга за гости
+          guest_book_subtitle: Твоите покани в общността
+          guest_book_subtitle_others: "Поканите на %{username} в общността"
+          label_invitations_sent: "Изпратени покани:"
+          label_guests_joined: "Приети покани:"
+          label_acceptance_rate: "Процент приети:"
+          section_contributions: Принос на поканените
+          label_posts_written: "Написани публикации:"
+          label_topics_started: "Започнати теми:"
+          label_likes_given: "Дадени харесвания:"
+          section_most_active: Най-деен гост
+        new_user_interactions:
+          new_member:
+            one: "%{count} нов участник"
+            other: "%{count} нови участници"
+          contributions_helped: твоят принос помогна на
+          contributions_helped_others: "приносът на %{username} помогна на"
+        time_of_day_activity:
+          title: Дневен ритъм на дейността
+          play_button: Чуй дейността си като звук
+          play_button_others: "Чуй дейността на %{username} като звук"
+          stop_button: Спри възпроизвеждането
         writing_analysis:
+          title: Анализ на стила на писане
+          menu_file: Файл
           menu_other: Други
+          menu_additional: Допълнителни
+          menu_opening: ОТВАРЯНЕ
+          help_text: Натисни F1 за помощ
+          app_name: DiscoStar Professional
+          release_info: Издание %{rewindYear} от CDCK
+          total_words: Общо думи
+          total_posts: Общо публикации
+          avg_post_length: Средна дължина на публикация
+          readability_score_label: Оценка на четимост
+          readability_level: Ниво на четимост
+          readability_score:
+            over_80:
+              1: "Ърнест Хемингуей"
+              2: "Реймънд Карвър"
+              3: "Майкъл Крайтън"
+              4: "Роалд Дал"
+            over_60:
+              1: "К. С. Луис"
+              2: "Стивън Кинг"
+              3: "Агата Кристи"
+              4: "Джордж Р. Р. Мартин"
+            over_40:
+              1: "Джордж Оруел"
+              2: "Ф. Скот Фицджералд"
+              3: "Олдъс Хъксли"
+              4: "Джоан Дидиън"
+            over_20:
+              1: "Кормак Маккарти"
+              2: "Уилям Фокнър"
+              3: "Вирджиния Улф"
+              4: "Габриел Гарсия Маркес"
+            over_0:
+              1: "Джеймс Джойс"
+              2: "Томас Пинчън"
+              3: "Дейвид Фостър Уолъс"
+              4: "Фьодор Достоевски"

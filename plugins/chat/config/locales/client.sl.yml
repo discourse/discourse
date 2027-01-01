@@ -183,6 +183,7 @@ sl:
       search:
         short_title: Išči
         no_results: "Iskanje nima zadetkov"
+        sort_label: "Uredi po"
         sort:
           relevance: "Pomembnosti"
           latest: "Najnovejše"
@@ -245,6 +246,7 @@ sl:
         cancel: "Prekliči"
       command_center:
         group: "Klepet"
+        messages_group: "Sporočila klepeta"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
     discourse_automation:

@@ -1,0 +1,33 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+hr:
+  js:
+    suggested_edits:
+      review:
+        view_source: "Izvor"
+        full_post:
+          added: "Dodano"
+          removed: "Uklonjeno"
+          status:
+            rejected: "Odbio/la"
+          undo: "Vrati na prethodno"
+          keep_editing: "Nastavite uređivati"
+        reason: "Razlog"
+        accept: "Prihvati"
+        reject: "Odbij"
+        edit: "Uredi"
+        save_edit: "Spremi"
+        cancel_edit: "Odustani"
+        remaining:
+          one: "%{count} preostalih"
+          few: "%{count} preostalih"
+          other: "%{count} preostalih"
+        expand_context: "Proširi"
+        collapse_context: "Sakrij"
+      banner:
+        review: "Osvrt"
+        edit: "Uredi"

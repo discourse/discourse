@@ -10,6 +10,8 @@ th:
       group_everyone: "ทุกคน"
       reassign:
         title: "แก้ไข"
+      command_center:
+        group_subtitle: "กลุ่ม"
       assign_modal:
         optional_label: "(ทางเลือก)"
         status_label: สถานะ

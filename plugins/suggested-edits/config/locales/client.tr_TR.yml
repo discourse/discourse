@@ -1,0 +1,40 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+tr_TR:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Önerilen düzenlemeler"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Kaynak"
+        full_post:
+          added: "Eklendi"
+          removed: "Kaldırıldı"
+          status:
+            rejected: "Reddedilen"
+          undo: "Geri Al"
+          keep_editing: "Düzenlemeye devam et"
+        preview:
+          retry: "Tekrar Dene"
+        reason: "Sebep"
+        accept: "Kabul et"
+        reject: "Reddet"
+        edit: "Düzenle"
+        save_edit: "Kaydet"
+        cancel_edit: "İptal et"
+        edited: "Düzenlendi"
+        remaining:
+          one: "%{count} kaldı"
+          other: "%{count} kaldı"
+        expand_context: "Genişlet"
+        collapse_context: "Daralt"
+      banner:
+        review: "İncele"
+        edit: "Düzenle"

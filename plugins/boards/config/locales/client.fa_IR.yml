@@ -17,6 +17,9 @@ fa_IR:
         slug: "نشانک (slug)"
         tag_names: "برچسب‌ها"
         category_ids: "دسته‌بندی‌ها"
+      move_card_to_column:
+        source_type_topic: "موضوع"
+        topic_id: "شناسه موضوع"
     boards:
       status:
         all: "همه"
@@ -24,6 +27,9 @@ fa_IR:
       board:
         remove_card: "پاک کردن"
         title: "عنوان"
+        attachments:
+          title: "پیوست ها"
+          browse: "انتخاب پرونده"
         tags: "برچسب‌ها"
         topic_reply_count:
           one: "%{count} پاسخ"

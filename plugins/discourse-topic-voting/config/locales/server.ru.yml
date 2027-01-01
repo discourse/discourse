@@ -51,6 +51,8 @@ ru:
       few: "Невозможно переместить %{count} голоса, поскольку их пользователи уже голосовали в другой теме."
       many: "Невозможно переместить %{count} голосов, поскольку их пользователи уже голосовали в другой теме."
       other: "Невозможно переместить %{count} голоса, поскольку их пользователи уже голосовали в другой теме."
+    errors:
+      unable_to_change_vote: "Не удалось изменить голос"
     filter:
       description:
         topic_votes_min: "Минимальное количество голосов в теме"
@@ -78,3 +80,14 @@ ru:
     oauth:
       scopes:
         discourse_topic_voting_write: "Голосовать за темы"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_topic_vote: "Проголосовать за тему"
+    ai_bot:
+      tool_summary:
+        discourse_topic_voting_vote_set: "Голосование за тему"
+      tool_help:
+        discourse_topic_voting_vote_set: "Отдать или отозвать голос за тему, в которой разрешено голосование"
+      tool_description:
+        discourse_topic_voting_vote_set: "Голос за тему %{topic_id} обновлён (проголосовано: %{voted})"

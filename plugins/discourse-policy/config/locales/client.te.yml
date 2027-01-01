@@ -12,6 +12,9 @@ te:
           label: సమూహాలు
         version:
           label: సంస్కరణ
+        reminder:
+          daily: రోజువారీ
+          weekly: వారానికోసారి
         accept:
           label: అంగీకరించండి
         revoke:

@@ -41,6 +41,8 @@ zh_TW:
           label: 提醒
           description: 發送政策接受提醒通知的頻率
           no_reminder: '（不提醒）'
+          daily: 每日
+          weekly: 每週
         accept:
           label: 接受
           description: 接受按鈕上使用的文字

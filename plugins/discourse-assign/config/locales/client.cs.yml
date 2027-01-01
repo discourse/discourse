@@ -59,6 +59,8 @@ cs:
         to_self: "Přidělit sobě"
         to_self_help: "Přidělit téma sobě"
         help: "Upravit podrobnosti přidělení"
+      command_center:
+        group_subtitle: "Skupina"
       reassign_modal:
         title: "Změnit přidělení tématu"
       topic_level_menu:
@@ -176,6 +178,7 @@ cs:
             few: "Jste si jisti? Máte %{count} nepřečtená přidělení."
             many: "Jste si jisti? Máte %{count} nepřečtených přidělení."
             other: "Jste si jisti? Máte %{count} nepřečtených přidělení."
+          assigns_capped: "Jste si jisti? Máte %{count} nepřečtených přidělení."
     user_menu:
       view_all_assigned: "zobrazit všechny přidělené"
       tabs:

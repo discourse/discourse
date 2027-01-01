@@ -18,6 +18,11 @@ it:
         slug: "Abbreviazione"
         tag_names: "Etichette"
         category_ids: "Categorie"
+      move_card_to_column:
+        column_id: "Colonna"
+        source_type_card: "Scheda"
+        source_type_topic: "Argomento"
+        topic_id: "ID dell'argomento"
     boards:
       status:
         all: "Tutte"
@@ -27,6 +32,9 @@ it:
         remove_card: "Rimuovi"
         new_topic: "Nuovo argomento..."
         title: "Titolo"
+        attachments:
+          title: "Allegati"
+          browse: "Scegli file"
         tags: "Etichette"
         assigned_to: "Assegnato a"
         topic_reply_count:

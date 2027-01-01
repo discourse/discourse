@@ -706,6 +706,17 @@ sk:
             few: "%{count} príspevky"
             many: "%{count} príspevkov"
             other: "%{count} príspevkov"
+          sentiment: "Sentiment"
+          summary_posts:
+            one: "%{formatted_number} príspevok"
+            few: "%{formatted_number} príspevky"
+            many: "%{formatted_number} príspevkov"
+            other: "%{formatted_number} príspevkov"
+          summary_topics:
+            one: "%{formatted_number} téma"
+            few: "%{formatted_number} témy"
+            many: "%{formatted_number} témy"
+            other: "%{formatted_number} témy"
         hierarchy:
           topics_count:
             one: "%{count} téma"
@@ -1129,6 +1140,8 @@ sk:
           related_discussions: "Súvisiace témy"
       user_preferences:
         empty: "V súčasnosti nie sú k dispozícii žiadne relevantné nastavenia"
+      command_center:
+        group: "AI"
     review:
       types:
         reviewable_ai_post:

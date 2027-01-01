@@ -53,6 +53,8 @@ pt:
         to_self: "Reatribuir a mim"
         to_self_help: "Reatribuir tópico a mim"
         help: "Editar detalhes da atribuição"
+      command_center:
+        group_subtitle: "Grupo"
       reassign_modal:
         title: "Reatribuir tópico"
       topic_level_menu:
@@ -147,6 +149,7 @@ pt:
           assigns:
             one: "Tem certeza? Você tem %{count} notificação de atribuição não lida."
             other: "Tem certeza? Você tem %{count} notificações de atribuição não lidas."
+          assigns_capped: "Tem certeza? Você tem %{count} notificações de atribuição não lidas."
     user_menu:
       view_all_assigned: "ver todos(as) atribuídos(as)"
       tabs:

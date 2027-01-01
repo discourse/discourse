@@ -1,0 +1,151 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+de:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            suggested_edits:
+              suggest_edits: "Änderungen an Beiträgen vorschlagen (auflisten, anzeigen, erstellen, aktualisieren, zurückziehen)."
+      site_settings:
+        categories:
+          suggested_edits: "Empfohlene Änderungen"
+  js:
+    suggested_edits:
+      suggest_edit_title: "Eine Bearbeitung dieses Beitrags vorschlagen"
+      composer:
+        action_title: "Bearbeitung vorschlagen"
+        save_label: "Vorschlag abschicken"
+        no_changes: "Am Beitrag wurden keine Änderungen vorgenommen."
+        add_reason: "Grund hinzufügen"
+        edit_reason: "Grund bearbeiten"
+        done_editing_reason: "Bearbeitung des Grundes abschließen"
+        reason_placeholder: "Warum schlägst du diese Bearbeitung vor?"
+      modal:
+        review_title: "Vorgeschlagene Bearbeitung überprüfen"
+      review:
+        change_label: "Änderung %{number}"
+        previous: "Vorheriger Vorschlag"
+        next: "Nächster Vorschlag"
+        view_mode: "Darstellung der Änderungen"
+        view_full_post: "Ganzer Beitrag"
+        view_inline: "Im Text"
+        view_side_by_side: "Nebeneinander"
+        view_source: "Quelle"
+        full_post:
+          added: "Hinzugefügt"
+          added_excerpt: "Hinzugefügt: %{excerpt}"
+          changed: "Geändert"
+          changed_excerpt: "Geändert: %{excerpt}"
+          removed: "Entfernt"
+          removed_excerpt: "Entfernt: %{excerpt}"
+          changes_label: "Änderungen in diesem Beitrag"
+          post_label: "Beitrag mit den vorgeschlagenen Änderungen"
+          stepper_label: "Ausgewählte Änderung"
+          position: "Änderung %{number} von %{total}"
+          item_name: "Änderung %{number} von %{total}: %{label} (%{status})"
+          status:
+            accepted: "Akzeptiert"
+            edited: "Bearbeitet und akzeptiert"
+            mixed: "Teilweise akzeptiert"
+            rejected: "Abgelehnt"
+            undecided: "Nicht entschieden"
+          previous: "Vorherige Änderung"
+          next: "Nächste Änderung"
+          show_item: "Diese Änderung im Beitrag anzeigen"
+          return_to_item: "Zurück zu Änderung %{number}"
+          decided:
+            accepted: "Änderung %{number} akzeptiert."
+            rejected: "Änderung %{number} abgelehnt."
+            undecided: "Änderung %{number} ist wieder unentschieden."
+            all_accepted:
+              one: "%{count} Änderung akzeptiert."
+              other: "%{count} Änderungen akzeptiert."
+          back_to_change: "Zurück zu Änderung %{number}."
+          now_on: "Jetzt bei Änderung %{number} von %{total}: %{label}"
+          undo: "Rückgängig machen"
+          undone: "Rückgängig gemacht."
+          complete: "Überprüfung abgeschlossen"
+          complete_counts: "%{accepted} angenommen · %{rejected} abgelehnt"
+          nothing_to_apply: "Es wird nichts übernommen. Verwirf den Vorschlag, um ihn zu schließen."
+          look_through: "Änderungen durchsehen"
+          back_to_finished: "Zurück zum fertigen Beitrag"
+          editing: "Änderung %{number} wird bearbeitet"
+          edit_part: "Neuer Text, Teil %{part} von %{total}"
+          save_edit: "Speichern und annehmen"
+          leave_edit_confirm: "Diese Bearbeitung verlassen? Was du eingegeben hast, geht verloren."
+          keep_editing: "Weiter bearbeiten"
+          discard_edit: "Meine Bearbeitung verwerfen"
+        preview:
+          source_fallback: "Gerenderte Vorschau nicht verfügbar. Quelltext wird angezeigt."
+          no_visible_change: "Kein sichtbarer Unterschied. Quelltext wird angezeigt."
+          retry: "Erneut versuchen"
+          unavailable:
+            post_changed: "Eine gerenderte Vorschau ist nicht verfügbar, weil sich der Beitrag geändert hat, nachdem dieser Vorschlag gemacht wurde. Überprüfe die Änderungen am Quelltext unten."
+            unsupported_post: "Vorschläge können nicht auf Beiträge in diesem Format angewendet werden, daher kann dieser nur verworfen werden."
+            too_complex: "Dieser Vorschlag ändert zu viel am Beitrag, um eine Vorschau anzuzeigen. Überprüfe die Änderungen am Quelltext unten."
+            not_pending: "Eine gerenderte Vorschau ist nicht verfügbar, weil dieser Vorschlag nicht mehr aussteht."
+            rate_limited: "In letzter Zeit wurden zu viele Vorschauen geladen. Warte eine Minute, bevor du es erneut versuchst, oder überprüfe die Änderungen am Quelltext unten."
+            error: "Die Vorschau konnte nicht geladen werden. Überprüfe die Änderungen am Quelltext unten."
+        revised: "Dieser Vorschlag wurde überarbeitet, daher wurden seine Änderungen neu geladen und alle Entscheidungen zurückgesetzt."
+        resolved:
+          applied: "Dieser Vorschlag wurde bereits übernommen und kann daher nicht mehr überprüft werden."
+          dismissed: "Dieser Vorschlag wurde verworfen und kann daher nicht mehr überprüft werden."
+          withdrawn: "Dieser Vorschlag wurde von seinem Verfasser zurückgezogen und kann daher nicht mehr überprüft werden."
+        reason: "Grund"
+        accept: "Akzeptieren"
+        reject: "Ablehnen"
+        edit: "Bearbeiten"
+        edit_label: "Neuer Text für Änderung %{number}"
+        save_edit: "Speichern"
+        cancel_edit: "Abbrechen"
+        edited: "Bearbeitet"
+        apply: "Änderungen übernehmen"
+        apply_changes:
+          one: "%{count} Änderung übernehmen"
+          other: "%{count} Änderungen übernehmen"
+        apply_undecided_MF: "{applied, plural, one {# Änderung übernehmen} other {# Änderungen übernehmen}} und {undecided, plural, one {die eine, über die du noch nicht entschieden hast, weglassen} other {die #, über die du noch nicht entschieden hast, weglassen}}?"
+        remaining:
+          one: "%{count} übrig"
+          other: "%{count} übrig"
+        next_undecided: "Zur nächsten offenen Änderung"
+        more_actions: "Weitere Aktionen"
+        accept_all: "Alle akzeptieren"
+        accept_remaining: "Übrige akzeptieren"
+        discard: "Vorschlag verwerfen"
+        discard_confirm: "Diesen Vorschlag verwerfen? Keine seiner Änderungen wird übernommen."
+        keep_reviewing: "Weiter überprüfen"
+        leave: "Überprüfung verlassen"
+        leave_confirm: "Deine Entscheidungen wurden noch nicht übernommen. Wenn du jetzt gehst, gehen sie verloren."
+        expand_context: "Erweitern"
+        collapse_context: "Zuklappen"
+        expand_above: "Nach oben erweitern"
+        expand_below: "Nach unten erweitern"
+        no_suggestions: "Es gibt keine vorgeschlagenen Änderungen zu überprüfen."
+        needs_other_reviewer: "Du kannst diesen Beitrag nicht mehr bearbeiten, daher muss jemand anderes deinen eigenen Vorschlag genehmigen."
+        read_only: "Du kannst diesen Beitrag gerade nicht bearbeiten, daher kannst du diesen Vorschlag nur verwerfen. Möglicherweise ist der Beitrag gesperrt oder sein Thema archiviert."
+        stale_warning: "Dieser Beitrag wurde bearbeitet, nachdem der Vorschlag gemacht wurde. Die Änderungen lassen sich möglicherweise nicht mehr sauber übernehmen."
+        applied_success: "Vorgeschlagene Änderung erfolgreich übernommen."
+        discarded_success: "Vorgeschlagene Änderung verworfen."
+      banner:
+        pending_review:
+          one: "%{count} vorgeschlagene Änderung"
+          other: "%{count} vorgeschlagene Änderungen"
+        review: "Überprüfen"
+        own_pending: "Du hast eine ausstehende vorgeschlagene Änderung"
+        edit: "Bearbeiten"
+        withdraw: "Zurückziehen"
+        withdraw_confirm: "Möchtest du deinen Änderungsvorschlag wirklich zurückziehen?"
+      toast:
+        created: "Änderung vorgeschlagen!"
+        updated: "Vorschlag aktualisiert!"
+        withdrawn: "Vorschlag zurückgezogen."
+      badge:
+        title:
+          one: "%{count} Änderungsvorschlag"
+          other: "%{count} Änderungsvorschläge"

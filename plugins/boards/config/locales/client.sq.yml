@@ -15,6 +15,9 @@ sq:
         name: "Emri"
         tag_names: "Etiketat"
         category_ids: "Categories"
+      move_card_to_column:
+        source_type_topic: "Topic"
+        topic_id: "ID e temës"
     boards:
       status:
         all: "Të gjitha"

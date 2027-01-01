@@ -10,6 +10,9 @@ hr:
       yaxis: "Datum"
   discourse_ai:
     tools:
+      catalog_names:
+        upload_file: "Učitaj datoteku"
+        search: "Pretraživanje"
       presets:
         image_generation_custom:
           name: "Posebna"
@@ -43,6 +46,9 @@ hr:
           closed: "🔐"
           active: "Aktivno"
           deleted: "Izbrisao"
+        pin_states:
+          unpinned: "Odkvačeno"
+          pinned: "Zakvačeno"
         solution_post: "Članak #%{number}"
         duration_label: "Trajanje:"
         user_duration:
@@ -59,6 +65,7 @@ hr:
         approve_label: "Da"
         reject_label: "Ne"
       tool_summary:
+        discourse_upload_file: "Učitaj datoteku"
         search: "Pretraživanje"
         time: "Vrijeme"
         summarize: "Rezimirati"

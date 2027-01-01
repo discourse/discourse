@@ -330,6 +330,10 @@ ko:
           top_topics: "주요 글"
           participant_posts:
             other: "글 %{count}개"
+          summary_posts:
+            other: "글 %{formatted_number}개"
+          summary_topics:
+            other: "%{formatted_number}개의 글"
         hierarchy:
           topics_count:
             other: "%{count}개의 글"

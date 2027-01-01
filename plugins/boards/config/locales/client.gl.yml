@@ -17,6 +17,9 @@ gl:
         slug: "Localizador abreviado"
         tag_names: "Etiquetas"
         category_ids: "Categorías"
+      move_card_to_column:
+        source_type_topic: "Tema"
+        topic_id: "ID do tema"
     boards:
       status:
         all: "Todas"

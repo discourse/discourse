@@ -279,6 +279,14 @@ sr:
             one: "%{count} poruka"
             few: "%{count} poruka"
             other: "%{count} poruka"
+          summary_posts:
+            one: "%{formatted_number} poruka"
+            few: "%{formatted_number} poruka"
+            other: "%{formatted_number} poruka"
+          summary_topics:
+            one: "%{formatted_number} tema"
+            few: "%{formatted_number} tema"
+            other: "%{formatted_number} tema"
         hierarchy:
           topics_count:
             one: "%{count} tema"

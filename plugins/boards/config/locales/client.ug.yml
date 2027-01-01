@@ -17,6 +17,9 @@ ug:
         slug: "قىسقارتما"
         tag_names: "بەلگە"
         category_ids: "سەھىپە"
+      move_card_to_column:
+        source_type_topic: "تېما"
+        topic_id: "تېما كىملىكى"
     boards:
       status:
         all: "ھەممىسى"
@@ -26,6 +29,10 @@ ug:
         remove_card: "چىقىرىۋەت"
         new_topic: "يېڭى تېما..."
         title: "ئاتاق"
+        attachments:
+          title: "يۈكلەنمە"
+          browse: "ھۆججەت تاللا"
+          remove: "%{filename} نى چىقىرىۋەت"
         tags: "بەلگە"
         assigned_to: "تەقسىم قىلىندى"
         view_topic: "تېما كۆرسەت"

@@ -188,7 +188,10 @@ he:
       catalog_names:
         create_category: "יצירת קטגוריה"
         delete_category: "מחיקת קטגוריה"
+        upload_file: "העלאת קובץ"
         list_categories: "הצגת קטגוריות"
+        read: "קריאת נושא"
+        search: "חיפוש"
         list_tags: "הצגת תגיות"
       presets:
         browse_web_jina:
@@ -270,6 +273,9 @@ he:
           closed: "סגור"
           active: "פעיל"
           deleted: "נמחק"
+        pin_states:
+          unpinned: "הורד מנעיצה"
+          pinned: "נעוץ"
         solution_post: "פוסט מס׳ %{number}"
         duration_label: "משך:"
         user_duration:
@@ -442,6 +448,7 @@ he:
         edit_tag: "עריכת תגית"
         create_category: "יצירת קטגוריה"
         delete_category: "מחיקת קטגוריה"
+        discourse_upload_file: "העלאת קובץ"
         search: "חיפוש"
         tags: "הצגת תגיות"
         time: "מועד"
@@ -452,6 +459,7 @@ he:
         setting_context: "חיפוש הקשר הגדרות אתר"
         schema: "חיפוש סכמת מסד נתונים"
         search_settings: "מתבצע חיפוש בהגדרות האתר"
+        discourse_create_user: "יצירת משתמש"
         dall_e: "יצירת תמונה"
         search_meta_discourse: "חיפוש ב־Meta Discrouse"
         javascript_evaluator: "שערוך JavaScript"

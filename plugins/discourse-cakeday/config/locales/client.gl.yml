@@ -6,6 +6,10 @@
 
 gl:
   js:
+    user:
+      date_of_birth:
+        month: "Mes"
+        day: "Día"
     cakeday:
       today: "Hoxe"
       tomorrow: "Mañá"

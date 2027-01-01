@@ -15,6 +15,9 @@ bs_BA:
         name: "Ime"
         tag_names: "Oznake"
         category_ids: "Kategorije"
+      move_card_to_column:
+        source_type_topic: "Topic"
+        topic_id: "ID teme"
     boards:
       status:
         all: "Sve"

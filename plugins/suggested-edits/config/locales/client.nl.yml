@@ -1,0 +1,40 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+nl:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Voorgestelde bewerkingen"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Bron"
+        full_post:
+          added: "Toegevoegd"
+          removed: "Verwijderd"
+          status:
+            rejected: "Geweigerd"
+          undo: "Ongedaan maken"
+          keep_editing: "Blijven bewerken"
+        preview:
+          retry: "Opnieuw proberen"
+        reason: "Reden"
+        accept: "Accepteren"
+        reject: "Weigeren"
+        edit: "Bewerken"
+        save_edit: "Opslaan"
+        cancel_edit: "Annuleren"
+        edited: "Bewerkt"
+        remaining:
+          one: "%{count} resterend"
+          other: "%{count} resterend"
+        expand_context: "Uitvouwen"
+        collapse_context: "Samenvouwen"
+      banner:
+        review: "Beoordelen"
+        edit: "Bewerken"
