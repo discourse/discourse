@@ -190,7 +190,9 @@ jobs:
               bundle clean
 
           - name: pnpm install
-            run: pnpm install --frozen-lockfile --store-dir /home/discourse/.local/share/pnpm/store
+            run: |
+              pnpm install --frozen-lockfile --ignore-scripts --store-dir /home/discourse/.local/share/pnpm/store
+              node script/copy_vendored_assets.mjs
 
       - name: Checkout official plugins
         if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
@@ -393,7 +395,7 @@ jobs:
       - name: Plugins RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'plugins'
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
+          LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --exclude-pattern='*/spec/system/*' --format=progress plugins/*/spec
 
       - name: Plugins QUnit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
