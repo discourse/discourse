@@ -5,66 +5,90 @@ RSpec.describe CommonPasswords do
     expect(File.exist?(described_class::PASSWORD_FILE)).to eq(true)
   end
 
-  describe "#common_password?" do
-    subject(:common_password) { described_class.common_password? @password }
-
-    before { described_class.stubs(:redis).returns(stub_everything) }
-
+  describe ".common_password?" do
     it "returns false if password isn't in the common passwords list" do
-      described_class.stubs(:password_list).returns(stub_everything(include?: false))
-      @password = "uncommonPassword"
-      expect(common_password).to eq(false)
+      expect(described_class.common_password?("uncommonPassword")).to eq(false)
     end
 
     it "returns false if password is nil" do
-      described_class.expects(:password_list).never
-      @password = nil
-      expect(common_password).to eq(false)
+      expect(described_class.common_password?(nil)).to eq(false)
     end
 
     it "returns false if password is blank" do
-      described_class.expects(:password_list).never
-      @password = ""
-      expect(common_password).to eq(false)
+      expect(described_class.common_password?("")).to eq(false)
+      expect(described_class.common_password?("   ")).to eq(false)
     end
 
     it "returns true if password is in the common passwords list" do
-      described_class.stubs(:password_list).returns(stub_everything(include?: true))
-      @password = "password"
-      expect(common_password).to eq(true)
+      expect(described_class.common_password?("0123456789")).to eq(true)
+    end
+
+    context "with an isolated password file" do
+      around do |example|
+        Dir.mktmpdir do |dir|
+          stub_const(described_class, :PASSWORD_FILE, File.join(dir, "common-passwords.txt")) do
+            described_class.reset!
+            example.run
+          end
+        ensure
+          described_class.reset!
+        end
+      end
+
+      it "caches the loaded passwords in memory across lookups" do
+        File.write(described_class::PASSWORD_FILE, "0123456789\n")
+
+        expect(described_class.common_password?("0123456789")).to eq(true)
+
+        File.delete(described_class::PASSWORD_FILE)
+
+        expect(described_class.common_password?("0123456789")).to eq(true)
+        expect(described_class.common_password?("uncommonPassword")).to eq(false)
+      end
+
+      it "tolerates a missing password file and recovers after the retry interval" do
+        now = 100.0
+        allow(Process).to receive(:clock_gettime).and_call_original
+        allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC) { now }
+
+        expect(described_class.common_password?("0123456789")).to eq(false)
+
+        File.write(described_class::PASSWORD_FILE, "0123456789\n")
+
+        now += 30.0
+        expect(described_class.common_password?("0123456789")).to eq(false)
+
+        now += 31.0
+        expect(described_class.common_password?("0123456789")).to eq(true)
+      end
     end
   end
 
-  describe "#password_list" do
-    before { Discourse.redis.flushdb }
-    after { Discourse.redis.flushdb }
-
-    it "loads the passwords file if redis doesn't have it" do
-      Discourse.redis.without_namespace.stubs(:scard).returns(0)
-      described_class.expects(:load_passwords).returns(["password"])
-      list = described_class.password_list
-      expect(list).to respond_to(:include?)
+  describe ".preload!" do
+    around do |example|
+      Dir.mktmpdir do |dir|
+        stub_const(described_class, :PASSWORD_FILE, File.join(dir, "common-passwords.txt")) do
+          described_class.reset!
+          example.run
+        end
+      ensure
+        described_class.reset!
+      end
     end
 
-    it "doesn't load the passwords file if redis has it" do
-      Discourse.redis.without_namespace.stubs(:scard).returns(10_000)
-      described_class.expects(:load_passwords).never
-      list = described_class.password_list
-      expect(list).to respond_to(:include?)
+    it "loads the password file into memory before lookup" do
+      File.write(described_class::PASSWORD_FILE, "0123456789\n")
+
+      described_class.preload!
+      File.delete(described_class::PASSWORD_FILE)
+
+      expect(described_class.common_password?("0123456789")).to eq(true)
+      expect(described_class.common_password?("uncommonPassword")).to eq(false)
     end
 
-    it "loads the passwords file if redis has an empty list" do
-      Discourse.redis.without_namespace.stubs(:scard).returns(0)
-      described_class.expects(:load_passwords).returns([])
-      list = described_class.password_list
-      expect(list).to respond_to(:include?)
-    end
-  end
-
-  describe "missing password file" do
-    it "tolerates it" do
-      File.stubs(:readlines).with(described_class::PASSWORD_FILE).raises(Errno::ENOENT)
-      expect(described_class.common_password?("password")).to eq(false)
+    it "tolerates a missing password file" do
+      expect { described_class.preload! }.not_to raise_error
+      expect(described_class.common_password?("0123456789")).to eq(false)
     end
   end
 end
