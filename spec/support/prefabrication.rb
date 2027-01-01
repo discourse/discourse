@@ -16,7 +16,14 @@ else
   require "test_prof/before_all/adapters/active_record"
 
   TestProf::BeforeAll.configure do |config|
-    config.after(:begin) { |group| TestSetup.test_setup(group.metadata[:type]) }
+    config.after(:begin) do |group|
+      TestSetup.test_setup(group.metadata[:type])
+      SiteSetting.provider.enter_transaction if SiteSetting.provider.respond_to?(:enter_transaction)
+    end
+
+    config.after(:rollback) do
+      SiteSetting.provider.leave_transaction if SiteSetting.provider.respond_to?(:leave_transaction)
+    end
   end
 
   module Prefabrication
