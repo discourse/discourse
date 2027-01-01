@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module JsLocaleHelper
+  STATIC_JS_CACHE_SIZE = 15
+
   def self.plugin_client_files(locale_str)
     files = Dir[Rails.root.join("plugins/*/config/locales/client*.#{locale_str}.yml").to_s]
     files = files.select { |path| GlobalSetting.load_plugin?(File.basename(File.dirname(path, 3))) }
@@ -116,12 +118,15 @@ module JsLocaleHelper
     @loaded_translations = nil
     @plugin_translations = nil
     @loaded_merges = nil
+    @static_js_cache&.clear
   end
 
   if Rails.env.test?
     def self.set_translations(locale, translations)
       @loaded_translations ||= ActiveSupport::HashWithIndifferentAccess.new
       @loaded_translations[locale] = translations
+      @loaded_merges = nil
+      @static_js_cache&.clear
     end
   end
 
@@ -198,37 +203,40 @@ module JsLocaleHelper
 
   def self.output_locale(locale)
     locale_str = locale.to_s
-    fallback_locale_str = LocaleSiteSetting.fallback_locale(locale_str)&.to_s
-    translations = translations_for(locale_str)
+    prefix =
+      cached_static_js("main", locale_str) do
+        fallback_locale_str = LocaleSiteSetting.fallback_locale(locale_str)&.to_s
+        translations = translations_for(locale_str)
 
-    remove_message_formats!(translations, locale)
-    result = +<<~JS
-      const localeData = window._discourse_locale_data ??= {};
-    JS
+        remove_message_formats!(translations, locale)
+        result = +<<~JS
+          const localeData = window._discourse_locale_data ??= {};
+        JS
 
-    translations.keys.each do |l|
-      translations[l].keys.each { |k| translations[l].delete(k) unless k == "js" }
-    end
+        translations.keys.each do |l|
+          translations[l].keys.each { |k| translations[l].delete(k) unless k == "js" }
+        end
 
-    result << "localeData.translations = #{translations.to_json};\n"
-    result << "localeData.locale = '#{locale_str}';\n"
-    if fallback_locale_str && fallback_locale_str != "en"
-      result << "localeData.fallbackLocale = '#{fallback_locale_str}';\n"
-    end
+        result << "localeData.translations = #{translations.to_json};\n"
+        result << "localeData.locale = '#{locale_str}';\n"
+        if fallback_locale_str && fallback_locale_str != "en"
+          result << "localeData.fallbackLocale = '#{fallback_locale_str}';\n"
+        end
 
-    result << <<~JS
-      localeData.configureMoment = function() {
-        if(!globalThis.moment){
-          throw new Error("globalThis.moment not defined. Failed to initialize locales.")
-        }
-        #{moment_locale(locale_str)}
-        #{moment_ascii_digits}
-        #{moment_locale(locale_str, timezone_names: true)}
-        #{moment_formats}
-      }
-    JS
+        result << <<~JS
+          localeData.configureMoment = function() {
+            if(!globalThis.moment){
+              throw new Error("globalThis.moment not defined. Failed to initialize locales.")
+            }
+            #{moment_locale(locale_str)}
+            #{moment_ascii_digits}
+            #{moment_locale(locale_str, timezone_names: true)}
+        JS
 
-    result
+        result
+      end
+
+    "#{prefix}  #{moment_formats}\n}\n"
   end
 
   def self.output_client_overrides(main_locale)
@@ -256,21 +264,23 @@ module JsLocaleHelper
   end
 
   def self.output_extra_locales(bundle, locale)
-    translations = translations_for(locale)
-    locales = translations.keys
+    cached_static_js(bundle, locale) do
+      translations = translations_for(locale)
+      locales = translations.keys
 
-    locales.each do |l|
-      translations[l].keys.each do |k|
-        bundle_translations = translations[l].delete(k)
-        translations[l].deep_merge!(bundle_translations) if k == bundle
+      locales.each do |l|
+        translations[l].keys.each do |k|
+          bundle_translations = translations[l].delete(k)
+          translations[l].deep_merge!(bundle_translations) if k == bundle
+        end
       end
-    end
 
-    <<~JS
-      const localeData = window._discourse_locale_data ??= {};
-      localeData.extra ??= {};
-      localeData.extra[#{bundle.to_json}] = #{translations.to_json};
-    JS
+      <<~JS
+        const localeData = window._discourse_locale_data ??= {};
+        localeData.extra ??= {};
+        localeData.extra[#{bundle.to_json}] = #{translations.to_json};
+      JS
+    end
   end
 
   MOMENT_LOCALE_MAPPING = { "hy" => "hy-am", "ug" => "ug-cn" }
@@ -385,4 +395,21 @@ module JsLocaleHelper
   def self.join_key(prefix, key)
     prefix.blank? ? key : "#{prefix}.#{key}"
   end
+
+  def self.static_js_cache
+    @static_js_cache ||= LruRedux::ThreadSafeCache.new(STATIC_JS_CACHE_SIZE)
+  end
+  private_class_method :static_js_cache
+
+  def self.cached_static_js(bundle, locale)
+    return yield if Rails.env.development?
+
+    cache = static_js_cache
+    key = [bundle, locale.to_s]
+    cached = cache[key]
+    return cached if cached
+
+    cache[key] = yield.freeze
+  end
+  private_class_method :cached_static_js
 end
