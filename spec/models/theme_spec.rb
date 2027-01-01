@@ -992,6 +992,38 @@ RSpec.describe Theme do
 
       expect(content).to include("function migrate(settings)")
     end
+
+    it "caches the compiled bundle until inputs change" do
+      first_content, first_digest = theme.baked_js_tests_with_digest
+
+      ThemeJavascriptCompiler.expects(:new).never
+      expect(theme.baked_js_tests_with_digest).to eq([first_content, first_digest])
+
+      ThemeJavascriptCompiler.unstub(:new)
+      theme.set_field(
+        target: :tests_js,
+        type: :js,
+        name: "acceptance/some-test.js",
+        value: "assert.ok(false);",
+      )
+      theme.save!
+
+      second_content, second_digest = theme.baked_js_tests_with_digest
+      expect(second_digest).not_to eq(first_digest)
+      expect(second_content).to include("assert.ok(false);")
+
+      theme.set_field(
+        target: :extra_js,
+        type: :js,
+        name: "discourse/lib/helper.js",
+        value: "export const helperValue = 42;",
+      )
+      theme.save!
+
+      third_content, third_digest = theme.baked_js_tests_with_digest
+      expect(third_digest).not_to eq(second_digest)
+      expect(third_content).to include("helperValue = 42")
+    end
   end
 
   describe "get_setting" do
