@@ -140,6 +140,13 @@ export function testCleanup(app) {
   enableClearA11yAnnouncementsInTests();
   disableA11yLiveRegionDelaysInTests();
   resetAdminProviderCache();
+
+  for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+    const key = window.sessionStorage.key(i);
+    if (key?.startsWith("__test_")) {
+      window.sessionStorage.removeItem(key);
+    }
+  }
 }
 
 function addPretenderCallback(name, fn) {

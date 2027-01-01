@@ -1,4 +1,5 @@
 /* eslint-disable ember/no-jquery */
+import { DEBUG } from "@glimmer/env";
 import $ from "jquery";
 import { registerAdminDashboardSection } from "discourse/admin/lib/admin-dashboard-sections";
 import { registerAdminReportRelatedItemsRenderer } from "discourse/admin/lib/admin-report-related-items";
@@ -4059,7 +4060,7 @@ export function withPluginApi(apiCodeCallback, opts) {
     opts[_INTERNAL_SOURCE_KEY]
   );
 
-  if (isTesting() || isRailsTesting()) {
+  if (DEBUG && isRailsTesting()) {
     activePluginApis.add(api);
   }
 

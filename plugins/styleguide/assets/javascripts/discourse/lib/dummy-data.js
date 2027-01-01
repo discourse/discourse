@@ -5,6 +5,12 @@ let userId = 1000000;
 
 let _data;
 
+export function resetDummyData() {
+  _data = null;
+  topicId = 2000000;
+  userId = 1000000;
+}
+
 export function createData(store) {
   if (_data) {
     return _data;
