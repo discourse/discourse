@@ -136,23 +136,26 @@ RSpec.describe TestLocalProcessProvider do
     end
 
     it "invalidates snapshots when defaults are changed via set_regardless_of_locale" do
-      original_default = SiteSetting.defaults[:min_search_term_length]
+      original_default = SiteSetting.defaults[:suggested_topics_max_days_old]
 
       begin
-        SiteSetting.defaults.set_regardless_of_locale(:min_search_term_length, 1)
+        SiteSetting.defaults.set_regardless_of_locale(:suggested_topics_max_days_old, 30)
         provider.reset!(capture_snapshots: true)
 
-        expect(SiteSetting.min_search_term_length).to eq(1)
+        expect(SiteSetting.suggested_topics_max_days_old).to eq(30)
         expect_fast_reset_matches_full_refresh
       ensure
-        SiteSetting.defaults.set_regardless_of_locale(:min_search_term_length, original_default)
+        SiteSetting.defaults.set_regardless_of_locale(
+          :suggested_topics_max_days_old,
+          original_default,
+        )
       end
     end
 
     it "falls back to full refresh when full: true is passed" do
       SiteSetting.title = "Before Full Reset"
 
-      queries = track_sql_queries { provider.reset!(full: true) }
+      queries = track_sql_queries { provider.reset!(full: true, capture_snapshots: true) }
 
       expect(queries).not_to be_empty
       expect(SiteSetting.title).to eq(SiteSetting.defaults[:title])
@@ -319,23 +322,23 @@ RSpec.describe TestLocalProcessProvider do
         provider.invalidate_snapshots!
       end
     end
-  end
 
-  context "when reset! is called mid example without capture_snapshots", order: :defined do
-    temporary_theme_id = nil
+    it "does not bake rolled back records into shared snapshots on mid example reset!" do
+      temporary_theme_id = nil
 
-    it "refreshes temporary records without storing them in shared snapshots" do
-      theme = Fabricate(:theme)
-      temporary_theme_id = theme.id
+      ActiveRecord::Base.transaction(requires_new: true) do
+        theme = Fabricate(:theme)
+        temporary_theme_id = theme.id
 
-      provider.reset!(full: true)
-      provider.reset!
+        provider.reset!(full: true)
+        provider.reset!
 
-      expect(SiteSetting.theme_site_settings).to have_key(temporary_theme_id)
-    end
+        expect(SiteSetting.theme_site_settings).to have_key(temporary_theme_id)
+        raise ActiveRecord::Rollback
+      end
 
-    it "does not leak rolled back records into the next example" do
-      expect(temporary_theme_id).not_to be_nil
+      provider.reset!(capture_snapshots: true)
+
       expect(SiteSetting.theme_site_settings).not_to have_key(temporary_theme_id)
     end
   end
