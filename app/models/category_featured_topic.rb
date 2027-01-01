@@ -72,8 +72,13 @@ class CategoryFeaturedTopic < ActiveRecord::Base
 
     CategoryFeaturedTopic.transaction do
       CategoryFeaturedTopic.where(category_id: c.id).delete_all
-      results.each_with_index do |topic_id, idx|
-        c.category_featured_topics.create(topic_id: topic_id, rank: idx)
+
+      if results.present?
+        rows =
+          results.map.with_index do |topic_id, idx|
+            { category_id: c.id, topic_id: topic_id, rank: idx }
+          end
+        CategoryFeaturedTopic.insert_all!(rows, returning: false)
       end
     end
   end
