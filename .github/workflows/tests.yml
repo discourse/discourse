@@ -271,15 +271,15 @@ jobs:
             if: matrix.build_type != 'backend'
             run: bundle exec mini_capybara_driver install chromium --headless-shell
 
-          - name: Check SKIP_DB_AND_REDIS bootability
+          - name: Check SKIP_DB_AND_REDIS bootability and reload
             if: matrix.build_type == 'backend'
             run: |
-              if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner "puts 'booted successfully'"); then
+              if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner 'Rails.application.reloader.reload!; puts "booted successfully"'); then
                 echo
                 echo "---------------------------------------------"
                 echo
-                echo "::error::SKIP_DB_AND_REDIS boot failed. Make sure the database is not being accessed during the Rails boot process."
-                echo "To reproduce locally, run \`SKIP_DB_AND_REDIS=1 RAILS_DB='nonexistent' bin/rails runner \"puts 'booted successfully'\"\`."
+                echo "::error::SKIP_DB_AND_REDIS boot or Rails.application.reloader.reload! failed. See the error above and ensure the app boots and reloads without accessing the database or Redis."
+                echo "To reproduce locally, run \`CI=1 RAILS_ENV=test LOAD_PLUGINS=${LOAD_PLUGINS} SKIP_DB_AND_REDIS=1 RAILS_DB=nonexistent bin/rails runner 'Rails.application.reloader.reload!; puts \"booted successfully\"'\`."
                 echo
                 exit 1
               fi
@@ -323,19 +323,6 @@ jobs:
             run: |
               redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
               bin/rake db:check_structure_dump
-
-      - name: Check Zeitwerk reloading
-        if: matrix.build_type == 'backend'
-        run: |
-          if ! bin/rails runner 'Rails.application.reloader.reload!'; then
-            echo
-            echo "---------------------------------------------"
-            echo
-            echo "::error::Zeitwerk reload failed - the app will not be able to reload properly in development."
-            echo "To reproduce locally, run \`bin/rails runner 'Rails.application.reloader.reload!'\`."
-            echo
-            exit 1
-          fi
 
       - name: Stage the system test source map reader
         if: matrix.build_type == 'system'
