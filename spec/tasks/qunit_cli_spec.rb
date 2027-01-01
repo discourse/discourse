@@ -179,21 +179,64 @@ describe "bin/qunit" do
     expect(targets).to include("#{other_plugin_name}:2")
   end
 
-  it "does not partition plugins when filtered or running with one worker" do
+  it "partitions large plugin suites when QUNIT_PARALLEL is set in the environment" do
     140.times do |i|
       FileUtils.touch(
         Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-#{i}-test.js"),
       )
     end
 
-    single_worker = run("--target", "plugins", "--parallel", "1")
-    expect(single_worker.env["PLUGIN_TARGETS"].split(",")).to include(other_plugin_name)
+    result = run("--target", "plugins", env: { "QUNIT_PARALLEL" => "4" })
+    expect(result.status).to eq(0)
+    expect(result.env["QUNIT_PARALLEL"]).to eq("4")
+    expect(result.env["PLUGIN_TARGETS"].split(",")).to include("#{other_plugin_name}:3")
+  end
 
-    filtered = run("--target", "plugins", "--parallel", "4", "--filter", "example")
-    expect(filtered.env["PLUGIN_TARGETS"].split(",")).to include(other_plugin_name)
+  it "does not partition plugins when running with one worker" do
+    140.times do |i|
+      FileUtils.touch(
+        Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-#{i}-test.js"),
+      )
+    end
 
-    by_module = run("--target", "plugins", "--parallel", "4", "--module", "example")
-    expect(by_module.env["PLUGIN_TARGETS"].split(",")).to include(other_plugin_name)
+    result = run("--target", "plugins", "--parallel", "1")
+    expect(result.env["PLUGIN_TARGETS"].split(",")).to include(other_plugin_name)
+  end
+
+  it "does not partition plugins when filtered" do
+    140.times do |i|
+      FileUtils.touch(
+        Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-#{i}-test.js"),
+      )
+    end
+
+    result = run("--target", "plugins", "--parallel", "4", "--filter", "example")
+    expect(result.env["PLUGIN_TARGETS"].split(",")).to include(other_plugin_name)
+  end
+
+  it "does not partition plugins when targeting a module" do
+    140.times do |i|
+      FileUtils.touch(
+        Rails.root.join("plugins", other_plugin_name, "test/javascripts/unit/extra-#{i}-test.js"),
+      )
+    end
+
+    result = run("--target", "plugins", "--parallel", "4", "--module", "example")
+    expect(result.env["PLUGIN_TARGETS"].split(",")).to include(other_plugin_name)
+  end
+
+  it "rejects non-positive parallel worker counts" do
+    cli_zero = run("--target", "plugins", "--parallel", "0")
+    expect(cli_zero.status).to eq(1)
+    expect(cli_zero.err).to include("--parallel must be greater than 0")
+
+    cli_negative = run("--target", "plugins", "--parallel", "-2")
+    expect(cli_negative.status).to eq(1)
+    expect(cli_negative.err).to include("--parallel must be greater than 0")
+
+    env_zero = run("--target", "plugins", env: { "QUNIT_PARALLEL" => "0" })
+    expect(env_zero.status).to eq(1)
+    expect(env_zero.err).to include("QUNIT_PARALLEL must be greater than 0")
   end
 
   it "clears ambient PLUGIN_TARGETS for single-plugin targets" do

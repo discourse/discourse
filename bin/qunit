@@ -26,7 +26,10 @@ class QunitRunner
 
     @standalone_mode = false
 
-    @parallel = ENV["QUNIT_PARALLEL"]
+    @parallel =
+      if (parallel_env = present_string(ENV["QUNIT_PARALLEL"]))
+        positive_integer(Integer(parallel_env, exception: false), "QUNIT_PARALLEL").to_s
+      end
     @seed = ENV["QUNIT_SEED"]
     @theme_name = ENV["THEME_NAME"]
     @theme_url = ENV["THEME_URL"]
@@ -93,7 +96,7 @@ class QunitRunner
           "--parallel N",
           Integer,
           "Run tests in parallel (N workers) (env: QUNIT_PARALLEL)",
-        ) { |n| @parallel = n.to_s }
+        ) { |n| @parallel = positive_integer(n, "--parallel").to_s }
 
         opts.on("--seed SEED", "Random seed for test order (env: QUNIT_SEED)") do |seed|
           @seed = seed
@@ -659,8 +662,7 @@ class QunitRunner
   end
 
   def should_partition_plugins?
-    resolved_target == "plugins" && parallel_workers > 1 && @filter.nil? && @module.nil? &&
-      @paths.empty?
+    resolved_target == "plugins" && parallel_workers > 1 && @filter.nil? && @module.nil?
   end
 
   def plugin_targets_env
