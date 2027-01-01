@@ -1,0 +1,473 @@
+import Component from "@glimmer/component";
+import { registerDestructor } from "@ember/destroyable";
+import { action } from "@ember/object";
+import type Owner from "@ember/owner";
+import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
+import {
+  type BehaviorHandler,
+  processBehavior,
+} from "discourse/float-kit/lib/behavior-handler";
+import InlineStyles from "discourse/float-kit/lib/inline-styles";
+import { capabilities } from "discourse/services/capabilities";
+import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.ts";
+import type SheetController from "../d-sheet/controller.ts";
+import type {
+  default as ScrollController,
+  ScrollConfiguration,
+} from "./controller.ts";
+import { isKeyboardVisible } from "./focus-scroll-utils.ts";
+import GestureTrapHandler, {
+  type ScrollGestureTrap,
+} from "./gesture-trap-handler.ts";
+import isTextInput from "./is-text-input.ts";
+import KeyboardFocusHandler from "./keyboard-focus-handler.ts";
+import SafeAreaHandler from "./safe-area-handler.ts";
+import ensureScrollbarThickness from "./scrollbar-thickness.ts";
+
+interface ViewArgs extends ScrollConfiguration {
+  /** Controller yielded by the scroll root. */
+  controller: ScrollController;
+  /** Enclosing sheet used to determine the resting viewport. */
+  sheet?: SheetController | null;
+  /** Allow the browser to anchor the current scroll position. */
+  scrollAnchoring?: boolean | null;
+  /** Show the platform scrollbar. */
+  nativeScrollbar?: boolean | null;
+  /** Prevent automatic scrolling when an input gains focus. */
+  nativeFocusScrollPrevention?: boolean | null;
+  /** Allow scrolling past the edges of the content. */
+  scrollGestureOvershoot?: boolean | null;
+  /** CSS scroll padding applied to the viewport. */
+  scrollPadding?: string | null;
+  /** CSS name of the scroll-driven animation timeline. */
+  scrollTimelineName?: string | null;
+  /** Set to false while an enclosing sheet owns the gesture. */
+  scrollGesture?: "auto" | false | null;
+  /** How strictly to snap to scroll targets. */
+  scrollSnapType?: "mandatory" | "proximity" | false | null;
+  /** Keep gestures in the view at specific axes or edges. */
+  scrollGestureTrap?: ScrollGestureTrap | null;
+  /** Receive the current progress and distance as the view scrolls. */
+  onScroll?:
+    | ((
+        event: ReturnType<ScrollController["getScrollState"]> & {
+          nativeEvent: Event;
+        }
+      ) => void)
+    | null;
+  /** Customize how newly focused inputs are revealed. */
+  onFocusInside?: BehaviorHandler<"scrollIntoView", FocusEvent>;
+  /** Control keyboard dismissal when scrolling starts. */
+  onScrollStart?: BehaviorHandler<"dismissKeyboard", Event>;
+  /** The fallback for browsers without scrollend has no native event. */
+  onScrollEnd?: BehaviorHandler<never, Event | null>;
+}
+
+function notifyScroll(
+  controller: ScrollController,
+  onScroll: ViewArgs["onScroll"],
+  event: Event
+) {
+  onScroll?.({
+    ...controller.getScrollState(),
+    nativeEvent: event,
+  });
+}
+
+export default class DScrollView extends Component<{
+  Element: HTMLDivElement;
+  Args: ViewArgs;
+  Blocks: { default: [] };
+}> {
+  viewElement: HTMLElement | null = null;
+
+  keyboardHandler = new KeyboardFocusHandler(this);
+  safeAreaHandler = new SafeAreaHandler(this);
+  gestureTrapHandler = new GestureTrapHandler(this);
+  registerElement = modifier(
+    (element: HTMLElement, [controller]: [ScrollController]) => {
+      ensureScrollbarThickness(element.ownerDocument);
+      this.viewElement = element;
+      controller.registerView(element);
+      controller.setupOverflowObserver();
+
+      return () => {
+        if (this.viewElement === element) {
+          this.#clearScrollEndTimeout();
+          this.#isScrolling = false;
+          this.#restoreRepaintStyles();
+          this.keyboardHandler.cleanup();
+          this.viewElement = null;
+        }
+
+        controller.unregisterView(element);
+      };
+    }
+  );
+  manageGestureTrap = modifier<
+    HTMLElement,
+    [ViewArgs["axis"], ViewArgs["scrollGestureTrap"], ViewArgs["pageScroll"]]
+  >(() => {
+    this.gestureTrapHandler.setup();
+
+    return () => this.gestureTrapHandler.teardown();
+  });
+  manageSafeArea = modifier<
+    HTMLElement,
+    [ViewArgs["axis"], ViewArgs["safeArea"], ViewArgs["sheet"]]
+  >(() => {
+    this.safeAreaHandler.setup();
+
+    return () => this.safeAreaHandler.cleanup();
+  });
+
+  registerStartSpy = modifier((element: Element) => {
+    this.gestureTrapHandler.registerStartSpy(element);
+    return () => this.gestureTrapHandler.unregisterStartSpy(element);
+  });
+  registerEndSpy = modifier((element: Element) => {
+    this.gestureTrapHandler.registerEndSpy(element);
+    return () => this.gestureTrapHandler.unregisterEndSpy(element);
+  });
+
+  configureController = modifier(
+    (
+      _element: HTMLElement,
+      [controller, axis, pageScroll, safeArea, scrollAnimationSettings]: [
+        ScrollController,
+        ViewArgs["axis"],
+        ViewArgs["pageScroll"],
+        ViewArgs["safeArea"],
+        ViewArgs["scrollAnimationSettings"],
+      ]
+    ) => {
+      controller.configure({
+        axis,
+        pageScroll,
+        safeArea,
+        scrollAnimationSettings,
+      });
+    }
+  );
+
+  listenForPageScroll = modifier(
+    (
+      _element: HTMLElement,
+      [controller, pageScroll, onScroll]: [
+        ScrollController,
+        ViewArgs["pageScroll"],
+        ViewArgs["onScroll"],
+      ]
+    ) => {
+      if (!pageScroll || typeof onScroll !== "function") {
+        return;
+      }
+
+      const handleScroll = (event: Event) => {
+        notifyScroll(controller, onScroll, event);
+      };
+
+      document.addEventListener("scroll", handleScroll);
+
+      return () => document.removeEventListener("scroll", handleScroll);
+    }
+  );
+
+  #scrollEndTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  #isScrolling = false;
+
+  #repaintTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  #repaintStyles?: InlineStyles;
+
+  constructor(...args: [owner: Owner, args: ViewArgs]) {
+    super(...args);
+
+    const controller = this.controller;
+    controller.registerViewOwner(this);
+
+    registerDestructor(this, () => {
+      controller.unregisterViewOwner(this);
+      this.safeAreaHandler.cleanup();
+      this.gestureTrapHandler.cleanup();
+    });
+  }
+
+  get controller() {
+    return this.args.controller;
+  }
+
+  get needsSwipeTrapObserver() {
+    return this.gestureTrapHandler.needsObserver;
+  }
+
+  get viewDataAttribute() {
+    return this.#scrollAttribute(
+      "view",
+      this.controller.scrollOngoing && "scroll-ongoing",
+      this.#scrollAnimationToken
+    );
+  }
+
+  get scrollContainerDataAttribute() {
+    const {
+      nativeScrollbar = true,
+      scrollSnapType,
+      scrollGesture = "auto",
+    } = this.args;
+
+    return this.#scrollAttribute(
+      "scroll-container",
+      nativeScrollbar === true && "native-scrollbar",
+      nativeScrollbar === false && "no-scrollbar",
+      this.args.scrollAnchoring === false && "no-anchoring",
+      scrollSnapType === "proximity" && "snap-proximity",
+      scrollSnapType === "mandatory" && "snap-mandatory",
+      this.args.scrollGestureOvershoot === false && "no-overshoot",
+      this.#scrollAnimationToken,
+      this.scrollTrapX && "trap-x",
+      this.scrollTrapY && "trap-y",
+      scrollGesture !== "auto" && "no-scroll-gesture",
+      this.controller.overflowX ? "overflow-x" : "no-overflow-x",
+      this.controller.overflowY ? "overflow-y" : "no-overflow-y",
+      this.gestureTrapHandler.swipeTrapIncapable && "swipe-trap-incapable"
+    );
+  }
+
+  get #scrollAnimationToken() {
+    const { scrollAnimationSettings = { skip: "auto" } } = this.args;
+    switch (scrollAnimationSettings?.skip) {
+      case true:
+        return "scroll-skip";
+      case false:
+        return "scroll-smooth";
+      case "auto":
+        return "scroll-auto";
+    }
+
+    return null;
+  }
+
+  get combinedStyle() {
+    const { scrollPadding = "auto", scrollTimelineName = "none" } = this.args;
+    const declarations = [];
+    if (scrollPadding !== null) {
+      declarations.push(`scroll-padding: ${scrollPadding};`);
+    }
+    if (scrollTimelineName !== null && this.axis !== null) {
+      declarations.push(`scroll-timeline: ${scrollTimelineName} ${this.axis};`);
+    }
+    return declarations.length ? trustHTML(declarations.join(" ")) : undefined;
+  }
+
+  get shouldPreventNativeFocus() {
+    return this.args.nativeFocusScrollPrevention === undefined
+      ? true
+      : this.args.nativeFocusScrollPrevention;
+  }
+
+  get scrollTrapX() {
+    return this.gestureTrapHandler.xTrap;
+  }
+
+  get scrollTrapY() {
+    const handler = this.gestureTrapHandler;
+    return (
+      (!capabilities.isAndroidChromiumBrowser && handler.yTrap) ||
+      (handler.keyboardVisible && !handler.swipeTrapIncapable)
+    );
+  }
+
+  get computedTabIndex() {
+    const hasOverflow = this.controller.overflowX || this.controller.overflowY;
+    if (hasOverflow) {
+      return "0";
+    }
+    if (this.shouldPreventNativeFocus) {
+      return "-1";
+    }
+    return undefined;
+  }
+
+  get computedRole() {
+    return this.pageScroll ? undefined : "region";
+  }
+
+  get axis() {
+    return this.args.axis === undefined ? "y" : this.args.axis;
+  }
+
+  get scrollGestureTrap() {
+    return this.args.scrollGestureTrap;
+  }
+
+  get pageScroll() {
+    return this.args.pageScroll;
+  }
+
+  get safeArea() {
+    return this.args.safeArea;
+  }
+
+  get sheet() {
+    return this.args.sheet;
+  }
+
+  get startSpyDataScroll() {
+    return `spy spy-start axis-${this.axis}`;
+  }
+
+  get endSpyDataScroll() {
+    return `spy spy-end axis-${this.axis}`;
+  }
+
+  get shouldRenderSpacers() {
+    return this.axis === "y";
+  }
+
+  get startSpacerDataScroll() {
+    return this.#scrollAttribute("start-spacer");
+  }
+
+  get endSpacerDataScroll() {
+    return this.#scrollAttribute("end-spacer");
+  }
+
+  @action
+  onScrollEvent(event: Event) {
+    notifyScroll(this.controller, this.args.onScroll, event);
+
+    if (!this.#isScrolling) {
+      this.#isScrolling = true;
+      this.#handleScrollStart(event);
+      this.controller.setScrollOngoing(true);
+    }
+
+    this.#clearScrollEndTimeout();
+    this.#scrollEndTimeout = setTimeout(() => {
+      this.#scrollEndTimeout = null;
+      this.#isScrolling = false;
+      this.controller.setScrollOngoing(false);
+      if (!("onscrollend" in window)) {
+        this.handleScrollEnd(null);
+      }
+    }, 90);
+  }
+
+  @action
+  handleScrollEnd(event: Event | null) {
+    this.keyboardHandler.scrollTriggeredByFocus = false;
+
+    processBehavior({
+      nativeEvent: event,
+      defaultBehavior: {},
+      handler: this.args.onScrollEnd,
+    });
+
+    const activeElement = document.activeElement;
+    if (!capabilities.isIOS || !isTextInput(activeElement)) {
+      return;
+    }
+
+    if (this.#repaintTimeout !== null) {
+      clearTimeout(this.#repaintTimeout);
+    } else {
+      this.#repaintStyles = new InlineStyles(activeElement.style);
+      this.#repaintStyles.set("opacity", "0.9999", "important");
+    }
+
+    this.#repaintTimeout = setTimeout(() => {
+      this.#repaintTimeout = null;
+      this.#restoreRepaintStyles();
+    }, 55);
+  }
+
+  @action
+  onFocusInsideEvent(event: FocusEvent) {
+    const target = event.target;
+
+    if (target === this.viewElement) {
+      return;
+    }
+
+    const { scrollIntoView } = processBehavior({
+      nativeEvent: event,
+      defaultBehavior: { scrollIntoView: true },
+      handler: this.args.onFocusInside,
+    });
+
+    this.keyboardHandler.handleFocus(event, scrollIntoView);
+  }
+
+  @action
+  onBlurInsideEvent(event: FocusEvent) {
+    this.keyboardHandler.handleBlur(event);
+  }
+
+  #scrollAttribute(
+    part: string,
+    ...tokens: (string | false | null | undefined)[]
+  ) {
+    return [
+      part,
+      this.axis !== null && `axis-${this.axis}`,
+      this.pageScroll && "page-scroll",
+      ...tokens,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  #clearScrollEndTimeout() {
+    if (this.#scrollEndTimeout !== null) {
+      clearTimeout(this.#scrollEndTimeout);
+      this.#scrollEndTimeout = null;
+    }
+  }
+
+  #restoreRepaintStyles() {
+    if (this.#repaintTimeout !== null) {
+      clearTimeout(this.#repaintTimeout);
+      this.#repaintTimeout = null;
+    }
+
+    this.#repaintStyles?.restoreAll();
+    this.#repaintStyles = undefined;
+  }
+
+  #handleScrollStart(event: Event) {
+    const { dismissKeyboard } = processBehavior({
+      nativeEvent: event,
+      defaultBehavior: { dismissKeyboard: false },
+      handler: this.args.onScrollStart,
+    });
+
+    if (
+      dismissKeyboard &&
+      !this.keyboardHandler.scrollTriggeredByFocus &&
+      isKeyboardVisible() &&
+      this.viewElement
+    ) {
+      this.viewElement.focus({ preventScroll: true });
+    }
+  }
+
+  <template>
+    <div
+      ...attributes
+      {{mergeScrollAttributes this.viewDataAttribute}}
+      {{this.configureController
+        this.controller
+        @axis
+        @pageScroll
+        @safeArea
+        @scrollAnimationSettings
+      }}
+      {{this.listenForPageScroll this.controller @pageScroll @onScroll}}
+    >
+      {{yield}}
+    </div>
+  </template>
+}

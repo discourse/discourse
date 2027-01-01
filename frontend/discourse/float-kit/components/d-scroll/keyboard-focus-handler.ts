@@ -1,0 +1,131 @@
+import { isCloneElement } from "discourse/float-kit/lib/utils";
+import { capabilities } from "discourse/services/capabilities";
+import {
+  getFocusScrollBehavior,
+  isKeyboardVisible,
+} from "./focus-scroll-utils.ts";
+import isTextInput from "./is-text-input.ts";
+import type DScrollView from "./view.gts";
+
+type Bounds = { top: number; bottom: number };
+
+export default class KeyboardFocusHandler {
+  scrollTriggeredByFocus = false;
+
+  #view;
+  #resizeHandler?: () => void;
+  #resizeTimeout?: ReturnType<typeof setTimeout>;
+
+  constructor(view: DScrollView) {
+    this.#view = view;
+  }
+
+  handleFocus(
+    event: FocusEvent,
+    shouldScrollIntoView: boolean | null | undefined
+  ) {
+    const target = event.target;
+    if (
+      !this.#view.viewElement ||
+      !isTextInput(target) ||
+      isCloneElement(target)
+    ) {
+      return;
+    }
+
+    this.#stopListening();
+
+    const elementRect = target.getBoundingClientRect();
+    const { safeAreaHandler } = this.#view;
+    const viewBounds = safeAreaHandler.getViewBoundsWithBorder();
+
+    const reveal = () => {
+      if (!isKeyboardVisible()) {
+        return false;
+      }
+
+      this.#stopListening();
+      const viewport = safeAreaHandler.getVisualViewportBounds();
+      safeAreaHandler.update({ scrollIntoPlace: false });
+
+      if (shouldScrollIntoView) {
+        this.#scrollIntoView(elementRect, viewBounds, viewport);
+      }
+      return true;
+    };
+
+    if (reveal()) {
+      return;
+    }
+
+    this.#resizeHandler = reveal;
+    window.visualViewport?.addEventListener("resize", reveal);
+    this.#resizeTimeout = setTimeout(() => {
+      if (!reveal()) {
+        this.#stopListening();
+      }
+    }, 900);
+  }
+
+  handleBlur({ target, relatedTarget }: FocusEvent) {
+    if (!isTextInput(target) || isCloneElement(target)) {
+      return;
+    }
+
+    this.#stopListening();
+    if (!isTextInput(relatedTarget)) {
+      this.#view.safeAreaHandler.update({ safeArea: "layout-viewport" });
+    }
+  }
+
+  cleanup() {
+    this.#stopListening();
+    this.scrollTriggeredByFocus = false;
+  }
+
+  #scrollIntoView(element: Bounds, view: Bounds, viewport: Bounds) {
+    const scrollContainer = this.#view.viewElement;
+    if (!scrollContainer) {
+      return;
+    }
+
+    const scrollMarginTop = 64;
+    const scrollMarginBottom = capabilities.isAndroid ? 102 : 54;
+
+    const visibleTop = Math.max(view.top, viewport.top);
+    const visibleBottom = Math.min(view.bottom, viewport.bottom);
+
+    const spaceAbove = element.top - visibleTop;
+    const spaceBelow = visibleBottom - element.bottom;
+
+    let scrollDelta = 0;
+    if (spaceAbove < scrollMarginTop) {
+      scrollDelta = Math.max(
+        -scrollContainer.scrollTop,
+        spaceAbove - scrollMarginTop
+      );
+    } else if (spaceBelow < scrollMarginBottom) {
+      const maxScroll =
+        scrollContainer.scrollHeight -
+        scrollContainer.clientHeight -
+        scrollContainer.scrollTop;
+      scrollDelta = Math.min(maxScroll, scrollMarginBottom - spaceBelow);
+    }
+    if (scrollDelta !== 0) {
+      this.scrollTriggeredByFocus = true;
+      scrollContainer.scrollBy({
+        top: scrollDelta,
+        behavior: getFocusScrollBehavior(),
+      });
+    }
+  }
+
+  #stopListening() {
+    clearTimeout(this.#resizeTimeout);
+    this.#resizeTimeout = undefined;
+    if (this.#resizeHandler) {
+      window.visualViewport?.removeEventListener("resize", this.#resizeHandler);
+      this.#resizeHandler = undefined;
+    }
+  }
+}

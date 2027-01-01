@@ -177,7 +177,7 @@ describe "Admin Color Palettes Config Area Page" do
       within("[data-palette-id='#{regular_palette.id}']") do
         expect(page).to have_css(".theme-card__badge.--default")
       end
-      expect(page).to have_no_css(".fk-d-default-toast.-success")
+      expect(page).to have_no_css(".fk-d-default-toast--success")
 
       custom_scheme = Fabricate(:color_scheme, name: "Custom Scheme", user_selectable: true)
       admin.user_option.update!(

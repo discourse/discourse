@@ -134,6 +134,12 @@ RSpec.describe "Styleguide Smoke Test" do
         body_text: "foo",
       },
       {
+        href: "/molecules/sheets",
+        title: "Sheets",
+        body: ".styleguide-example__body button",
+        body_text: "Open bottom sheet",
+      },
+      {
         href: "/molecules/toasts",
         title: "Toasts",
         body: ".styleguide__component-actions button",
@@ -376,6 +382,30 @@ RSpec.describe "Styleguide Smoke Test" do
 
     expect(page).to have_css(".page-not-found")
     expect(styleguide).to have_no_heading("Styleguide")
+  end
+
+  it "shows the UI kit source for each sheet preset" do
+    visit "/styleguide/molecules/sheets"
+
+    { bottom: "d-bottom-sheet", card: "d-card", stacks: "d-stack" }.each do |example, component|
+      title = I18n.t("js.styleguide.sections.sheets.#{example}")
+      styleguide.toggle_example_source(title)
+      expect(styleguide).to have_example_source(title, text: "discourse/ui-kit/#{component}")
+    end
+  end
+
+  it "lets users open a nested sheet and return to the first sheet in Arabic" do
+    SiteSetting.default_locale = "ar"
+    visit "/styleguide/molecules/sheets"
+
+    styleguide.click_sheet_action(:open_stack)
+    expect(styleguide).to have_focused_stack_level(1)
+
+    styleguide.click_sheet_action(:open_nested)
+    expect(styleguide).to have_focused_stack_level(2)
+
+    styleguide.click_sheet_action(:close_nested)
+    expect(styleguide).to have_focused_stack_level(1)
   end
 
   it "renders the drag and drop examples across all groups" do

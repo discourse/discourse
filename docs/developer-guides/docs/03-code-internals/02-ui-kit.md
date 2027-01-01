@@ -159,6 +159,34 @@ Keep `DReorderableList` as close to its default look as possible, so that every 
 
 `DModal` and `DModalCancel` render modals; see the [DModal API](12-dmodal-api.md). `DDropdownMenu` renders the content of a menu opened through the `menu` service. `DConditionalInElement` renders its block into `@element` elsewhere in the DOM, or in place when `@inline` is set.
 
+### Sheets
+
+Use `DBottomSheet` for a task that slides up from the bottom, `DCard` for a centered dialog, and `DStack` when the user can open another dialog from the current one. All three expose the same trigger, content, and dismissal controls.
+
+```gjs
+import DBottomSheet from "discourse/ui-kit/d-bottom-sheet";
+import { i18n } from "discourse-i18n";
+
+<template>
+  <DBottomSheet as |sheet|>
+    <sheet.Trigger>{{@openLabel}}</sheet.Trigger>
+    <sheet.Content as |content|>
+      <content.Title>{{@title}}</content.Title>
+      <content.Description>{{@description}}</content.Description>
+      <content.Trigger @action="dismiss">{{i18n "close"}}</content.Trigger>
+    </sheet.Content>
+  </DBottomSheet>
+</template>
+```
+
+Pass translated text to the example. `content.Title` names the dialog and the optional `content.Description` supplies supporting text. If there is no visible title, pass `aria-label` to `sheet.Content`. Attributes on the outer component target the root in the page, while attributes on `sheet.Content` target the dialog rendered in the portal.
+
+- Use `@defaultPresented` to open a sheet initially. To control it from a parent, pass both `@presented` and `@onPresentedChange` and update the parent state when the sheet requests a change.
+- A bottom sheet with `@expandable={{true}}` opens partway. Call `content.expand` to expand it and put long content in `content.ScrollArea`.
+- In a stack, open the next level with `content.Stack`. Give each level its own title. Dismissing a level restores focus to the previous one.
+
+Try the examples and inspect their source at `/styleguide/molecules/sheets`.
+
 ## Helpers
 
 `d-icon`, `d-icon-or-image`, `d-emoji`, `d-replace-emoji`, `d-format-date`, `d-format-duration`, `d-number`, `d-age-with-tooltip`, `d-dasherize`, `d-dir-span`, `d-unique-id`, `d-base-path`, `d-loading-spinner`, `d-element` (a typed wrapper for a chosen tag, so attributes and modifiers are checked against the right element), and `d-concat-class` (join class names, dropping falsy ones).

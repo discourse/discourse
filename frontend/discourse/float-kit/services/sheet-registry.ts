@@ -1,0 +1,220 @@
+import Service, { service } from "@ember/service";
+import type Controller from "discourse/float-kit/components/d-sheet/controller";
+import acquireInert from "discourse/float-kit/lib/inert";
+import InlineStyles from "discourse/float-kit/lib/inline-styles";
+import type SheetLayerStoreService from "discourse/float-kit/services/sheet-layer-store";
+
+const FIXED_ELEMENT_SELECTOR = '[data-d-sheet~="view"]';
+
+/** Coordinates page scrolling and accessibility across active and retained sheet views. */
+export default class SheetRegistry extends Service {
+  @service declare sheetLayerStore: SheetLayerStoreService;
+
+  #scrollLock?: ReturnType<typeof lockPageScroll>;
+  #deactivatedViewState = new WeakMap<
+    HTMLElement,
+    {
+      ariaHidden: string | null;
+      releaseInert?: () => void;
+    }
+  >();
+
+  willDestroy(): void {
+    super.willDestroy();
+
+    this.sheetLayerStore.cleanupInert();
+    this.#scrollLock?.release();
+    this.#scrollLock = undefined;
+  }
+
+  /** Activate a sheet, even if its view has yet to mount. */
+  register(controller: Controller): void {
+    if (this.sheetLayerStore.hasSheet(controller)) {
+      return;
+    }
+
+    this.sheetLayerStore.registerSheet(controller);
+
+    this.#updateScrollLock(controller.id, controller.inertOutside);
+    this.#syncView(controller.view, controller.inertOutside);
+    this.sheetLayerStore.recalculateInertOutside();
+  }
+
+  /** Release the layer and report whether this controller owned it. */
+  unregister(controller: Controller): boolean {
+    if (this.isDestroying || !this.sheetLayerStore.hasSheet(controller)) {
+      return false;
+    }
+
+    this.#deactivateView(controller.view);
+    this.#updateScrollLock(controller.id, false);
+    this.sheetLayerStore.unregisterSheet(controller);
+    this.sheetLayerStore.recalculateInertOutside();
+    return true;
+  }
+
+  /** Restore focus inside the sheet if it becomes modal while open. */
+  updateInertOutside(controller: Controller, inertOutside: boolean): void {
+    if (!this.sheetLayerStore.hasSheet(controller)) {
+      return;
+    }
+
+    const recoverFocus =
+      Boolean(inertOutside) && !this.#scrollLock?.owners.has(controller.id);
+    this.#updateScrollLock(controller.id, inertOutside);
+    this.#syncView(controller.view, inertOutside);
+    this.sheetLayerStore.recalculateInertOutside({ recoverFocus });
+  }
+
+  /** Initialize keyboard navigation and scroll compensation for a mounted view. */
+  viewRegistered(controller: Controller, view: HTMLElement): void {
+    // Browsers can insert an empty scroll container into the tab order before the focus guard.
+    view
+      .querySelector(":scope > [data-d-sheet~='secondary-scroll-trap']")
+      ?.setAttribute("tabindex", "-1");
+
+    if (!this.sheetLayerStore.hasSheet(controller)) {
+      this.#scrollLock?.compensate(view);
+      view.removeAttribute("aria-modal");
+      return;
+    }
+
+    this.#syncView(view, controller.inertOutside);
+    this.sheetLayerStore.recalculateInertOutside();
+  }
+
+  /** Find the nearest active ancestor without matching the sheet itself. */
+  findContainingSheet(
+    element: Element | null,
+    excludedController?: Controller
+  ): Controller | null {
+    return this.sheetLayerStore.findContainingSheet(
+      element,
+      excludedController
+    );
+  }
+
+  #updateScrollLock(id: string, shouldLock: boolean) {
+    if (shouldLock) {
+      this.#scrollLock ??= lockPageScroll();
+      this.#scrollLock.owners.add(id);
+    } else if (
+      this.#scrollLock?.owners.delete(id) &&
+      !this.#scrollLock.owners.size
+    ) {
+      this.#scrollLock.release();
+      this.#scrollLock = undefined;
+    }
+  }
+
+  #syncView(view: HTMLElement | null, inertOutside: boolean) {
+    if (!view) {
+      return;
+    }
+
+    this.#restoreView(view);
+    this.#scrollLock?.compensate(view);
+
+    if (inertOutside) {
+      view.setAttribute("aria-modal", "true");
+    } else {
+      view.removeAttribute("aria-modal");
+    }
+  }
+
+  #deactivateView(view: HTMLElement | null) {
+    if (!view) {
+      return;
+    }
+
+    if (!this.#deactivatedViewState.has(view)) {
+      this.#deactivatedViewState.set(view, {
+        ariaHidden: view.ariaHidden,
+        releaseInert: acquireInert(view),
+      });
+    }
+
+    view.ariaHidden = "true";
+    view.removeAttribute("aria-modal");
+  }
+
+  #restoreView(view: HTMLElement) {
+    const state = this.#deactivatedViewState.get(view);
+    if (!state) {
+      return;
+    }
+
+    if (view.ariaHidden === "true") {
+      view.ariaHidden = state.ariaHidden;
+    }
+    state.releaseInert?.();
+    this.#deactivatedViewState.delete(view);
+  }
+}
+
+function lockPageScroll() {
+  const { scrollX, scrollY } = window;
+  const root = document.documentElement;
+  const { scrollbarGutter } = getComputedStyle(root);
+  const x = scrollbarGutter?.includes("stable")
+    ? 0
+    : window.innerWidth - root.clientWidth;
+  const y = window.innerHeight - root.clientHeight;
+
+  const { paddingRight, paddingBottom } = getComputedStyle(document.body);
+  const bodyStyles = new InlineStyles(document.body.style);
+  bodyStyles.set("overflow-x", "hidden");
+  bodyStyles.set("overflow-y", "hidden");
+  if (x > 0) {
+    bodyStyles.set("padding-right", `${parseFloat(paddingRight) + x}px`);
+  }
+  if (y > 0) {
+    bodyStyles.set("padding-bottom", `${parseFloat(paddingBottom) + y}px`);
+  }
+
+  const styles = new Map<HTMLElement, InlineStyles>([
+    [document.body, bodyStyles],
+  ]);
+  function compensate(element: HTMLElement) {
+    let overrides = styles.get(element);
+    if (!overrides) {
+      overrides = new InlineStyles(element.style);
+      styles.set(element, overrides);
+    }
+    overrides.set("--x-collapsed-scrollbar-thickness", `${x}px`);
+    overrides.set("--y-collapsed-scrollbar-thickness", `${y}px`);
+  }
+
+  for (const element of document.querySelectorAll<HTMLElement>(
+    FIXED_ELEMENT_SELECTOR
+  )) {
+    compensate(element);
+  }
+
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let resumeAt = 0;
+  const handleResize = () => {
+    resumeAt = performance.now() + 50;
+  };
+
+  const handleScroll = () => {
+    if (performance.now() >= resumeAt) {
+      window.scrollTo(scrollX, scrollY);
+    }
+  };
+
+  window.addEventListener("resize", handleResize, { signal });
+  window.addEventListener("scroll", handleScroll, { signal });
+
+  return {
+    owners: new Set<string>(),
+    compensate,
+    release() {
+      listeners.abort();
+      for (const overrides of styles.values()) {
+        overrides.restoreAll();
+      }
+    },
+  };
+}

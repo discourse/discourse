@@ -23,6 +23,22 @@ module PageObjects
         has_no_css?(".styleguide-contents .d-page-header__title", text: text)
       end
 
+      def click_sheet_action(action)
+        label =
+          I18n.t("js.styleguide.sections.sheets.#{action}", locale: SiteSetting.default_locale)
+        click_button(label, exact: true)
+      end
+
+      def has_focused_stack_level?(level)
+        label =
+          I18n.t(
+            "js.styleguide.sections.sheets.level",
+            level: level,
+            locale: SiteSetting.default_locale,
+          )
+        has_css?(".d-stack__view[aria-labelledby]:focus-within h2", exact_text: label)
+      end
+
       def has_breadcrumb?(text)
         has_css?(".styleguide-contents .d-breadcrumbs__item", text: text)
       end

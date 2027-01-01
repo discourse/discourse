@@ -1,119 +1,234 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import { trackedSet } from "@ember/reactive/collections";
+import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import type DToastInstance from "discourse/float-kit/lib/d-toast-instance";
-import autoCloseToast from "discourse/float-kit/modifiers/auto-close-toast";
-import deprecated from "discourse/lib/deprecated";
-import { getMaxAnimationTimeMs } from "discourse/lib/swipe-events";
+import registerSheetLayer from "discourse/float-kit/modifiers/register-sheet-layer";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dSwipe, { type SwipeState } from "discourse/ui-kit/modifiers/d-swipe";
-
-const VELOCITY_THRESHOLD = -1.2;
+import DSheet from "./d-sheet.ts";
 
 interface DToastSignature {
   Args: {
     /** The toast instance to render. */
     toast: DToastInstance;
+    /** Visible toasts in stacking order, excluding those already dismissing. */
+    presentedToasts?: readonly DToastInstance[];
+    /** Position among mounted toasts, including those still animating out. */
+    stackIndex?: number;
+    /** Called when the sheet transitions between travel states. */
+    onTravelStatusChange?: (status: string) => void;
   };
 }
 
-/**
- * Renders a single active toast instance and owns its interactive behavior:
- * swipe-up to dismiss and, when the instance enables auto-close, a progress bar
- * that counts down to closing. The visible body is the instance's configured
- * component (`DDefaultToast` by default). It is mounted once per active toast by
- * `DToasts`, which iterates the `toasts` service.
- */
 export default class DToast extends Component<DToastSignature> {
-  @tracked progressBar?: HTMLElement;
+  setStackOrder = modifier((element: HTMLElement) => {
+    element.style.setProperty("--z-index", String(this.args.stackIndex ?? 0));
+  });
 
-  get duration() {
-    const duration = this.args.toast.options.duration;
-
-    if (duration === "extra-long") {
-      return 15000;
-    } else if (duration === "long") {
-      return 5000;
-    } else if (duration === "short") {
-      return 3000;
-    } else {
-      deprecated(
-        "Using an integer for the duration property of the d-toast component is deprecated. Use `short`, `long` or `extra-long` instead.",
-        { id: "float-kit.d-toast.duration" }
-      );
-
-      return duration;
-    }
-  }
-
-  @action
-  registerProgressBar(element: HTMLElement) {
-    this.progressBar = element;
-  }
-
-  @action
-  async didSwipe(state: SwipeState) {
-    if (state.deltaY >= 0) {
-      this.#animateWrapperPosition(state.element, 0);
+  measureHeight = modifier((element: HTMLElement) => {
+    if (!this.isFront) {
       return;
     }
 
-    if (state.velocityY < VELOCITY_THRESHOLD) {
-      await this.#close(state.element);
+    const { toast } = this.args;
+    const measure = () => {
+      toast.height = element.offsetHeight;
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+
+    return () => {
+      observer.disconnect();
+      toast.height = 0;
+    };
+  });
+
+  // CSS animations can finish while the toast is still opening, or be disabled entirely.
+  autoClose = modifier(() => {
+    if (!this.args.toast.options.autoClose || this.#isPaused) {
+      // Replace the last cleanup so a later update cannot subtract paused time.
+      return () => {};
+    }
+
+    const remaining = this.#remaining ?? this.args.toast.duration;
+    const startedAt = performance.now();
+    const timer = setTimeout(
+      () => this.handlePresentedChange(false),
+      remaining
+    );
+
+    return () => {
+      clearTimeout(timer);
+      this.#remaining = Math.max(
+        0,
+        remaining - (performance.now() - startedAt)
+      );
+    };
+  });
+
+  #remaining?: number;
+  #hovered = tracked(false);
+  #touches = trackedSet<number>();
+  #travelStatus = tracked("idleOutside");
+
+  get presented() {
+    return !this.args.toast.dismissed;
+  }
+
+  get isFront() {
+    const front = this.args.presentedToasts?.at(-1);
+    return this.presented && (!front || this.args.toast === front);
+  }
+
+  get innerStyles() {
+    const { presentedToasts, toast } = this.args;
+    const distance =
+      this.presented && presentedToasts
+        ? presentedToasts.length - 1 - presentedToasts.indexOf(toast)
+        : 0;
+    return trustHTML(`--distance-from-front: ${distance}`);
+  }
+
+  get clampingStyles() {
+    const height = this.isFront ? 0 : this.args.presentedToasts?.at(-1)?.height;
+    return height
+      ? trustHTML(`max-height: ${height}px; overflow: hidden;`)
+      : trustHTML("");
+  }
+
+  get enteringAnimationSettings() {
+    return this.isFront ? null : { contentMove: false, duration: 400 };
+  }
+
+  get toastContainer() {
+    return document.querySelector(".fk-d-toasts");
+  }
+
+  get #isPaused() {
+    return (
+      !this.isFront ||
+      this.#hovered.value ||
+      this.#touches.size > 0 ||
+      this.#travelStatus.value !== "idleInside"
+    );
+  }
+
+  get progressBarStyle() {
+    const styles = [
+      `animation-duration: ${this.args.toast.duration}ms`,
+      `animation-play-state: ${this.#isPaused ? "paused" : "running"}`,
+    ];
+
+    return trustHTML(styles.join("; "));
+  }
+
+  @action
+  handleTravelStatusChange(status: string) {
+    this.#travelStatus.value = status;
+
+    if (status === "idleOutside") {
+      this.#hovered.value = false;
+      this.#touches.clear();
+    }
+
+    this.args.onTravelStatusChange?.(status);
+  }
+
+  @action
+  handleTouch({ pointerType, pointerId, type }: PointerEvent) {
+    if (pointerType !== "touch") {
+      return;
+    }
+
+    if (type === "pointerdown") {
+      this.#touches.add(pointerId);
     } else {
-      await this.#animateWrapperPosition(state.element, state.deltaY);
+      this.#touches.delete(pointerId);
     }
   }
 
   @action
-  async didEndSwipe(state: SwipeState) {
-    if (state.velocityY < VELOCITY_THRESHOLD) {
-      await this.#close(state.element);
-    } else {
-      await this.#animateWrapperPosition(state.element, 0);
+  handleHover(event: PointerEvent) {
+    if (event.pointerType === "mouse") {
+      this.#hovered.value = event.type === "pointerenter";
     }
   }
 
-  async #close(element: HTMLElement) {
-    await this.#closeWrapperAnimation(element);
-    this.args.toast.close();
-  }
-
-  async #closeWrapperAnimation(element: HTMLElement) {
-    await element.animate([{ transform: "translateY(-150px)" }], {
-      fill: "forwards",
-      duration: getMaxAnimationTimeMs(),
-    }).finished;
-  }
-
-  async #animateWrapperPosition(element: HTMLElement, position: number) {
-    await element.animate([{ transform: `translateY(${position}px)` }], {
-      fill: "forwards",
-    }).finished;
+  @action
+  handlePresentedChange(presented: boolean) {
+    this.args.toast.dismissed = !presented;
   }
 
   <template>
-    <output
-      class={{dConcatClass "fk-d-toast" @toast.options.class}}
-      data-test-duration={{this.duration}}
-      role={{if @toast.options.autoClose "status" "log"}}
-      {{autoCloseToast
-        close=@toast.close
-        duration=this.duration
-        progressBar=this.progressBar
-        enabled=@toast.options.autoClose
-      }}
-      {{dSwipe onDidSwipe=this.didSwipe onDidEndSwipe=this.didEndSwipe}}
+    {{! eslint-disable ember/template-no-pointer-down-event-binding }}
+    <DSheet.Root
+      @inertOutside={{false}}
+      @onClosed={{@toast.close}}
+      @onPresentedChange={{this.handlePresentedChange}}
+      @presented={{this.presented}}
+      as |sheet|
     >
-      <@toast.options.component
-        @close={{@toast.close}}
-        @data={{@toast.options.data}}
-        @onRegisterProgressBar={{this.registerProgressBar}}
-        @showProgressBar={{and
-          @toast.options.showProgressBar
-          @toast.options.autoClose
-        }}
-      />
-    </output>
+      <DSheet.Portal @container={{this.toastContainer}}>
+        <DSheet.View
+          class={{dConcatClass
+            "d-toast d-toast--top"
+            (if
+              @toast.options.data.theme
+              (concat "d-toast--" @toast.options.data.theme)
+            )
+            @toast.options.class
+          }}
+          inert={{unless this.isFront true}}
+          @bottomColorHint={{false}}
+          @contentPlacement="top"
+          @enteringAnimationSettings={{this.enteringAnimationSettings}}
+          @onClickOutside={{hash dismiss=false stopOverlayPropagation=false}}
+          @onEscapeKeyDown={{hash
+            dismiss=this.isFront
+            stopOverlayPropagation=this.isFront
+          }}
+          @onPresentAutoFocus={{hash focus=false}}
+          @onTravelStatusChange={{this.handleTravelStatusChange}}
+          @sheet={{sheet}}
+          {{registerSheetLayer}}
+          {{this.setStackOrder}}
+        >
+          <DSheet.Content @sheet={{sheet}} as |ContentTag|>
+            <DSheet.SpecialWrapper.Root
+              class="d-toast__content"
+              @sheet={{sheet}}
+              @tag={{ContentTag}}
+            >
+              <DSheet.SpecialWrapper.Content
+                class="d-toast__inner-content"
+                data-front={{if this.isFront "true" "false"}}
+                data-presented={{if this.presented "true" "false"}}
+                style={{this.innerStyles}}
+                {{this.autoClose}}
+                {{on "pointerenter" this.handleHover}}
+                {{on "pointerleave" this.handleHover}}
+                {{on "pointerdown" this.handleTouch}}
+                {{on "pointerup" this.handleTouch}}
+                {{on "pointercancel" this.handleTouch}}
+              >
+                <@toast.options.component
+                  style={{this.clampingStyles}}
+                  @close={{sheet.requestDismiss}}
+                  @data={{@toast.options.data}}
+                  @isFront={{this.isFront}}
+                  @progressBarStyle={{this.progressBarStyle}}
+                  @toast={{@toast}}
+                  {{this.measureHeight}}
+                />
+              </DSheet.SpecialWrapper.Content>
+            </DSheet.SpecialWrapper.Root>
+          </DSheet.Content>
+        </DSheet.View>
+      </DSheet.Portal>
+    </DSheet.Root>
   </template>
 }
