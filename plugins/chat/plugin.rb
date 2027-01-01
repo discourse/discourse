@@ -554,6 +554,8 @@ after_initialize do
   end
 
   on(:user_added_to_group) do |user, group|
+    next if !user.seen_before?
+
     Chat::AutoJoinChannels.call(params: { user_id: user.id }) do |result|
       on_exceptions do |exception|
         Rails.logger.warn(
