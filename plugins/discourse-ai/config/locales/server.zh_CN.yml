@@ -389,6 +389,7 @@ zh_CN:
         create_tag: "创建标签"
         delete_category: "删除类别"
         edit_category: "更新类别"
+        get_current_user: "获取当前用户"
         list_categories: "列出类别"
         list_tags: "列出标签"
       presets:
@@ -930,6 +931,18 @@ zh_CN:
           max_invocations:
             name: "最大调用次数"
             description: "此工具在一次代理回合中可运行的最大次数；留空则无限制。"
+        discourse_list_groups:
+          read_private:
+            name: "阅读私信"
+        discourse_get_group:
+          read_private:
+            name: "阅读私信"
+        discourse_list_group_members:
+          read_private:
+            name: "阅读私信"
+        discourse_list_group_posts:
+          read_private:
+            name: "阅读私信"
         discourse_get_post_replies:
           read_private:
             name: "阅读私信"
@@ -942,7 +955,16 @@ zh_CN:
         discourse_list_user_posts:
           read_private:
             name: "阅读私信"
+        discourse_list_user_actions:
+          read_private:
+            name: "阅读私信"
+        discourse_list_directory_items:
+          read_private:
+            name: "阅读私信"
         discourse_get_topic_view_stats:
+          read_private:
+            name: "阅读私信"
+        discourse_search_tag_groups:
           read_private:
             name: "阅读私信"
         discourse_list_latest_posts:
@@ -1022,6 +1044,7 @@ zh_CN:
         set_slow_mode: "设置慢速模式"
         move_posts: "移动帖子"
         grant_badge: "授予徽章"
+        discourse_current_user_get: "获取当前用户"
         list_reviewables: "列出审核队列"
         perform_reviewable_action: "审核队列操作"
         add_reviewable_note: "添加审核队列备注"
@@ -1089,6 +1112,7 @@ zh_CN:
         set_topic_timer: "为某个话题设置关闭、打开、删除或顶帖的定时器"
         move_posts: "将帖子移动到新话题或现有话题"
         grant_badge: "向用户授予徽章"
+        discourse_current_user_get: "识别 AI 智能体正在协助的用户"
         list_reviewables: "列出待审核队列条目，可选择筛选"
         perform_reviewable_action: "对审核队列条目执行操作"
         add_reviewable_note: "向审核队列条目添加备注"
@@ -1153,6 +1177,7 @@ zh_CN:
         set_slow_mode: "在话题 %{topic_id} 上设置慢速模式（%{slow_mode_seconds}s）"
         move_posts: "将帖子 %{post_ids} 从话题 %{topic_id} 中移出"
         grant_badge: "向 %{username} 授予徽章 '%{badge_name}'"
+        discourse_current_user_get: "已识别 AI 智能体正在协助的用户"
         list_reviewables: "列出审核队列条目（类型：%{type}）"
         perform_reviewable_action: "对可审核的 %{reviewable_id} 执行%{action}"
         add_reviewable_note: "正在向可审核 %{reviewable_id} 添加备注"
@@ -1408,6 +1433,9 @@ zh_CN:
           invalid_value: "无效值：%{error}"
           failed: "无法更改站点设置。"
         success: "站点设置 %{setting_name} 已更改为 '%{value}'。"
+      get_current_user:
+        errors:
+          not_allowed: "当前没有已登录的用户可供识别。"
       list_upcoming_changes:
         errors:
           not_allowed: "只有管理员才能查看即将发生的变更。"

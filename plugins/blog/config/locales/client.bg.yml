@@ -22,6 +22,7 @@ bg:
         column_status: Статус
         path_formats:
           custom: По избор
+        theme_description: Описание
         edit: Редактирай
         preview: Преглед
         import: Импорт

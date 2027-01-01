@@ -47,3 +47,9 @@ bg:
       chat_pm_body: "%{link}\n\n%{message}"
     notify_moderators:
       chat_pm_body: "%{link}\n\n%{message}"
+  user_notifications:
+    chat_summary:
+      subject:
+        private_email_improved:
+          one: "Ново съобщение"
+          other: "Нови съобщения"

@@ -299,6 +299,11 @@ pl_PL:
     transcript:
       default_thread_title: "Wątek"
       split_thread_range: "wiadomości od %{start} do %{end} z %{total}"
+      more_replies:
+        one: "%{count} odpowiedź więcej znajduje się w [wątku czatu](%{url})."
+        few: "%{count} odpowiedzi więcej znajdują się w [wątku czatu](%{url})."
+        many: "%{count} odpowiedzi więcej znajduje się w [wątku czatu](%{url})."
+        other: "%{count} odpowiedzi więcej znajduje się w [wątku czatu](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:

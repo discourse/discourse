@@ -2102,6 +2102,21 @@ ko:
     filter_controls:
       reset: "리셋"
       sort_label: "정렬 기준"
+    d_select:
+      placeholder: "선택..."
+      search_placeholder: "검색…"
+      no_results: "검색된 결과가 없습니다"
+      aria_label: "옵션"
+      footer_label: "작업"
+      minimum:
+        other: "항목을 %{count}개 이상 선택하세요."
+      option_added: "%{item}에 추가됨"
+      retry: "재시도"
+      results_count:
+        other: "%{count}개의 결과"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "없음"
     shared_drafts:
       title: "공유 초안"
       notice: "이 글은 공유 초안을 게시할 수 있는 사용자만 볼 수 있습니다."
@@ -2258,35 +2273,13 @@ ko:
       post_approved: "게시물이 승인되었습니다"
       reviewable_items: "검토가 필요한 항목"
       watching_first_post_label: "새 글"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description} "
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description} "
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_consolidated_description:
         other: "내 게시물 중 %{count}개를 좋아합니다"
-      liked_consolidated: "<span>%{username}</span> %{description} "
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> 님이 초대를 수락했습니다"
-      moved_post: "<span>%{username}</span> 님이 %{description} 게시물을 이동했습니다"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "'%{description}' 획득"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>새 글</span> %{description}"
       membership_request_accepted: "'%{group_name}' 멤버십이 승인되었습니다"
       membership_request_consolidated:
         other: "'%{group_name}'의 진행 중인 멤버십 요청 %{count}건"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       admin_problems: "사이트 대시 보드에 대한 새로운 조언"
       dismiss_confirmation:
         body:
@@ -3680,7 +3673,6 @@ ko:
     mobile_tab_bar:
       new_topic: "새 글"
       create: "만들기"
-      more: "더 보기"
       back: "뒤로"
       topics: "글"
       drafts:

@@ -368,10 +368,26 @@ pt_BR:
           one: "Aplicar %{count} sugestão"
           other: "Aplicar %{count} sugestões"
         refresh: "Atualizar"
+        rescan:
+          title:
+            one: "%{count} sugestão precisa ser atualizada"
+            other: "%{count} sugestões precisam ser atualizadas"
+          description: "Algumas ações não estão mais disponíveis. Verifique novamente todos os itens afetados."
+          action: "Verificar novamente"
+          confirm:
+            one: "Verificar novamente %{count} item com uma ação indisponível? Isso pode usar créditos de IA. Nenhuma ação de moderação será aplicada."
+            other: "Verificar novamente %{count} itens com ações indisponíveis em toda a fila? Isso pode usar créditos de IA. Nenhuma ação de moderação será aplicada."
+          running: "Verificando novamente sugestões com ações indisponíveis…"
+          running_progress: "Verificando novamente sugestões com ações indisponíveis: %{done} de %{total} concluídas. Você pode sair desta página."
+          deferred:
+            one: "A IA não conseguiu atualizar %{count} sugestão. Você pode tentar novamente após um intervalo de 10 minutos."
+            other: "A IA não conseguiu atualizar %{count} sugestões. Você pode tentar novamente após um intervalo de 10 minutos."
+        eligible_only: "Somente elegíveis"
         select_all: "Selecionar elegíveis nesta página"
         select_item: "Selecionar item de revisão %{id}"
         open_item: "Abrir item de revisão %{id}"
         none: "Não há itens de revisão pendentes correspondentes."
+        none_eligible: "Nenhum item correspondente é elegível para ações em massa."
         user_conflict: "Ações conflitantes selecionadas para %{users}."
         confirm:
           one: "Aplicar a ação sugerida a %{count} item de revisão?"
@@ -411,7 +427,6 @@ pt_BR:
           one: "%{scanned} de %{count} item verificado"
           other: "%{scanned} de %{count} itens verificados"
         all: "Todas"
-        in_filter: "No filtro:"
         scan_remaining: "Verificar restantes"
         pause_scan: "Pausar verificação"
         instructions: "Instruções da IA"
@@ -434,7 +449,7 @@ pt_BR:
           rescan_uncertain:
             one: "Verificar novamente %{count} item incerto"
             other: "Verificar novamente %{count} itens incertos"
-          rescan_description: "Usa o modelo quando você salvar. Nenhuma ação é aplicada."
+          rescan_description: "Usa o modelo de IA quando você salva e pode consumir créditos. Nenhuma ação de moderação é aplicada."
           rescan_failed: "Configurações salvas, mas não foi possível iniciar a nova verificação."
           saved_and_rescanning: "Salvo. Verificando novamente os itens incertos."
       copied: "Copiou"
@@ -867,6 +882,7 @@ pt_BR:
         cached_results_notice: "Exibindo resultados em cache gerados %{relative_time}."
         model_progress:
           loading: "Carregando progresso da tradução"
+          timeout: "O progresso da tradução está demorando mais que o esperado. Tente novamente."
           overview_label: "Progresso da tradução por tipo de conteúdo"
           detail:
             loading: "Carregando detalhes de %{target}..."
@@ -1432,6 +1448,7 @@ pt_BR:
           mcp_group_count: "%{name}, %{count} de %{total} ferramentas selecionadas"
           mcp_group_ratio: "%{count} / %{total}"
           mcp_tool_unavailable: "No momento, o servidor MCP não disponibiliza esta ferramenta."
+          tool_unavailable: "Indisponível neste site no momento. O agente não a usará até que esteja disponível novamente."
           mcp_use_server: "Usar as ferramentas deste servidor quando estiverem disponíveis"
           mcp_no_tools: "No momento, o servidor não disponibiliza nenhuma ferramenta."
           mcp_server_assigned: "Atribuiu"

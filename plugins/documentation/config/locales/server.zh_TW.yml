@@ -14,3 +14,9 @@ zh_TW:
         reason: "原因"
   documentation:
     all_topics: "所有話題"
+  discourse_ai:
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "讀取私人內容"

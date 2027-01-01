@@ -299,6 +299,11 @@ ru:
     transcript:
       default_thread_title: "Цепочка сообщений"
       split_thread_range: "сообщения от %{start} до %{end} из %{total}"
+      more_replies:
+        one: "Ещё %{count} ответ — в [ветке чата](%{url})."
+        few: "Ещё %{count} ответа — в [ветке чата](%{url})."
+        many: "Ещё %{count} ответов — в [ветке чата](%{url})."
+        other: "Ещё %{count} ответа — в [ветке чата](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:

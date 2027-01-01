@@ -5,10 +5,16 @@
 # https://translate.discourse.org/
 
 bg:
+  site_settings:
+    discourse_narrative_bot_enabled: "Активирай Discourse Narrative Bot (discobot)"
+    disable_discourse_narrative_bot_welcome_post: "Деактивирай приветстващата публикация от Discourse Narrative Bot"
   badges:
     certified:
+      name: Сертифициран
       long_description: |
         Тази значка се присъжда при успешното преминаване на интерактивното обучение за нови потребители. Вие поехте инциативата да научите основните инструменти на дискусията и сега сте сертифицирани за това.
+    licensed:
+      name: Лицензиран
   discourse_narrative_bot:
     quote:
       trigger: "цитат"

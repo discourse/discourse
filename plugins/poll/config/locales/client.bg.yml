@@ -13,6 +13,9 @@ bg:
       total_votes:
         one: "общ брой гласове"
         other: "общ брой гласове"
+      votes:
+        one: "%{count} глас"
+        other: "%{count} гласа"
       average_rating: "Средна отценка: <strong>%{average}</strong>."
       public:
         title: "Гласовете са <strong>публични</strong>."

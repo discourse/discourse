@@ -1670,6 +1670,17 @@ id:
       flags: Flags
     filter_controls:
       reset: "Reset"
+    d_select:
+      add_placeholder: "Tambahkan…"
+      aria_label: "Opsi"
+      footer_label: "Aksi"
+      selected_count:
+        other: "%{count} dipilih"
+      option_added: "Ditambahkan %{item}"
+      option_removed: "Dihapus %{item}"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Tidak ada"
     composer:
       emoji: "Emoji :)"
       options: "Pilihan"
@@ -1760,13 +1771,10 @@ id:
       empty: "Tidak ada pemberitahuan."
       post_approved: "Tulisan Anda telah disetujui"
       watching_first_post_label: "Topik Baru"
-      liked_many:
-        other: "<span class='multi-user'>%{username} dan %{count} lainnya</span> %{description}"
       liked_by_multiple_users:
         other: "%{username} dan %{count} lainnya"
       liked_consolidated_description:
         other: "menyukai %{count} dari tulisan Anda"
-      invitee_accepted: "<span>%{username}</span> menerima undangan Anda"
       granted_badge: "Mendapatkan &#39;%{description}&#39;"
       admin_problems: "Saran baru di dasbor situs Anda"
       dismiss_confirmation:
@@ -2313,7 +2321,6 @@ id:
     mobile_tab_bar:
       new_topic: "Topik Baru"
       create: "Buat"
-      more: "Selengkapnya"
       back: "Kembali"
       topics: "Topik"
       drafts:

@@ -368,10 +368,26 @@ de:
           one: "%{count} Vorschlag anwenden"
           other: "%{count} Vorschläge anwenden"
         refresh: "Aktualisieren"
+        rescan:
+          title:
+            one: "%{count} Vorschlag benötigt ein Update"
+            other: "%{count} Vorschläge benötigen ein Update"
+          description: "Einige Aktionen sind nicht mehr verfügbar. Scanne alle betroffenen Elemente erneut."
+          action: "Erneut scannen"
+          confirm:
+            one: "%{count} Element mit einer nicht verfügbaren Aktion erneut scannen? Dabei können KI-Credits verbraucht werden. Es werden keine Moderationsaktionen ausgeführt."
+            other: "%{count} Elemente mit nicht verfügbaren Aktionen in der gesamten Warteschlange erneut scannen? Dabei können KI-Credits verbraucht werden. Es werden keine Moderationsaktionen ausgeführt."
+          running: "Vorschläge mit nicht verfügbaren Aktionen werden erneut gescannt …"
+          running_progress: "Vorschläge mit nicht verfügbaren Aktionen werden erneut gescannt: %{done} von %{total} erledigt. Du kannst diese Seite verlassen."
+          deferred:
+            one: "Die KI konnte %{count} Vorschlag nicht aktualisieren. Du kannst es nach 10 Minuten erneut versuchen."
+            other: "Die KI konnte %{count} Vorschläge nicht aktualisieren. Du kannst es nach 10 Minuten erneut versuchen."
+        eligible_only: "Nur geeignete"
         select_all: "Geeignete auf dieser Seite auswählen"
         select_item: "Element zur Überprüfung %{id} auswählen"
         open_item: "Zu überprüfendes Element %{id} öffnen"
         none: "Es gibt keine passenden ausstehenden Elemente zur Überprüfung."
+        none_eligible: "Keines der passenden Elemente ist für Massenaktionen geeignet."
         user_conflict: "Widersprüchliche Aktionen ausgewählt für %{users}."
         confirm:
           one: "Die vorgeschlagene Aktion auf %{count} Element zur Überprüfung anwenden?"
@@ -411,7 +427,6 @@ de:
           one: "%{scanned} von %{count} Element gescannt"
           other: "%{scanned} von %{count} Elementen gescannt"
         all: "Alle"
-        in_filter: "Im Filter:"
         scan_remaining: "Rest scannen"
         pause_scan: "Scan pausieren"
         instructions: "KI-Anweisungen"
@@ -434,7 +449,7 @@ de:
           rescan_uncertain:
             one: "%{count} unsicheres Element erneut scannen"
             other: "%{count} unsichere Elemente erneut scannen"
-          rescan_description: "Verwendet das Modell, wenn du speicherst. Es werden keine Aktionen angewendet."
+          rescan_description: "Verwendet beim Speichern das KI-Modell und kann Credits verbrauchen. Es werden keine Moderationsaktionen ausgeführt."
           rescan_failed: "Einstellungen gespeichert, aber der erneute Scan konnte nicht gestartet werden."
           saved_and_rescanning: "Gespeichert. Unsichere Elemente werden erneut gescannt."
       copied: "Kopiert"
@@ -867,6 +882,7 @@ de:
         cached_results_notice: "Zeigt zwischengespeicherte Ergebnisse von %{relative_time}."
         model_progress:
           loading: "Übersetzungsfortschritt wird geladen"
+          timeout: "Der Übersetzungsfortschritt braucht länger als erwartet. Versuche es erneut."
           overview_label: "Übersetzungsfortschritt nach Inhaltstyp"
           detail:
             loading: "Details zu %{target} werden geladen..."
@@ -1432,6 +1448,7 @@ de:
           mcp_group_count: "%{name}, %{count} von %{total} Tools ausgewählt"
           mcp_group_ratio: "%{count} / %{total}"
           mcp_tool_unavailable: "Der MCP-Server listet dieses Tool aktuell nicht auf."
+          tool_unavailable: "Derzeit auf dieser Website nicht verfügbar. Der Agent verwendet es erst wieder, wenn es wieder verfügbar ist."
           mcp_use_server: "Die Tools dieses Servers verwenden, wenn verfügbar"
           mcp_no_tools: "Der Server listet aktuell keine Tools auf."
           mcp_server_assigned: "Zugeordnet"

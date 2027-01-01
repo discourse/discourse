@@ -265,6 +265,9 @@ fr:
     transcript:
       default_thread_title: "Fil"
       split_thread_range: "messages %{start} à %{end} sur %{total}"
+      more_replies:
+        one: "%{count} autre réponse se trouve dans le [fil de discussion du chat](%{url})."
+        other: "%{count} autres réponses se trouvent dans le [fil de discussion du chat](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:

@@ -265,6 +265,9 @@ pt_BR:
     transcript:
       default_thread_title: "Linha de discussão"
       split_thread_range: "mensagens de %{start} a %{end}, de %{total}"
+      more_replies:
+        one: "Mais %{count} resposta está na [linha de discussão do chat](%{url})."
+        other: "Mais %{count} respostas estão na [linha de discussão do chat](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:

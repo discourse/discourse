@@ -49,12 +49,33 @@ de:
       index_patch_conflict: "Der Dokumentationsindex wurde während der Bearbeitung geändert. Lies ihn erneut ein, bevor du es noch einmal versuchst."
       index_patch_failed: "Der Dokumentationsindex konnte nicht aktualisiert werden."
       unindexed_topics_unavailable: "Nicht indexierte Themen konnten nicht aufgelistet werden."
+      unindexed_topics_private_conversation_required: "Nicht indexierte Themen können nur in einer privaten Unterhaltung mit dem Assistenten aufgelistet werden."
   site_settings:
     documentation_enabled: "Aktiviere das Documentation-Plug-in."
     documentation_simple_mode: "Aktiviere den einfachen Modus für Dokumentationskategorien. Vereinfacht Themenlisten und klappt Kommentare auf Themenseiten hinter einer Umschaltfläche zusammen."
     documentation_index_editor: "Aktiviere den visuellen Index-Editor für Dokumentationskategorien. Ermöglicht es, Seitenleisten-Indizes direkt zu erstellen, anstatt ein Thema zu verwenden."
     documentation_docs_legacy_enabled: "Aktiviere Weiterleitungen für alte URLs des Docs-Plug-ins. Diese Einstellung hat keine Wirkung, wenn das Docs-Plug-in installiert und aktiviert ist"
     documentation_homepage: "Wenn {{setting:documentation_docs_legacy_enabled}} aktiviert ist, leitet die alte Docs-Startseite an diese Adresse weiter."
+  discourse_ai:
+    tools:
+      catalog_names:
+        read_documentation_index: "Dokumentationsindex lesen"
+        list_unindexed_documentation_topics: "Nicht indizierte Dokumentationsthemen auflisten"
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Privat lesen"
+            description: "Seitenleisten und Themenlinks lesen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+      tool_summary:
+        discourse_documentation_index_read: "Dokumentationsindex lesen"
+        discourse_documentation_index_list_unindexed_topics: "Nicht indizierte Dokumentationsthemen auflisten"
+      tool_help:
+        discourse_documentation_index_read: "Die Dokumentationsseitenleiste einer Kategorie lesen"
+        discourse_documentation_index_list_unindexed_topics: "Die Themen einer Kategorie auflisten, die in ihrer Dokumentationsseitenleiste fehlen"
+      tool_description:
+        discourse_documentation_index_read: "Die Dokumentationsseitenleiste der Kategorie %{category_id} lesen"
+        discourse_documentation_index_list_unindexed_topics: "Nicht indizierte Themen in der Kategorie %{category_id} aufgelistet"
   mcp_tools:
     index_page_structured: "Die Seite des Dokumentationsindex befindet sich im strukturierten Ergebnis."
     errors:

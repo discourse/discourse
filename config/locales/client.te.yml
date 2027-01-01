@@ -2221,6 +2221,27 @@ te:
     filter_controls:
       reset: "రీసెట్ చేయండి"
       sort_label: "క్రమబద్ధీకరించండి"
+    d_select:
+      placeholder: "ఎంచుకోండి…"
+      add_placeholder: "జోడించండి…"
+      search_placeholder: "శోధించండి…"
+      aria_label: "ఎంపికలు"
+      footer_label: "చర్యలు"
+      minimum:
+        one: "కనీసం %{count} అంశాన్ని ఎంచుకోండి."
+        other: "కనీసం %{count} అంశాలను ఎంచుకోండి."
+      selected_count:
+        one: "%{count} ఎంచుకోబడింది"
+        other: "%{count} ఎంచుకోబడింది"
+      option_added: "%{item} జోడించబడింది"
+      option_removed: "తీసివేయబడింది %{item}"
+      results_count:
+        one: "%{count} ఫలితం"
+        other: "%{count} ఫలితాలు"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "ఏదీ లేదు"
+      loading_label: "లోడ్ అవుతోంది…"
     shared_drafts:
       title: "షేర్ చేసిన చిత్తుప్రతులు"
       notice: "షేర్ చేయబడిన చిత్తుప్రతులను ప్రచురించగల వారికి మాత్రమే ఈ విషయం కనిపిస్తుంది."
@@ -2414,19 +2435,6 @@ te:
       reviewable_items: "సమీక్ష అవసరం అంశాలు"
       watching_first_post_label: "కొత్త విషయం"
       user_moved_post: "%{username} తరలించారు"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} మరియు %{count} ఇతర</span> %{description}"
-        other: "<span class='multi-user'>%{username} మరియు %{count} ఇతరులు</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} మరియు %{count} ఇతర"
@@ -2434,24 +2442,12 @@ te:
       liked_consolidated_description:
         one: "మీ పోస్ట్‌లలో %{count} ని ఇష్టపడ్డారు"
         other: "మీ పోస్ట్‌లలో %{count} ని ఇష్టపడ్డారు"
-      liked_consolidated: "<span>%{username}</span> %{description}"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> మీ ఆహ్వానాన్ని అంగీకరించారు"
       invitee_accepted_your_invitation: "మీ ఆహ్వానాన్ని అంగీకరించారు"
-      moved_post: "<span>%{username}</span> తరలించారు %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "బ్యాడ్జి సంపాదించారు: '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>కొత్త విషయం</span> %{description}"
       membership_request_accepted: "'%{group_name}'లో సభ్యత్వం ఆమోదించబడింది"
       membership_request_consolidated:
         one: "%{count} '%{group_name}' కోసం సభ్యత్వ అభ్యర్థన పెండింగ్‌లో ఉంది"
         other: "%{count} '%{group_name}' కోసం సభ్యత్వ అభ్యర్థనలు పెండింగ్‌లో ఉంన్నాయి"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "కొత్త ఫీచర్లు అందుబాటులో ఉన్నాయి!"
       admin_problems: "మీ సైట్ డ్యాష్‌బోర్డ్‌లో కొత్త సలహా"
       dismiss_confirmation:
@@ -4056,7 +4052,6 @@ te:
     mobile_tab_bar:
       new_topic: "కొత్త విషయం"
       create: "సృష్టించండి"
-      more: "ఇంకా"
       back: "వెనుకకు"
       topics: "విషయాలు"
       drafts:

@@ -18,6 +18,7 @@ be:
         column_name: Імя
         column_category: Катэгорыя
         column_status: Статус
+        theme_description: Апісанне
         edit: Рэдагаваць
         preview: Перадпрагляд
         export: Экспарт

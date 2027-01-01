@@ -24,6 +24,7 @@ bs_BA:
           custom: Custom
         themes: Teme
         theme_name: Ime teme
+        theme_description: Opis
         edit: Izmijeni
         preview: Pregled
         export: Izvoz

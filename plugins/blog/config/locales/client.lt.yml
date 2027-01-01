@@ -26,6 +26,7 @@ lt:
           custom: Pasirinktinis
         themes: Temos
         theme_name: Temos pavadinimas
+        theme_description: Aprašymas
         edit: Redaguoti
         activate: Aktyvuoti
         preview: Peržiūrėti

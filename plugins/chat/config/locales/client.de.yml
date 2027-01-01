@@ -107,8 +107,8 @@ de:
       unpin_message: "Nachricht loslösen"
       broadcast_to_channel: "An #%{channelName} senden"
       remove_broadcast_from_channel: "Aus #%{channelName} entfernen"
-      broadcast_to_dm: "Auch in Haupt-DM senden"
-      remove_broadcast_from_dm: "Aus Haupt-DM entfernen"
+      broadcast_to_dm: "Auch in Haupt-DN senden"
+      remove_broadcast_from_dm: "Aus Haupt-DN entfernen"
       pinned: "Angeheftet"
       browse_all_channels: "Alle Kanäle durchsuchen"
       see_in: "Ansehen in"
@@ -175,7 +175,7 @@ de:
         process_started: "Der Löschvorgang für den Kanal hat begonnen. Dieser Modal-Dialog wird in Kürze geschlossen und du wirst den gelöschten Kanal nirgendwo mehr sehen."
       channels_list_popup:
         browse: "Kanäle durchsuchen"
-        create: "Neuer Kanal..."
+        create: "Neuer Kanal …"
       close: "Schließen"
       remove: "Entfernen"
       collapse: "Chat-Bereich ausblenden"
@@ -452,7 +452,7 @@ de:
           settings: Einstellungen
           search: Suche
         remove_member: "Entfernen"
-        members_title: "%{channel} mitglieder"
+        members_title: "%{channel} Mitglieder"
         preferences_title: "Einstellungen für %{channel}"
       new_message_modal:
         title: Nachricht senden
@@ -596,7 +596,7 @@ de:
         code_text: "Code-Text"
         send: "Senden"
         broadcast_label: "Auch an #%{channelName} senden"
-        broadcast_label_dm: "Auch in der Haupt-DM senden"
+        broadcast_label_dm: "Auch in der Haupt-DN senden"
       quote:
         original_channel: 'Ursprünglich gesendet in <a href="%{channelLink}">%{channel}</a>'
         copy_success: "Chat-Zitat in die Zwischenablage kopiert"
@@ -928,7 +928,7 @@ de:
           title: Chat
     sidebar:
       start_new_dm:
-        text: DM oder Gruppenchat starten
+        text: DN oder Gruppenchat starten
         title: Neue Direktnachricht oder neuer Gruppenchat
       panels:
         chat:
@@ -963,7 +963,7 @@ de:
         actor_username_description: "Nachrichten werden als dieser Benutzer gesendet und für alle sichtbar von ihm verfasst. Beim Senden an einen Kanal muss der Benutzer Mitglied dieses Kanals sein."
       chat_approval:
         message: "Nachricht"
-        buttons: "Buttons"
+        buttons: "Schaltflächen"
         buttons_description: "Füge zwischen einer und zehn Antwortschaltflächen hinzu."
         add_button: "Schaltfläche hinzufügen"
         label: "Bezeichnung"

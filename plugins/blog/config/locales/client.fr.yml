@@ -150,6 +150,8 @@ fr:
         themes: Thèmes
         themes_description: Conservez plusieurs designs et faites-les évoluer sans modifier le blog en ligne. Les lecteurs voient la dernière version activée, et non les modifications de votre brouillon ni les mises à jour Git.
         theme_name: Nom du thème
+        theme_description: Description
+        theme_description_hint: Affiché sous le nom du thème dans la liste des thèmes.
         edit: Modifier
         activate: Activer
         preview: Aperçu
@@ -204,7 +206,6 @@ fr:
           draft: Pas encore sur le blog
           live: En ligne sur le blog
           changes_pending: L'article en ligne n'est pas à jour
-          scheduled: "Publication le %{date}"
           unpublished: Retiré du blog
         last_updated: "Dernière mise à jour : %{age}"
         published_as: "Publié le %{date}"
@@ -212,27 +213,30 @@ fr:
         edits_since:
           one: "%{count} modification depuis"
           other: "%{count} modifications depuis"
-        scheduled_revision: "Approuvé par %{user}"
+        scheduled_date: "D MMM, HH:mm"
+        scheduled_date_with_year: "D MMM YYYY, HH:mm"
+        scheduled_by: "Programmé par %{user}"
+        scheduled_by_you: Programmé par vous
         scheduled_notice: Les modifications apportées maintenant ne seront incluses que si vous replanifiez
         last_published: "Dernière publication : %{date}"
         unpublished_notice: La discussion publique reste ouverte
         preview: Aperçu
+        preview_options: Options du lien d'aperçu
         share_for_review: Créer un lien d'aperçu
-        share_for_review_hint: Recueillir des avis privés sur le brouillon
+        manage_preview_links: Gérer les liens d'aperçu
         publish_changes: Publier les modifications
         publish_now: Publier maintenant
         more_options: Autres options de publication
         schedule: Planifier…
-        schedule_hint: Choisir une date et une heure
+        reschedule: Reprogrammer…
         schedule_title: Planification de la publication
         schedule_notice: Planifie l'article dans son état actuel. Les modifications ultérieures ne seront incluses que si vous replanifiez.
         schedule_time: Date de publication
         schedule_time_hint: Utilise votre fuseau horaire local. Choisissez une heure située au moins une minute plus tard.
         schedule_submit: Planifier
         submit: Soumettre pour approbation
-        submit_hint: Demander d'abord la validation d'un autre éditeur
+        ask_for_approval: Demander une approbation
         needs_approval: Approbation requise
-        unpublish_hint: Supprimer du blog ; la discussion reste publique
         cancel_schedule: Annuler la planification
         published: 'Publié : l''article est en ligne sur le blog.'
         published_closed_links:
@@ -269,7 +273,6 @@ fr:
             other: Afficher %{count} commentaires précédents
           hide_older: Masquer les commentaires précédents
           no_new: Aucun nouveau commentaire depuis la dernière publication.
-          manage_links: Liens de relecture
         discussion:
           live: En ligne sur le blog
           not_live: Pas sur le blog
