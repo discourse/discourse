@@ -38,6 +38,22 @@ module WarmSystemRuntime
     @soft_visit_unsafe_sessions[session.object_id] == true
   end
 
+  def self.runtime_fingerprint
+    plugins =
+      Discourse
+        .plugins
+        .select do |plugin|
+          plugin.enabled? &&
+            (
+              plugin.js_asset_exists? || plugin.extra_js_asset_exists? ||
+                plugin.admin_js_asset_exists?
+            )
+        end
+        .map(&:name)
+        .sort
+    [plugins, SiteSetting.default_theme_id, SiteSetting.default_locale]
+  end
+
   def self.record_shell_csp!(session)
     driver = session.driver
     shell_id =
@@ -52,11 +68,12 @@ module WarmSystemRuntime
     @shell_info_by_session[session.object_id] = {
       csp: BlockRequestsMiddleware.last_html_csp_key,
       shell_id: shell_id,
+      fingerprint: runtime_fingerprint,
     }
   end
 
   def self.shell_info_for(session)
-    @shell_info_by_session[session.object_id] || { csp: "", shell_id: nil }
+    @shell_info_by_session[session.object_id] || { csp: "", shell_id: nil, fingerprint: nil }
   end
 
   def self.origin_for(url)
@@ -105,7 +122,7 @@ module WarmSystemRuntime
   end
 
   def self.soft_enabled?
-    enabled? && ENV["LOAD_PLUGINS"] == "0"
+    enabled?
   end
 
   def self.ineligible_reason(
@@ -162,6 +179,11 @@ module WarmSystemRuntime
 
     shell_info = shell_info_for(session)
     return nil unless shell_info[:shell_id]
+
+    if shell_info[:fingerprint] && shell_info[:fingerprint] != runtime_fingerprint
+      TestTelemetry.count(:warm_precheck_skips)
+      return nil
+    end
 
     session.server.wait_for_pending_requests
     return nil if session.server.error
@@ -230,6 +252,12 @@ module WarmSystemRuntime
     if !full_url || !shell_info[:shell_id] || soft_visit_unsafe?(session) ||
          ineligible_reason(session)
       mark_unparked!(session)
+      return nil
+    end
+
+    if shell_info[:fingerprint] && shell_info[:fingerprint] != runtime_fingerprint
+      mark_unparked!(session)
+      TestTelemetry.count(:warm_precheck_skips)
       return nil
     end
 
