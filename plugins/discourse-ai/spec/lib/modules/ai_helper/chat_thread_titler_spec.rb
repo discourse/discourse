@@ -35,15 +35,14 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
       expect(result).to be_nil
     end
 
-    it "generates a title using the LLM" do
-      expected_title = "Discussion about programming"
+    it "sends the author and message to the model and returns its title" do
+      title = "Discussion about programming"
 
-      result =
-        DiscourseAi::Completions::Llm.with_prepared_responses([{ title: expected_title }]) do
-          titler.suggested_title
-        end
-
-      expect(result).to eq(expected_title)
+      DiscourseAi::Completions::Llm.with_prepared_responses([{ title: }]) do |_, _, prompts|
+        expect(titler.suggested_title).to eq(title)
+        message = prompts.first.messages.find { |entry| entry[:type] == :user }
+        expect(message[:content]).to include(chat_message.message, chat_message.user.username)
+      end
     end
 
     it "returns nil when agent is not found" do
@@ -55,64 +54,49 @@ RSpec.describe DiscourseAi::AiHelper::ChatThreadTitler do
     end
   end
 
-  describe "#cleanup" do
+  describe "title formatting" do
+    def suggest_title(title)
+      DiscourseAi::Completions::Llm.with_prepared_responses([{ title: }]) { titler.suggested_title }
+    end
+
     it "picks the first when there are multiple" do
       titles = "The solitary horse\nThe horse etched in gold"
       expected_title = "The solitary horse"
 
-      result = titler.send(:cleanup, titles)
-
-      expect(result).to eq(expected_title)
+      expect(suggest_title(titles)).to eq(expected_title)
     end
 
     it "cleans up double quotes enclosing the whole title" do
       titles = '"The solitary horse"'
       expected_title = "The solitary horse"
 
-      result = titler.send(:cleanup, titles)
-
-      expect(result).to eq(expected_title)
+      expect(suggest_title(titles)).to eq(expected_title)
     end
 
     it "cleans up single quotes enclosing the whole title" do
       titles = "'The solitary horse'"
       expected_title = "The solitary horse"
 
-      result = titler.send(:cleanup, titles)
-
-      expect(result).to eq(expected_title)
+      expect(suggest_title(titles)).to eq(expected_title)
     end
 
     it "leaves quotes in the middle of title" do
       titles = "The 'solitary' horse"
       expected_title = "The 'solitary' horse"
 
-      result = titler.send(:cleanup, titles)
-
-      expect(result).to eq(expected_title)
+      expect(suggest_title(titles)).to eq(expected_title)
     end
 
     it "leaves mismatched quotes intact" do
       titles = %("The solitary horse')
 
-      result = titler.send(:cleanup, titles)
-
-      expect(result).to eq(titles)
+      expect(suggest_title(titles)).to eq(titles)
     end
 
     it "truncates long titles" do
       titles = "O cavalo trota pelo campo" + " Pocotó" * 100
 
-      result = titler.send(:cleanup, titles)
-
-      expect(result.size).to be <= 100
-    end
-  end
-
-  describe "#thread_content" do
-    it "returns the chat message and user" do
-      expect(titler.send(:thread_content, thread)).to include(chat_message.message)
-      expect(titler.send(:thread_content, thread)).to include(chat_message.user.username)
+      expect(suggest_title(titles).size).to be <= 100
     end
   end
 end

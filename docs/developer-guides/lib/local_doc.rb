@@ -24,7 +24,7 @@ class LocalDoc
   attr_reader :remote_content
 
   def initialize(**kwargs)
-    kwargs.each { |k, v| send("#{k}=", v) }
+    kwargs.each { |k, v| public_send("#{k}=", v) }
     self.assets ||= []
   end
 

@@ -12,11 +12,10 @@ RSpec.describe UserPassword do
       expect(user_password.password_salt).not_to be_nil
       expect(user_password.password_algorithm).to eq(UserPassword::TARGET_PASSWORD_ALGORITHM)
       new_hash =
-        described_class.new.send(
-          :hash_password,
-          password,
-          user_password.password_salt,
-          user_password.password_algorithm,
+        PasswordHasher.hash_password(
+          password: password,
+          salt: user_password.password_salt,
+          algorithm: user_password.password_algorithm,
         )
       expect(user_password.password_hash).to eq(new_hash)
     end
@@ -75,7 +74,11 @@ RSpec.describe UserPassword do
         user_password = Fabricate(:user, password: pw).user_password
         old_algorithm = "$pbkdf2-sha256$i=5,l=32$"
         old_hash =
-          described_class.new.send(:hash_password, pw, user_password.password_salt, old_algorithm)
+          PasswordHasher.hash_password(
+            password: pw,
+            salt: user_password.password_salt,
+            algorithm: old_algorithm,
+          )
         user_password.update_columns(password_algorithm: old_algorithm, password_hash: old_hash)
 
         result = nil
@@ -85,11 +88,10 @@ RSpec.describe UserPassword do
         expect(result).to eq true
 
         new_hash =
-          described_class.new.send(
-            :hash_password,
-            pw,
-            user_password.password_salt,
-            user_password.password_algorithm,
+          PasswordHasher.hash_password(
+            password: pw,
+            salt: user_password.password_salt,
+            algorithm: user_password.password_algorithm,
           )
         expect(user_password.password_hash).to eq(new_hash)
       end

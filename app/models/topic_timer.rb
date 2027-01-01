@@ -110,42 +110,6 @@ class TopicTimer < BaseTimer
       I18n.t("activerecord.errors.models.topic_timer.attributes.execute_at.in_the_past"),
     )
   end
-
-  def schedule_auto_delete_replies_job
-    Jobs.enqueue(TopicTimer.type_job_map[:delete_replies], topic_timer_id: id)
-  end
-
-  def schedule_auto_bump_job
-    Jobs.enqueue(TopicTimer.type_job_map[:bump], topic_timer_id: id)
-  end
-
-  def schedule_auto_open_job
-    Jobs.enqueue(TopicTimer.type_job_map[:open], topic_timer_id: id)
-  end
-
-  def schedule_auto_close_job
-    Jobs.enqueue(TopicTimer.type_job_map[:close], topic_timer_id: id)
-  end
-
-  def schedule_auto_silent_close_job
-    Jobs.enqueue(TopicTimer.type_job_map[:close], topic_timer_id: id, silent: true)
-  end
-
-  def schedule_auto_publish_to_category_job
-    Jobs.enqueue(TopicTimer.type_job_map[:publish_to_category], topic_timer_id: id)
-  end
-
-  def schedule_auto_delete_job
-    Jobs.enqueue(TopicTimer.type_job_map[:delete], topic_timer_id: id)
-  end
-
-  def schedule_auto_reminder_job
-    # Reminders are handled by bookmarks; legacy topic timers have no action.
-  end
-
-  def schedule_auto_clear_slow_mode_job
-    Jobs.enqueue(TopicTimer.type_job_map[:clear_slow_mode], topic_timer_id: id)
-  end
 end
 
 # == Schema Information

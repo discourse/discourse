@@ -16,7 +16,7 @@ module Service
       end
 
       def run_step
-        context.merge!(initializers.transform_values { instance.instance_exec(&it) })
+        context.merge!(initializers.transform_values { initial_value(it) })
         Array
           .wrap(context[name])
           .tap do |collection|
@@ -39,20 +39,18 @@ module Service
         when Array
           value.each_with_object({}) { |item, hash| hash.merge!(build_initializers(item)) }
         when Symbol
-          { value => proc {} }
+          { value => nil }
         when Hash
-          value.transform_values(&method(:make_lambda))
+          value.transform_values { |filter| filter.is_a?(Symbol) ? Step.new(filter) : filter }
         end
       end
 
-      def make_lambda(filter)
+      def initial_value(filter)
         case filter
-        when Symbol
-          proc { send(filter) }
+        when Step
+          filter.call(instance, Context.build)
         when Proc
-          proc { instance_exec(&filter) }
-        else
-          proc {}
+          instance.instance_exec(&filter)
         end
       end
     end

@@ -4,10 +4,12 @@ RSpec.describe FinalDestination::FaradayAdapter do
   before { WebMock.enable!(except: [:final_destination]) }
   after { WebMock.enable! }
 
-  def configure(ssl)
-    FinalDestination::HTTP
-      .new("example.com", 443)
-      .tap { |http| described_class.new.send(:configure_ssl, http, Faraday::SSLOptions.from(ssl)) }
+  def configure(timeout: nil, **ssl)
+    described_class.new.build_connection(
+      url: URI("https://example.com"),
+      ssl: Faraday::SSLOptions.from(ssl),
+      request: Faraday::RequestOptions.new(timeout: timeout),
+    )
   end
 
   it "is the adapter for connections that do not name one" do
@@ -24,14 +26,12 @@ RSpec.describe FinalDestination::FaradayAdapter do
   end
 
   it "uses the request timeout as the total deadline" do
-    http = FinalDestination::HTTP.new("example.com", 443)
-    described_class.new.send(:configure_request, http, Faraday::RequestOptions.new(timeout: 300))
-
+    http = configure(timeout: 300)
     expect(http.total_timeout).to eq(300)
   end
 
   it "verifies certificates by default" do
-    http = configure({})
+    http = configure
 
     expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
     expect(http.allow_unverified_tls).to be_falsey

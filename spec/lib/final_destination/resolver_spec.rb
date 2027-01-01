@@ -58,7 +58,7 @@ describe FinalDestination::Resolver do
 
   it "reads default query timeout from configuration" do
     GlobalSetting.stubs(:dns_query_timeout_secs).returns(123)
-    expect(FinalDestination::Resolver.send(:default_dns_query_timeout)).to eq(123)
+    expect(FinalDestination::Resolver.default_dns_query_timeout).to eq(123)
   end
 
   it "can lookup correctly" do

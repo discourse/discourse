@@ -10,32 +10,34 @@ module DiscourseNarrativeBot
         next_state: :tutorial_edit,
         next_instructions: Proc.new { I18n.t("#{I18N_KEY}.edit.instructions", i18n_post_args) },
         init: {
-          action: :start_advanced_track,
+          action: -> { start_advanced_track },
         },
       },
       tutorial_edit: {
+        on_enter: -> { init_tutorial_edit },
         next_state: :tutorial_delete,
         next_instructions: Proc.new { I18n.t("#{I18N_KEY}.delete.instructions", i18n_post_args) },
         edit: {
-          action: :reply_to_edit,
+          action: -> { reply_to_edit },
         },
         reply: {
           next_state: :tutorial_edit,
-          action: :missing_edit,
+          action: -> { missing_edit },
         },
       },
       tutorial_delete: {
         next_state: :tutorial_recover,
         next_instructions: Proc.new { I18n.t("#{I18N_KEY}.recover.instructions", i18n_post_args) },
         delete: {
-          action: :reply_to_delete,
+          action: -> { reply_to_delete },
         },
         reply: {
           next_state: :tutorial_delete,
-          action: :missing_delete,
+          action: -> { missing_delete },
         },
       },
       tutorial_recover: {
+        on_enter: -> { init_tutorial_recover },
         next_state: :tutorial_category_hashtag,
         next_instructions:
           Proc.new do
@@ -46,11 +48,11 @@ module DiscourseNarrativeBot
             )
           end,
         recover: {
-          action: :reply_to_recover,
+          action: -> { reply_to_recover },
         },
         reply: {
           next_state: :tutorial_recover,
-          action: :missing_recover,
+          action: -> { missing_recover },
         },
       },
       tutorial_category_hashtag: {
@@ -60,18 +62,18 @@ module DiscourseNarrativeBot
             I18n.t("#{I18N_KEY}.change_topic_notification_level.instructions", i18n_post_args)
           end,
         reply: {
-          action: :reply_to_category_hashtag,
+          action: -> { reply_to_category_hashtag },
         },
       },
       tutorial_change_topic_notification_level: {
         next_state: :tutorial_poll,
         next_instructions: Proc.new { I18n.t("#{I18N_KEY}.poll.instructions", i18n_post_args) },
         topic_notification_level_changed: {
-          action: :reply_to_topic_notification_level_changed,
+          action: -> { reply_to_topic_notification_level_changed },
         },
         reply: {
           next_state: :tutorial_change_topic_notification_level,
-          action: :missing_topic_notification_level_change,
+          action: -> { missing_topic_notification_level_change },
         },
       },
       tutorial_poll: {
@@ -83,13 +85,13 @@ module DiscourseNarrativeBot
         next_state: :tutorial_details,
         next_instructions: Proc.new { I18n.t("#{I18N_KEY}.details.instructions", i18n_post_args) },
         reply: {
-          action: :reply_to_poll,
+          action: -> { reply_to_poll },
         },
       },
       tutorial_details: {
         next_state: :end,
         reply: {
-          action: :reply_to_details,
+          action: -> { reply_to_details },
         },
       },
     }

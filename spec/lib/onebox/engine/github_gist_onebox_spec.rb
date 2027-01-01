@@ -13,8 +13,8 @@ RSpec.describe Onebox::Engine::GithubGistOnebox do
   include_context "with engines"
   it_behaves_like "an engine"
 
-  describe "#data" do
-    let(:gist_files) { data[:gist_files] }
+  describe "the rendered layout" do
+    let(:gist_files) { onebox.layout.record.fetch(:gist_files) }
 
     it "includes contents with 10 lines at most" do
       gist_files.each do |gist_file|

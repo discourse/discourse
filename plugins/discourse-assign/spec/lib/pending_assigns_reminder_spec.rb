@@ -3,6 +3,8 @@
 RSpec.describe PendingAssignsReminder do
   subject(:reminder) { described_class.new }
 
+  let(:assignments) { described_class::Assignments.new(user) }
+
   def assert_reminder_not_created
     expect { reminder.remind(user) }.not_to change { Post.count }
   end
@@ -181,7 +183,7 @@ RSpec.describe PendingAssignsReminder do
         modifier_block = proc { |query| query.where.not(id: first_assigned_post.topic_id) }
         plugin_instance = Plugin::Instance.new
         plugin_instance.register_modifier(:assigns_reminder_assigned_topics_query, &modifier_block)
-        topics = reminder.send(:assigned_topics, user, order: :asc)
+        topics = assignments.topics(order: :asc)
         expect(topics).not_to include(first_assigned_post.topic)
       ensure
         DiscoursePluginRegistry.unregister_modifier(
@@ -195,11 +197,11 @@ RSpec.describe PendingAssignsReminder do
     context "with assigned_count_for_user_query modifier" do
       it "updates the query correctly" do
         modifier_block = proc { |query, user| query.where.not(assigned_to_id: user.id) }
-        expect(reminder.send(:assigned_count_for, user)).to eq(2)
+        expect(assignments.count).to eq(2)
 
         plugin_instance = Plugin::Instance.new
         plugin_instance.register_modifier(:assigned_count_for_user_query, &modifier_block)
-        expect(reminder.send(:assigned_count_for, user)).to eq(0)
+        expect(assignments.count).to eq(0)
       ensure
         DiscoursePluginRegistry.unregister_modifier(
           plugin_instance,

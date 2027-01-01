@@ -419,21 +419,21 @@ TEXT
 
   describe "register asset" do
     it "populates the DiscoursePluginRegistry" do
-      plugin = Plugin::Instance.new nil, "/tmp/test.rb"
+      plugin = plugin_from_fixtures("my_plugin")
       plugin.register_asset("test.css")
       plugin.register_asset("test2.css")
 
-      plugin.send :register_assets!
+      plugin.activate!
 
       expect(DiscoursePluginRegistry.mobile_stylesheets[plugin.directory_name]).to be_nil
       expect(DiscoursePluginRegistry.stylesheets[plugin.directory_name].count).to eq(2)
     end
 
     it "remaps vendored_core_pretty_text asset" do
-      plugin = Plugin::Instance.new nil, "/tmp/test.rb"
+      plugin = plugin_from_fixtures("my_plugin")
       plugin.register_asset("moment.js", :vendored_core_pretty_text)
 
-      plugin.send :register_assets!
+      plugin.activate!
 
       expect(DiscoursePluginRegistry.vendored_core_pretty_text.first).to eq(
         "#{Rails.root.join("vendor/runtime_node_modules/moment/moment.js")}",
@@ -443,11 +443,11 @@ TEXT
 
   describe "register service worker" do
     it "populates the DiscoursePluginRegistry" do
-      plugin = Plugin::Instance.new nil, "/tmp/test.rb"
+      plugin = plugin_from_fixtures("my_plugin")
       plugin.register_service_worker("test.js")
       plugin.register_service_worker("test2.js")
 
-      plugin.send :register_service_workers!
+      plugin.activate!
 
       expect(DiscoursePluginRegistry.service_workers.count).to eq(2)
     end

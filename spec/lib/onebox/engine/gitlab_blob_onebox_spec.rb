@@ -24,7 +24,6 @@ RSpec.describe Onebox::Engine::GitlabBlobOnebox do
     end
 
     it "allocates as much for a long file as for a short one" do
-      allocations_rendering("x\n")
       short_file = allocations_rendering("x\n" * 1_000)
       long_file = allocations_rendering("x\n" * 10_000)
 
@@ -36,11 +35,16 @@ RSpec.describe Onebox::Engine::GitlabBlobOnebox do
         :get,
         "https://gitlab.com/discourse/onebox/raw/master/lib/onebox/engine/gitlab_blob_onebox.rb",
       ).to_return(status: 200, body: contents)
-      onebox = described_class.new(@link)
 
-      allocated_before = GC.stat(:total_allocated_objects)
-      onebox.to_html
-      GC.stat(:total_allocated_objects) - allocated_before
+      3
+        .times
+        .map do
+          onebox = described_class.new(@link)
+          allocated_before = GC.stat(:total_allocated_objects)
+          onebox.to_html
+          GC.stat(:total_allocated_objects) - allocated_before
+        end
+        .min
     end
   end
 

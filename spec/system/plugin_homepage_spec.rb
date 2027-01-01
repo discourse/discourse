@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe "Plugin homepages" do
-  before do
-    Object.const_set(
+  around do |example|
+    stub_const(
+      Object,
       :PluginHomepageSystemSpecController,
       Class.new(ApplicationController) do
         layout "no_ember"
@@ -21,9 +22,11 @@ RSpec.describe "Plugin homepages" do
                    '<main id="plugin-alternate-homepage">Alternate plugin homepage</main>'.html_safe
         end
       end,
+      &example
     )
-    @plugins = []
   end
+
+  before { @plugins = [] }
 
   after do
     DiscoursePluginRegistry._raw_homepage_options.reject! do |registration|
@@ -31,7 +34,6 @@ RSpec.describe "Plugin homepages" do
     end
     Rails.application.reload_routes!
     Site.clear_cache
-    Object.send(:remove_const, :PluginHomepageSystemSpecController)
   end
 
   it "serves an anonymous plugin homepage directly at the root" do

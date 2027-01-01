@@ -1089,9 +1089,11 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Vllm do
   end
 
   describe "request header providers" do
+    let(:image) { plugin_file_from_fixtures("100x100.jpg") }
+
     after { DiscourseAi::RequestHeaders.reset! }
 
-    def capture_headers(feature_name: nil)
+    def capture_headers(feature_name: nil, prompt: "say hello")
       captured = nil
       stub =
         stub_request(:post, "https://test.dev/v1/chat/completions")
@@ -1101,9 +1103,9 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Vllm do
           end
           .to_return(status: 200, body: completion_response_body)
 
-      llm.generate("say hello", user: Discourse.system_user, feature_name: feature_name)
+      llm.generate(prompt, user: Discourse.system_user, feature_name: feature_name)
 
-      expect(stub).to have_been_requested
+      expect(stub).to have_been_requested.at_least_once
       captured
     end
 
@@ -1130,6 +1132,16 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Vllm do
       expect(captured_context.feature_name).to eq("ai_helper")
       expect(captured_context.streaming).to eq(false)
       expect(captured_context.has_images).to eq(false)
+
+      llm_model.update!(vision_enabled: true)
+      upload = UploadCreator.new(image, "image.jpg").create_for(Discourse.system_user.id)
+      prompt =
+        DiscourseAi::Completions::Prompt.new(
+          "Describe images",
+          messages: [{ type: :user, content: ["Describe", { upload_id: upload.id }] }],
+        )
+      capture_headers(prompt:)
+      expect(captured_context.has_images).to eq(true)
     end
 
     it "isolates provider failures so the completion still succeeds" do
@@ -1144,25 +1156,6 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Vllm do
     it "sends no extra headers when nothing is registered" do
       headers = capture_headers
       expect(headers.keys).not_to include("X-Test-Feature")
-    end
-  end
-
-  describe "#prompt_has_images?" do
-    it "is true when a message carries an image_url content part" do
-      prompt = [
-        { role: "user", content: [{ type: "text", text: "hi" }] },
-        {
-          role: "user",
-          content: [{ type: "image_url", image_url: { url: "data:image/png;base64,abc" } }],
-        },
-      ]
-
-      expect(endpoint.send(:prompt_has_images?, prompt)).to eq(true)
-    end
-
-    it "is false for text-only or non-array prompts" do
-      expect(endpoint.send(:prompt_has_images?, [{ role: "user", content: "hi" }])).to eq(false)
-      expect(endpoint.send(:prompt_has_images?, nil)).to eq(false)
     end
   end
 end

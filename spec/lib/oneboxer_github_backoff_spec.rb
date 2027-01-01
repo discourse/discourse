@@ -13,12 +13,12 @@ RSpec.describe Oneboxer do
   describe "InlineOneboxer caching" do
     it "uses a short TTL for a failed lookup (blank title)" do
       Discourse.cache.expects(:write).with(anything, anything, expires_in: 1.minute)
-      InlineOneboxer.send(:onebox_for, "https://example.com/x", nil, {})
+      InlineOneboxer.onebox_for("https://example.com/x", nil, {})
     end
 
     it "uses the normal 1 day TTL when a title is found" do
       Discourse.cache.expects(:write).with(anything, anything, expires_in: 1.day)
-      InlineOneboxer.send(:onebox_for, "https://example.com/x", "Some title", {})
+      InlineOneboxer.onebox_for("https://example.com/x", "Some title", {})
     end
   end
 end

@@ -556,14 +556,15 @@ RSpec.describe AiAgent do
   end
 
   it "declares an explicit thinking effort for every built-in system agent" do
-    DiscourseAi::Agents::Agent
-      .send(:builtin_system_agents)
-      .each_key do |klass|
-        expect(DiscourseAi::Completions::ThinkingConfig::VALUES).to include(
-          klass.new.thinking_effort,
-        ),
-        "expected #{klass} to declare a thinking effort, got #{klass.new.thinking_effort.inspect}"
-      end
+    external_ids = DiscourseAi::Agents::Agent.external_agent_ids
+    DiscourseAi::Agents::Agent.system_agents.each do |klass, id|
+      next if external_ids.include?(id)
+
+      expect(DiscourseAi::Completions::ThinkingConfig::VALUES).to include(
+        klass.new.thinking_effort,
+      ),
+      "expected #{klass} to declare a thinking effort, got #{klass.new.thinking_effort.inspect}"
+    end
   end
 
   it "disables thinking for single-shot agents and enables it for multi-step ones" do

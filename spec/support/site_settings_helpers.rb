@@ -18,8 +18,8 @@ module SiteSettingsHelpers
       self.listen_for_changes = false
       self.provider = provider
 
-      def self.setting(*args)
-        super
+      def self.setting(name, default = nil, options = {})
+        load_settings({ name => options.merge(default: default) }, plugin: options[:plugin])
       end
     end
   end

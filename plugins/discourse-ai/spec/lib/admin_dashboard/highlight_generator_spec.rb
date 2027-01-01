@@ -111,13 +111,11 @@ RSpec.describe DiscourseAi::AdminDashboard::HighlightGenerator do
 
   describe "the grounded prompt" do
     def message_for(start_date, end_date)
-      generator = described_class.new(start_date: start_date, end_date: end_date)
-      facts =
-        DiscourseAi::AdminDashboard::AdminDashboardFacts.compute(
-          start_date: start_date,
-          end_date: end_date,
-        )
-      generator.send(:user_message, facts)
+      response = { highlight: "Community highlights" }.to_json
+      DiscourseAi::Completions::Llm.with_prepared_responses([response]) do |_, _, prompts|
+        described_class.generate(start_date:, end_date:)
+        prompts.first.messages.find { |message| message[:type] == :user }.fetch(:content)
+      end
     end
 
     it "includes the metrics and hard grounding rules" do

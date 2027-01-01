@@ -11,7 +11,7 @@ class Admin::EmbeddingController < Admin::AdminController
     raise InvalidAccess if !%w[posts_and_topics crawlers].include?(params[:embedding][:type])
 
     Embedding
-      .send("#{params[:embedding][:type]}_settings")
+      .public_send("#{params[:embedding][:type]}_settings")
       .each { |s| @embedding.public_send("#{s}=", params[:embedding][s]) }
 
     if @embedding.save

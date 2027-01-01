@@ -145,15 +145,12 @@ RSpec.describe DiscourseNarrativeBot::NewUserNarrative do
       before { narrative.set_data(user, state: :tutorial_flag, topic_id: topic.id) }
 
       it "reverts to the previous state" do
-        narrative
-          .expects(:send)
-          .with("init_tutorial_search")
-          .raises(StandardError.new("some error"))
-        narrative.expects(:send).with(:reply_to_flag).returns(post)
+        flagged_post = Fabricate(:post, topic: topic, user: discobot_user)
+        PostRevisor.any_instance.stubs(:revise!).raises(StandardError.new("revision failed"))
 
-        expect { narrative.input(:flag, user, post: post) }.to raise_error(
+        expect { narrative.input(:flag, user, post: flagged_post) }.to raise_error(
           StandardError,
-          "some error",
+          "revision failed",
         )
         expect(narrative.get_data(user)[:state].to_sym).to eq(:tutorial_flag)
       end

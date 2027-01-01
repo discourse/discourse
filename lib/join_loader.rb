@@ -171,7 +171,7 @@ class JoinLoader
         tree = (@tree ||= build_tree(connection))
         # Keeps Active Record's binds and its retry decision (raw SQL fragments are not retryable).
         inner_sql, binds, preparable, allow_retry =
-          connection.send(:to_sql_and_binds, relation.limit(1).arel)
+          connection.send(:to_sql_and_binds, relation.limit(1).arel) # rubocop:disable Style/Send
         sql = "SELECT t0.*#{tree.select_sql}\nFROM (#{inner_sql}) t0#{tree.join_sql}"
         select_all(
           connection,
@@ -389,7 +389,7 @@ class JoinLoader
       root_attrs[column] = row[i]
       # Columns the relation selects beyond the schema need the result's types, as in find_by_sql.
       # Result#column_types would build a hash of every column on each call.
-      if !root_attribute_types.key?(column) && (type = result.send(:column_type, column, i, nil))
+      if !root_attribute_types.key?(column) && (type = result.send(:column_type, column, i, nil)) # rubocop:disable Style/Send
         (root_column_types ||= {})[column] = type
       end
       i += 1

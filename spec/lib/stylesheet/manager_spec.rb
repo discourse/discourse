@@ -1152,11 +1152,7 @@ RSpec.describe Stylesheet::Manager do
 
   describe ".fs_asset_cachebuster" do
     context "when memoizing via the filesystem manifest (production / test)" do
-      after do
-        path = Stylesheet::Manager.send(:manifest_full_path)
-        File.delete(path) if File.exist?(path)
-        Stylesheet::Manager.recalculate_fs_asset_cachebuster!
-      end
+      after { Stylesheet::Manager.recalculate_fs_asset_cachebuster! }
 
       it "returns a content hash" do
         expect(Stylesheet::Manager.fs_asset_cachebuster).to match(/\A.*:[0-9a-f]{40}\z/)
@@ -1175,25 +1171,26 @@ RSpec.describe Stylesheet::Manager do
     context "with production mode enabled" do
       before { Stylesheet::Manager.stubs(:use_file_hash_for_cachebuster?).returns(true) }
 
-      after do
-        path = Stylesheet::Manager.send(:manifest_full_path)
-        File.delete(path) if File.exist?(path)
+      around do |example|
+        Dir.mktmpdir { |dir| stub_const(Stylesheet::Manager, :MANIFEST_DIR, dir, &example) }
       end
 
       it "caches the value on the filesystem" do
         initial_cachebuster = Stylesheet::Manager.recalculate_fs_asset_cachebuster!
         Stylesheet::Manager.stubs(:list_files).never
         expect(Stylesheet::Manager.fs_asset_cachebuster).to eq(initial_cachebuster)
-        expect(File.read(Stylesheet::Manager.send(:manifest_full_path))).to eq(initial_cachebuster)
+        expect(File.read(Dir.glob("#{Stylesheet::Manager::MANIFEST_DIR}/*").fetch(0))).to eq(
+          initial_cachebuster,
+        )
       end
 
       it "updates the hash when a file changes" do
-        original_files = Stylesheet::Manager.send(:list_files)
+        Stylesheet::Manager.stubs(:list_files).returns([])
         initial_cachebuster = Stylesheet::Manager.recalculate_fs_asset_cachebuster!
 
         additional_file_path =
           "#{Rails.root.join("spec/fixtures/plugins/scss_plugin/assets/stylesheets/colors.scss")}"
-        Stylesheet::Manager.stubs(:list_files).returns(original_files + [additional_file_path])
+        Stylesheet::Manager.stubs(:list_files).returns([additional_file_path])
 
         new_cachebuster = Stylesheet::Manager.recalculate_fs_asset_cachebuster!
         expect(new_cachebuster).not_to eq(initial_cachebuster)
@@ -1201,9 +1198,15 @@ RSpec.describe Stylesheet::Manager do
     end
 
     it "includes the variable rename map in its inputs" do
-      expect(Stylesheet::Manager.send(:list_files)).to include(
-        Stylesheet::Manager::VARIABLE_RENAMES_PATH.to_s,
-      )
+      Tempfile.create("variable-renames") do |file|
+        stub_const(Stylesheet::Manager, :VARIABLE_RENAMES_PATH, file.path) do
+          original = Stylesheet::Manager.recalculate_fs_asset_cachebuster!
+          File.write(file.path, "{}")
+          expect(Stylesheet::Manager.recalculate_fs_asset_cachebuster!).not_to eq(original)
+        end
+      end
+    ensure
+      Stylesheet::Manager.recalculate_fs_asset_cachebuster!
     end
   end
 end

@@ -701,9 +701,14 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
       initial_open_transactions = ActiveRecord::Base.connection.open_transactions
       observed_open_transactions = nil
 
-      facade.send(:with_lock_timeout) do
-        observed_open_transactions = ActiveRecord::Base.connection.open_transactions
+      connection = ActiveRecord::Base.connection
+      allow(connection).to receive(:add_column).and_wrap_original do |original, *args|
+        observed_open_transactions = connection.open_transactions
+        expect(connection.select_value("SHOW lock_timeout")).to eq("5s")
+        original.call(*args)
       end
+
+      facade.add_column!("notes", "string")
 
       expect(observed_open_transactions).to eq(initial_open_transactions + 1)
     end

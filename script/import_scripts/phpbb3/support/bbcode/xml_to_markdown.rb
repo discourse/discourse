@@ -53,19 +53,34 @@ module ImportScripts::PhpBB3::BBCode
         parent.children.first == xml_node
     end
 
-    def visit(xml_node, md_parent)
-      visitor = "visit_#{xml_node.name}"
-      visitor_exists = respond_to?(visitor, include_all: true)
+    VISITORS = {
+      "text" => ->(xml, md) { visit_text(xml, md) },
+      "B" => ->(xml, md) { visit_B(xml, md) },
+      "I" => ->(xml, md) { visit_I(xml, md) },
+      "U" => ->(xml, md) { visit_U(xml, md) },
+      "CODE" => ->(xml, md) { visit_CODE(xml, md) },
+      "LIST" => ->(xml, md) { visit_LIST(xml, md) },
+      "LI" => ->(xml, md) { visit_LI(xml, md) },
+      "IMG" => ->(xml, md) { visit_IMG(xml, md) },
+      "URL" => ->(xml, md) { visit_URL(xml, md) },
+      "EMAIL" => ->(xml, md) { visit_EMAIL(xml, md) },
+      "br" => ->(xml, md) { visit_br(xml, md) },
+      "E" => ->(xml, md) { visit_E(xml, md) },
+      "YOUTUBE" => ->(xml, md) { visit_YOUTUBE(xml, md) },
+      "QUOTE" => ->(xml, md) { visit_QUOTE(xml, md) },
+      "ATTACHMENT" => ->(xml, md) { visit_ATTACHMENT(xml, md) },
+      "SIZE" => ->(xml, md) { visit_SIZE(xml, md) },
+    }.freeze
 
-      if visitor_exists && md_parent.children
+    def visit(xml_node, md_parent)
+      visitor = VISITORS[xml_node.name]
+      if md_parent.children && visitor
         md_node = create_node(xml_node, md_parent)
-        send(visitor, xml_node, md_node)
+        instance_exec(xml_node, md_node, &visitor)
       end
 
       xml_node.children.each { |xml_child| visit(xml_child, md_node || md_parent) }
-
-      after_hook = "after_#{xml_node.name}"
-      send(after_hook, xml_node, md_node) if respond_to?(after_hook, include_all: true)
+      after_LIST(xml_node, md_node) if xml_node.name == "LIST"
     end
 
     def create_node(xml_node, md_parent)

@@ -339,7 +339,7 @@ RSpec.describe Categories::Types::Base do
     end
   end
 
-  describe ".resolved_configuration_schema" do
+  describe ".metadata configuration schema" do
     it "resolves site setting metadata" do
       test_type =
         build_test_type(
@@ -351,7 +351,7 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       expect(schema.keys).to eq(
         %i[
           general_category_settings
@@ -380,12 +380,12 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      entry = test_type.send(:resolved_configuration_schema)[:site_settings].first
+      entry = test_type.metadata[:configuration_schema][:site_settings].first
       expect(entry[:overridden]).to eq(false)
 
       SiteSetting.title = "Customized"
 
-      entry = test_type.send(:resolved_configuration_schema)[:site_settings].first
+      entry = test_type.metadata[:configuration_schema][:site_settings].first
       expect(entry[:overridden]).to eq(true)
     end
 
@@ -404,7 +404,7 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       expect(schema.keys).to eq(
         %i[
           general_category_settings
@@ -423,7 +423,7 @@ RSpec.describe Categories::Types::Base do
     end
 
     it "returns a hash (not array) when configuration_schema is empty" do
-      schema = described_class.send(:resolved_configuration_schema)
+      schema = described_class.metadata[:configuration_schema]
       expect(schema).to be_a(Hash)
     end
 
@@ -441,7 +441,7 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       entry = schema[:site_settings].first
       expect(entry[:label]).to eq("Custom title label")
     end
@@ -457,7 +457,7 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       entry = schema[:site_settings].first
       expect(entry[:label]).to eq(SiteSetting.setting_metadata_hash(:title)[:humanized_name])
     end
@@ -473,7 +473,7 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       entry = schema[:site_settings].find { |e| e[:key] == "suggested_topics_unread_max_days_old" }
 
       expect(entry[:min]).to eq(0)
@@ -491,7 +491,7 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       entry = schema[:site_settings].find { |e| e[:key] == "title" }
 
       expect(entry).not_to have_key(:min)
@@ -510,7 +510,7 @@ RSpec.describe Categories::Types::Base do
           },
         )
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       title_entry = schema[:site_settings].find { |e| e[:key] == "title" }
       dependent_entry =
         schema[:site_settings].find { |e| e[:key] == "set_locale_from_accept_language_header" }
@@ -538,7 +538,7 @@ RSpec.describe Categories::Types::Base do
           end
         end
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       entry = schema[:category_custom_fields].first
       expect(entry[:depends_on]).to eq("other_field")
     end
@@ -555,7 +555,7 @@ RSpec.describe Categories::Types::Base do
 
       I18n.backend.store_translations(:en, js: { some: { key: "Hello" } })
 
-      schema = test_type.send(:resolved_configuration_schema)
+      schema = test_type.metadata[:configuration_schema]
       entry = schema[:site_texts].first
       expect(entry[:key]).to eq("js.some.key")
       expect(entry[:name]).to eq("js_some_key")

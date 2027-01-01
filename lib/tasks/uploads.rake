@@ -618,14 +618,13 @@ task "uploads:sync_access_control", %i[synchronous parallel] => :environment do 
     exit 1
   end
 
-  method = :sync_access_control
   method_args = { async: !args.key?(:synchronous) || !(args[:synchronous] == "true") }
   method_args[:concurrency] = args[:parallel].to_i if args.key?(:parallel)
 
   if ENV["RAILS_DB"]
-    send(method, **method_args)
+    sync_access_control(**method_args)
   else
-    RailsMultisite::ConnectionManagement.each_connection { send(method, **method_args) }
+    RailsMultisite::ConnectionManagement.each_connection { sync_access_control(**method_args) }
   end
 end
 

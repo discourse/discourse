@@ -1646,7 +1646,7 @@ RSpec.describe TopicView do
     end
   end
 
-  describe "#find_topic" do
+  describe "loading a topic by ID" do
     it "loads the topic and its singular associations in one query" do
       SiteSetting.tagging_enabled = false
       SiteSetting.content_localization_enabled = false
@@ -1654,11 +1654,11 @@ RSpec.describe TopicView do
       nested_record = Fabricate(:topic, user: first_poster, last_post_user_id: reply_user.id)
       nested = Fabricate(:nested_topic, topic: nested_record)
       shared_draft = Fabricate(:shared_draft, topic: nested_record)
+      viewer = admin
 
-      tv = TopicView.allocate
       queries =
         track_sql_queries do
-          found = tv.send(:find_topic, nested_record.id.to_s)
+          found = described_class.new(nested_record.id.to_s, viewer, skip_post_loading: true).topic
           expect(found).to eq(nested_record)
           expect(found.category).to eq(nested_record.category)
           expect(found.shared_draft).to eq(shared_draft)
@@ -1667,18 +1667,22 @@ RSpec.describe TopicView do
           expect(found.nested_topic).to eq(nested)
         end
 
-      expect(queries.size).to eq(1)
+      topic_queries = queries.grep(/FROM "(?:topics|categories|shared_drafts|users|nested_topics)"/)
+      expect(topic_queries).to contain_exactly(/FROM "topics".*JOIN/m)
     end
 
     it "casts topic IDs like find_by and handles invalid ones without database errors" do
-      tv = TopicView.allocate
-      expect(tv.send(:find_topic, "#{topic.id}-some-slug")).to eq(topic)
-      expect(tv.send(:find_topic, nil)).to be_nil
-      expect(tv.send(:find_topic, "")).to be_nil
-      expect(tv.send(:find_topic, "not-an-id")).to be_nil
-      expect(
-        track_sql_queries { expect(tv.send(:find_topic, "999999999999999999999")).to be_nil },
-      ).to be_empty
+      expect(described_class.new("#{topic.id}-some-slug").topic).to eq(topic)
+      [nil, "", "not-an-id"].each do |id|
+        expect { described_class.new(id) }.to raise_error(Discourse::NotFound)
+      end
+      queries =
+        track_sql_queries do
+          expect { described_class.new("999999999999999999999") }.to raise_error(
+            Discourse::NotFound,
+          )
+        end
+      expect(queries.grep(/FROM "topics"/)).to be_empty
     end
   end
 

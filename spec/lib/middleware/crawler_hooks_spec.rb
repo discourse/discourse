@@ -86,6 +86,11 @@ describe Middleware::CrawlerHooks do
   end
 
   describe "handling crawler requests" do
+    def crawler_response(env, body)
+      headers = { "X-Discourse-Crawler-View" => "true", "Content-Type" => "text/html" }
+      described_class.new(->(_) { [200, headers, body] }).call(env).last
+    end
+
     it "does not modify responses without X-Discourse-Crawler-View header" do
       status, headers, response = middleware.call(env("HTTP_USER_AGENT" => crawler_user_agent))
 
@@ -297,17 +302,7 @@ describe Middleware::CrawlerHooks do
             Discourse::LOCALE_PARAM => "fr",
           },
         )
-      request = Rack::Request.new(test_env)
-
-      # Create our middleware and test response transformation
-      middleware_instance =
-        Middleware::CrawlerHooks.new(
-          lambda { |_| [200, { "X-Discourse-Crawler-View" => "true" }, []] },
-        )
-      response = html_response
-
-      transformed_response =
-        middleware_instance.send(:transform_response, request: request, response: response)
+      transformed_response = crawler_response(test_env, html_response)
 
       expect(transformed_response).not_to eq(html_response)
       expect(transformed_response.first).to include("href=\"/test?#{Discourse::LOCALE_PARAM}=fr\"")
@@ -400,15 +395,7 @@ describe Middleware::CrawlerHooks do
             Discourse::LOCALE_PARAM => "fr",
           },
         )
-      request = Rack::Request.new(test_env)
-
-      middleware_instance =
-        Middleware::CrawlerHooks.new(
-          lambda { |_| [200, { "X-Discourse-Crawler-View" => "true" }, []] },
-        )
-
-      transformed_response =
-        middleware_instance.send(:transform_response, request: request, response: html)
+      transformed_response = crawler_response(test_env, html)
 
       transformed = transformed_response.first
       expect(transformed).to include("href=\"/t/topic-slug/123?#{Discourse::LOCALE_PARAM}=fr\"")
@@ -441,15 +428,7 @@ describe Middleware::CrawlerHooks do
             Discourse::LOCALE_PARAM => "fr",
           },
         )
-      request = Rack::Request.new(test_env)
-
-      middleware_instance =
-        Middleware::CrawlerHooks.new(
-          lambda { |_| [200, { "X-Discourse-Crawler-View" => "true" }, []] },
-        )
-
-      transformed_response =
-        middleware_instance.send(:transform_response, request: request, response: html)
+      transformed_response = crawler_response(test_env, html)
 
       links =
         Nokogiri::HTML5
@@ -481,19 +460,7 @@ describe Middleware::CrawlerHooks do
             Discourse::LOCALE_PARAM => "fr",
           },
         )
-      request = Rack::Request.new(test_env)
-
-      middleware_instance =
-        Middleware::CrawlerHooks.new(
-          lambda { |_| [200, { "X-Discourse-Crawler-View" => "true" }, []] },
-        )
-
-      transformed_response =
-        middleware_instance.send(
-          :transform_response,
-          request: request,
-          response: html_with_base_url,
-        )
+      transformed_response = crawler_response(test_env, html_with_base_url)
 
       expect(transformed_response.first).to include(
         "href=\"#{base_url}/cat?#{Discourse::LOCALE_PARAM}=fr\"",

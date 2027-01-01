@@ -12,7 +12,16 @@ class User::Action::TriggerPostAction < Service::ActionBase
 
   def call
     return if post.blank? || post_action.blank? || %w[none delete_all].include?(post_action)
-    send(post_action)
+    case post_action
+    when "delete"
+      delete
+    when "delete_replies"
+      delete_replies
+    when "edit"
+      edit
+    else
+      raise NoMethodError, "Unknown post action: #{post_action}" if raise_on_failure
+    end
   rescue NoMethodError
     raise if raise_on_failure
   end

@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.shared_context "with dummy provider" do
+  around do |example|
+    stub_const(DiscourseChatIntegration::Provider, :DummyProvider, Module.new, &example)
+  end
+
   before(:each) do
     module DiscourseChatIntegration::Provider::DummyProvider
       PROVIDER_NAME = "dummy"
@@ -32,12 +36,14 @@ RSpec.shared_context "with dummy provider" do
     end
   end
 
-  after(:each) { DiscourseChatIntegration::Provider.send(:remove_const, :DummyProvider) }
-
   let(:provider) { DiscourseChatIntegration::Provider::DummyProvider }
 end
 
 RSpec.shared_context "with validated dummy provider" do
+  around do |example|
+    stub_const(DiscourseChatIntegration::Provider, :Dummy2Provider, Module.new, &example)
+  end
+
   before(:each) do
     module DiscourseChatIntegration::Provider::Dummy2Provider
       PROVIDER_NAME = "dummy2"
@@ -65,8 +71,6 @@ RSpec.shared_context "with validated dummy provider" do
       end
     end
   end
-
-  after(:each) { DiscourseChatIntegration::Provider.send(:remove_const, :Dummy2Provider) }
 
   let(:validated_provider) { DiscourseChatIntegration::Provider::Dummy2Provider }
 end

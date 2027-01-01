@@ -67,8 +67,56 @@ class TopicsBulkAction
       raise Discourse::InvalidParameters.new(:operation)
     end
 
-    # careful these are private methods, we need send
-    send(@operation[:type])
+    case @operation[:type]
+    when "change_category"
+      change_category
+    when "close"
+      close
+    when "archive"
+      archive
+    when "change_notification_level"
+      change_notification_level
+    when "destroy_post_timing"
+      destroy_post_timing
+    when "dismiss_posts"
+      dismiss_posts
+    when "delete"
+      delete
+    when "unlist"
+      unlist
+    when "archive_messages"
+      archive_messages
+    when "move_messages_to_inbox"
+      move_messages_to_inbox
+    when "change_tags"
+      change_tags
+    when "append_tags"
+      append_tags
+    when "remove_tags"
+      remove_tags
+    when "manage_tags"
+      manage_tags
+    when "relist"
+      relist
+    when "dismiss_topics"
+      dismiss_topics
+    when "reset_bump_dates"
+      reset_bump_dates
+    when "pin"
+      pin
+    when "unpin"
+      unpin
+    when "convert_to_public_topic"
+      convert_to_public_topic
+    when "convert_to_private_message"
+      convert_to_private_message
+    when "enable_nested_view"
+      enable_nested_view
+    when "disable_nested_view"
+      disable_nested_view
+    else
+      public_send(@operation[:type])
+    end
 
     if @errors.present?
       error_details = @errors.map { |msg, count| "- #{msg} (#{count} topics)" }.join("\n")

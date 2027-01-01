@@ -293,11 +293,11 @@ if generic_import_dependencies_available
       end
 
       around do |example|
-        plugin_defined = Object.const_defined?(:DiscourseUserNotes)
-        Object.const_set(:DiscourseUserNotes, Module.new) unless plugin_defined
-        example.run
-      ensure
-        Object.send(:remove_const, :DiscourseUserNotes) unless plugin_defined
+        if Object.const_defined?(:DiscourseUserNotes)
+          example.run
+        else
+          stub_const(Object, :DiscourseUserNotes, Module.new, &example)
+        end
       end
 
       after { source_db.close }

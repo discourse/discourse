@@ -74,15 +74,17 @@ module DiscourseAi
     setting_name = "#{module_name}_#{feature}_agent"
 
     define_setting = -> do
-      SiteSetting.send(
-        :setting,
-        setting_name.to_sym,
-        DiscourseAi::Agents::Agent.external_agent_id(agent_klass).to_s,
-        type: "enum",
-        enum: "DiscourseAi::Configuration::AgentEnumerator",
-        depends_on: ["discourse_ai_enabled", enabled_by_setting].compact,
-        depends_behavior: "hidden",
-        area: area,
+      SiteSetting.load_settings(
+        {
+          setting_name.to_sym => {
+            default: DiscourseAi::Agents::Agent.external_agent_id(agent_klass).to_s,
+            type: "enum",
+            enum: "DiscourseAi::Configuration::AgentEnumerator",
+            depends_on: ["discourse_ai_enabled", enabled_by_setting].compact,
+            depends_behavior: "hidden",
+            area: area,
+          },
+        },
       )
 
       if enabled_by_setting.present?

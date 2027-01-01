@@ -79,6 +79,10 @@ module DiscourseAi
           @system_agents ||= builtin_system_agents
         end
 
+        def external_agent_ids
+          system_agents.except(*builtin_system_agents.keys).values
+        end
+
         def system_agents_by_id
           @system_agents_by_id ||= system_agents.invert
         end

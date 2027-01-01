@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
 RSpec.describe Jobs::CleanupProblemCheckTrackers do
+  let(:checks) { Module.new }
+
   around do |example|
-    ProblemCheck::MultiTargetCheck =
+    checks::MultiTargetCheck =
       Class.new(ProblemCheck) do
         self.perform_every = 30.minutes
         self.targets = -> { %w[foo bar] }
       end
 
-    stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::MultiTargetCheck], &example)
-
-    ProblemCheck.send(:remove_const, "MultiTargetCheck")
+    stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [checks::MultiTargetCheck], &example)
   end
 
   context "when a tracker has an outdated target" do

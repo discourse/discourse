@@ -29,6 +29,23 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
       )
     end
 
+    it "skips an image that stops before the end" do
+      url = "https://example.com/a.png"
+      DiscourseRssPolling::FeedItem.any_instance.stubs(:image_link).returns(url)
+      image = stub
+      allow(FinalDestination).to receive(:new).and_call_original
+      allow(FinalDestination).to receive(:new).with(url).and_return(image)
+      image
+        .expects(:get)
+        .yields(Net::HTTPOK.new("1.1", "200", "OK"), "partial", URI(url))
+        .returns(nil)
+
+      expect { job.execute(feed_url:, author_username: author.username) }.not_to change {
+        Upload.count
+      }
+      expect(author.topics.last.first_post.raw).not_to include("<img")
+    end
+
     context "when inferring how to import feed content" do
       let(:raw_feed) { <<~XML }
           <?xml version="1.0" encoding="UTF-8"?>
@@ -453,23 +470,6 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
 
         expect(DiscourseRssPolling::PollAttempt.where(rss_feed_id: rss_feed.id).count).to eq(2)
       end
-    end
-  end
-
-  describe "#set_image_as_thumbnail" do
-    fab!(:post)
-
-    it "skips an image that stops before the end" do
-      FinalDestination
-        .any_instance
-        .stubs(:get)
-        .yields(Net::HTTPOK.new("1.1", "200", "OK"), "partial", URI("https://example.com/a.png"))
-        .returns(nil)
-
-      expect {
-        job.send(:set_image_as_thumbnail, post, "https://example.com/a.png")
-      }.not_to change { Upload.count }
-      expect(post.reload.raw).not_to include("<img")
     end
   end
 end

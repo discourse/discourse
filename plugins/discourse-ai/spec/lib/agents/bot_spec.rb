@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../../support/tool_replies"
+
 RSpec.describe DiscourseAi::Agents::Bot do
   subject(:bot) { described_class.as(admin, agent: DiscourseAi::Agents::General.new, model: gpt_4) }
 
@@ -1547,7 +1549,9 @@ RSpec.describe DiscourseAi::Agents::Bot do
     end
   end
 
-  describe "#invoke_tool with require_approval" do
+  describe "tool approval during a reply" do
+    include_context "with scripted tool replies"
+
     fab!(:topic)
 
     describe "limiting changes queued per request" do
@@ -1646,7 +1650,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
       started = []
       context.tool_started_callback = ->(started_tool) { started << started_tool.name }
 
-      result = bot.send(:invoke_tool, tool, context) { |*args| }
+      result = reply_with_tool(bot, tool, context)
 
       expect(result[:status]).to eq("pending_approval")
       expect(started).to be_empty
@@ -1687,7 +1691,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
 
       result = nil
-      expect { result = bot.send(:invoke_tool, tool, tool.context) { |*args| } }.not_to change {
+      expect { result = reply_with_tool(bot, tool, tool.context) }.not_to change {
         [AiToolAction.count, ReviewableAiToolAction.count]
       }
 
@@ -1725,7 +1729,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
 
       result = nil
-      expect { result = bot.send(:invoke_tool, tool, tool.context) { |*args| } }.not_to change {
+      expect { result = reply_with_tool(bot, tool, tool.context) }.not_to change {
         [AiToolAction.count, ReviewableAiToolAction.count]
       }
 
@@ -1776,7 +1780,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         ),
       ]
 
-      results = tools.map { |tool| bot.send(:invoke_tool, tool, context) { |*args| } }
+      results = tools.map { |tool| reply_with_tool(bot, tool, context) }
 
       expect(results).to all(include(status: "pending_approval"))
       expect(target_user.reload).not_to be_suspended
@@ -1809,7 +1813,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       context = DiscourseAi::Agents::BotContext.new(messages: [])
 
-      result = bot.send(:invoke_tool, tool, context) { |*args| }
+      result = reply_with_tool(bot, tool, context)
 
       expect(result[:status]).to eq("success")
       expect(topic.reload.closed).to eq(true)
@@ -1848,7 +1852,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       context = DiscourseAi::Agents::BotContext.new(messages: [])
 
-      result = bot.send(:invoke_tool, tool, context) { |*args| }
+      result = reply_with_tool(bot, tool, context)
 
       expect(result[:status]).to eq("error")
       expect(topic.reload.closed).to eq(false)

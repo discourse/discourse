@@ -14,10 +14,37 @@ module SiteSettingExtension
   # for site locale
   def self.extended(klass)
     if GlobalSetting.respond_to?(:default_locale) && GlobalSetting.default_locale.present?
-      # protected
-      klass.send :setup_shadowed_methods, :default_locale, GlobalSetting.default_locale
+      setup_shadowed_methods(klass, :default_locale, GlobalSetting.default_locale)
     end
   end
+
+  module ShadowedSettings
+    private
+
+    def setup_shadowed_methods(klass, name, value)
+      clean_name = name.to_s.sub("?", "").to_sym
+
+      klass.define_singleton_method clean_name do |scoped_to = nil|
+        value
+      end
+
+      klass.define_singleton_method "#{clean_name}?" do |scoped_to = nil|
+        value
+      end
+
+      klass.define_singleton_method "#{clean_name}=" do |val|
+        if value != val
+          Rails.logger.warn(
+            "An attempt was to change #{clean_name} SiteSetting to #{val} however it is shadowed so this will be ignored!",
+          )
+        end
+        nil
+      end
+    end
+  end
+  private_constant :ShadowedSettings
+  extend ShadowedSettings
+  include ShadowedSettings
 
   # we need a default here to support defaults per locale
   def default_locale=(val)
@@ -262,11 +289,22 @@ module SiteSettingExtension
     @plugins ||= {}
   end
 
-  def load_settings(file, plugin: nil)
+  def load_settings(source, plugin: nil)
+    if source.is_a?(Hash)
+      source.each do |name, options|
+        register_setting(
+          name,
+          options.fetch(:default),
+          options.except(:default).merge(plugin: plugin),
+        )
+      end
+      return
+    end
+
     SiteSettings::YamlLoader
-      .new(file)
+      .new(source)
       .load do |category, name, default, opts|
-        setting(name, default, opts.merge(category: category, plugin: plugin))
+        register_setting(name, default, opts.merge(category: category, plugin: plugin))
       end
   end
 
@@ -509,7 +547,7 @@ module SiteSettingExtension
         type_hash = type_supervisor.type_hash(s)
 
         # NOTE: This can be overridden by an upcoming change, see .refresh!() for the
-        # logic here, and .setting() for where we load the upcoming change default overrides
+        # logic here, and .register_setting() for where we load the upcoming change default overrides
         # from yaml.
         default = default_value.to_s
 
@@ -1092,27 +1130,6 @@ module SiteSettingExtension
     [changes, deletions]
   end
 
-  def setup_shadowed_methods(name, value)
-    clean_name = name.to_s.sub("?", "").to_sym
-
-    define_singleton_method clean_name do |scoped_to = nil|
-      value
-    end
-
-    define_singleton_method "#{clean_name}?" do |scoped_to = nil|
-      value
-    end
-
-    define_singleton_method "#{clean_name}=" do |val|
-      if value != val
-        Rails.logger.warn(
-          "An attempt was to change #{clean_name} SiteSetting to #{val} however it is shadowed so this will be ignored!",
-        )
-      end
-      nil
-    end
-  end
-
   def setup_methods(name)
     clean_name = name.to_s.sub("?", "").to_sym
 
@@ -1376,7 +1393,7 @@ module SiteSettingExtension
     end
   end
 
-  def setting(name_arg, default = nil, opts = {})
+  def register_setting(name_arg, default = nil, opts = {})
     name = name_arg.to_sym
 
     if name == :default_locale
@@ -1519,7 +1536,7 @@ module SiteSettingExtension
       type_supervisor.load_setting(name, choices_opts)
 
       if !shadowed_val.nil?
-        setup_shadowed_methods(name, shadowed_val)
+        setup_shadowed_methods(self, name, shadowed_val)
       else
         setup_methods(name)
       end
@@ -1560,8 +1577,6 @@ module SiteSettingExtension
   def logger
     Rails.logger
   end
-
-  private
 
   def hydrate_objects_setting_value(name, value, type_hash: nil)
     type_hash ||= type_supervisor.type_hash(name)

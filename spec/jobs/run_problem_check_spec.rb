@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 RSpec.describe Jobs::RunProblemCheck do
+  let(:checks) { Module.new }
+
   after { Discourse.redis.flushdb }
 
   context "when there are problems" do
     around do |example|
-      ProblemCheck::TestCheck =
+      checks::TestCheck =
         Class.new(ProblemCheck) do
           self.perform_every = 30.minutes
           self.max_retries = 0
@@ -15,9 +17,7 @@ RSpec.describe Jobs::RunProblemCheck do
           end
         end
 
-      stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::TestCheck], &example)
-
-      ProblemCheck.send(:remove_const, "TestCheck")
+      stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [checks::TestCheck], &example)
     end
 
     it "updates the problem check tracker" do
@@ -33,7 +33,7 @@ RSpec.describe Jobs::RunProblemCheck do
 
   context "when there are retries remaining" do
     around do |example|
-      ProblemCheck::TestCheck =
+      checks::TestCheck =
         Class.new(ProblemCheck) do
           self.perform_every = 30.minutes
           self.max_retries = 2
@@ -43,9 +43,7 @@ RSpec.describe Jobs::RunProblemCheck do
           end
         end
 
-      stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::TestCheck], &example)
-
-      ProblemCheck.send(:remove_const, "TestCheck")
+      stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [checks::TestCheck], &example)
     end
 
     it "does not yet update the problem check tracker" do
@@ -74,7 +72,7 @@ RSpec.describe Jobs::RunProblemCheck do
 
   context "when there are no retries remaining" do
     around do |example|
-      ProblemCheck::TestCheck =
+      checks::TestCheck =
         Class.new(ProblemCheck) do
           self.perform_every = 30.minutes
           self.max_retries = 1
@@ -84,9 +82,7 @@ RSpec.describe Jobs::RunProblemCheck do
           end
         end
 
-      stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [ProblemCheck::TestCheck], &example)
-
-      ProblemCheck.send(:remove_const, "TestCheck")
+      stub_const(ProblemCheck, "CORE_PROBLEM_CHECKS", [checks::TestCheck], &example)
     end
 
     it "updates the problem check tracker" do

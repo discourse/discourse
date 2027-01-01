@@ -11,12 +11,13 @@ RSpec.describe DiscourseNarrativeBot::CertificateGenerator do
     end
   end
 
-  describe "#logo_group" do
+  describe "#new_user_track" do
     describe "when SiteSetting.site_logo_small_url is blank" do
       before { SiteSetting.logo_small = "" }
 
-      it "does not fetch an image" do
-        expect(described_class.new(user, date, avatar_url).send(:logo_group, 1, 1, 1)).to eq(nil)
+      it "renders only the avatar image" do
+        svg = described_class.new(user, date, avatar_url).new_user_track
+        expect(Nokogiri.XML(svg).css("image").map { |image| image["href"] }).to eq([avatar_url])
       end
     end
   end

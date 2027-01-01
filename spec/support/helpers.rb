@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "active_support/testing/constant_stubbing"
+
 module Helpers
   extend ActiveSupport::Concern
 
@@ -278,15 +280,10 @@ module Helpers
     repo_dir
   end
 
-  def stub_const(target, const, value)
-    previously_defined = target.const_defined?(const, false)
-    old = target.const_get(const, false) if previously_defined
-    target.send(:remove_const, const) if previously_defined
-    target.const_set(const, value)
-    yield
-  ensure
-    target.send(:remove_const, const)
-    target.const_set(const, old) if previously_defined
+  include ActiveSupport::Testing::ConstantStubbing
+
+  def stub_const(target, const, value, &block)
+    super(target, const, value, exists: target.const_defined?(const, false), &block)
   end
 
   def track_sql_queries

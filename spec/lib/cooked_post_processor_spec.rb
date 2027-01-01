@@ -2757,7 +2757,7 @@ RSpec.describe CookedPostProcessor do
       end
 
       it "uses the original optimized video URL without CDN" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2786,7 +2786,7 @@ RSpec.describe CookedPostProcessor do
       end
 
       it "uses CDN URL for optimized video" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2800,7 +2800,7 @@ RSpec.describe CookedPostProcessor do
         SiteSetting.secure_uploads = true
         optimized_video_upload.update!(secure: true)
 
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2816,7 +2816,7 @@ RSpec.describe CookedPostProcessor do
       end
 
       it "uses local CDN URL for optimized video" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2830,7 +2830,7 @@ RSpec.describe CookedPostProcessor do
       before { optimized_video.destroy }
 
       it "does not modify the video container" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2843,7 +2843,7 @@ RSpec.describe CookedPostProcessor do
       before { optimized_video_upload.update!(url: video_upload.url) }
 
       it "does not update the container" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2866,7 +2866,7 @@ RSpec.describe CookedPostProcessor do
         RAW
 
       it "skips processing the container" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2879,7 +2879,7 @@ RSpec.describe CookedPostProcessor do
       before { video_upload.update!(url: "//different-bucket.s3.amazonaws.com/nonexistent.mp4") }
 
       it "does not modify the video container" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first
@@ -2897,7 +2897,7 @@ RSpec.describe CookedPostProcessor do
       end
 
       it "does not double-apply CDN URL" do
-        cpp.send(:post_process_videos)
+        cpp.post_process
 
         doc = Nokogiri::HTML5.fragment(cpp.html)
         container = doc.css(".video-placeholder-container").first

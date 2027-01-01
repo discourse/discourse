@@ -135,7 +135,7 @@ module TurboTests
 
     def delegate_to_formatters(method, *args)
       @formatters.each do |formatter|
-        formatter.send(method, *args) if formatter.respond_to?(method)
+        formatter.public_send(method, *args) if formatter.respond_to?(method)
       end
     end
 

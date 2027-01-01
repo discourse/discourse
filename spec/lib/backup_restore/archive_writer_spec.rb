@@ -54,7 +54,9 @@ RSpec.describe BackupRestore::ArchiveWriter do
 
   it "uses an extended size header for files too large for a traditional tar header" do
     io = StringIO.new
-    described_class.new(io).send(:write_header, "db/large.dat.gz", size: 8 * 1024**3)
+    File::Stat.any_instance.stubs(:size).returns(8 * 1024**3)
+    IO.expects(:copy_stream).returns(8 * 1024**3)
+    described_class.new(io).add_file(__FILE__, "db/large.dat.gz")
     io.rewind
 
     pax = Gem::Package::TarHeader.from(io)
@@ -67,11 +69,9 @@ RSpec.describe BackupRestore::ArchiveWriter do
   it "preserves large numeric owners in PAX fields understood by tar" do
     Dir.mktmpdir do |directory|
       archive = File.join(directory, "backup.tar")
-      File.open(archive, "wb") do |io|
-        described_class.write(io) do |writer|
-          writer.send(:write_header, "large-owner", uid: 1_000_680_000, gid: 2_097_152)
-        end
-      end
+      Process.stubs(:uid).returns(1_000_680_000)
+      Process.stubs(:gid).returns(2_097_152)
+      described_class.open(archive) { |writer| writer.add_directory("large-owner") }
       listing = Discourse::Utils.execute_command("tar", "--numeric-owner", "-tvf", archive)
       expect(listing).to include("1000680000/2097152")
     end

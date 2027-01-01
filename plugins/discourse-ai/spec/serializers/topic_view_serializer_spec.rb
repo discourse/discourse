@@ -48,17 +48,15 @@ RSpec.describe TopicViewSerializer do
         end
       end
 
-    stub_const(current_continuation, :TOPIC_REQUEST_ID_FIELD, request_field) do
-      stub_const(current_discoveries, :ContinueConversation, current_continuation) do
-        stub_const(current_discoveries, :CitedTopics, current_cited_topics) do
-          stub_const(DiscourseAi, :Discoveries, current_discoveries) do
-            json = described_class.new(view, scope: guardian, root: false).as_json
+    current_continuation.const_set(:TOPIC_REQUEST_ID_FIELD, request_field)
+    current_discoveries.const_set(:ContinueConversation, current_continuation)
+    current_discoveries.const_set(:CitedTopics, current_cited_topics)
 
-            expect(json[:ai_search_conversation]).to eq(true)
-            expect(json[:ai_search_cited_topics]).to eq(replies: 0, topics: [], reloaded: true)
-          end
-        end
-      end
+    stub_const(DiscourseAi, :Discoveries, current_discoveries) do
+      json = described_class.new(view, scope: guardian, root: false).as_json
+
+      expect(json[:ai_search_conversation]).to eq(true)
+      expect(json[:ai_search_cited_topics]).to eq(replies: 0, topics: [], reloaded: true)
     end
   end
 

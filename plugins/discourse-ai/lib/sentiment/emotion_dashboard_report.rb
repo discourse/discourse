@@ -7,9 +7,9 @@ module DiscourseAi
         Emotions::LIST.each do |emotion|
           plugin.add_report("emotion_#{emotion}", exclude_from_dashboard: true) do |report|
             query_results = DiscourseAi::Sentiment::EmotionDashboardReport.fetch_data(report)
-            report.data = query_results.map { |row| { x: row.day, y: row.send(emotion) } }
+            report.data = query_results.map { |row| { x: row.day, y: row.public_send(emotion) } }
             if report.facets.include?(:prev_period) && query_results.length > 30
-              report.prev30Days = query_results[31..60].sum { |row| row.send(emotion) }
+              report.prev30Days = query_results[31..60].sum { |row| row.public_send(emotion) }
             end
           end
         end

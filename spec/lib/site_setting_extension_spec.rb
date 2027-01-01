@@ -125,16 +125,11 @@ RSpec.describe SiteSettingExtension do
       settings.upload_type = upload
 
       expect(settings.upload_type).to eq(upload)
-      expect(settings.send(:uploads)[:upload_type]).to eq(upload)
 
       upload2 = Fabricate(:upload)
       settings.provider.save(:upload_type, upload2.id, SiteSetting.types[:upload])
 
-      expect do settings.refresh! end.to change { settings.send(:uploads)[:upload_type] }.from(
-        upload,
-      ).to(nil)
-
-      expect(settings.upload_type).to eq(upload2)
+      expect { settings.refresh! }.to change { settings.upload_type }.from(upload).to(upload2)
     end
 
     it "refreshes the client_settings_json cache" do
@@ -1158,12 +1153,15 @@ RSpec.describe SiteSettingExtension do
     end
   end
 
-  describe "get_hostname" do
+  describe "#filter_value" do
     it "properly extracts the hostname" do
-      # consider testing this through a public interface, this tests implementation details
-      expect(settings.send(:get_hostname, "discourse.org")).to eq("discourse.org")
-      expect(settings.send(:get_hostname, "@discourse.org")).to eq("discourse.org")
-      expect(settings.send(:get_hostname, "https://discourse.org")).to eq("discourse.org")
+      expect(settings.filter_value("blocked_email_domains", "discourse.org")).to eq("discourse.org")
+      expect(settings.filter_value("blocked_email_domains", "@discourse.org")).to eq(
+        "discourse.org",
+      )
+      expect(settings.filter_value("blocked_email_domains", "https://discourse.org")).to eq(
+        "discourse.org",
+      )
     end
   end
 
@@ -1621,7 +1619,6 @@ RSpec.describe SiteSettingExtension do
             },
           },
         )
-        SiteSetting.send(:setup_methods, setting_name)
         SiteSetting.refresh!
       end
 
@@ -1631,12 +1628,13 @@ RSpec.describe SiteSettingExtension do
       end
 
       it "ignores stored groups in the generated getter when the change becomes permanent" do
+        settings.setting(setting_name, false)
         Fabricate(:site_setting_group, name: setting_name, group_ids: "10|11")
-        expect(SiteSetting.enable_upload_debug_mode_groups_map).to eq([10, 11])
+        expect(settings.enable_upload_debug_mode_groups_map).to eq([10, 11])
 
         mock_upcoming_change_metadata(setting_name => { status: :permanent })
 
-        expect(SiteSetting.enable_upload_debug_mode_groups_map).to eq([])
+        expect(settings.enable_upload_debug_mode_groups_map).to eq([])
       end
 
       it "returns the stored value when it differs from the default" do
@@ -1707,7 +1705,6 @@ RSpec.describe SiteSettingExtension do
             },
           },
         )
-        SiteSetting.send(:setup_methods, :enable_upload_debug_mode)
         SiteSetting.refresh!
       end
 
@@ -2184,9 +2181,7 @@ RSpec.describe SiteSettingExtension do
     around do |example|
       # Ensure Rails::Console is defined for the duration of each example.
       if !Rails.const_defined?(:Console)
-        Rails.const_set("Console", Module.new)
-        example.run
-        Rails.send(:remove_const, "Console")
+        stub_const(Rails, :Console, Module.new, &example)
       else
         example.run
       end

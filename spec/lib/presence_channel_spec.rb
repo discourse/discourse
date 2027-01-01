@@ -208,8 +208,10 @@ RSpec.describe PresenceChannel do
     channels_ttl = r.ttl(PresenceChannel.redis_key_channel_list)
     expect(channels_ttl).to eq(-1) # Persistent
 
-    initial_zlist_ttl = r.ttl(channel.send(:redis_key_zlist))
-    initial_hash_ttl = r.ttl(channel.send(:redis_key_hash))
+    zlist_key = Discourse.redis.namespace_key("_presence_#{channel.name}_zlist")
+    hash_key = Discourse.redis.namespace_key("_presence_#{channel.name}_hash")
+    initial_zlist_ttl = r.ttl(zlist_key)
+    initial_hash_ttl = r.ttl(hash_key)
 
     expect(initial_zlist_ttl).to be_between(
       PresenceChannel::GC_SECONDS,
@@ -225,8 +227,8 @@ RSpec.describe PresenceChannel do
     # PresenceChannel#present is responsible for bumping ttl
     channel.present(user_id: user.id, client_id: "a")
 
-    new_zlist_ttl = r.ttl(channel.send(:redis_key_zlist))
-    new_hash_ttl = r.ttl(channel.send(:redis_key_hash))
+    new_zlist_ttl = r.ttl(zlist_key)
+    new_hash_ttl = r.ttl(hash_key)
 
     expect(new_zlist_ttl).to be > initial_zlist_ttl
     expect(new_hash_ttl).to be > initial_hash_ttl

@@ -112,6 +112,9 @@ Style/RedundantBegin:
 Rails/FilePath:
   Enabled: true
 
+Style/Send:
+  Enabled: true
+
 Style/RedundantSelf:
   Enabled: true
 

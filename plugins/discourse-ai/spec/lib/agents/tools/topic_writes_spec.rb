@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "../../../support/tool_replies"
+
 describe DiscourseAi::Agents::Tools do
+  include_context "with scripted tool replies"
+
   fab!(:user) { Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true) }
   fab!(:admin)
   fab!(:category)
@@ -212,7 +216,7 @@ describe DiscourseAi::Agents::Tools do
         llm: nil,
         context: ctx,
       )
-    update_result = bot.send(:invoke_tool, update_tool, ctx) { |*_| }
+    update_result = reply_with_tool(bot, update_tool, ctx)
     expect(update_result[:status]).to eq("pending_approval")
     expect(other_topic.reload.category_id).to eq(category.id)
     expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success
@@ -228,7 +232,7 @@ describe DiscourseAi::Agents::Tools do
         llm: nil,
         context: ctx,
       )
-    delete_result = bot.send(:invoke_tool, delete_tool, ctx) { |*_| }
+    delete_result = reply_with_tool(bot, delete_tool, ctx)
     expect(delete_result[:status]).to eq("pending_approval")
     expect(admin_topic.reload.deleted_at).to be_nil
     expect(ReviewableAiToolAction.last.perform(admin, :approve)).to be_success

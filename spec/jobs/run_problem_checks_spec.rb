@@ -1,17 +1,19 @@
 # frozen_string_literal: true
 
 RSpec.describe Jobs::RunProblemChecks do
+  let(:checks) { Module.new }
+
   around do |example|
-    ProblemCheck::ScheduledCheck =
+    checks::ScheduledCheck =
       Class.new(ProblemCheck) do
         self.perform_every = 30.minutes
 
         def call = []
       end
 
-    ProblemCheck::NonScheduledCheck = Class.new(ProblemCheck) { def call = [] }
+    checks::NonScheduledCheck = Class.new(ProblemCheck) { def call = [] }
 
-    ProblemCheck::DisabledCheck =
+    checks::DisabledCheck =
       Class.new(ProblemCheck) do
         self.perform_every = 30.minutes
         self.enabled = false
@@ -19,7 +21,7 @@ RSpec.describe Jobs::RunProblemChecks do
         def call = []
       end
 
-    ProblemCheck::MultiTargetCheck =
+    checks::MultiTargetCheck =
       Class.new(ProblemCheck) do
         self.perform_every = 30.minutes
         self.targets = -> { %w[foo bar] }
@@ -29,18 +31,13 @@ RSpec.describe Jobs::RunProblemChecks do
       ProblemCheck,
       "CORE_PROBLEM_CHECKS",
       [
-        ProblemCheck::ScheduledCheck,
-        ProblemCheck::NonScheduledCheck,
-        ProblemCheck::DisabledCheck,
-        ProblemCheck::MultiTargetCheck,
+        checks::ScheduledCheck,
+        checks::NonScheduledCheck,
+        checks::DisabledCheck,
+        checks::MultiTargetCheck,
       ],
       &example
     )
-
-    ProblemCheck.send(:remove_const, "ScheduledCheck")
-    ProblemCheck.send(:remove_const, "NonScheduledCheck")
-    ProblemCheck.send(:remove_const, "DisabledCheck")
-    ProblemCheck.send(:remove_const, "MultiTargetCheck")
   end
 
   it "runs the realtime checks in the background" do
@@ -154,7 +151,7 @@ RSpec.describe Jobs::RunProblemChecks do
       expect { described_class.new.execute([]) }.to change {
         ProblemCheckTracker.where(
           identifier: "multi_target_check",
-          target: ProblemCheck::MultiTargetCheck.targets.call,
+          target: checks::MultiTargetCheck.targets.call,
         ).count
       }.by(2)
     end

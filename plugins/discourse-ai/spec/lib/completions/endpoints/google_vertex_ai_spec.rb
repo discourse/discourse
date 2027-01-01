@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseAi::Completions::Endpoints::GoogleVertexAi do
-  subject(:endpoint) { described_class.new(model) }
-
   fab!(:user)
 
   let(:model) do
@@ -37,26 +35,33 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GoogleVertexAi do
     )
   end
 
-  it "uses the global Vertex AI endpoint and strips the publisher prefix from model names" do
-    expect(endpoint.send(:model_uri).to_s).to eq(
-      "https://aiplatform.googleapis.com/v1/projects/discourse-project/locations/global/publishers/google/models/gemini-3.5-flash:generateContent",
-    )
+  def generate_with_token(token, region: "global")
+    host = region == "global" ? "aiplatform" : "#{region}-aiplatform"
+    url =
+      "https://#{host}.googleapis.com/v1/projects/discourse-project/locations/#{region}/publishers/google/models/gemini-3.5-flash:generateContent"
+    request =
+      stub_request(:post, url).with(headers: { "Authorization" => "Bearer #{token}" }).to_return(
+        status: 200,
+        body: {
+          candidates: [
+            { content: { parts: [{ text: "Done" }], role: "model" }, finishReason: "STOP" },
+          ],
+        }.to_json,
+      )
+
+    expect(DiscourseAi::Completions::Llm.proxy(model).generate("Think", user:)).to eq("Done")
+    expect(request).to have_been_requested.at_least_once
   end
 
-  it "uses regional Vertex AI endpoints for regional provider params" do
-    model.provider_params["region"] = "us-central1"
-
-    expect(endpoint.send(:model_uri).to_s).to eq(
-      "https://us-central1-aiplatform.googleapis.com/v1/projects/discourse-project/locations/us-central1/publishers/google/models/gemini-3.5-flash:generateContent",
+  it "sends a bearer token to the configured regional endpoint" do
+    model.update!(
+      api_key: "vertex-token",
+      provider_params: {
+        project_id: "discourse-project",
+        region: "us-central1",
+      },
     )
-  end
-
-  it "sends a Google Cloud bearer token" do
-    endpoint.stubs(:access_token).returns("vertex-token")
-
-    request = endpoint.send(:prepare_request, "{}")
-
-    expect(request["Authorization"]).to eq("Bearer vertex-token")
+    generate_with_token("vertex-token", region: "us-central1")
   end
 
   it "strips unsupported generation parameters for Gemini 3.8" do
@@ -201,7 +206,7 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GoogleVertexAi do
 
     it "reserves space for output within the shared Gemini 4 context" do
       prompt = DiscourseAi::Completions::Prompt.new("Summarize this topic")
-      opts = endpoint.prepare_model_params({})
+      opts = described_class.new(model).prepare_model_params({})
       dialect = DiscourseAi::Completions::Dialects::Gemini.new(prompt, model, opts:)
 
       expect(dialect.max_prompt_tokens).to eq(1_048_576 - 65_536)
@@ -212,20 +217,20 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GoogleVertexAi do
     it "prefers a configured API key over environment credentials" do
       model.update!(api_key: "configured-key")
 
-      expect(endpoint.send(:access_token)).to eq("configured-key")
+      generate_with_token("configured-key")
     end
 
     it "falls back to the metadata server token when no API key is configured" do
       stub_metadata_token(token: "adc-token")
 
-      expect(endpoint.send(:access_token)).to eq("adc-token")
+      generate_with_token("adc-token")
     end
 
     it "caches the metadata server token across endpoint instances" do
       metadata_stub = stub_metadata_token(token: "adc-token")
 
-      expect(endpoint.send(:access_token)).to eq("adc-token")
-      expect(described_class.new(model).send(:access_token)).to eq("adc-token")
+      generate_with_token("adc-token")
+      generate_with_token("adc-token")
 
       expect(metadata_stub).to have_been_requested.once
     end
@@ -233,8 +238,8 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GoogleVertexAi do
     it "does not cache tokens that expire within the safety buffer" do
       metadata_stub = stub_metadata_token(token: "adc-token", expires_in: 30)
 
-      expect(endpoint.send(:access_token)).to be_nil
-      expect(described_class.new(model).send(:access_token)).to be_nil
+      expect(described_class.adc_token).to be_nil
+      expect(described_class.adc_token).to be_nil
 
       expect(metadata_stub).to have_been_requested.twice
     end
@@ -245,7 +250,7 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GoogleVertexAi do
         "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
       ).to_raise(Errno::ECONNREFUSED)
 
-      expect(endpoint.send(:access_token)).to be_nil
+      expect(described_class.adc_token).to be_nil
     end
   end
 end

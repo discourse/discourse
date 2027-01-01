@@ -61,7 +61,7 @@ class UpcomingChanges::Toggle
 
   def toggle(params:, guardian:, options:)
     context[:previous_value] = SiteSetting.public_send(params.setting_name)
-    SiteSetting.send("#{params.setting_name}=", params.enabled)
+    SiteSetting.public_send("#{params.setting_name}=", params.enabled)
   end
 
   def allowed_enabled_for_target(params:)

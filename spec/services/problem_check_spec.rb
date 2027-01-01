@@ -1,14 +1,16 @@
 # frozen_string_literal: true
 
 RSpec.describe ProblemCheck do
+  let(:checks) { Module.new }
+
   around do |example|
-    ScheduledCheck = Class.new(described_class) { self.perform_every = 30.minutes }
-    RealtimeCheck = Class.new(described_class)
-    InlineCheck = Class.new(described_class) { self.inline = true }
-    PluginCheck = Class.new(described_class)
-    DisabledCheck = Class.new(described_class) { self.enabled = false }
-    MultiTargetCheck = Class.new(described_class) { self.targets = -> { %w[foo bar] } }
-    TargetedFailingCheck =
+    checks::ScheduledCheck = Class.new(described_class) { self.perform_every = 30.minutes }
+    checks::RealtimeCheck = Class.new(described_class)
+    checks::InlineCheck = Class.new(described_class) { self.inline = true }
+    checks::PluginCheck = Class.new(described_class)
+    checks::DisabledCheck = Class.new(described_class) { self.enabled = false }
+    checks::MultiTargetCheck = Class.new(described_class) { self.targets = -> { %w[foo bar] } }
+    checks::TargetedFailingCheck =
       Class.new(described_class) do
         self.targets = -> { %w[foo] }
 
@@ -22,7 +24,7 @@ RSpec.describe ProblemCheck do
           { target_name: target }
         end
       end
-    FailingCheck =
+    checks::FailingCheck =
       Class.new(described_class) do
         def call
           problem
@@ -32,7 +34,7 @@ RSpec.describe ProblemCheck do
           "failing_check"
         end
       end
-    UnsafeDetailsCheck =
+    checks::UnsafeDetailsCheck =
       Class.new(described_class) do
         def call
           ProblemCheck::Problem.new(
@@ -44,7 +46,7 @@ RSpec.describe ProblemCheck do
           )
         end
       end
-    PassingCheck =
+    checks::PassingCheck =
       Class.new(described_class) do
         def call
           no_problem
@@ -59,42 +61,31 @@ RSpec.describe ProblemCheck do
       described_class,
       "CORE_PROBLEM_CHECKS",
       [
-        ScheduledCheck,
-        RealtimeCheck,
-        InlineCheck,
-        DisabledCheck,
-        MultiTargetCheck,
-        TargetedFailingCheck,
-        FailingCheck,
-        UnsafeDetailsCheck,
-        PassingCheck,
+        checks::ScheduledCheck,
+        checks::RealtimeCheck,
+        checks::InlineCheck,
+        checks::DisabledCheck,
+        checks::MultiTargetCheck,
+        checks::TargetedFailingCheck,
+        checks::FailingCheck,
+        checks::UnsafeDetailsCheck,
+        checks::PassingCheck,
       ],
       &example
     )
-
-    Object.send(:remove_const, ScheduledCheck.name)
-    Object.send(:remove_const, RealtimeCheck.name)
-    Object.send(:remove_const, InlineCheck.name)
-    Object.send(:remove_const, DisabledCheck.name)
-    Object.send(:remove_const, MultiTargetCheck.name)
-    Object.send(:remove_const, TargetedFailingCheck.name)
-    Object.send(:remove_const, PluginCheck.name)
-    Object.send(:remove_const, FailingCheck.name)
-    Object.send(:remove_const, UnsafeDetailsCheck.name)
-    Object.send(:remove_const, PassingCheck.name)
   end
 
-  let(:scheduled_check) { ScheduledCheck }
-  let(:realtime_check) { RealtimeCheck }
-  let(:inline_check) { InlineCheck }
-  let(:enabled_check) { RealtimeCheck }
-  let(:disabled_check) { DisabledCheck }
-  let(:multi_target_check) { MultiTargetCheck }
-  let(:targeted_failing_check) { TargetedFailingCheck }
-  let(:plugin_check) { PluginCheck }
-  let(:failing_check) { FailingCheck }
-  let(:unsafe_details_check) { UnsafeDetailsCheck }
-  let(:passing_check) { PassingCheck }
+  let(:scheduled_check) { checks::ScheduledCheck }
+  let(:realtime_check) { checks::RealtimeCheck }
+  let(:inline_check) { checks::InlineCheck }
+  let(:enabled_check) { checks::RealtimeCheck }
+  let(:disabled_check) { checks::DisabledCheck }
+  let(:multi_target_check) { checks::MultiTargetCheck }
+  let(:targeted_failing_check) { checks::TargetedFailingCheck }
+  let(:plugin_check) { checks::PluginCheck }
+  let(:failing_check) { checks::FailingCheck }
+  let(:unsafe_details_check) { checks::UnsafeDetailsCheck }
+  let(:passing_check) { checks::PassingCheck }
 
   describe ".[]" do
     it { expect(described_class[:scheduled_check]).to eq(scheduled_check) }
@@ -150,7 +141,9 @@ RSpec.describe ProblemCheck do
   end
 
   describe "plugin problem check registration" do
-    before { DiscoursePluginRegistry.register_problem_check(PluginCheck, stub(enabled?: enabled)) }
+    before do
+      DiscoursePluginRegistry.register_problem_check(checks::PluginCheck, stub(enabled?: enabled))
+    end
 
     after { DiscoursePluginRegistry.reset! }
 
@@ -273,8 +266,8 @@ RSpec.describe ProblemCheck do
     end
 
     context "when targets returns an empty array" do
-      before { MultiTargetCheck.targets = -> { [] } }
-      after { MultiTargetCheck.targets = -> { %w[foo bar] } }
+      before { checks::MultiTargetCheck.targets = -> { [] } }
+      after { checks::MultiTargetCheck.targets = -> { %w[foo bar] } }
 
       it "does not delete any trackers" do
         expect { multi_target_check.cleanup_trackers }.not_to change { ProblemCheckTracker.count }

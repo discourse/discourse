@@ -11,7 +11,7 @@ module DiscourseNarrativeBot
           next_state: :tutorial_bookmark,
           next_instructions:
             Proc.new { I18n.t("#{I18N_KEY}.bookmark.instructions", base_uri: Discourse.base_path) },
-          action: :say_hello,
+          action: -> { say_hello },
         },
       },
       tutorial_bookmark: {
@@ -19,11 +19,11 @@ module DiscourseNarrativeBot
         next_instructions:
           Proc.new { I18n.t("#{I18N_KEY}.onebox.instructions", base_uri: Discourse.base_path) },
         bookmark: {
-          action: :reply_to_bookmark,
+          action: -> { reply_to_bookmark },
         },
         reply: {
           next_state: :tutorial_bookmark,
-          action: :missing_bookmark,
+          action: -> { missing_bookmark },
         },
       },
       tutorial_onebox: {
@@ -31,7 +31,7 @@ module DiscourseNarrativeBot
         next_instructions:
           Proc.new { I18n.t("#{I18N_KEY}.emoji.instructions", base_uri: Discourse.base_path) },
         reply: {
-          action: :reply_to_onebox,
+          action: -> { reply_to_onebox },
         },
       },
       tutorial_emoji: {
@@ -46,7 +46,7 @@ module DiscourseNarrativeBot
             )
           end,
         reply: {
-          action: :reply_to_emoji,
+          action: -> { reply_to_emoji },
         },
       },
       tutorial_mention: {
@@ -55,7 +55,7 @@ module DiscourseNarrativeBot
         next_instructions:
           Proc.new { I18n.t("#{I18N_KEY}.formatting.instructions", base_uri: Discourse.base_path) },
         reply: {
-          action: :reply_to_mention,
+          action: -> { reply_to_mention },
         },
       },
       tutorial_formatting: {
@@ -63,7 +63,7 @@ module DiscourseNarrativeBot
         next_instructions:
           Proc.new { I18n.t("#{I18N_KEY}.quoting.instructions", base_uri: Discourse.base_path) },
         reply: {
-          action: :reply_to_formatting,
+          action: -> { reply_to_formatting },
         },
       },
       tutorial_quote: {
@@ -71,7 +71,7 @@ module DiscourseNarrativeBot
         next_instructions:
           Proc.new { I18n.t("#{I18N_KEY}.images.instructions", base_uri: Discourse.base_path) },
         reply: {
-          action: :reply_to_quote,
+          action: -> { reply_to_quote },
         },
       },
       # Note: tutorial_images and tutorial_likes are mutually exclusive.
@@ -83,10 +83,10 @@ module DiscourseNarrativeBot
         next_instructions:
           Proc.new { I18n.t("#{I18N_KEY}.likes.instructions", base_uri: Discourse.base_path) },
         reply: {
-          action: :reply_to_image,
+          action: -> { reply_to_image },
         },
         like: {
-          action: :track_images_like,
+          action: -> { track_images_like },
         },
       },
       tutorial_likes: {
@@ -103,11 +103,11 @@ module DiscourseNarrativeBot
             )
           end,
         like: {
-          action: :reply_to_likes,
+          action: -> { reply_to_likes },
         },
         reply: {
           next_state: :tutorial_likes,
-          action: :missing_likes_like,
+          action: -> { missing_likes_like },
         },
       },
       tutorial_flag: {
@@ -116,17 +116,19 @@ module DiscourseNarrativeBot
         next_instructions:
           Proc.new { I18n.t("#{I18N_KEY}.search.instructions", base_uri: Discourse.base_path) },
         flag: {
-          action: :reply_to_flag,
+          action: -> { reply_to_flag },
         },
         reply: {
           next_state: :tutorial_flag,
-          action: :missing_flag,
+          action: -> { missing_flag },
         },
       },
       tutorial_search: {
+        on_exit: -> { clean_up_tutorial_search },
+        on_enter: -> { init_tutorial_search },
         next_state: :end,
         reply: {
-          action: :reply_to_search,
+          action: -> { reply_to_search },
         },
       },
     }

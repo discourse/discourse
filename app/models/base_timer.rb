@@ -19,7 +19,12 @@ class BaseTimer < ActiveRecord::Base
   end
 
   def enqueue_typed_job(time: nil)
-    send("schedule_auto_#{status_type_name}_job")
+    type = status_type_name
+    return if type == :reminder
+
+    args = { topic_timer_id: id }
+    args[:silent] = true if type == :silent_close
+    Jobs.enqueue(self.class.type_job_map.fetch(type), args)
   end
 
   def self.type_job_map
