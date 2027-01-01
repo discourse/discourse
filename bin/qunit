@@ -515,22 +515,29 @@ class QunitRunner
     puts "Warming up Rails server"
 
     deadline = Time.now + 60
-    begin
-      Net::HTTP.get(uri)
-    rescue Errno::ECONNREFUSED,
-           Errno::EADDRNOTAVAIL,
-           Net::ReadTimeout,
-           Net::HTTPBadResponse,
-           EOFError
-      if Time.now <= deadline
-        sleep 0.1
-        retry
+    response =
+      begin
+        Net::HTTP.get_response(uri)
+      rescue Errno::ECONNREFUSED,
+             Errno::EADDRNOTAVAIL,
+             Net::ReadTimeout,
+             Net::HTTPBadResponse,
+             EOFError
+        if Time.now <= deadline
+          sleep 0.1
+          retry
+        end
+
+        puts "Timed out. Cannot connect to forked server!"
+        puts File.read(log_path) if File.exist?(log_path)
+        puts "\n--- Sockets on port #{port} ---"
+        system("ss -tlnp 'sport = :#{port}' 2>/dev/null || ss -tlnp | grep ':#{port} '")
+        exit 1
       end
 
-      puts "Timed out. Cannot connect to forked server!"
+    unless response.is_a?(Net::HTTPSuccess)
+      puts "Rails server on :#{port} returned #{response.code} for /srv/status"
       puts File.read(log_path) if File.exist?(log_path)
-      puts "\n--- Sockets on port #{port} ---"
-      system("ss -tlnp 'sport = :#{port}' 2>/dev/null || ss -tlnp | grep ':#{port} '")
       exit 1
     end
 

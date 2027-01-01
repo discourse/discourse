@@ -1303,7 +1303,17 @@ class Theme < ActiveRecord::Base
     cache_key =
       "theme_baked_js_tests:#{
         Digest::SHA1.hexdigest(
-          Marshal.dump([Theme.compiler_version, id, name, extra_js, migrations_tree, tests_tree]),
+          Marshal.dump(
+            [
+              Theme.compiler_version,
+              AssetProcessor.digest,
+              id,
+              name,
+              extra_js,
+              migrations_tree,
+              tests_tree,
+            ],
+          ),
         )
       }"
 
