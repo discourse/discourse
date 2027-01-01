@@ -173,13 +173,13 @@ RSpec.describe Plugin::JsManager do
 
     it "preloads the processor bundle and compiles plugins largest first with name tiebreaker" do
       Dir.mktmpdir do |tmpdir|
-        small_b = create_plugin_dir(tmpdir, "small-b", "assets/javascripts/nested/a.js" => "x" * 10)
-        small_a = create_plugin_dir(tmpdir, "small-a", "assets/javascripts/nested/a.js" => "x" * 10)
+        small_b = create_plugin_dir(tmpdir, "small-b", "assets/javascripts/a.js" => "x" * 60)
+        small_a = create_plugin_dir(tmpdir, "small-a", "assets/javascripts/a.js" => "x" * 60)
         medium =
           create_plugin_dir(
             tmpdir,
             "medium",
-            "assets/javascripts/a.js" => "x" * 50,
+            "assets/javascripts/nested/a.js" => "x" * 50,
             "admin/assets/javascripts/b.js" => "x" * 50,
           )
         large = create_plugin_dir(tmpdir, "large", "test/javascripts/a.js" => "x" * 300)
@@ -247,9 +247,30 @@ RSpec.describe Plugin::JsManager do
         with_max_processes_env(nil) { manager.compile! }
         with_max_processes_env("3") { manager.compile! }
         with_max_processes_env("0") { manager.compile! }
+        with_max_processes_env("3abc") { manager.compile! }
         with_max_processes_env("invalid") { manager.compile! }
 
-        expect(captured).to eq([8, 3, 8, 8])
+        expect(captured).to eq([8, 3, 8, 8, 8])
+      end
+    end
+
+    it "still preloads and compiles a plugin with an empty JS file" do
+      Dir.mktmpdir do |tmpdir|
+        empty_js = create_plugin_dir(tmpdir, "empty-js", "assets/javascripts/empty.js" => "")
+
+        allow(Discourse).to receive(:plugins).and_return([empty_js])
+
+        preloaded = false
+        allow(AssetProcessor).to receive(:load_or_build_processor_source) { preloaded = true }
+
+        compiled = []
+        allow(Parallel).to receive(:each) { |items, **_opts, &block| items.each(&block) }
+        allow(manager).to receive(:compile_js_bundle) { |plugin| compiled << plugin }
+
+        manager.compile!
+
+        expect(preloaded).to eq(true)
+        expect(compiled).to eq([empty_js])
       end
     end
 

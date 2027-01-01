@@ -142,13 +142,20 @@ module Plugin
 
       AssetProcessor.timeout = 120_000
 
-      sized_plugins = plugins.map { |plugin| [plugin, plugin_source_size_bytes(plugin)] }
-      if sized_plugins.any? { |_plugin, size| size > 0 }
+      sized_plugins =
+        plugins.filter_map do |plugin|
+          size_bytes = plugin_source_size_bytes(plugin)
+          [plugin, size_bytes] if !size_bytes.nil?
+        end
+
+      if sized_plugins.any?
         AssetProcessor.load_or_build_processor_source
 
         parallel_count = [Etc.nprocessors, max_parallel_processes].min
         sorted_plugins =
-          sized_plugins.sort_by { |plugin, size| [-size, plugin.directory_name] }.map(&:first)
+          sized_plugins
+            .sort_by { |plugin, size_bytes| [-size_bytes, plugin.directory_name] }
+            .map(&:first)
 
         Parallel.each(sorted_plugins, in_processes: parallel_count) do |plugin|
           compile_js_bundle(plugin)
@@ -349,20 +356,27 @@ module Plugin
     end
 
     def max_parallel_processes
-      override = ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"].to_i
-      override > 0 ? override : DEFAULT_MAX_PARALLEL_PROCESSES
+      raw = ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"]
+      override = raw ? Integer(raw, 10, exception: false) : nil
+      override && override > 0 ? override : DEFAULT_MAX_PARALLEL_PROCESSES
     end
 
     def plugin_source_size_bytes(plugin)
-      js_entrypoints.each_value.sum do |js_path|
+      total_bytes = nil
+
+      js_entrypoints.each_value do |js_path|
         js_base = "#{plugin.directory}/#{js_path}"
         Dir
           .glob("**/*", base: js_base)
-          .sum do |file|
+          .each do |file|
             full_path = File.join(js_base, file)
-            File.file?(full_path) ? File.size(full_path) : 0
+            next if !File.file?(full_path)
+
+            total_bytes = (total_bytes || 0) + File.size(full_path)
           end
       end
+
+      total_bytes
     end
 
     def compress_to_brotli(path)
