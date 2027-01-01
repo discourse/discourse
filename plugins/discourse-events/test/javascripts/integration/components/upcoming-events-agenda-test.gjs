@@ -56,6 +56,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
   }
 
   test("keeps year navigation and hides controls for an empty year", async function (assert) {
+    pinMidyearDate();
     const requests = [];
     pretender.get("/discourse-post-event/events/agenda", ({ queryParams }) => {
       requests.push(queryParams);
