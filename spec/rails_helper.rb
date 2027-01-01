@@ -226,6 +226,7 @@ RSpec.configure do |config|
   end
 
   config.after(:suite) { Downloads.clear } if system_specs_requested
+  config.after(:suite) { Discourse.redis.flushdb }
 
   config.before(:each) { |example| TestSetup.test_setup(example.metadata[:type]) }
 
@@ -280,7 +281,6 @@ RSpec.configure do |config|
 
     unfreeze_time
     ActionMailer::Base.deliveries.clear
-    Discourse.redis.flushdb
     Scheduler::Defer.do_all_work
     clear_mocked_upcoming_change_metadata
     clear_mocked_upcoming_change_default_overrides
