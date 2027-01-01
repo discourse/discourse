@@ -300,6 +300,7 @@ module PrettyText
 
   def self.unescape_emoji(title)
     return title unless SiteSetting.enable_emoji? && title
+    return title.empty? ? nil : title.dup if plain_ascii_without_emoji?(title)
 
     options = {
       paths: paths,
@@ -315,6 +316,7 @@ module PrettyText
 
   def self.escape_emoji(title)
     return unless title
+    return title.dup if plain_ascii_without_emoji?(title)
 
     options = {
       emojiShortcuts: SiteSetting.enable_emoji && SiteSetting.enable_emoji_shortcuts,
@@ -800,6 +802,12 @@ module PrettyText
   USER_TYPE = "user"
   GROUP_TYPE = "group"
   GROUP_MENTIONABLE_TYPE = "group-mentionable"
+
+  def self.plain_ascii_without_emoji?(text)
+    text.instance_of?(String) && text.encoding == Encoding::UTF_8 && text.ascii_only? &&
+      !text.include?(":")
+  end
+  private_class_method :plain_ascii_without_emoji?
 
   def self.filter_hashtags_for_audience(doc, opts)
     anchors = doc.css("a.hashtag-cooked[data-type][data-id]")
