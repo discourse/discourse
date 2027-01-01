@@ -391,14 +391,18 @@ export default class Item extends Component {
                   @outletArgs={{lazyHash topic=@topic}}
                 />
                 {{~! no whitespace ~}}
-                <TopicStatus @context="topic-list" @topic={{@topic}} />
-                {{~! no whitespace ~}}
-                <TopicLink
-                  class="raw-link raw-topic-link"
-                  @topic={{@topic}}
-                  {{on "focus" this.onTitleFocus}}
-                  {{on "blur" this.onTitleBlur}}
-                />
+                <span aria-level="2" role="heading">
+                  {{~! no whitespace ~}}
+                  <TopicStatus @context="topic-list" @topic={{@topic}} />
+                  {{~! no whitespace ~}}
+                  <TopicLink
+                    class="raw-link raw-topic-link"
+                    @topic={{@topic}}
+                    {{on "focus" this.onTitleFocus}}
+                    {{on "blur" this.onTitleBlur}}
+                  />
+                  {{~! no whitespace ~}}
+                </span>
                 {{~#if @topic.featured_link~}}
                   &nbsp;
                   {{~topicFeaturedLink @topic}}
