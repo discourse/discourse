@@ -1056,40 +1056,54 @@ class Topic < ActiveRecord::Base
 
   # Atomically creates the next post number
   def self.next_post_number(topic_id, opts = {})
-    highest =
-      DB
-        .query_single("SELECT coalesce(max(post_number),0) FROM posts WHERE topic_id = ?", topic_id)
-        .first
-        .to_i
-
     post_type = opts[:post_type]
 
-    return highest + 1 if post_type == Post.types[:small_action]
+    if post_type == Post.types[:small_action]
+      highest =
+        DB
+          .query_single(
+            "SELECT coalesce(max(post_number),0) FROM posts WHERE topic_id = ?",
+            topic_id,
+          )
+          .first
+          .to_i
+      return highest + 1
+    end
 
     now = Time.zone.now
 
     if post_type == Post.types[:whisper]
-      result = DB.query_single(<<~SQL, highest:, topic_id:, now:)
+      result = DB.query_single(<<~SQL, topic_id:, now:)
         UPDATE topics
-        SET highest_staff_post_number = :highest + 1,
+        SET highest_staff_post_number = max_post.next_post_number,
             updated_at = GREATEST(updated_at, :now)
-        WHERE id = :topic_id
-        RETURNING highest_staff_post_number
+        FROM (
+          SELECT COALESCE(MAX(post_number), 0) + 1 AS next_post_number
+          FROM posts
+          WHERE topic_id = :topic_id
+        ) max_post
+        WHERE topics.id = :topic_id
+        RETURNING topics.highest_staff_post_number
       SQL
       return result.first.to_i
     else
       reply_sql = opts[:reply] ? ", reply_count = reply_count + 1" : ""
       posts_sql = opts[:post] ? ", posts_count = posts_count + 1" : ""
 
-      result = DB.query_single(<<~SQL, highest:, topic_id:, now:)
+      result = DB.query_single(<<~SQL, topic_id:, now:)
         UPDATE topics
-        SET highest_staff_post_number = :highest + 1,
-            highest_post_number = :highest + 1,
+        SET highest_staff_post_number = max_post.next_post_number,
+            highest_post_number = max_post.next_post_number,
             updated_at = GREATEST(updated_at, :now)
             #{reply_sql}
             #{posts_sql}
-        WHERE id = :topic_id
-        RETURNING highest_post_number, posts_count
+        FROM (
+          SELECT COALESCE(MAX(post_number), 0) + 1 AS next_post_number
+          FROM posts
+          WHERE topic_id = :topic_id
+        ) max_post
+        WHERE topics.id = :topic_id
+        RETURNING topics.highest_post_number, topics.posts_count
       SQL
     end
 
