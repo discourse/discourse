@@ -596,7 +596,7 @@ export function installWarmSystemRuntime({
     }
   }
 
-  async function teardown() {
+  async function teardown({ preserveStorage = false } = {}) {
     if (parked && !currentApp) {
       const main = document.getElementById("main");
       if (main) {
@@ -604,13 +604,15 @@ export function installWarmSystemRuntime({
         main.className = "";
         main.removeAttribute("style");
       }
-      try {
-        sessionStorage.clear();
-      } catch {}
-      try {
-        localStorage.clear();
-      } catch {}
-      window.name = "";
+      if (!preserveStorage) {
+        try {
+          sessionStorage.clear();
+        } catch {}
+        try {
+          localStorage.clear();
+        } catch {}
+        window.name = "";
+      }
       return { ok: true, bootCount };
     }
 
@@ -749,13 +751,15 @@ export function installWarmSystemRuntime({
     document.body.removeAttribute("style");
     window.scrollTo(0, 0);
 
-    try {
-      sessionStorage.clear();
-    } catch {}
-    try {
-      localStorage.clear();
-    } catch {}
-    window.name = "";
+    if (!preserveStorage) {
+      try {
+        sessionStorage.clear();
+      } catch {}
+      try {
+        localStorage.clear();
+      } catch {}
+      window.name = "";
+    }
     performance.clearMarks();
     performance.clearMeasures();
     performance.clearResourceTimings();
@@ -794,7 +798,17 @@ export function installWarmSystemRuntime({
     }
   }
 
-  async function warmVisit(url, expectedCspKey) {
+  async function softSignIn(url) {
+    if (!parked) {
+      const td = await teardown({ preserveStorage: true });
+      if (!td.ok) {
+        return { ok: false, reason: td.reason || "teardown_failed" };
+      }
+    }
+    return signIn(url);
+  }
+
+  async function warmVisit(url, expectedCspKey, { pushHistory = false } = {}) {
     if (!parked) {
       return { adopted: false, reason: "not_parked" };
     }
@@ -881,7 +895,11 @@ export function installWarmSystemRuntime({
     performance.clearMeasures();
     performance.mark("discourse-init");
 
-    window.history.replaceState(null, "", finalUrl);
+    if (pushHistory) {
+      window.history.pushState(null, "", finalUrl);
+    } else {
+      window.history.replaceState(null, "", finalUrl);
+    }
 
     for (const attr of [...document.documentElement.attributes]) {
       if (!fetchedDoc.documentElement.hasAttribute(attr.name)) {
@@ -1039,13 +1057,39 @@ export function installWarmSystemRuntime({
     return { adopted: true, url: window.location.href, bootCount };
   }
 
+  async function softVisit(url, expectedCspKey) {
+    try {
+      const target = new URL(url, window.location.href);
+      const current = new URL(window.location.href);
+      if (
+        target.origin === current.origin &&
+        target.pathname === current.pathname &&
+        target.search === current.search &&
+        target.hash !== current.hash
+      ) {
+        return { adopted: false, reason: "same_doc_hash" };
+      }
+    } catch {}
+
+    if (!parked) {
+      const td = await teardown({ preserveStorage: true });
+      if (!td.ok) {
+        return { adopted: false, reason: td.reason || "teardown_failed" };
+      }
+    }
+
+    return warmVisit(url, expectedCspKey, { pushHistory: true });
+  }
+
   window.__discourseWarmRuntime = {
     isParked: () => parked,
     getBootCount: () => bootCount,
     setShellCsp,
     teardown,
     signIn,
+    softSignIn,
     warmVisit,
+    softVisit,
   };
 
   tracking = true;

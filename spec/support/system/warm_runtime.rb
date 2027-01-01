@@ -4,7 +4,7 @@ require "json"
 require "uri"
 
 module WarmSystemRuntime
-  MAX_HEAP_BYTES = 128 * 1024 * 1024
+  MAX_HEAP_BYTES = ENV["LOAD_PLUGINS"] == "0" ? 160 * 1024 * 1024 : 128 * 1024 * 1024
 
   @parked_sessions = {}
   @shell_csp_by_session = {}
@@ -81,6 +81,107 @@ module WarmSystemRuntime
   def self.unsafe_for_warm?(driver)
     raw_page = driver.instance_variable_get(:@page)
     !raw_page || raw_page.reuse_unsafe || raw_page.clock || raw_page.routes
+  end
+
+  def self.soft_enabled?
+    enabled? && ENV["LOAD_PLUGINS"] == "0"
+  end
+
+  def self.soft_eligible?(session, driver)
+    return false unless soft_enabled?
+    return false unless driver.respond_to?(:command)
+    return false if unsafe_for_warm?(driver)
+    return false if session.server.error
+
+    example = RSpec.current_example
+    if example &&
+         (
+           !SystemDrivers.reuse_page?(example) || example.metadata[:time] ||
+             example.metadata[:timezone]
+         )
+      return false
+    end
+
+    sessions = Capybara.send(:session_pool).values
+    return false if sessions.count { _1.instance_variable_get(:@touched) } > 1
+
+    raw_page = driver.instance_variable_get(:@page)
+    return false if raw_page.context_id != driver.instance_variable_get(:@context_id)
+
+    origin = origin_for(session.server.base_url)
+    origin && raw_page.reuse_origin == origin
+  end
+
+  def self.try_soft_sign_in(session, url)
+    return nil unless soft_enabled? && !parked?(session)
+
+    full_url = resolve_same_origin_url(session, url)
+    return nil unless full_url
+
+    driver = session.driver
+    return nil unless soft_eligible?(session, driver)
+
+    session.server.wait_for_pending_requests
+    return nil if session.server.error
+
+    result =
+      eval_async(
+        driver,
+        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.softSignIn(#{full_url.to_json}) : { ok: false, reason: 'no_runtime' }",
+      )
+
+    if result.is_a?(Hash) && result["ok"] == true
+      session.instance_variable_set(:@touched, true)
+      mark_parked!(session)
+      TestTelemetry.count(:warm_sign_in_hits)
+      return result["status"], result["body"]
+    end
+
+    mark_unparked!(session)
+    return nil if result.is_a?(Hash) && result["reason"] == "no_runtime"
+    TestTelemetry.count(:warm_sign_in_misses)
+    nil
+  end
+
+  def self.try_soft_visit(session, visit_uri)
+    return nil unless soft_enabled? && !parked?(session)
+    return nil if visit_uri.to_s.include?("/become.json")
+
+    full_url = resolve_same_origin_url(session, visit_uri)
+    return nil unless full_url
+
+    driver = session.driver
+    return nil unless soft_eligible?(session, driver)
+
+    session.server.wait_for_pending_requests
+    return nil if session.server.error
+
+    expected_csp = shell_csp_for(session)
+    result =
+      eval_async(
+        driver,
+        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.softVisit(#{full_url.to_json}, #{expected_csp.to_json}) : { adopted: false, reason: 'no_runtime' }",
+      )
+
+    if result.is_a?(Hash) && result["adopted"] == true
+      BlockRequestsMiddleware.clear_warm_replay!
+      mark_unparked!(session)
+      TestTelemetry.count(:warm_visit_hits)
+      return :adopted, nil
+    end
+
+    mark_unparked!(session)
+    return nil if result.is_a?(Hash) && result["reason"] == "no_runtime"
+    TestTelemetry.count(:warm_visit_misses)
+    reason =
+      if result.is_a?(Hash)
+        result["reason"] || result["_eval_error"] || "unknown"
+      else
+        "eval_failed"
+      end
+    TestTelemetry.value(:warm_visit_miss_reason, reason)
+    final_url = result.is_a?(Hash) ? result["finalUrl"] : nil
+    [:fallback, final_url]
   end
 
   def self.try_warm_sign_in(session, url)
@@ -265,6 +366,26 @@ module WarmSystemRuntime
           result = super(target)
           WarmSystemRuntime.record_shell_csp!(self)
           return result
+        end
+
+        if @touched
+          raise_server_error!
+          status, final_url = WarmSystemRuntime.try_soft_visit(self, visit_uri)
+          if status == :adopted
+            raise_server_error!
+            return nil
+          elsif status == :fallback
+            target =
+              if final_url && WarmSystemRuntime.resolve_same_origin_url(self, final_url)
+                final_url
+              else
+                BlockRequestsMiddleware.clear_warm_replay!
+                visit_uri
+              end
+            result = super(target)
+            WarmSystemRuntime.record_shell_csp!(self)
+            return result
+          end
         end
 
         result = super(visit_uri)
