@@ -11,6 +11,9 @@ class UserAvatarsController < ApplicationController
                      only: %i[show show_letter show_proxy_letter]
 
   before_action :is_asset_path, :apply_cdn_headers, only: %i[show show_letter show_proxy_letter]
+  skip_after_action :ensure_vary_header,
+                    :perform_refresh_session,
+                    only: %i[show show_letter show_proxy_letter]
 
   def refresh_gravatar
     user = User.find_by(username_lower: params[:username].downcase)
@@ -67,7 +70,7 @@ class UserAvatarsController < ApplicationController
     if (image = LetterAvatar.cached_file(username, size))
       begin
         return send_letter_avatar(image)
-      rescue Errno::ENOENT, ActionController::MissingFile
+      rescue Errno::ENOENT
       end
     end
 
@@ -238,12 +241,11 @@ class UserAvatarsController < ApplicationController
   private
 
   def send_letter_avatar(image)
-    last_modified = File.ctime(image).httpdate
-    content_length = File.size(image).to_s
+    last_modified, data = File.open(image, "rb") { |file| [file.stat.ctime.httpdate, file.read] }
 
     response.headers["Last-Modified"] = last_modified
-    response.headers["Content-Length"] = content_length
+    response.headers["Content-Length"] = data.bytesize.to_s
     immutable_for(1.year)
-    send_file image, disposition: nil
+    send_data data, type: "image/png", disposition: nil
   end
 end

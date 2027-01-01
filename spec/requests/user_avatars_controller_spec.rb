@@ -53,43 +53,57 @@ RSpec.describe UserAvatarsController do
       expect(response.headers["Last-Modified"]).to be_present
       expect(response.headers["Content-Length"]).to eq(response.body.bytesize.to_s)
       expect(response.headers["Cache-Control"]).to eq("max-age=31556952, public, immutable")
+      expect(response.headers["Vary"]).to be_nil
+      expect(response.headers["Set-Cookie"]).to be_nil
     end
 
-    it "serves a warm cached avatar without calling hijack" do
+    it "serves a warm cached avatar without invoking rack.hijack or setting Vary or cookies" do
+      user = Fabricate(:user)
+      sign_in(user)
+      user.user_auth_tokens.update_all(rotated_at: 1.year.ago)
       LetterAvatar.generate(username, 45)
+      hijacked = false
 
-      expect_any_instance_of(UserAvatarsController).not_to receive(:hijack)
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png",
+          env: {
+            "rack.hijack" => -> do
+              hijacked = true
+              StringIO.new
+            end,
+          }
 
-      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png"
-
+      expect(hijacked).to eq(false)
       expect(response.status).to eq(200)
+      expect(response.media_type).to eq("image/png")
       expect(FastImage.type(StringIO.new(response.body))).to eq(:png)
       expect(response.headers["Last-Modified"]).to be_present
       expect(response.headers["Content-Length"]).to eq(response.body.bytesize.to_s)
       expect(response.headers["Cache-Control"]).to eq("max-age=31556952, public, immutable")
+      expect(response.headers["Vary"]).to be_nil
+      expect(response.headers["Set-Cookie"]).to be_nil
     end
 
-    it "falls back to hijack when the cached file disappears before send_file" do
-      path = LetterAvatar.generate(username, 45)
-      raised_once = false
+    it "falls back to rack.hijack when the cached file disappears before reading" do
+      missing_path = LetterAvatar.cached_path(identity, 45)
+      allow(LetterAvatar).to receive(:cached_file).and_return(missing_path)
+      hijacked = false
+      io = StringIO.new
 
-      allow_any_instance_of(UserAvatarsController).to receive(
-        :send_file,
-      ).and_wrap_original do |original, *args|
-        if args.first == path && !raised_once
-          raised_once = true
-          raise ActionController::MissingFile, "Cannot read file #{path}"
-        end
-
-        original.call(*args)
+      Scheduler::Defer.capture_later do
+        get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png",
+            env: {
+              "rack.hijack" => -> do
+                hijacked = true
+                io
+              end,
+            }
+        expect(response.status).to eq(418)
       end
 
-      expect_any_instance_of(UserAvatarsController).to receive(:hijack).once.and_call_original
-
-      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png"
-
-      expect(response.status).to eq(200)
-      expect(FastImage.type(StringIO.new(response.body))).to eq(:png)
+      expect(hijacked).to eq(true)
+      raw_headers, body = io.string.b.split("\r\n\r\n".b, 2)
+      expect(raw_headers).to start_with("HTTP/1.1 200")
+      expect(FastImage.type(StringIO.new(body))).to eq(:png)
     end
 
     it "renders the blank avatar for a stale version" do
