@@ -11,7 +11,7 @@ module PageObjects
       end
 
       def click_regenerate_summary
-        find("#{SUMMARY_CONTAINER_SELECTOR} .d-modal__footer button").click
+        find("#{SUMMARY_CONTAINER_SELECTOR} .ai-summary-modal__footer button").click
       end
 
       def has_summary?(summary)

@@ -227,6 +227,12 @@ RSpec.describe "Styleguide Smoke Test" do
         title: "Docked Composer",
         body: ".docked-composer button.docked-composer__submit-btn",
       },
+      {
+        href: "/organisms/floating-side-panel",
+        title: "Floating side panel",
+        body: ".styleguide__component-sample button",
+        body_text: "Open panel",
+      },
       { href: "/organisms/forms", title: "Forms", body: "form.form-kit #control-username" },
       {
         href: "/organisms/modal",

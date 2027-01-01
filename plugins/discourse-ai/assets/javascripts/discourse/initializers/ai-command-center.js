@@ -4,6 +4,7 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { slugify } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import AiCommandCenterDiscovery from "../components/ai-command-center-discovery.gjs";
+import AiSummaryModal from "../components/modal/ai-summary-modal.gjs";
 import { storeConversationDraft } from "../lib/ai-bot-conversation-draft.js";
 import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
 
@@ -293,15 +294,12 @@ export default {
         condition: (context) =>
           Boolean(context.topic?.summarizable && !context.topic?.is_bot_pm),
         perform: (context) =>
-          context.modal.show(
-            () => import("../components/modal/ai-summary-modal.gjs"),
-            {
-              model: {
-                topic: context.topic,
-                postStream: context.topic.postStream,
-              },
-            }
-          ),
+          owner.lookup("service:floating-side-panel").show(AiSummaryModal, {
+            model: {
+              topic: context.topic,
+              postStream: context.topic.postStream,
+            },
+          }),
       });
 
       api.registerCommandCenterAction({

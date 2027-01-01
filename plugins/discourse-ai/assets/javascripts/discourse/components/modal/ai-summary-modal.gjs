@@ -6,13 +6,12 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
-import htmlClass from "discourse/helpers/html-class";
 import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
 import { smartShortDate } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
 import DCookText from "discourse/ui-kit/d-cook-text";
-import DModal from "discourse/ui-kit/d-modal";
+import DFloatingSidePanel from "discourse/ui-kit/d-floating-side-panel";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -26,7 +25,6 @@ import SmoothStreamer from "../../lib/smooth-streamer.gjs";
 export default class AiSummaryModal extends Component {
   @service messageBus;
   @service currentUser;
-  @service modal;
 
   @tracked text = "";
   @tracked summarizedOn = null;
@@ -131,12 +129,6 @@ export default class AiSummaryModal extends Component {
   }
 
   @action
-  handleClose() {
-    this.modal.triggerElement = null; // prevent refocus of trigger, which changes scroll position
-    this.args.closeModal();
-  }
-
-  @action
   _requestSummary(url, ajaxOpts = {}) {
     if (this.loading || (this.text && !this.canRegenerate)) {
       return;
@@ -192,63 +184,65 @@ export default class AiSummaryModal extends Component {
   }
 
   <template>
-    <DModal
+    <DFloatingSidePanel
       class="ai-summary-modal"
-      @bodyClass="ai-summary-modal__body"
-      @closeModal={{this.handleClose}}
-      @hideFooter={{not this.summarizedOn}}
+      @closeOnClickOutside={{true}}
+      @onClose={{@closePanel}}
       @title={{i18n "discourse_ai.summarization.topic.title"}}
       {{didInsert this.subscribe @model.topic.id}}
       {{didUpdate this.subscribe @model.topic.id}}
       {{willDestroy this.unsubscribe}}
+      as |panel|
     >
-      <:body>
-        {{htmlClass "scrollable-modal"}}
-        <div class="ai-summary-container" {{didInsert this.generateSummary}}>
-          <article
-            class={{dConcatClass
-              "ai-summary-box"
-              "streamable-content"
-              (if this.smoothStreamer.isStreaming "streaming")
-            }}
-          >
-            {{#if this.loading}}
-              <AiSummarySkeleton />
-            {{else}}
-              <div class="generated-summary cooked">
-                <DCookText
-                  @decorate={{not this.smoothStreamer.isStreaming}}
-                  @rawText={{this.smoothStreamer.renderedText}}
-                />
-              </div>
-            {{/if}}
-          </article>
-        </div>
-      </:body>
-      <:footer>
-        <p class="summarized-on">
-          {{i18n "summary.summarized_on" date=this.summarizedOn}}
-          <DTooltip @placements={{array "top-end"}}>
-            <:trigger>
-              {{dIcon "circle-info"}}
-            </:trigger>
-            <:content>
-              {{i18n "summary.model_used" model=this.summarizedBy}}
-            </:content>
-          </DTooltip>
-        </p>
-        {{#if this.outdated}}
-          <p class="summary-outdated">{{this.outdatedSummaryWarningText}}</p>
-        {{/if}}
-        {{#if this.canRegenerate}}
-          <DButton
-            @action={{this.regenerateSummary}}
-            @icon="arrows-rotate"
-            @label="summary.buttons.regenerate"
-            @title="summary.buttons.regenerate"
-          />
-        {{/if}}
-      </:footer>
-    </DModal>
+      <panel.Body
+        class="ai-summary-container"
+        {{didInsert this.generateSummary}}
+      >
+        <article
+          class={{dConcatClass
+            "ai-summary-box"
+            "streamable-content"
+            (if this.smoothStreamer.isStreaming "streaming")
+          }}
+        >
+          {{#if this.loading}}
+            <AiSummarySkeleton />
+          {{else}}
+            <div class="generated-summary cooked">
+              <DCookText
+                @decorate={{not this.smoothStreamer.isStreaming}}
+                @rawText={{this.smoothStreamer.renderedText}}
+              />
+            </div>
+          {{/if}}
+        </article>
+      </panel.Body>
+      {{#if this.summarizedOn}}
+        <panel.Footer class="ai-summary-modal__footer">
+          <p class="summarized-on">
+            {{i18n "summary.summarized_on" date=this.summarizedOn}}
+            <DTooltip @placements={{array "top-end"}}>
+              <:trigger>
+                {{dIcon "circle-info"}}
+              </:trigger>
+              <:content>
+                {{i18n "summary.model_used" model=this.summarizedBy}}
+              </:content>
+            </DTooltip>
+          </p>
+          {{#if this.outdated}}
+            <p class="summary-outdated">{{this.outdatedSummaryWarningText}}</p>
+          {{/if}}
+          {{#if this.canRegenerate}}
+            <DButton
+              @action={{this.regenerateSummary}}
+              @icon="arrows-rotate"
+              @label="summary.buttons.regenerate"
+              @title="summary.buttons.regenerate"
+            />
+          {{/if}}
+        </panel.Footer>
+      {{/if}}
+    </DFloatingSidePanel>
   </template>
 }

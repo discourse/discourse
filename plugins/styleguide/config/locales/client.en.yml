@@ -1178,6 +1178,8 @@ en:
             auto_focus: "Auto focus"
         docked_composer:
           title: "Docked Composer"
+        floating_side_panel:
+          title: "Floating side panel"
         modal:
           title: "Modal"
           header: "Modal Title"

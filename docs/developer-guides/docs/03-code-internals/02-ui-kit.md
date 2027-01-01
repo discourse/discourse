@@ -159,6 +159,31 @@ Keep `DReorderableList` as close to its default look as possible, so that every 
 
 `DModal` and `DModalCancel` render modals; see the [DModal API](12-dmodal-api.md). `DDropdownMenu` renders the content of a menu opened through the `menu` service. `DConditionalInElement` renders its block into `@element` elsewhere in the DOM, or in place when `@inline` is set.
 
+`DFloatingSidePanel` is a desktop component that falls back to `DModal` on mobile, where there is no room beside the page. See [Floating side panel](https://meta.discourse.org/styleguide/organisms/floating-side-panel).
+
+- **On desktop** it floats over the side of the page, with no backdrop, and the page stays usable, including the composer, which it floats above. Menus opened from inside it appear behind it.
+- **On mobile** it is a regular modal that blocks the page. `@fullHeight` makes it as tall as a modal can be, instead of as tall as its content. `@closeOnClickOutside` has no effect.
+
+Use it to show information while the user keeps working, and make sure the content also makes sense when the page behind it cannot be used. Keep interaction light, such as a link, a single button, or searching a list and picking from it; for a form or a task, use `DModal` or a page.
+
+To open one from anywhere, put it in its own component and pass that to the `floating-side-panel` service, the way the `modal` service works:
+
+```gjs
+const DetailsPanel = <template>
+  <DFloatingSidePanel
+    @onClose={{@closePanel}}
+    @title={{@model.title}}
+    as |panel|
+  >
+    <panel.Body>{{@model.text}}</panel.Body>
+  </DFloatingSidePanel>
+</template>;
+
+this.floatingSidePanel.show(DetailsPanel, { model: { title, text } });
+```
+
+The service closes the panel when the user goes to another page. Moving around within a topic keeps it open.
+
 ## Helpers
 
 `d-icon`, `d-icon-or-image`, `d-emoji`, `d-replace-emoji`, `d-format-date`, `d-format-duration`, `d-number`, `d-age-with-tooltip`, `d-dasherize`, `d-dir-span`, `d-unique-id`, `d-base-path`, `d-loading-spinner`, `d-element` (a typed wrapper for a chosen tag, so attributes and modifiers are checked against the right element), and `d-concat-class` (join class names, dropping falsy ones).

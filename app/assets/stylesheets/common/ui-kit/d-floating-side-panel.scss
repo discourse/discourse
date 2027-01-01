@@ -1,0 +1,101 @@
+.d-floating-side-panel {
+  @include d-animation(float-right, 250ms, ease-out);
+  position: fixed;
+  z-index: z("header") - 1;
+  inset-block-start: var(--header-offset, 0);
+  inset-inline: auto var(--space-4);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 30vw;
+  min-width: 300px;
+  max-height: calc(100dvh - var(--header-offset, 0px) - 2 * var(--space-4));
+  margin-block: var(--space-4);
+  border: 1px solid var(--token-color-border-default);
+  border-radius: var(--d-border-radius-large);
+  background: var(--secondary);
+  box-shadow: var(--shadow-dropdown);
+
+  &.--full-height {
+    max-height: none;
+    margin-block: 0;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  &.--closing {
+    @include d-animation(float-out-right, 250ms, ease-in);
+  }
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-block-end: 1px solid var(--token-color-border-default);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-up-1);
+  }
+
+  &__byline {
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1-rem);
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-3) var(--space-4);
+    border-block-start: 1px solid var(--token-color-border-default);
+  }
+}
+
+.d-floating-side-panel-modal {
+  &.--full-height {
+    .d-modal__container {
+      height: 100%;
+    }
+
+    .d-modal__body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  .d-modal__subtitle-text {
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1-rem);
+  }
+
+  .d-modal__body {
+    padding: 0;
+  }
+
+  .d-floating-side-panel__body {
+    flex: 1 0 auto;
+    padding-inline: var(--space-6);
+    overflow-y: visible;
+  }
+
+  .d-floating-side-panel__footer {
+    position: sticky;
+    inset-block-end: 0;
+    padding-inline: var(--space-6);
+    background: var(--secondary);
+  }
+}

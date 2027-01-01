@@ -13,7 +13,7 @@ import AiSummaryModal from "../../components/modal/ai-summary-modal.gjs";
 export default class AiSummaryTrigger extends Component {
   @service aiCredits;
   @service currentUser;
-  @service modal;
+  @service floatingSidePanel;
   @service tooltip;
 
   @tracked creditStatus = null;
@@ -80,7 +80,7 @@ export default class AiSummaryTrigger extends Component {
     if (this.isDisabled) {
       return;
     }
-    this.modal.show(AiSummaryModal, {
+    this.floatingSidePanel.show(AiSummaryModal, {
       model: {
         topic: this.args.outletArgs.topic,
         postStream: this.args.outletArgs.postStream,
