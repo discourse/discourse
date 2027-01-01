@@ -2,6 +2,20 @@
 
 module Email
   class Cleaner
+    SAFE_FALLBACK_HEADERS = %w[
+      Return-Path
+      Date
+      From
+      To
+      Cc
+      Subject
+      Message-ID
+      In-Reply-To
+      References
+      MIME-Version
+    ].freeze
+    private_constant :SAFE_FALLBACK_HEADERS
+
     def initialize(mail, remove_attachments: true, truncate: true, rejected: false)
       @mail = Mail.new(mail)
       @mail.charset = "UTF-8"
@@ -17,9 +31,13 @@ module Email
     end
 
     def execute
-      @mail.without_attachments! if @remove_attachments
-      truncate! if @truncate
-      remove_null_byte(@mail.to_s)
+      Email::Receiver.ensure_shallow_mime_structure!(@mail)
+      clean_parts!
+      result = remove_null_byte(@mail.to_s)
+      Email::Receiver.ensure_shallow_mime_structure!(Mail.new(result))
+      result
+    rescue Email::Receiver::MaxMimeDepthExceededError, Email::Receiver::MaxMimePartsExceededError
+      safe_fallback_raw
     end
 
     def self.delete_rejected!
@@ -31,17 +49,43 @@ module Email
 
     private
 
-    def truncate!
-      parts.each do |part|
-        part.body = part.body.decoded.truncate(truncate_limit, omission: "")
-        # let the serialiser re-encode it with an appropriate format - leaving
-        # the original one set tells Mail that the content is *already* encoded
-        part.content_transfer_encoding = nil
+    def clean_parts!
+      pending = [@mail]
+
+      until pending.empty?
+        part = pending.pop
+
+        if part.multipart? && part.parts.any?
+          if @remove_attachments
+            part.parts.delete_if(&:attachment?)
+            if part.parts.empty?
+              part.content_transfer_encoding = nil
+              part.body = ""
+              next
+            end
+          end
+
+          pending.concat(part.parts.reverse)
+          next
+        end
+
+        truncate_part!(part) if @truncate
       end
     end
 
-    def parts
-      @mail.multipart? ? @mail.parts : [@mail]
+    def truncate_part!(part)
+      content =
+        if part.multipart? || !Mail::Encodings.defined?(part.body.encoding)
+          part.body.raw_source
+        else
+          part.body.decoded
+        end
+      return if content.length <= truncate_limit
+
+      # let the serialiser re-encode it with an appropriate format - leaving
+      # the original one set tells Mail that the content is *already* encoded
+      part.content_transfer_encoding = nil
+      part.body = content.truncate(truncate_limit, omission: "")
     end
 
     def truncate_limit
@@ -51,6 +95,17 @@ module Email
     def remove_null_byte(message)
       message.gsub!("\x00", "")
       message
+    end
+
+    def safe_fallback_raw
+      fallback = Mail.new
+      SAFE_FALLBACK_HEADERS.each do |name|
+        field = Array(@mail.header[name]).first
+        fallback[name] = field.value.to_s.scrub.gsub(/[\r\n\x00]/, " ") if field
+      end
+      fallback.content_type = "text/plain; charset=UTF-8"
+      fallback.body = ""
+      remove_null_byte(fallback.to_s)
     end
   end
 end

@@ -274,6 +274,44 @@ RSpec.describe Email::Processor do
       expect(IncomingEmail.count).to eq(0)
       expect(ActionMailer::Base.deliveries).to be_empty
     end
+
+    it "keeps stored raw within the maximum depth after rejection re-cleaning" do
+      levels = Email::Receiver::MAX_MIME_DEPTH + 10
+      hidden = +"hello\n--outer\nContent-Type: multipart/mixed; boundary=\"h0\"\n\n"
+      levels.times do |level|
+        hidden << "--h#{level}\n"
+        hidden << (
+          if level == levels - 1
+            "Content-Type: text/plain\n\nhi\n"
+          else
+            "Content-Type: multipart/mixed; boundary=\"h#{level + 1}\"\n\n"
+          end
+        )
+      end
+
+      raw = <<~EMAIL
+        From: sender@foo.com
+        To: team@bar.com
+        Subject: Hidden
+        Date: Fri, 15 Jan 2016 00:12:43 +0100
+        Message-ID: <hidden-proc@foo.bar.mail>
+        MIME-Version: 1.0
+        Content-Type: multipart/mixed; boundary="outer"
+
+        --outer
+        Content-Type: text/plain
+        Content-Transfer-Encoding: base64
+
+        #{Base64.encode64(hidden)}
+        --outer--
+      EMAIL
+
+      Email::Processor.process!(raw, source: :pop3_poll)
+
+      stored = Mail.new(IncomingEmail.last.raw)
+      expect(stored.parts.length).to eq(1)
+      expect(stored.parts.first.multipart?).to eq(false)
+    end
   end
 
   describe "when the message has too many MIME parts" do
