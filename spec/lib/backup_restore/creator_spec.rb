@@ -530,8 +530,8 @@ describe BackupRestore::Creator do
       File.write(File.join(@local_uploads, "file.txt"), "local upload")
       SiteSetting.stubs(:backup_gzip_compression_level_for_uploads).returns("invalid")
       creator.stubs(:notify_user)
-      creator.run
-      expect(creator.instance_variable_get(:@logs).join).to match(
+      event = DiscourseEvent.track(:backup_failed) { creator.run }
+      expect(event.dig(:params, 0, :logs).join).to match(
         /Failed to gzip archive.*gzip: invalid option/m,
       )
       expect(Dir.glob(File.join(@directory, "*.tar.gz*"))).to be_empty
@@ -553,8 +553,8 @@ describe BackupRestore::Creator do
         original_path = ENV["PATH"]
         begin
           ENV["PATH"] = "#{directory}:#{original_path}"
-          creator.run
-          expect(creator.instance_variable_get(:@logs).join).to match(
+          event = DiscourseEvent.track(:backup_failed) { creator.run }
+          expect(event.dig(:params, 0, :logs).join).to match(
             /Failed to gzip archive \(exit status 1\).*No space left on device/m,
           )
         ensure
@@ -652,9 +652,9 @@ describe BackupRestore::Creator do
         raise "Download group failed" if group.first == 1
       end
 
-      Timeout.timeout(10) { creator.run }
+      event = DiscourseEvent.track(:backup_failed) { Timeout.timeout(10) { creator.run } }
       expect(creator.success).to eq(false)
-      expect(creator.instance_variable_get(:@logs).join).to include("Download group failed")
+      expect(event.dig(:params, 0, :logs).join).to include("Download group failed")
       expect(2.times.map { workers.pop }.none?(&:alive?)).to eq(true)
     end
   end

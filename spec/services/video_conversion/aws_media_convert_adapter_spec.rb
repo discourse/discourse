@@ -326,6 +326,8 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
     let(:copy_result) { instance_double(Aws::S3::Types::CopyObjectResult, etag: '"etag123"') }
 
     before do
+      allow(Discourse).to receive(:store).and_return(s3_store)
+      allow(s3_store).to receive(:get_path_for_upload).and_return(final_path)
       allow(s3_store).to receive(:s3_helper).and_return(s3_helper)
       allow(s3_store).to receive(:default_s3_options).and_return({})
       allow(s3_store).to receive(:absolute_base_url).and_return(
@@ -383,7 +385,6 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
       optimized_video_instance = instance_double(OptimizedVideo)
       allow(OptimizedVideo).to receive(:create_for).and_return(optimized_video_instance)
       allow(s3_store).to receive(:update_file_access_control)
-      allow(Discourse.store).to receive(:get_path_for_upload).and_return(final_path)
 
       result = adapter.handle_completion(job_id, new_sha1)
 
@@ -436,7 +437,6 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
       before do
         allow(s3_object).to receive(:exists?).and_return(true)
         allow(source_s3_object).to receive(:exists?).and_return(false)
-        allow(Discourse.store).to receive(:get_path_for_upload).and_return(final_path)
       end
 
       it "returns false and logs error" do
@@ -458,7 +458,6 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
         allow(s3_helper).to receive(:copy) do |source, dest, options: {}|
           raise error if source == temp_path && dest.include?(final_path)
         end
-        allow(Discourse.store).to receive(:get_path_for_upload).and_return(final_path)
       end
 
       it "returns false and logs error" do
@@ -498,7 +497,6 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
         allow(s3_helper).to receive(:remove).with(temp_path, false).and_raise(delete_error)
         allow(OptimizedVideo).to receive(:create_for).and_return(true)
         allow(s3_store).to receive(:update_file_access_control)
-        allow(Discourse.store).to receive(:get_path_for_upload).and_return(final_path)
       end
 
       it "logs warning but continues" do
@@ -530,7 +528,6 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
         allow(s3_helper).to receive(:remove).with(temp_path, false)
         allow(OptimizedVideo).to receive(:create_for).and_return(false)
         allow(s3_store).to receive(:update_file_access_control)
-        allow(Discourse.store).to receive(:get_path_for_upload).and_return(final_path)
       end
 
       it "returns false and logs error" do
@@ -562,7 +559,6 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
         allow(s3_helper).to receive(:remove).with(temp_path, false)
         allow(OptimizedVideo).to receive(:create_for).and_raise(error)
         allow(s3_store).to receive(:update_file_access_control)
-        allow(Discourse.store).to receive(:get_path_for_upload).and_return(final_path)
       end
 
       it "returns false and logs error" do
