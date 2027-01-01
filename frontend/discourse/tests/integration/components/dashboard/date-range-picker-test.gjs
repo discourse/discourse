@@ -377,6 +377,12 @@ module(
       );
     });
 
+    test("without a range it ends with this month, as later days can't be picked", async function (assert) {
+      await render(<template><DashboardDateRangePicker /></template>);
+
+      assert.deepEqual(monthHeaders(), ["April 2026", "May 2026"]);
+    });
+
     test("focusing the end input brings the end month into the right panel", async function (assert) {
       const from = moment("2026-01-15");
       const to = moment("2026-04-20");
