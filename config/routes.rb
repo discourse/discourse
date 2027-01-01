@@ -1194,6 +1194,9 @@ Discourse::Application.routes.draw do
           size: /\d+/,
           username: RouteFormat.username,
           format: :png,
+        },
+        :defaults => {
+          format: :png,
         }
     get "user_avatar/:hostname/:username/:size/:version.png" => "user_avatars#show",
         :constraints => {
