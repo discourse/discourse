@@ -70,6 +70,103 @@ RSpec.describe Jobs::Chat::NotifyWatching do
 
       before { channel.update!(threading_enabled: true) }
 
+      context "when reading the channel and thread independently" do
+        fab!(:subscription) { Fabricate(:bound_push_subscription, user: user1) }
+        let(:thread_membership) { thread.membership_for(user1) }
+        let(:later_message) { Fabricate(:chat_message, chat_channel: channel, user: user2) }
+
+        before do
+          membership1.update!(notification_level: :always)
+          thread_membership.update!(notification_level: :watching)
+        end
+
+        def notify
+          MessageBus.track_publish("/chat/notification-alert/#{user1.id}") do
+            described_class.new.execute(
+              chat_message_id: thread_message.id,
+              except_user_ids: [user2.id],
+            )
+          end
+        end
+
+        def watched_notifications
+          user1.notifications.where(notification_type: Notification.types[:chat_watched_thread])
+        end
+
+        it "notifies about an unread reply after the recipient reads a newer channel message" do
+          membership1.mark_read!(later_message.id)
+
+          expect(notify.size).to eq(1)
+          expect(watched_notifications.count).to eq(1)
+          expect(
+            Jobs::DeliverPushNotification.jobs.sole["args"].first["payload"]["chat_message_id"],
+          ).to eq(thread_message.id)
+        end
+
+        it "skips an already read thread reply even when the channel is unread" do
+          thread_membership.mark_read!(thread_message.id)
+
+          expect(notify).to be_empty
+          expect(watched_notifications).to be_empty
+          expect(Jobs::DeliverPushNotification.jobs).to be_empty
+        end
+
+        it "uses the thread marker for tracked replies without creating a watched notification" do
+          thread_membership.update!(notification_level: :tracking)
+          membership1.mark_read!(later_message.id)
+
+          expect(notify.size).to eq(1)
+          expect(watched_notifications).to be_empty
+        end
+
+        it "keeps watched notifications separate from the channel push preference" do
+          membership1.update!(notification_level: :never)
+          membership1.mark_read!(later_message.id)
+
+          expect(notify).to be_empty
+          expect(watched_notifications.count).to eq(1)
+          expect(Jobs::DeliverPushNotification.jobs).to be_empty
+        end
+
+        it "uses the channel marker for a broadcast even when the thread is unread" do
+          thread_message.update!(broadcasted: true)
+          membership1.mark_read!(thread_message.id)
+
+          expect(notify).to be_empty
+          expect(Jobs::DeliverPushNotification.jobs).to be_empty
+        end
+
+        it "uses the channel marker for inline replies when threading is disabled" do
+          channel.update!(threading_enabled: false)
+          thread_membership.mark_read!(thread_message.id)
+
+          expect(notify.size).to eq(1)
+          expect(watched_notifications).to be_empty
+        end
+
+        it "falls back to the channel marker without a thread membership" do
+          thread_membership.destroy!
+          membership1.mark_read!(later_message.id)
+
+          expect(notify).to be_empty
+        end
+
+        it "skips muted thread replies but still delivers a broadcast to the channel" do
+          thread_membership.update!(notification_level: :muted)
+          expect(notify).to be_empty
+
+          thread_message.update!(broadcasted: true)
+          expect(notify.size).to eq(1)
+        end
+
+        it "skips replies hidden by a deleted original message" do
+          chat_message.trash!
+
+          expect(notify).to be_empty
+          expect(Jobs::DeliverPushNotification.jobs).to be_empty
+        end
+      end
+
       context "when channel notification_level is always" do
         before do
           membership1.update!(
