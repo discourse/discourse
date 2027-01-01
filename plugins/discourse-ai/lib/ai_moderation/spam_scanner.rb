@@ -65,7 +65,7 @@ module DiscourseAi
                 trust_level: TrustLevel[4],
                 admin: true,
               )
-            Group.user_trust_level_change!(user.id, user.trust_level)
+            Group.user_trust_level_change!(user, user.trust_level)
 
             SiteSetting.ai_spam_detection_user_id = user.id
           end

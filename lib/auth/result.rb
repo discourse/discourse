@@ -139,7 +139,7 @@ class Auth::Result
     end
 
     # refreshes automatic group membership (despite the name, it doesn't change TLs)
-    Group.user_trust_level_change!(user.id, user.trust_level) if user
+    Group.user_trust_level_change!(user, user.trust_level) if user
   end
 
   def can_edit_name

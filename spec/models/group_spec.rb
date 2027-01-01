@@ -1059,6 +1059,30 @@ RSpec.describe Group do
     end
   end
 
+  describe ".user_trust_level_change!" do
+    it "accepts a User record" do
+      user = Fabricate(:user, trust_level: TrustLevel[0])
+
+      events =
+        DiscourseEvent.track_events(:user_added_to_group) do
+          described_class.user_trust_level_change!(user, 3)
+        end
+
+      expect(user.groups.pluck(:name)).to contain_exactly(
+        "trust_level_0",
+        "trust_level_1",
+        "trust_level_2",
+        "trust_level_3",
+      )
+      expect(events.map { |event| event[:params][0] }).to all(eq(user))
+      expect(events.map { |event| event[:params][1].name }).to contain_exactly(
+        "trust_level_1",
+        "trust_level_2",
+        "trust_level_3",
+      )
+    end
+  end
+
   describe "group management" do
     fab!(:group)
 

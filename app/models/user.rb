@@ -2166,7 +2166,7 @@ class User < ActiveRecord::Base
   end
 
   def ensure_in_trust_level_group
-    Group.user_trust_level_change!(id, trust_level)
+    Group.user_trust_level_change!(self, trust_level)
   end
 
   def create_user_stat
@@ -2521,7 +2521,7 @@ class User < ActiveRecord::Base
   end
 
   def trigger_user_automatic_group_refresh
-    Group.user_trust_level_change!(id, trust_level) if !staged
+    Group.user_trust_level_change!(self, trust_level) if !staged
     true
   end
 

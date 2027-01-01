@@ -133,11 +133,11 @@ class GroupUser < ActiveRecord::Base
   end
 
   def sync_add_via_manager
-    GroupManager.new(group).sync_add_side_effects([user.id])
+    GroupManager.new(group).sync_add_side_effects([user_id])
   end
 
   def sync_remove_via_manager
-    GroupManager.new(group).sync_removal_side_effects([user.id])
+    GroupManager.new(group).sync_removal_side_effects([user_id])
   end
 
   def self.semantically_higher_notification_level_sql(new_col, existing_col)
