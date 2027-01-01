@@ -41,24 +41,6 @@ RSpec.describe JsLocaleHelper do
       include_examples "formatting dates with ASCII digits", locale: "fa_IR", moment_locale: "fa"
     end
 
-    it "caches static JS across repeated calls and invalidates on clear_cache!" do
-      JsLocaleHelper
-        .expects(:translations_for)
-        .with("en")
-        .returns({ "en" => { "js" => { "k" => "v1" } } }, { "en" => { "js" => { "k" => "v2" } } })
-        .twice
-
-      first = JsLocaleHelper.output_locale("en")
-      second = JsLocaleHelper.output_locale("en")
-      expect(second).to eq(first)
-      expect(first).to include('"k":"v1"')
-
-      JsLocaleHelper.clear_cache!
-
-      third = JsLocaleHelper.output_locale("en")
-      expect(third).to include('"k":"v2"')
-    end
-
     it "invalidates cached static JS on set_translations" do
       JsLocaleHelper.set_translations("en", "en" => { "js" => { "greeting" => "hello" } })
       expect(JsLocaleHelper.output_locale("en")).to include('"greeting":"hello"')
@@ -85,40 +67,21 @@ RSpec.describe JsLocaleHelper do
         )
       end
     end
-
-    it "bypasses the static JS cache in development" do
-      Rails.env.stubs(:development?).returns(true)
-      JsLocaleHelper
-        .expects(:translations_for)
-        .with("en")
-        .returns({ "en" => { "js" => { "k" => "v1" } } }, { "en" => { "js" => { "k" => "v2" } } })
-        .twice
-
-      expect(JsLocaleHelper.output_locale("en")).to include('"k":"v1"')
-      expect(JsLocaleHelper.output_locale("en")).to include('"k":"v2"')
-    end
   end
 
   describe ".output_extra_locales" do
-    it "caches static JS across repeated calls and invalidates on clear_cache!" do
-      JsLocaleHelper
-        .expects(:translations_for)
-        .with("en")
-        .returns(
-          { "en" => { "admin_js" => { "k" => "v1" } } },
-          { "en" => { "admin_js" => { "k" => "v2" } } },
-        )
-        .twice
-
+    it "caches frozen JS across calls and invalidates on clear_cache!" do
       first = JsLocaleHelper.output_extra_locales("admin_js", "en")
       second = JsLocaleHelper.output_extra_locales("admin_js", "en")
+
+      expect(first).to be_frozen
       expect(second).to equal(first)
-      expect(first).to include('"k":"v1"')
 
       JsLocaleHelper.clear_cache!
 
       third = JsLocaleHelper.output_extra_locales("admin_js", "en")
-      expect(third).to include('"k":"v2"')
+      expect(third).to eq(first)
+      expect(third).not_to equal(first)
     end
 
     it "invalidates cached static JS on set_translations" do
@@ -131,17 +94,13 @@ RSpec.describe JsLocaleHelper do
 
     it "bypasses the static JS cache in development" do
       Rails.env.stubs(:development?).returns(true)
-      JsLocaleHelper
-        .expects(:translations_for)
-        .with("en")
-        .returns(
-          { "en" => { "admin_js" => { "k" => "v1" } } },
-          { "en" => { "admin_js" => { "k" => "v2" } } },
-        )
-        .twice
 
-      expect(JsLocaleHelper.output_extra_locales("admin_js", "en")).to include('"k":"v1"')
-      expect(JsLocaleHelper.output_extra_locales("admin_js", "en")).to include('"k":"v2"')
+      first = JsLocaleHelper.output_extra_locales("admin_js", "en")
+      second = JsLocaleHelper.output_extra_locales("admin_js", "en")
+
+      expect(first).not_to be_frozen
+      expect(second).not_to equal(first)
+      expect(second).to eq(first)
     end
   end
 

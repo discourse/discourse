@@ -118,7 +118,7 @@ module JsLocaleHelper
     @loaded_translations = nil
     @plugin_translations = nil
     @loaded_merges = nil
-    @static_js_cache&.clear
+    @static_js_cache = nil
   end
 
   if Rails.env.test?
@@ -126,7 +126,7 @@ module JsLocaleHelper
       @loaded_translations ||= ActiveSupport::HashWithIndifferentAccess.new
       @loaded_translations[locale] = translations
       @loaded_merges = nil
-      @static_js_cache&.clear
+      @static_js_cache = nil
     end
   end
 
@@ -204,7 +204,7 @@ module JsLocaleHelper
   def self.output_locale(locale)
     locale_str = locale.to_s
     prefix =
-      cached_static_js("main", locale_str) do
+      cached_static_js([:locale, locale_str]) do
         fallback_locale_str = LocaleSiteSetting.fallback_locale(locale_str)&.to_s
         translations = translations_for(locale_str)
 
@@ -264,7 +264,7 @@ module JsLocaleHelper
   end
 
   def self.output_extra_locales(bundle, locale)
-    cached_static_js(bundle, locale) do
+    cached_static_js([:extra, bundle.to_s, locale.to_s]) do
       translations = translations_for(locale)
       locales = translations.keys
 
@@ -401,11 +401,10 @@ module JsLocaleHelper
   end
   private_class_method :static_js_cache
 
-  def self.cached_static_js(bundle, locale)
+  def self.cached_static_js(key)
     return yield if Rails.env.development?
 
     cache = static_js_cache
-    key = [bundle, locale.to_s]
     cached = cache[key]
     return cached if cached
 

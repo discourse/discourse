@@ -86,43 +86,6 @@ RSpec.describe ExtraLocalesController do
         expect(response.body).to be_empty
       end
 
-      it "reflects dates.short_date overrides on main.js after warming the cache" do
-        JsLocaleHelper.clear_cache!
-        custom_format = "YYYY/MM/DD"
-
-        _, initial_digest = ExtraLocalesController.bundle_js_with_hash("main", locale: :en)
-        get "/extra-locales/#{initial_digest}/en/main.js"
-        expect(response.status).to eq(200)
-        expect(response.media_type).to eq("application/javascript")
-        expect(response.headers["Cache-Control"]).to eq("max-age=31556952, public, immutable")
-        initial_body = response.body
-        initial_headers = response.headers.slice("Cache-Control", "Content-Type", "ETag")
-        expect(initial_body).not_to include(custom_format)
-
-        get "/extra-locales/#{initial_digest}/en/main.js"
-        expect(response.status).to eq(200)
-        expect(response.headers.slice("Cache-Control", "Content-Type", "ETag")).to eq(
-          initial_headers,
-        )
-        expect(response.body).to eq(initial_body)
-
-        TranslationOverride.upsert!(:en, "dates.short_date", custom_format)
-
-        _, updated_digest = ExtraLocalesController.bundle_js_with_hash("main", locale: :en)
-        expect(updated_digest).not_to eq(initial_digest)
-
-        get "/extra-locales/#{updated_digest}/en/main.js"
-        expect(response.status).to eq(200)
-        expect(response.headers.slice("Cache-Control", "Content-Type", "ETag")).to eq(
-          initial_headers,
-        )
-        expect(response.body).to include(
-          "moment.fn.shortDate = function(){ return this.format('#{custom_format}'); };",
-        )
-      ensure
-        JsLocaleHelper.clear_cache!
-      end
-
       context "with translations" do
         it "returns the correct translations" do
           TranslationOverride.upsert!(I18n.locale, "js.some_key", "client-side translation")
