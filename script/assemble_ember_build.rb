@@ -3,6 +3,7 @@
 # rubocop:disable Discourse/NoChdir
 
 require "bundler/setup"
+require "etc"
 require "fileutils"
 require "tempfile"
 require "open3"
@@ -133,6 +134,88 @@ ensure
   FileUtils.rm_rf(DOWNLOAD_EXTRACT_DIR) if File.exist?(DOWNLOAD_EXTRACT_DIR)
 end
 
+def terminate_process_group(pid, wait_thr)
+  Process.kill("TERM", -pid)
+  if !wait_thr.join(3)
+    Process.kill("KILL", -pid)
+    wait_thr.join
+  end
+rescue Errno::ESRCH, Errno::EPERM
+  wait_thr.join
+ensure
+  begin
+    Process.kill("KILL", -pid)
+  rescue Errno::ESRCH, Errno::EPERM
+    nil
+  end
+end
+
+def run_concurrent_builds(tasks)
+  log_mutex = Mutex.new
+  results = Queue.new
+  running = []
+  threads = []
+
+  tasks.each do |task|
+    spawn_opts = { pgroup: true }
+    spawn_opts[:chdir] = task[:chdir] if task[:chdir]
+    stdin, output, wait_thr = Open3.popen2e(task[:env], *task[:cmd], **spawn_opts)
+    stdin.close
+    running << { task:, output:, wait_thr:, pid: wait_thr.pid }
+  end
+
+  running.each do |entry|
+    threads << Thread.new(entry) do |proc_entry|
+      error = nil
+      begin
+        proc_entry[:output].each_line do |line|
+          log_mutex.synchronize { STDERR.puts "[#{proc_entry[:task][:name]}] #{line}" }
+        end
+      ensure
+        proc_entry[:output].close unless proc_entry[:output].closed?
+      end
+
+      status = proc_entry[:wait_thr].value
+      if status.success? && proc_entry[:task][:on_success]
+        begin
+          proc_entry[:task][:on_success].call
+        rescue => err
+          error = err
+        end
+      end
+
+      results << { entry: proc_entry, status:, error: }
+    end
+  end
+
+  failure = nil
+  running.size.times do
+    result = results.pop
+    next if result[:status].success? && result[:error].nil?
+
+    if failure.nil?
+      failure = result
+      running.each do |other|
+        next if other == result[:entry] || !other[:wait_thr].alive?
+        terminate_process_group(other[:pid], other[:wait_thr])
+      end
+    end
+  end
+
+  threads.each(&:join)
+
+  if failure
+    detail = failure[:error] ? failure[:error].message : failure[:status].to_s
+    raise "Command failed (#{failure[:entry][:task][:name]}): #{detail}"
+  end
+ensure
+  running.each do |entry|
+    terminate_process_group(entry[:pid], entry[:wait_thr]) if entry[:wait_thr].alive?
+  end
+  threads.each { |thread| thread.join(1) }
+  running.each { |entry| entry[:output].close if !entry[:output].closed? }
+end
+
 build_cmd = %w[pnpm build]
 build_env = { "CI" => "1", "SKIP_DB_AND_REDIS" => "1" }
 
@@ -140,21 +223,45 @@ core_build_reusable =
   existing_core_build_usable? ||
     (!ci_minify? && download_prebuild_assets! && existing_core_build_usable?)
 
-if core_build_reusable
-  log "Reusing existing core ember build. All done."
-else
-  log "Running full core build..."
-  system(build_env, *build_cmd, exception: true, chdir: EMBER_APP_DIR)
-  File.write(BUILD_INFO_FILE, JSON.pretty_generate(build_info))
-end
-
+build_plugins = ENV["LOAD_PLUGINS"] != "0"
 build_plugin_env = { "SKIP_DB_AND_REDIS" => "1" }
 
 # Plugin JS usually comes from a prebuilt bundle. When there's no bundle, e.g.
 # in a theme's CI running against a custom core ref, we build it here instead.
 build_plugin_env["LOAD_PLUGINS"] = ENV.fetch("LOAD_PLUGINS", "1")
+build_plugin_cmd = %w[bin/rake assets:precompile:build_plugins]
 
-system(build_plugin_env, "bin/rake", "assets:precompile:build_plugins", exception: true)
+if core_build_reusable
+  log "Reusing existing core ember build. All done."
+  system(build_plugin_env, *build_plugin_cmd, exception: true) if build_plugins
+elsif build_plugins
+  log "Running full core and plugin builds concurrently..."
+  expected_build_info = build_info
+  concurrent_plugin_env = build_plugin_env.dup
+  if ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"].to_i <= 0
+    concurrent_plugin_env["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"] = (Etc.nprocessors - 4).clamp(
+      4,
+      8,
+    ).to_s
+  end
+  run_concurrent_builds(
+    [
+      {
+        name: "core",
+        env: build_env,
+        cmd: build_cmd,
+        chdir: EMBER_APP_DIR,
+        on_success: -> { File.write(BUILD_INFO_FILE, JSON.pretty_generate(expected_build_info)) },
+      },
+      { name: "plugins", env: concurrent_plugin_env, cmd: build_plugin_cmd },
+    ],
+  )
+else
+  log "Running full core build..."
+  expected_build_info = build_info
+  system(build_env, *build_cmd, exception: true, chdir: EMBER_APP_DIR)
+  File.write(BUILD_INFO_FILE, JSON.pretty_generate(expected_build_info))
+end
 
 if ARGV.include?("--compress")
   files = [
