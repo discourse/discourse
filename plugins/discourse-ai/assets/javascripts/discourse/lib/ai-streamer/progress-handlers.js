@@ -1,4 +1,4 @@
-import { later } from "@ember/runloop";
+import { cancel, later } from "@ember/runloop";
 import PostUpdater from "./updaters/post-updater.js";
 
 const PROGRESS_INTERVAL = 40;
@@ -217,6 +217,11 @@ export function streamPostText(postStream, data) {
 
 export function cleanupStreamingData(postStream) {
   postStream.aiStreamingStatus = undefined;
+}
+
+export function resetProgressTimer() {
+  cancel(progressTimer);
+  progressTimer = null;
 }
 
 /**

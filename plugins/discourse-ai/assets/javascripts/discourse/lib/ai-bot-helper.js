@@ -7,6 +7,10 @@ const MAX_AGENT_USER_ID = -1200;
 
 let enabledAgentMap = null;
 
+export function resetEnabledAgentMap() {
+  enabledAgentMap = null;
+}
+
 function ensureAgentMap() {
   if (!enabledAgentMap) {
     const currentUser = getOwnerWithFallback(this).lookup(

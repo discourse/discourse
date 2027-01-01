@@ -9,9 +9,22 @@ module WarmSystemRuntime
   @parked_sessions = {}
   @shell_info_by_session = {}
   @soft_visit_unsafe_sessions = {}
+  @in_safe_script = false
 
   def self.enabled?
     ENV["DISCOURSE_WARM_SYSTEM_RUNTIME"] == "1"
+  end
+
+  def self.in_safe_script?
+    @in_safe_script == true
+  end
+
+  def self.with_safe_script
+    prev = @in_safe_script
+    @in_safe_script = true
+    yield
+  ensure
+    @in_safe_script = prev
   end
 
   def self.parked?(session)
@@ -38,6 +51,16 @@ module WarmSystemRuntime
     @soft_visit_unsafe_sessions[session.object_id] == true
   end
 
+  def self.js_bearing_plugins
+    @js_bearing_plugins ||=
+      Discourse.plugins.select { |plugin| plugin.js_asset_exists? || plugin.extra_js_asset_exists? }
+  end
+
+  def self.runtime_fingerprint
+    plugins = js_bearing_plugins.select(&:enabled?).map(&:name).sort
+    [plugins, SiteSetting.default_theme_id, SiteSetting.default_locale]
+  end
+
   def self.record_shell_csp!(session)
     driver = session.driver
     shell_id =
@@ -52,11 +75,19 @@ module WarmSystemRuntime
     @shell_info_by_session[session.object_id] = {
       csp: BlockRequestsMiddleware.last_html_csp_key,
       shell_id: shell_id,
+      fingerprint: runtime_fingerprint,
     }
   end
 
+  def self.finish_cold_visit!(session, previous_shell_id)
+    record_shell_csp!(session)
+    if previous_shell_id.nil? || shell_info_for(session)[:shell_id] != previous_shell_id
+      clear_soft_visit_unsafe!(session)
+    end
+  end
+
   def self.shell_info_for(session)
-    @shell_info_by_session[session.object_id] || { csp: "", shell_id: nil }
+    @shell_info_by_session[session.object_id] || { csp: "", shell_id: nil, fingerprint: nil }
   end
 
   def self.origin_for(url)
@@ -105,7 +136,7 @@ module WarmSystemRuntime
   end
 
   def self.soft_enabled?
-    enabled? && ENV["LOAD_PLUGINS"] == "0"
+    enabled?
   end
 
   def self.ineligible_reason(
@@ -162,6 +193,11 @@ module WarmSystemRuntime
 
     shell_info = shell_info_for(session)
     return nil unless shell_info[:shell_id]
+
+    if shell_info[:fingerprint] && shell_info[:fingerprint] != runtime_fingerprint
+      TestTelemetry.count(:warm_precheck_skips)
+      return nil
+    end
 
     session.server.wait_for_pending_requests
     return nil if session.server.error
@@ -233,6 +269,12 @@ module WarmSystemRuntime
       return nil
     end
 
+    if shell_info[:fingerprint] && shell_info[:fingerprint] != runtime_fingerprint
+      mark_unparked!(session)
+      TestTelemetry.count(:warm_precheck_skips)
+      return nil
+    end
+
     result =
       eval_async(
         session.driver,
@@ -260,9 +302,9 @@ module WarmSystemRuntime
   end
 
   def self.try_warm_teardown(session, example)
-    clear_soft_visit_unsafe!(session)
     return fallback(session, "disabled") unless enabled?
     return fallback(session, "exception") if example.exception
+    return fallback(session, "execute_script_used") if soft_visit_unsafe?(session)
 
     if (
          reason =
@@ -340,7 +382,9 @@ module WarmSystemRuntime
 
   module CapybaraSessionVisitPatch
     def execute_script(script, *args)
-      WarmSystemRuntime.mark_soft_visit_unsafe!(self) if WarmSystemRuntime.enabled?
+      if WarmSystemRuntime.enabled? && !WarmSystemRuntime.in_safe_script?
+        WarmSystemRuntime.mark_soft_visit_unsafe!(self)
+      end
       super
     end
 
@@ -364,9 +408,9 @@ module WarmSystemRuntime
               visit_uri
             end
 
+          previous_shell_id = WarmSystemRuntime.shell_info_for(self)[:shell_id]
           result = super(target)
-          WarmSystemRuntime.clear_soft_visit_unsafe!(self)
-          WarmSystemRuntime.record_shell_csp!(self)
+          WarmSystemRuntime.finish_cold_visit!(self, previous_shell_id)
           return result
         end
 
@@ -384,16 +428,16 @@ module WarmSystemRuntime
                 BlockRequestsMiddleware.clear_warm_replay!
                 visit_uri
               end
+            previous_shell_id = WarmSystemRuntime.shell_info_for(self)[:shell_id]
             result = super(target)
-            WarmSystemRuntime.clear_soft_visit_unsafe!(self)
-            WarmSystemRuntime.record_shell_csp!(self)
+            WarmSystemRuntime.finish_cold_visit!(self, previous_shell_id)
             return result
           end
         end
 
+        previous_shell_id = WarmSystemRuntime.shell_info_for(self)[:shell_id]
         result = super(visit_uri)
-        WarmSystemRuntime.clear_soft_visit_unsafe!(self)
-        WarmSystemRuntime.record_shell_csp!(self)
+        WarmSystemRuntime.finish_cold_visit!(self, previous_shell_id)
         return result
       end
 
