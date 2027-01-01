@@ -189,6 +189,8 @@ class User < ActiveRecord::Base
   around_save :with_password_change_revocation,
               if: -> { @raw_password && persisted? },
               prepend: true
+  before_create :build_user_avatar, unless: -> { @import_mode || user_avatar }
+  before_create { @skip_initial_email_token_expiration = email_tokens.empty? }
   after_create :create_email_token
   after_create :create_user_stat
   after_create :create_user_option
@@ -2176,7 +2178,13 @@ class User < ActiveRecord::Base
   end
 
   def create_email_token
-    email_tokens.create!(email: email, scope: EmailToken.scopes[:signup])
+    email_tokens.create!(
+      email: email,
+      scope: EmailToken.scopes[:signup],
+      skip_expire_previous: @skip_initial_email_token_expiration,
+    )
+  ensure
+    @skip_initial_email_token_expiration = nil
   end
 
   def add_trust_level
