@@ -242,6 +242,7 @@ RSpec.configure do |config|
     setup_system_test
 
     BlockRequestsMiddleware.current_example_location = example.location
+    BlockRequestsMiddleware.clear_warm_replay! if WarmSystemRuntime.enabled?
 
     # Suppress the "Before you post, please select a category or tag" education
     # popup — it intercepts pointer events and makes system specs flaky when
@@ -251,7 +252,12 @@ RSpec.configure do |config|
     SystemArtifacts.start(page, example)
 
     page.driver.with_browser_page do |browser_page|
-      $system_browser_logger = SystemBrowserLogger.new(browser_page)
+      $system_browser_logger =
+        if WarmSystemRuntime.enabled?
+          SystemBrowserLogger.attach(browser_page)
+        else
+          SystemBrowserLogger.new(browser_page)
+        end
 
       if (tz = example.metadata[:timezone])
         BrowserTime.override_timezone(browser_page, tz)
@@ -325,10 +331,13 @@ RSpec.configure do |config|
       TestTelemetry.time(:teardown_reset) do
         if $!.nil? && example.exception.nil? && $system_browser_logger &&
              SystemDrivers.reuse_page?(example) && page.server
-          reset_url = "#{page.server.base_url}#{BlockRequestsMiddleware::RESET_PAGE_PATH}"
-          reused = page.driver.with_page_reuse(reset_url:) { Capybara.reset_session! }
-          TestTelemetry.value(:reused_page, reused)
+          unless WarmSystemRuntime.enabled? && WarmSystemRuntime.try_warm_teardown(page, example)
+            reset_url = "#{page.server.base_url}#{BlockRequestsMiddleware::RESET_PAGE_PATH}"
+            reused = page.driver.with_page_reuse(reset_url:) { Capybara.reset_session! }
+            TestTelemetry.value(:reused_page, reused)
+          end
         else
+          WarmSystemRuntime.mark_unparked!(page) if WarmSystemRuntime.enabled?
           Capybara.reset_session!
         end
       end

@@ -58,7 +58,8 @@ export default {
   },
 
   teardown() {
-    this.instance.teardown();
+    this.instance?.teardown();
     this.instance = null;
+    _showingLogout = false;
   },
 };

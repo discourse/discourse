@@ -47,6 +47,11 @@ export function loadCSS(url) {
   return loadScript(url, { css: true });
 }
 
+export function forgetLoadedScript(url) {
+  delete _loaded[url];
+  delete _loaded[getURLWithCDN(url)];
+}
+
 export default function loadScript(url, opts = {}) {
   if (_loaded[url]) {
     return Promise.resolve();

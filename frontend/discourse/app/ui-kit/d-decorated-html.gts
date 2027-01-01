@@ -116,7 +116,7 @@ export function applyHtmlDecorators(
  * USE ONLY FOR TESTING PURPOSES
  */
 export function resetHtmlDecorators() {
-  if (isTesting()) {
+  if (isTesting() || isRailsTesting()) {
     htmlDecorators = {};
   }
 }
@@ -180,6 +180,19 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
     const cookedDiv = this.elementToDecorate;
 
     // Helper cleanup must wait for replacement, not a deferred recomputation.
+    this.#cookedDivListeners?.abort();
+    this.#cookedDivListeners = undefined;
+    for (const cleanup of this.#decoratorCleanups.splice(0)) {
+      cleanup();
+    }
+    if (this.args.preservePointerTarget) {
+      this.#cookedDivListeners = new AbortController();
+      cookedDiv.addEventListener(
+        "pointerdown",
+        (event) => this.#holdElement(event, cookedDiv),
+        { capture: true, signal: this.#cookedDivListeners.signal }
+      );
+    }
     this.#htmlHelper?.teardown();
     const helper = new DecorateHtmlHelper({
       renderGlimmerInfos: this.renderGlimmerInfos,
@@ -201,7 +214,9 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
           decorateFn(cookedDiv, helper, decorateArgs);
         } else {
           // No custom decorator - automatically apply registered HTML decorators
-          applyHtmlDecorators(cookedDiv, helper);
+          this.#decoratorCleanups.push(
+            ...applyHtmlDecorators(cookedDiv, helper)
+          );
         }
       });
     } catch (e) {
@@ -221,6 +236,8 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
     return cookedDiv;
   });
   #htmlHelper: DecorateHtmlHelper | undefined;
+  #cookedDivListeners: AbortController | undefined;
+  #decoratorCleanups: (() => void)[] = [];
   #renderDeferred = false;
   #pressedElement: HTMLDivElement | undefined;
   #pointerListeners: AbortController | undefined;
@@ -241,6 +258,11 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
   willDestroy() {
     super.willDestroy();
     this.#releasePointer();
+    this.#cookedDivListeners?.abort();
+    this.#cookedDivListeners = undefined;
+    for (const cleanup of this.#decoratorCleanups.splice(0)) {
+      cleanup();
+    }
     this.#htmlHelper?.teardown();
     this.#htmlHelper = undefined;
   }
@@ -252,13 +274,6 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
     }
     const cookedDiv = detachedDocument.createElement("div");
     cookedDiv.innerHTML = cooked.toString();
-    if (this.args.preservePointerTarget) {
-      cookedDiv.addEventListener(
-        "pointerdown",
-        (event) => this.#holdElement(event, cookedDiv),
-        true
-      );
-    }
 
     if (this.args.id) {
       cookedDiv.id = this.args.id;

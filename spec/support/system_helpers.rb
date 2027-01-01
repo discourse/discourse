@@ -68,10 +68,22 @@ module SystemHelpers
   end
 
   def sign_in(user)
-    visit File.join(
-            GlobalSetting.relative_url_root || "",
-            "/session/#{user.encoded_username}/become.json?redirect=false",
-          )
+    path =
+      File.join(
+        GlobalSetting.relative_url_root || "",
+        "/session/#{user.encoded_username}/become.json?redirect=false",
+      )
+
+    if WarmSystemRuntime.enabled? && WarmSystemRuntime.parked?(page)
+      if (warm_result = WarmSystemRuntime.try_warm_sign_in(page, path))
+        status, body = warm_result
+        expect(body).to eq("Signed in to #{user.username} successfully")
+        expect(status).to eq(200)
+        return
+      end
+    end
+
+    visit path
 
     status, body = JSON.parse(page.evaluate_script(<<~JS))
       JSON.stringify([

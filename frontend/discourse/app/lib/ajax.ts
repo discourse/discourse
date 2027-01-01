@@ -139,6 +139,12 @@ export function updateCsrfToken() {
   return activeCsrfRequest;
 }
 
+export function resetAjax() {
+  activeCsrfRequest = null;
+  _transientHeader = null;
+  _logoffCallback = undefined;
+}
+
 /**
   Our own $.ajax method. Makes sure the .then method executes in an Ember runloop
   for performance reasons. Also automatically adjusts the URL to support installs

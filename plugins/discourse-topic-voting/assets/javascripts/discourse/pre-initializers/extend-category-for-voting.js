@@ -3,14 +3,19 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 
+let categoryExtended = false;
+
 function extendCategory(api) {
-  Category.reopen({
-    enable_topic_voting: computed("custom_fields.enable_topic_voting", {
-      get() {
-        return get(this.custom_fields, "enable_topic_voting") === true;
-      },
-    }),
-  });
+  if (!categoryExtended) {
+    Category.reopen({
+      enable_topic_voting: computed("custom_fields.enable_topic_voting", {
+        get() {
+          return get(this.custom_fields, "enable_topic_voting") === true;
+        },
+      }),
+    });
+    categoryExtended = true;
+  }
   api.addPostClassesCallback((post) => {
     if (post.post_number === 1 && post.can_vote) {
       return ["voting-post"];

@@ -75,4 +75,9 @@ export default {
       );
     }
   },
+
+  teardown() {
+    delete (window as Partial<Window>).enableDevTools;
+    delete (window as Partial<Window>).disableDevTools;
+  },
 };

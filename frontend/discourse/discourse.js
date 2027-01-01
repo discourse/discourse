@@ -1,4 +1,12 @@
-import App, { loadAdmin, loadThemesAndPlugins } from "discourse/app";
+import { DEBUG } from "@glimmer/env";
+import App, {
+  loadAdmin,
+  loadNewInitializers,
+  loadPluginFromModulePreload,
+  loadThemesAndPlugins,
+  registerPreloadedThemeSettings,
+} from "discourse/app";
+import { isRailsTesting } from "discourse/lib/environment";
 
 (async function () {
   if (window.unsupportedBrowser) {
@@ -20,6 +28,26 @@ import App, { loadAdmin, loadThemesAndPlugins } from "discourse/app";
 
   await loadThemesAndPlugins();
 
-  const app = App.create(config.detail);
-  app.start();
+  if (
+    DEBUG &&
+    isRailsTesting() &&
+    document.querySelector(
+      '#data-discourse-setup[data-warm-system-runtime="true"]'
+    )
+  ) {
+    const { installWarmSystemRuntime } = await import(
+      "discourse/lib/system-test-warm-runtime"
+    );
+    installWarmSystemRuntime({
+      App,
+      config,
+      loadAdmin,
+      loadNewInitializers,
+      loadPluginFromModulePreload,
+      registerPreloadedThemeSettings,
+    });
+  } else {
+    const app = App.create(config.detail);
+    app.start();
+  }
 })();

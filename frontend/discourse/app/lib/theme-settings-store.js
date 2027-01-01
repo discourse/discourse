@@ -49,3 +49,12 @@ export function resetSettings() {
     });
   });
 }
+
+export function clearSettings() {
+  Object.keys(originalSettings).forEach((themeId) => {
+    delete originalSettings[themeId];
+  });
+  Object.keys(settings).forEach((themeId) => {
+    delete settings[themeId];
+  });
+}

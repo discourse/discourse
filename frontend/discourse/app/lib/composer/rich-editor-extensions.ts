@@ -345,9 +345,15 @@ export interface RichEditorExtension {
 
 const registeredExtensions: RichEditorExtension[] = [];
 let defaultExtensionsRegistered = false;
+let defaultExtensionsSnapshot: RichEditorExtension[] = [];
 
-export function markDefaultExtensionsRegistered() {
+export function markDefaultExtensionsRegistered(
+  defaults?: RichEditorExtension[]
+) {
   defaultExtensionsRegistered = true;
+  if (defaults) {
+    defaultExtensionsSnapshot = [...defaults];
+  }
 }
 
 export function areDefaultExtensionsRegistered() {
@@ -361,6 +367,18 @@ export function areDefaultExtensionsRegistered() {
  */
 export function registerRichEditorExtension(extension: RichEditorExtension) {
   registeredExtensions.push(extension);
+}
+
+export function resetPluginRichEditorExtensions() {
+  if (defaultExtensionsRegistered) {
+    registeredExtensions.splice(
+      0,
+      registeredExtensions.length,
+      ...defaultExtensionsSnapshot
+    );
+  } else {
+    registeredExtensions.length = 0;
+  }
 }
 
 export async function clearRichEditorExtensions() {
