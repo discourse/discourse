@@ -40,9 +40,9 @@ class Flag < ActiveRecord::Base
 
     sql =
       flag_ids
+        .map(&:to_i)
         .uniq
         .reduce([]) do |queries, flag_id|
-          flag_id = flag_id.to_i
           queries << "(SELECT #{flag_id} FROM post_actions WHERE post_action_type_id = #{flag_id} AND deleted_at IS NULL LIMIT 1)"
           queries << "(SELECT #{flag_id} FROM reviewable_scores WHERE reviewable_score_type = #{flag_id} LIMIT 1)"
           queries

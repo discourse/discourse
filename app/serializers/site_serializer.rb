@@ -519,8 +519,8 @@ class SiteSerializer < ApplicationSerializer
 
     unchecked_ids = flag_ids.reject { |id| @checked_flag_ids.include?(id) }
     if unchecked_ids.present?
-      @checked_flag_ids.merge(unchecked_ids)
       @used_flag_ids.merge(Flag.used_flag_ids(unchecked_ids))
+      @checked_flag_ids.merge(unchecked_ids)
     end
 
     @used_flag_ids

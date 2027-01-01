@@ -4,10 +4,14 @@ module UserSidebarMixin
   include NavigationMenuTagsMixin
 
   def attributes(*args)
-    @sidebar_serialization_cache = {}
-    super
-  ensure
-    @sidebar_serialization_cache = nil
+    return super if @sidebar_serialization_cache
+
+    begin
+      @sidebar_serialization_cache = {}
+      super
+    ensure
+      @sidebar_serialization_cache = nil
+    end
   end
 
   def sidebar_tags
@@ -45,7 +49,7 @@ module UserSidebarMixin
 
     @sidebar_serialization_cache[:link_ids] ||= begin
       types = include_sidebar_tags? ? %w[Category Tag] : ["Category"]
-      links = { "Category" => [], "Tag" => [] }
+      links = types.index_with { [] }
       SidebarSectionLink
         .where(user_id: object.id, linkable_type: types)
         .pluck(:linkable_type, :linkable_id)
