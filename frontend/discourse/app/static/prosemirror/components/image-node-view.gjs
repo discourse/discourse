@@ -135,7 +135,7 @@ export default class ImageNodeView extends Component {
     const heightRatio =
       this.siteSettings.max_image_height / this.image.naturalHeight;
 
-    const ratio = Math.min(widthRatio, heightRatio);
+    const ratio = Math.min(widthRatio, heightRatio, 1);
 
     return {
       width: Math.floor(this.image.naturalWidth * ratio),
