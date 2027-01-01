@@ -149,6 +149,7 @@ import { registerUserMenuTab } from "discourse/lib/user-menu/tab";
 import { replaceFormatter } from "discourse/lib/utilities";
 import { _addCategoryPropertyForSave } from "discourse/models/category";
 import Composer, {
+  registerComposerBeforeSave,
   registerCustomizationCallback,
 } from "discourse/models/composer";
 import { addNavItem } from "discourse/models/nav-item";
@@ -1911,7 +1912,7 @@ class _PluginApi {
    * })
    */
   composerBeforeSave(method) {
-    Composer.reopen({ beforeSave: method });
+    registerComposerBeforeSave(method);
   }
 
   /**

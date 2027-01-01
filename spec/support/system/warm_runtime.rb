@@ -78,6 +78,11 @@ module WarmSystemRuntime
     { "_eval_error" => "#{e.class}:#{e.message}" }
   end
 
+  def self.unsafe_for_warm?(driver)
+    raw_page = driver.instance_variable_get(:@page)
+    !raw_page || raw_page.reuse_unsafe || raw_page.clock || raw_page.routes
+  end
+
   def self.try_warm_sign_in(session, url)
     return nil unless parked?(session)
 
@@ -86,6 +91,10 @@ module WarmSystemRuntime
 
     driver = session.driver
     return nil unless driver.respond_to?(:command)
+    if unsafe_for_warm?(driver)
+      mark_unparked!(session)
+      return nil
+    end
 
     result =
       eval_async(
@@ -114,7 +123,7 @@ module WarmSystemRuntime
     end
 
     driver = session.driver
-    if !driver.respond_to?(:command)
+    if !driver.respond_to?(:command) || unsafe_for_warm?(driver)
       mark_unparked!(session)
       return nil
     end
@@ -201,7 +210,13 @@ module WarmSystemRuntime
 
     context_id = driver.instance_variable_get(:@context_id)
     driver.send(:clear_example_state)
-    driver.command("Storage.clearDataForOrigin", { origin: origin, storageTypes: "all" })
+    driver.command(
+      "Storage.clearDataForOrigin",
+      {
+        origin: origin,
+        storageTypes: "indexeddb,cache_storage,service_workers,websql,file_systems",
+      },
+    )
     driver.command("Storage.clearCookies", { browserContextId: context_id }.compact, browser: true)
     driver.command("Page.resetNavigationHistory")
     driver.command("Runtime.discardConsoleEntries")

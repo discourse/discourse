@@ -35,9 +35,8 @@ import { isRailsTesting } from "discourse/lib/environment";
       '#data-discourse-setup[data-warm-system-runtime="true"]'
     )
   ) {
-    const { installWarmSystemRuntime } = await import(
-      "discourse/lib/system-test-warm-runtime"
-    );
+    const { installWarmSystemRuntime } =
+      await import("discourse/lib/system-test-warm-runtime");
     installWarmSystemRuntime({
       App,
       config,

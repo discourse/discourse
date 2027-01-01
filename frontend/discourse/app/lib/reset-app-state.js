@@ -21,8 +21,10 @@ import { clearAdvancedSearchOptions } from "discourse/components/search-advanced
 import { resetItemSelectCallbacks } from "discourse/components/search-menu/results/assistant-item";
 import { resetQuickSearchRandomTips } from "discourse/components/search-menu/results/random-quick-tip";
 import { resetOnKeyUpCallbacks } from "discourse/components/search-menu/search-term";
+import { resetNotificationsLimit as resetUserMenuNotificationsLimit } from "discourse/components/user-menu/notifications-list";
 import { resetUserMenuProfileTabItems } from "discourse/components/user-menu/profile-tab-content";
 import { resetCustomPostMessageCallbacks } from "discourse/controllers/topic";
+import { resetBeforeLoadMoreCallbacks as resetBeforeLoadMoreNotificationsCallbacks } from "discourse/controllers/user-notifications";
 import { resetCustomUserNavMessagesDropdownRows } from "discourse/controllers/user-private-messages";
 import { clearExtraAttributes } from "discourse/data/extra-attributes";
 import { clearHTMLCache } from "discourse/helpers/custom-html";
@@ -62,6 +64,7 @@ import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
 import { resetHelperContext } from "discourse/lib/helpers";
 import { reset as resetLinkLookup } from "discourse/lib/link-lookup";
 import { resetMentions } from "discourse/lib/link-mentions";
+import { resetEmojiSearchAliases } from "discourse/lib/load-emoji-search-aliases";
 import { resetMobile } from "discourse/lib/mobile";
 import { resetMobileFooterTabDeclarations } from "discourse/lib/mobile-tab-bar";
 import { resetModelExtensions } from "discourse/lib/model-extensions";
@@ -125,6 +128,7 @@ import {
   clearResolverOptions,
   expireModuleTrieCache,
 } from "discourse/resolver";
+import { resetNotificationsLimit } from "discourse/routes/user-notifications";
 import { clearCallbacks as clearSelectKitCallbacks } from "discourse/select-kit/lib/plugin-api";
 import { resetInteractionModality } from "discourse/services/capabilities";
 import { clearComposerSaveErrorCallback } from "discourse/services/composer";
@@ -177,7 +181,6 @@ export function resetAppState({
 } = {}) {
   User.resetCurrent();
   resetMobile();
-  resetNarrowDesktop();
   resetEscapeLayersForTesting();
   resetInteractionModality();
   resetAdditionalReportModes();
@@ -200,7 +203,6 @@ export function resetAppState({
   resetCategoryTagSearchCache();
   resetTagSourceCache();
   Category.clearAsyncSearchCache();
-  Category.clearAsyncHierarchicalSearchCache();
   destroyUserStatuses();
   resetHighestReadCache();
   resetCardClickListenerSelector();
@@ -229,7 +231,6 @@ export function resetAppState({
   restoreBaseUri();
   resetTopicsSectionLinks();
   clearResolverOptions();
-  expireModuleTrieCache();
   clearTagsHtmlCallbacks();
   clearToolbarCallbacks();
   resetNotificationTypeRenderers();
@@ -262,9 +263,6 @@ export function resetAppState({
   resetOnBeforeCategoryTypesChange();
   clearAddedTrackedPostProperties();
   clearAddedTrackedTopicProperties();
-  clearCustomLastUnreadUrlCallbacks();
-  clearBulkDropdownButtons();
-  clearAdvancedSearchOptions();
   resetGroupPostSmallActionCodes();
   resetHtmlDecorators();
   resetCustomUserNavMessagesDropdownRows();
@@ -275,17 +273,27 @@ export function resetAppState({
   resetPointerDragForTesting();
   resetElementClassLeasesForTesting();
   resetFilterTypeSuggesters();
-  resetSiteDirForTesting();
   clearBacklog();
   resetCommandCenterRegistry();
-  resetFlair();
-  clearExtraSpriteSymbols();
-  resetCustomCountables();
-  resetCustomCategoryLockIcon();
-  resetCustomCategorySectionLinkPrefix();
-  resetCustomTagSectionLinkPrefixIcons();
 
   if (resetSingletons) {
+    resetNarrowDesktop();
+    Category.clearAsyncHierarchicalSearchCache();
+    expireModuleTrieCache();
+    clearCustomLastUnreadUrlCallbacks();
+    clearBulkDropdownButtons();
+    clearAdvancedSearchOptions();
+    resetSiteDirForTesting();
+    resetFlair();
+    clearExtraSpriteSymbols();
+    resetCustomCountables();
+    resetCustomCategoryLockIcon();
+    resetCustomCategorySectionLinkPrefix();
+    resetCustomTagSectionLinkPrefixIcons();
+    resetNotificationsLimit();
+    resetUserMenuNotificationsLimit();
+    resetBeforeLoadMoreNotificationsCallbacks();
+    resetEmojiSearchAliases();
     clearPluginApiContainers();
     resetAjax();
     enableCloaking();

@@ -124,6 +124,8 @@ export default {
   },
 
   teardown() {
+    _preNavigationUrl = null;
+    _isErrorPage = false;
     resetPageTracking();
   },
 };

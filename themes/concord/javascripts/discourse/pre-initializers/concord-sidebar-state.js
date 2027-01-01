@@ -22,4 +22,8 @@ export default {
       );
     });
   },
+
+  teardown() {
+    dmMode.active = false;
+  },
 };

@@ -19,6 +19,10 @@ export function addBeforeLoadMoreCallback(fn) {
   _beforeLoadMoreCallbacks.push(fn);
 }
 
+export function resetBeforeLoadMoreCallbacks() {
+  _beforeLoadMoreCallbacks.length = 0;
+}
+
 export default class UserNotificationsController extends Controller {
   @service modal;
   @service appEvents;

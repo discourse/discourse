@@ -38,13 +38,23 @@ function listenerCapture(options) {
   return Boolean(options && options.capture);
 }
 
-function stylesheetSignature(link) {
+function stylesheetSignature(el) {
+  if (el.tagName === "STYLE") {
+    return [
+      "STYLE",
+      el.id || "",
+      el.getAttribute("media") || "",
+      el.className || "",
+      el.dataset.previewComponentId || "",
+      el.textContent || "",
+    ].join("|");
+  }
   return [
-    link.getAttribute("href") || "",
-    link.getAttribute("media") || "",
-    link.className || "",
-    link.dataset.schemeId || "",
-    link.dataset.target || "",
+    el.getAttribute("href") || "",
+    el.getAttribute("media") || "",
+    el.className || "",
+    el.dataset.schemeId || "",
+    el.dataset.target || "",
   ].join("|");
 }
 
@@ -208,15 +218,15 @@ async function syncStylesheets(fetchedDoc, origSetTimeout) {
     return;
   }
 
-  const currentLinks = [
-    ...currentContainer.querySelectorAll('link[rel="stylesheet"]'),
+  const currentNodes = [
+    ...currentContainer.querySelectorAll('link[rel="stylesheet"], style'),
   ];
-  const incomingLinks = [
-    ...incomingContainer.querySelectorAll('link[rel="stylesheet"]'),
+  const incomingNodes = [
+    ...incomingContainer.querySelectorAll('link[rel="stylesheet"], style'),
   ];
 
-  const currentSigs = currentLinks.map(stylesheetSignature);
-  const incomingSigs = incomingLinks.map(stylesheetSignature);
+  const currentSigs = currentNodes.map(stylesheetSignature);
+  const incomingSigs = incomingNodes.map(stylesheetSignature);
 
   if (
     currentSigs.length === incomingSigs.length &&
@@ -226,14 +236,22 @@ async function syncStylesheets(fetchedDoc, origSetTimeout) {
   }
 
   const loadedHrefs = new Set(
-    currentLinks.map((link) => link.getAttribute("href")).filter(Boolean)
+    currentNodes
+      .filter((el) => el.tagName === "LINK")
+      .map((link) => link.getAttribute("href"))
+      .filter(Boolean)
   );
   const loadPromises = [];
   const fragment = document.createDocumentFragment();
 
-  for (const incomingLink of incomingLinks) {
+  for (const incomingEl of incomingNodes) {
+    if (incomingEl.tagName === "STYLE") {
+      fragment.appendChild(document.importNode(incomingEl, true));
+      continue;
+    }
+
     const link = document.createElement("link");
-    for (const attr of incomingLink.attributes) {
+    for (const attr of incomingEl.attributes) {
       link.setAttribute(attr.name, attr.value);
     }
 
@@ -888,6 +906,8 @@ export function installWarmSystemRuntime({
       'meta[name="discourse_theme_id"]',
       'meta[name="discourse_theme_preview"]',
       'meta[name="discourse_current_homepage"]',
+      'meta[name="discourse-track-view-session-id"]',
+      "meta#discourse-error",
       'meta[name="fragment"]',
       'meta[name="shared_session_key"]',
       'meta[name="apple-itunes-app"]',

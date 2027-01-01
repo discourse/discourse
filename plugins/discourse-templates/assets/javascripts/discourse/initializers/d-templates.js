@@ -21,6 +21,10 @@ export default {
       });
     }
   },
+
+  teardown() {
+    _templateShortcutTargets.length = 0;
+  },
 };
 
 function addOptionsMenuItem(api) {
