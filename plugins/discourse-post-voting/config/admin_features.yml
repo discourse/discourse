@@ -1,0 +1,25 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: post-voting/settings
+features:
+- section: spaces
+  after: topic-voting
+  item:
+    id: post-voting
+    icon: arrow-up-wide-short
+    current_href: /admin/plugins/discourse-post-voting
+    plugin: discourse-post-voting
+    toggle_setting: post_voting_enabled
+  tabs:
+  - id: settings
+    groups:
+    - id: voting
+      settings:
+      - post_voting_undo_vote_action_window
+      - post_voting_enable_likes_on_answers
+    - id: comments
+      settings:
+      - post_voting_comment_enabled
+      - post_voting_comment_limit_per_post
+      - flag_posts_voting_comments_allowed_groups

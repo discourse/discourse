@@ -6,6 +6,7 @@ describe "Admin email login in readonly mode" do
   context "when site is in readonly mode" do
     before { Discourse.enable_readonly_mode }
 
+    # parity: login.readonly.admin-email-login
     it "allows admin to request email login from /u/admin-login page" do
       Jobs.run_immediately!
       ActionMailer::Base.deliveries.clear
@@ -24,6 +25,7 @@ describe "Admin email login in readonly mode" do
       expect(mail.body.to_s).to include("/session/email-login/")
     end
 
+    # parity: login.readonly.admin-email-login
     it "allows admin to login via email token during readonly mode" do
       email_token =
         admin.email_tokens.create!(email: admin.email, scope: EmailToken.scopes[:email_login])

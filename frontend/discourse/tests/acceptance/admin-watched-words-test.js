@@ -1,5 +1,6 @@
 import {
   click,
+  currentURL,
   fillIn,
   findAll,
   triggerKeyEvent,
@@ -7,13 +8,17 @@ import {
   waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import pretender, {
   fixturesByUrl,
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  publishToMessageBus,
+} from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
@@ -23,6 +28,11 @@ const NEW_WORDS =
 acceptance("Admin - Watched Words", function (needs) {
   needs.user();
 
+  // parity: watched-words.list.hidden-by-default
+  // parity: watched-words.list.filter
+  // parity: watched-words.list.filter.clear
+  // parity: watched-words.list.show-words
+  // parity: watched-words.empty-action-list
   test("list words in groups", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
 
@@ -45,8 +55,11 @@ acceptance("Admin - Watched Words", function (needs) {
         "When filtering, show words even if checkbox is unchecked."
       );
 
-    await fillIn(".admin-controls .controls input[type=text]", "");
+    await click(".admin-controls .controls .btn:not(.menu-toggle)");
 
+    assert
+      .dom(".admin-controls .controls input[type=text]")
+      .hasValue("", "Clear empties the filter");
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Clearing the filter hides words again.");
@@ -65,6 +78,7 @@ acceptance("Admin - Watched Words", function (needs) {
       .doesNotExist("Empty word list.");
   });
 
+  // parity: watched-words.add
   test("add words", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
 
@@ -92,6 +106,29 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".watched-words-list .case-sensitive").doesNotExist();
   });
 
+  // parity: watched-words.add.moves-from-other-action
+  test("a word that already has an action moves to the new one", async function (assert) {
+    pretender.post("/admin/customize/watched_words.json", () =>
+      response({
+        words: [{ id: 5, word: "coupon", regexp: "coupon", action: "block" }],
+      })
+    );
+    await visit("/admin/customize/watched_words/action/require_approval");
+    await click(".show-words-checkbox");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click(".nav-stacked .block a");
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "coupon");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click(".nav-stacked .require_approval a");
+    assert.dom(".watched-words-list").doesNotIncludeText("coupon");
+  });
+
+  // parity: watched-words.add.disabled-while-saving
   test("disables the form while saving", async function (assert) {
     let release;
     const held = new Promise((resolve) => (release = resolve));
@@ -132,6 +169,7 @@ acceptance("Admin - Watched Words", function (needs) {
       .doesNotExist("hides the message on another action's page");
   });
 
+  // parity: watched-words.add.case-sensitive
   test("add case-sensitive words", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     assert
@@ -172,6 +210,55 @@ acceptance("Admin - Watched Words", function (needs) {
       .hasText(i18n("admin.watched_words.case_sensitive"));
   });
 
+  // parity: watched-words.download
+  test("links the download to the current action", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert
+      .dom(".download-link")
+      .hasAttribute(
+        "href",
+        "/admin/customize/watched_words/action/block/download"
+      );
+  });
+
+  // parity: watched-words.upload.result
+  test("an uploaded file adds its words and says when something went wrong", async function (assert) {
+    await visit("/admin/customize/watched_words/action/flag");
+    assert.dom(".admin-nav .flag .count").hasText("(2)");
+
+    const words = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    words.words.push({ id: 99, word: "uploaded", action: "flag" });
+    pretender.get("/admin/customize/watched_words.json", () => response(words));
+    await publishToMessageBus("/watched_words/upload", {
+      words_updated: 1,
+      errors: ["Line 2 is too long"],
+    });
+
+    assert.dom(".admin-nav .flag .count").hasText("(3)");
+    assert.dom(".dialog-body").exists();
+  });
+
+  // parity: watched-words.clear-all
+  test("clears all words of an action after confirming", async function (assert) {
+    let cleared = false;
+    pretender.delete("/admin/customize/watched_words/action/block.json", () => {
+      cleared = true;
+      return response({});
+    });
+
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".show-words-checkbox");
+    await click(".clear-all");
+    await click(".dialog-footer .btn-primary");
+
+    assert.true(cleared);
+    assert.dom(".watched-words-list .watched-word").doesNotExist();
+  });
+
+  // parity: watched-words.remove
   test("remove words", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     await click(".show-words-checkbox");
@@ -183,6 +270,7 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".watched-words-list .watched-word").exists({ count: 2 });
   });
 
+  // parity: watched-words.add.duplicate
   test("a word the search hides still counts as existing", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     await fillIn(".admin-controls .controls input[type=text]", "zzz");
@@ -223,6 +311,7 @@ acceptance("Admin - Watched Words", function (needs) {
       );
   });
 
+  // parity: watched-words.test-modal
   test("test modal - replace", async function (assert) {
     await visit("/admin/customize/watched_words/action/replace");
     await click(".watched-word-test");
@@ -404,6 +493,7 @@ acceptance("Admin - Watched Words", function (needs) {
     await submitted;
   });
 
+  // parity: watched-words.test-modal
   test("test modal - tag", async function (assert) {
     await visit("/admin/customize/watched_words/action/tag");
     await click(".watched-word-test");
@@ -413,6 +503,7 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".d-modal__body li .tag").hasText("greeting");
   });
 
+  // parity: watched-words.list.show-words
   test("showing/hiding words - tag", async function (assert) {
     await visit("/admin/customize/watched_words/action/tag");
 
@@ -479,6 +570,7 @@ acceptance("Admin - Watched Words - Bad regular expressions", function (needs) {
     });
   });
 
+  // parity: watched-words.invalid-regex
   test("shows an error message if regex is invalid", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     assert.dom(".admin-watched-words .alert-error").exists({ count: 1 });
@@ -686,5 +778,43 @@ acceptance("Admin - Watched Words - Unicode flag validation", function (needs) {
         "Incomplete quantifier",
         "Shows error for incomplete quantifier"
       );
+  });
+});
+
+acceptance("Admin - Watched Words - Regular expressions", function (needs) {
+  needs.user();
+  needs.settings({ watched_words_regular_expressions: true });
+
+  // parity: watched-words.pbc.regex-warning-link
+  test("warns that words are regular expressions and links to the setting", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert
+      .dom(
+        ".admin-watched-words a[href='/admin/site_settings/category/all_results?filter=watched%20words%20regular%20expressions%20']"
+      )
+      .exists("links to the regular expressions setting");
+  });
+});
+
+acceptance("Admin - Watched Words - Mobile", function (needs) {
+  needs.user({ admin: true });
+
+  // parity: watched-words.mobile-menu
+  test("the actions are in a menu", async function (assert) {
+    sinon
+      .stub(this.owner.lookup("service:capabilities"), "viewport")
+      .value({ sm: false });
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".menu-toggle");
+    await click("[data-identifier='admin-watched-words-action-nav'] .flag a");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/watched_words/action/flag"
+    );
+    assert
+      .dom("[data-identifier='admin-watched-words-action-nav']")
+      .doesNotExist();
   });
 });

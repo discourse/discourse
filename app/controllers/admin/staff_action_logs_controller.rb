@@ -14,7 +14,7 @@ class Admin::StaffActionLogsController < Admin::StaffController
     count = staff_action_logs.count
     staff_action_logs = staff_action_logs.offset(page * page_size).limit(page_size).to_a
 
-    load_more_params = params.permit(UserHistory.staff_filters)
+    load_more_params = params.permit(*UserHistory.staff_filters, :start_date, :end_date)
     load_more_params.merge!(page: page + 1, page_size: page_size)
 
     render_json_dump(

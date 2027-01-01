@@ -18,6 +18,7 @@ function buildUpcomingChange(overrides = {}) {
 module("Integration | Component | UpcomingChangeBadges", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: upcoming-changes.badges.renders-status-impact-type-impact
   test("renders status, impact type, and impact role badges", async function (assert) {
     const upcomingChange = buildUpcomingChange();
 
@@ -39,6 +40,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists("renders the impact role badge");
   });
 
+  // parity: upcoming-changes.badges.status-badge-uses-tooltip-trigger
   test("status badge uses the tooltip trigger class", async function (assert) {
     const upcomingChange = buildUpcomingChange({ status: "experimental" });
 
@@ -54,6 +56,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
     assert.dom(".upcoming-change__badge-info").exists("renders the info icon");
   });
 
+  // parity: upcoming-changes.badges.renders-feature-impact-type-wand
   test("renders feature impact type with wand icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({ impact_type: "feature" });
 
@@ -74,6 +77,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists();
   });
 
+  // parity: upcoming-changes.badges.renders-other-impact-type-discourse
   test("renders other impact type with discourse-other-tab icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({ impact_type: "other" });
 
@@ -94,6 +98,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists();
   });
 
+  // parity: upcoming-changes.badges.renders-site-setting-default-impact
   test("renders site setting default impact type with gear icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({
       impact_type: "site_setting_default",
@@ -118,6 +123,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists();
   });
 
+  // parity: upcoming-changes.badges.renders-impact-role-shield-icon
   test("renders admins impact role with shield icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({ impact_role: "admins" });
 
@@ -136,6 +142,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists();
   });
 
+  // parity: upcoming-changes.badges.renders-moderators-impact-role-shield
   test("renders moderators impact role with shield icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({ impact_role: "moderators" });
 
@@ -152,6 +159,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists();
   });
 
+  // parity: upcoming-changes.badges.renders-staff-impact-role-shield
   test("renders staff impact role with shield icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({ impact_role: "staff" });
 
@@ -166,6 +174,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists();
   });
 
+  // parity: upcoming-changes.badges.renders-all-members-impact-role
   test("renders all_members impact role with users icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({ impact_role: "all_members" });
 
@@ -180,6 +189,7 @@ module("Integration | Component | UpcomingChangeBadges", function (hooks) {
       .exists();
   });
 
+  // parity: upcoming-changes.badges.renders-developers-impact-role-code
   test("renders developers impact role with code icon", async function (assert) {
     const upcomingChange = buildUpcomingChange({ impact_role: "developers" });
 

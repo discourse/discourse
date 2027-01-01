@@ -207,11 +207,13 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     );
   });
 
+  // parity: onboarding-banner.show
   test("it shows onboarding banner", async function (assert) {
     await visit("/");
     assert.dom(".admin-onboarding-banner").exists("shows onboarding banner");
   });
 
+  // parity: onboarding-banner.show
   test("the header controls have accessible labels", async function (assert) {
     await visit("/");
 
@@ -237,6 +239,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
       );
   });
 
+  // parity: onboarding-banner.dismiss
   test("it can end onboarding prematurely", async function (assert) {
     await visit("/");
     assert.dom(".admin-onboarding-banner").exists();
@@ -250,6 +253,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     );
   });
 
+  // parity: onboarding-banner.create-category
   test("creating a category comes before inviting collaborators", async function (assert) {
     await visit("/");
     assert.deepEqual(
@@ -258,6 +262,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     );
   });
 
+  // parity: onboarding-banner.create-category
   test("it completes `create_category` once a new category is saved", async function (assert) {
     const step = withStep("create_category", assert);
     await visit("/");
@@ -288,6 +293,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     step.isChecked();
   });
 
+  // parity: onboarding-banner.external-completion
   test("the minimized progress counts a category created away from the banner", async function (assert) {
     this.container
       .lookup("service:key-value-store")
@@ -309,6 +315,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
       .hasText("2 of 3 steps completed");
   });
 
+  // parity: onboarding-banner.complete
   test("it finishes onboarding when `create_category` is the last step done", async function (assert) {
     const keyValueStore = this.container.lookup("service:key-value-store");
     keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
@@ -328,6 +335,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert.deepEqual(loggedEvents, [{ event: "completed" }]);
   });
 
+  // parity: onboarding-banner.external-completion
   test("it ticks a step completed outside this browser", async function (assert) {
     const step = withStep("create_category", assert);
     await visit("/");
@@ -345,6 +353,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert.deepEqual(loggedEvents, [], "leaves the record to the server");
   });
 
+  // parity: onboarding-banner.external-completion
   test("it doesn't count an AI agent connecting as a step", async function (assert) {
     updateCurrentUser({ admin_onboarding_agent_available: true });
     await visit("/");
@@ -360,6 +369,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert.dom(".admin-onboarding-banner [role='tablist']").doesNotExist();
   });
 
+  // parity: onboarding-banner.external-completion
   test("it finishes onboarding when the last step is completed outside this browser", async function (assert) {
     const keyValueStore = this.container.lookup("service:key-value-store");
     keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
@@ -379,6 +389,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert.deepEqual(loggedEvents, [{ event: "completed" }]);
   });
 
+  // parity: onboarding-banner.external-completion
   test("it finishes onboarding when another tab completed the last step", async function (assert) {
     const keyValueStore = this.container.lookup("service:key-value-store");
     keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
@@ -399,6 +410,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert.deepEqual(loggedEvents, [{ event: "completed" }]);
   });
 
+  // parity: onboarding-banner.external-completion
   test("it finishes onboarding when the banner appears with every step already done", async function (assert) {
     updateCurrentUser({
       admin_onboarding_completed_steps: [
@@ -414,6 +426,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert.deepEqual(loggedEvents, [{ event: "completed" }]);
   });
 
+  // parity: onboarding-banner.plugin-steps
   test("a registered step can stand in for `create_category`", async function (assert) {
     withPluginApi((api) => {
       api.registerValueTransformer("admin-onboarding-steps", ({ value }) =>
@@ -476,6 +489,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     );
   });
 
+  // parity: onboarding-banner.invite
   test("it can complete `invite_collaborators` step", async function (assert) {
     const step = withStep("invite_collaborators", assert);
     await visit("/");
@@ -499,6 +513,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     );
   });
 
+  // parity: onboarding-banner.select-theme
   test("it can walk the design wizard from the `select_theme` step", async function (assert) {
     const step = withStep("select_theme", assert);
 
@@ -589,6 +604,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     step.isNotChecked();
   });
 
+  // parity: onboarding-banner.select-theme
   test("the design wizard activates the stylesheet for the picked color mode", async function (assert) {
     const darkLink = this.addSchemeLink(
       "dark-scheme",
@@ -632,6 +648,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
       .hasAttribute("media", "none", "deactivates the dark stylesheet");
   });
 
+  // parity: onboarding-banner.select-theme
   test("the design wizard keeps a custom default theme until another theme is chosen", async function (assert) {
     const data = designWizardData();
     data.themes.forEach((theme) => (theme.default = false));
@@ -661,6 +678,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
       .doesNotExist("closing leaves the current theme's palette untouched");
   });
 
+  // parity: onboarding-banner.select-theme
   test("the design wizard stays on the step when saving progress fails", async function (assert) {
     pretender.put("/admin/config/design-wizard.json", () =>
       response(422, { errors: ["Something went wrong"] })
@@ -725,6 +743,7 @@ acceptance("Admin - Onboarding Banner - admin invites", function (needs) {
     });
   });
 
+  // parity: onboarding-banner.invite
   test("the invite step opens the role-based modal defaulted to admins and completes", async function (assert) {
     const step = withStep("invite_collaborators", assert);
     await visit("/");
@@ -766,6 +785,7 @@ acceptance("Admin - Onboarding Banner - non admin user", function (needs) {
     enable_site_owner_onboarding: true,
   });
 
+  // parity: onboarding-banner.access.admin-only
   test("it does not show onboarding banner for non admin user", async function (assert) {
     await visit("/");
     assert
@@ -783,6 +803,7 @@ acceptance("Admin - Onboarding Banner - setting disabled", function (needs) {
     enable_site_owner_onboarding: false,
   });
 
+  // parity: onboarding-banner.setting-disabled
   test("it does not show onboarding banner when setting is disabled", async function (assert) {
     await visit("/");
     assert
@@ -795,6 +816,7 @@ acceptance("Admin - Onboarding Banner - relocated banner", function (needs) {
   needs.user({ admin: true, show_site_owner_onboarding: true });
   needs.settings({ enable_site_owner_onboarding: true });
 
+  // parity: onboarding-banner.plugin-location
   test("renders only at the render point matching the transformed location", async function (assert) {
     withPluginApi((api) => {
       api.registerValueTransformer(
@@ -832,6 +854,7 @@ acceptance("Admin - Onboarding Banner - registered homepage", function (needs) {
     homepage_options: [{ id: "custom", path: "/tags", server_side: false }],
   });
 
+  // parity: onboarding-banner.plugin-location
   test("shows the checklist on homepage choices and hides it elsewhere", async function (assert) {
     await visit("/latest");
     setDefaultHomepage("custom");

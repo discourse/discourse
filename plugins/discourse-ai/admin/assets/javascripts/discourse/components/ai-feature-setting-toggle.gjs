@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
@@ -14,6 +15,8 @@ import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
  * @param {Function} [onChange] - called after a successful save, e.g. to reload the features
  */
 export default class AiFeatureSettingToggle extends Component {
+  @service adminFeatureToggles;
+
   @tracked _pendingValue = null;
   @tracked _savedSetting = null;
 
@@ -44,6 +47,9 @@ export default class AiFeatureSettingToggle extends Component {
         setting: this.args.setting,
         value: this._pendingValue,
       };
+      this.adminFeatureToggles.saved({
+        [this.args.setting.name]: this._pendingValue,
+      });
       await this.args.onChange?.();
     } catch (error) {
       popupAjaxError(error);

@@ -16,6 +16,8 @@ describe "Tag Groups" do
     sign_in(admin)
   end
 
+  # parity: tag-groups.show
+  # parity: tag-groups.sidebar-navigation
   it "can view, navigate, create, edit, and delete tag groups" do
     tag_group =
       Fabricate(:tag_group, name: "Ats", tags: [tag1, tag2]).tap do |tg|
@@ -127,6 +129,7 @@ describe "Tag Groups" do
       end
     end
 
+    # parity: tag-groups.permissions.private-preserved
     it "preserves permissions when navigating from a public group, re-selecting groups, and blocking empty group save" do
       public_tag_group = Fabricate(:tag_group, name: "Public Group", tags: [tag1])
 
@@ -190,6 +193,8 @@ describe "Tag Groups" do
   context "with the new select controls" do
     with_select_controls(true)
 
+    # parity: tag-groups.create
+    # parity: tag-groups.edit
     it "shows, creates and edits tag groups with existing and brand-new tags" do
       ats = Fabricate(:tag_group, name: "Ats", tags: [tag1, tag2], parent_tag: parent_tag)
       tag_group = Fabricate(:tag_group, name: "Animals", tags: [tag1, tag2])

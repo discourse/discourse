@@ -9,6 +9,11 @@ import AdminFormRow from "discourse/admin/components/admin-form-row";
 import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
 import ApiKeyIpSummary from "discourse/admin/components/api-key-ip-summary";
 import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
 import {
   allowedIpsFor,
   ipAccess,
@@ -32,13 +37,18 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   @service dialog;
   @service modal;
   @service router;
+  @service siteSettings;
   @service toasts;
 
   @tracked editingDescription = false;
+
   @tracked ipForm = null;
   @tracked savingIpAccess = false;
-
   newDescription = "";
+
+  get listRoute() {
+    return adminPageRoute("adminApiKeys.index", [], this.siteSettings);
+  }
 
   @action
   async revokeKey(key) {
@@ -62,7 +72,11 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   async deleteKey(key) {
     try {
       await key.destroyRecord();
-      this.router.transitionTo("adminApiKeys.index");
+      transitionToAdminPage(
+        this.router,
+        this.siteSettings,
+        "adminApiKeys.index"
+      );
     } catch (error) {
       popupAjaxError(error);
     }
@@ -160,7 +174,11 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   }
 
   <template>
-    <BackButton @label="admin.api_keys.back" @route="adminApiKeys.index" />
+    <BackButton
+      @label="admin.api_keys.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
 
     <div class="api-key api-key-show">
       <AdminFormRow @label="admin.api.key">
@@ -210,7 +228,10 @@ export default class AdminConfigAreasApiKeysShow extends Component {
 
       <AdminFormRow @label="admin.api.user">
         {{#if @apiKey.user}}
-          <LinkTo @model={{@apiKey.user}} @route="adminUser">
+          <LinkTo
+            @model={{@apiKey.user}}
+            @route={{adminPageRouteName "adminUser"}}
+          >
             {{dAvatar @apiKey.user imageSize="small"}}
             {{@apiKey.user.username}}
           </LinkTo>

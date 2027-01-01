@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import DashboardPeriodSelector from "discourse/admin/components/dashboard-period-selector";
+import adminUserPath from "discourse/lib/admin-user-path";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import { i18n } from "discourse-i18n";
 import LiveLivekitStatus from "discourse/plugins/live/admin/components/live-livekit-status";
@@ -144,7 +145,7 @@ export default class LiveDashboard extends Component {
                       <a
                         class="live-dashboard__user-cell"
                         data-user-card={{u.username}}
-                        href="/admin/users/{{u.user_id}}/{{u.username}}"
+                        href={{adminUserPath u.user_id u.username}}
                       >
                         {{dAvatar u imageSize="small"}}
                         <span>{{u.username}}</span>

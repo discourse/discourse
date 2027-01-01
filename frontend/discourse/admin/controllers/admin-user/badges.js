@@ -1,10 +1,11 @@
 import { tracked } from "@glimmer/tracking";
-import Controller, { inject as controller } from "@ember/controller";
-import { action, computed, set } from "@ember/object";
+import Controller from "@ember/controller";
+import { action, computed } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { compare, isEmpty } from "@ember/utils";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import AdminUser from "discourse/admin/models/admin-user";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import {
@@ -21,22 +22,19 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminUserBadgesController extends Controller {
   @service dialog;
-  @controller adminUser;
+  @service siteSettings;
 
   @tracked loading;
+  @tracked user;
   @tracked selectedBadgeId;
   @autoTrackedArray badges;
   @autoTrackedArray expandedBadges = [];
 
   badgeSortOrder = ["granted_at:desc"];
 
-  @computed("adminUser.model")
-  get user() {
-    return this.adminUser?.model;
-  }
-
-  set user(value) {
-    set(this, "adminUser.model", value);
+  // The user's page: under the All users tab while the new navigation is on.
+  get userRoute() {
+    return adminPageRoute("adminUser", [], this.siteSettings).route;
   }
 
   @computed("availableBadges.length")

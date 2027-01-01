@@ -3,6 +3,7 @@ import EmberObject, { computed } from "@ember/object";
 import { isEmpty } from "@ember/utils";
 import type { Moment, MomentInput } from "moment";
 import { REPORT_MODES } from "discourse/admin/lib/constants";
+import adminUserPath from "discourse/lib/admin-user-path";
 import { ajax } from "discourse/lib/ajax";
 import { durationTiny, number } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
@@ -867,7 +868,7 @@ export default class Report extends EmberObject {
         avatar_template: row[properties.avatar],
       });
 
-      const href = getURL(`/admin/users/${userId}/${username}`);
+      const href = getURL(adminUserPath(String(userId), String(username)));
 
       // `renderAvatar` doesn't read `siteSettings`.
       const avatarImg = renderAvatar(user, {

@@ -11,6 +11,7 @@ RSpec.describe Admin::SearchLogsController do
 
   describe "#index" do
     shared_examples "search logs accessible" do
+      # parity: logs.search-logs.access.staff
       it "returns search logs" do
         get "/admin/logs/search_logs.json"
 
@@ -38,6 +39,7 @@ RSpec.describe Admin::SearchLogsController do
         expect(row["searches"]).to eq(3)
       end
 
+      # parity: logs.search-logs.type-filter
       it "returns only non-staff users' searches with the non_staff_only search type" do
         Fabricate(:search_log, term: "member-search", user: user)
         Fabricate(:search_log, term: "admin-search", user: admin)
@@ -71,6 +73,19 @@ RSpec.describe Admin::SearchLogsController do
           [["anonymous-search", 1], ["member-search", 1]],
         )
       end
+
+      it "takes both days of a date range, and rejects ones that aren't dates" do
+        %w[2026-01-04 2026-01-05 2026-01-06 2026-01-07].each do |day|
+          Fabricate(:search_log, term: day, created_at: "#{day} 12:00")
+        end
+        range = { start_date: "2026-01-05", end_date: "2026-01-06" }
+
+        get "/admin/logs/search_logs.json", params: range
+        expect(response.parsed_body.map { it["term"] }).to contain_exactly(*range.values)
+
+        get "/admin/logs/search_logs.json", params: { **range, end_date: "soon" }
+        expect(response.status).to eq(400)
+      end
     end
 
     context "when logged in as a moderator" do
@@ -82,6 +97,7 @@ RSpec.describe Admin::SearchLogsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: logs.search-logs.access.non-staff
       it "denies access with a 404 response" do
         get "/admin/logs/search_logs.json"
 

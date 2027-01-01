@@ -30,6 +30,7 @@ describe "Admin Dashboard Redesign | Reports section" do
   context "when enable_new_reordering_controls is enabled" do
     before { SiteSetting.enable_new_reordering_controls = true }
 
+    # parity: dashboard.reports.marks-unavailable-destinations-at-ends
     it "marks the unavailable destinations at the ends of the enabled list on mobile",
        mobile: true do
       AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
@@ -45,6 +46,8 @@ describe "Admin Dashboard Redesign | Reports section" do
       expect(modal).to have_no_move_down("core_report:topics")
     end
 
+    # parity: dashboard.reports.drag-reports-handle-without-preventing
+    # parity: dashboard.reports.keeps-report-sizes-add-reorder
     it "lets admins select text, drag reports, and keep sizes when adding and reordering reports" do
       # A row is a drag source, and a draggable element turns a press-drag into a
       # drag rather than a selection. The grip is what should be draggable, so the
@@ -97,6 +100,10 @@ describe "Admin Dashboard Redesign | Reports section" do
     end
   end
 
+  # parity: dashboard.reports.reorder-handles-only-once-more
+  # parity: dashboard.reports.customize-reports-section-manage-reports
+  # parity: dashboard.reports.keeps-existing-report-sizes-add
+  # parity: dashboard.reports.not-render-label-pill-standard
   it "lets admins customize reports, keeps sizes, and hides reorder handles for a single report" do
     Fabricate(:tall_admin_dashboard_report, position: 0)
     Fabricate(:admin_dashboard_report, identifier: "topics", position: 1, cols: 2)
@@ -163,6 +170,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     expect(modal).to have_reorderable_handles
   end
 
+  # parity: dashboard.reports.hides-add-report-tile-cap
   it "hides the Add Report tile when the cap is reached" do
     identifiers =
       Reports::ListQuery
@@ -187,6 +195,7 @@ describe "Admin Dashboard Redesign | Reports section" do
     expect(dashboard).to have_no_add_tile
   end
 
+  # parity: dashboard.reports.moderators-view-section-but-hides
   it "lets moderators view the section but hides all edit affordances" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 

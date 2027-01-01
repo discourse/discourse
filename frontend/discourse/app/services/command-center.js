@@ -13,6 +13,13 @@ export default class CommandCenter extends Service {
   #opening = false;
   #runtimePromise = null;
 
+  get enabled() {
+    return Boolean(
+      this.siteSettings.enable_command_center &&
+      (this.currentUser || !this.siteSettings.login_required)
+    );
+  }
+
   get isOpen() {
     return (
       Boolean(this.#modalComponent) &&
@@ -36,11 +43,7 @@ export default class CommandCenter extends Service {
   }
 
   async open({ scope = null, initialQuery = "" } = {}) {
-    if (
-      !this.siteSettings.enable_command_center ||
-      (!this.currentUser && this.siteSettings.login_required) ||
-      this.#opening
-    ) {
+    if (!this.enabled || this.#opening) {
       return null;
     }
 

@@ -7,6 +7,7 @@ module(
   function (hooks) {
     setupTest(hooks);
 
+    // parity: plugin-subscriptions.products.unconfigured
     test("returns the unconfigured model from the products endpoint", async function (assert) {
       pretender.get("/s/admin/products", () => response(null));
 

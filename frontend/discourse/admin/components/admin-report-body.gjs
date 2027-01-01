@@ -1,6 +1,7 @@
 import { concat } from "@ember/helper";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import AdminReport from "discourse/admin/components/admin-report";
+import AdminReportDashboardToggle from "discourse/admin/components/admin-report-dashboard-toggle";
 import AdminReportRelatedItems from "discourse/admin/components/admin-report-related-items";
 import DSegmentedControl from "discourse/components/d-segmented-control";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -34,11 +35,27 @@ export default <template>
           {{/if}}
           <div class="header">
             {{#unless @report.showNotFoundError}}
-              <DPageSubheader
-                @learnMoreUrl={{@report.model.description_link}}
-                @titleLabel={{@report.model.title}}
-                @titleUrl={{@report.model.reportUrl}}
-              />
+              {{#if @report.args.showDashboardToggle}}
+                <DPageSubheader
+                  @learnMoreUrl={{@report.model.description_link}}
+                  @titleLabel={{@report.model.title}}
+                  @titleUrl={{@report.model.reportUrl}}
+                >
+                  <:actions as |actions|>
+                    <actions.Wrapped>
+                      <AdminReportDashboardToggle
+                        @type={{@report.model.type}}
+                      />
+                    </actions.Wrapped>
+                  </:actions>
+                </DPageSubheader>
+              {{else}}
+                <DPageSubheader
+                  @learnMoreUrl={{@report.model.description_link}}
+                  @titleLabel={{@report.model.title}}
+                  @titleUrl={{@report.model.reportUrl}}
+                />
+              {{/if}}
 
               {{#if @report.showDescriptionInTooltip}}
                 {{#if @report.model.description}}

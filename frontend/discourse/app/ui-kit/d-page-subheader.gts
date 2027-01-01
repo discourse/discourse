@@ -4,6 +4,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DMenu from "discourse/float-kit/components/d-menu";
 import type Site from "discourse/models/site";
+import type PageHeaderActions from "discourse/services/page-header-actions";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import {
   DangerActionListItem,
@@ -15,6 +16,7 @@ import {
   WrappedActionListItem,
   WrappedButton,
 } from "discourse/ui-kit/d-page-action-button";
+import DPageHeaderActions from "discourse/ui-kit/d-page-header-actions";
 import dElement from "discourse/ui-kit/helpers/d-element";
 import { i18n } from "discourse-i18n";
 
@@ -34,16 +36,62 @@ interface DPageSubheaderSignature {
 
     /** A URL linked after the description. */
     learnMoreUrl?: string;
+
+    /**
+     * Keeps the actions here when the page header takes them, for actions on
+     * part of the page (a list's view) rather than all of it.
+     */
+    actionsInPlace?: boolean;
+
+    /**
+     * Leaves `actions` out of the page header, for an empty list whose empty
+     * state has the same button. `moreActions` still show there.
+     */
+    hideHeaderActions?: boolean;
+
+    /**
+     * Whether `moreActions` sit in a menu in the page header, rather than
+     * before the others. Defaults to `true`.
+     */
+    collapseMoreActions?: boolean;
+
+    /** Skips the menu of `moreActions` there, for when it would be empty. */
+    hideMoreActions?: boolean;
+
+    /**
+     * How the actions show on mobile in the page header. By default two or
+     * more collapse into a menu; `buttons` keeps them, as for one that opens a
+     * menu itself.
+     */
+    mobile?: "menu" | "buttons";
   };
 
   Blocks: {
-    /** The actions. On mobile, they collapse into a menu. */
+    /**
+     * The actions. They show in the page header when it takes them. On mobile,
+     * they collapse into a menu.
+     */
     actions: [actions: DPageActions];
+
+    /**
+     * The less used actions: before the others here, in a menu of their own
+     * in the page header.
+     */
+    moreActions: [actions: DPageActions];
   };
 }
 
 export default class DPageSubheader extends Component<DPageSubheaderSignature> {
+  @service declare pageHeaderActions: PageHeaderActions;
   @service declare site: Site;
+
+  get inHeader() {
+    return Boolean(!this.args.actionsInPlace && this.pageHeaderActions.slot);
+  }
+
+  get collapsesMoreActions() {
+    return this.args.collapseMoreActions !== false;
+  }
 
   /**
    * The element the title renders as. A subheader nested under another heading
@@ -63,68 +111,101 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
   }
 
   <template>
-    <div class="d-page-subheader">
-      <div class="d-page-subheader__title-row">
-        {{#if @titleLabel}}
-          <this.titleTag class="d-page-subheader__title">
-            {{#if @titleUrl}}
-              <a class="d-page-subheader__title-link" href={{@titleUrl}}>
-                {{@titleLabel}}
-              </a>
-            {{else}}
-              {{@titleLabel}}
+    {{#let (and (has-block "actions") this.inHeader) as |inHeader|}}
+      {{#if
+        (and inHeader (or (not @hideHeaderActions) (has-block "moreActions")))
+      }}
+        <DPageHeaderActions
+          @hasMore={{and
+            (has-block "moreActions")
+            this.collapsesMoreActions
+            (not @hideMoreActions)
+          }}
+          @mobile={{@mobile}}
+        >
+          <:default as |actions|>
+            {{#unless this.collapsesMoreActions}}
+              {{yield actions to="moreActions"}}
+            {{/unless}}
+            {{#unless @hideHeaderActions}}
+              {{yield actions to="actions"}}
+            {{/unless}}
+          </:default>
+          <:more as |actions|>{{yield actions to="moreActions"}}</:more>
+        </DPageHeaderActions>
+      {{/if}}
+
+      {{#if (or @titleLabel @descriptionLabel (not inHeader))}}
+        <div class="d-page-subheader">
+          <div class="d-page-subheader__title-row">
+            {{#if @titleLabel}}
+              <this.titleTag class="d-page-subheader__title">
+                {{#if @titleUrl}}
+                  <a class="d-page-subheader__title-link" href={{@titleUrl}}>
+                    {{@titleLabel}}
+                  </a>
+                {{else}}
+                  {{@titleLabel}}
+                {{/if}}
+              </this.titleTag>
             {{/if}}
-          </this.titleTag>
-        {{/if}}
-        {{#if (has-block "actions")}}
-          <div class="d-page-subheader__actions">
-            {{#if this.site.mobileView}}
-              <DMenu
-                class="btn-small btn-default"
-                @icon="ellipsis-vertical"
-                @identifier="d-page-subheader-mobile-actions"
-                @title={{i18n "more_options"}}
-              >
-                <:content>
-                  <DDropdownMenu class="d-page-subheader__mobile-actions">
-                    {{yield
-                      (hash
-                        Primary=DefaultActionListItem
-                        Default=DefaultActionListItem
-                        Danger=DangerActionListItem
-                        Wrapped=WrappedActionListItem
-                      )
-                      to="actions"
-                    }}
-                  </DDropdownMenu>
-                </:content>
-              </DMenu>
-            {{else}}
-              {{yield
-                (hash
-                  Primary=PrimaryButton
-                  Default=DefaultButton
-                  Danger=DangerButton
-                  Wrapped=WrappedButton
-                )
-                to="actions"
-              }}
+            {{#if (and (has-block "actions") (not inHeader))}}
+              <div class="d-page-subheader__actions">
+                {{#if this.site.mobileView}}
+                  <DMenu
+                    class="btn-small btn-default"
+                    @icon="ellipsis-vertical"
+                    @identifier="d-page-subheader-mobile-actions"
+                    @title={{i18n "more_options"}}
+                  >
+                    <:content>
+                      <DDropdownMenu class="d-page-subheader__mobile-actions">
+                        {{#let
+                          (hash
+                            Primary=DefaultActionListItem
+                            Default=DefaultActionListItem
+                            Danger=DangerActionListItem
+                            Wrapped=WrappedActionListItem
+                          )
+                          as |actions|
+                        }}
+                          {{yield actions to="moreActions"}}
+                          {{yield actions to="actions"}}
+                        {{/let}}
+                      </DDropdownMenu>
+                    </:content>
+                  </DMenu>
+                {{else}}
+                  {{#let
+                    (hash
+                      Primary=PrimaryButton
+                      Default=DefaultButton
+                      Danger=DangerButton
+                      Wrapped=WrappedButton
+                    )
+                    as |actions|
+                  }}
+                    {{yield actions to="moreActions"}}
+                    {{yield actions to="actions"}}
+                  {{/let}}
+                {{/if}}
+              </div>
             {{/if}}
           </div>
-        {{/if}}
-      </div>
 
-      {{#if @descriptionLabel}}
-        <p class="d-page-subheader__description">
-          {{trustHTML @descriptionLabel}}
-          {{#if @learnMoreUrl}}
-            <span class="d-page-subheader__learn-more">
-              {{trustHTML
-                (i18n "learn_more_with_link" url=@learnMoreUrl)
-              }}</span>
+          {{#if @descriptionLabel}}
+            <p class="d-page-subheader__description">
+              {{trustHTML @descriptionLabel}}
+              {{#if @learnMoreUrl}}
+                <span class="d-page-subheader__learn-more">
+                  {{trustHTML
+                    (i18n "learn_more_with_link" url=@learnMoreUrl)
+                  }}</span>
+              {{/if}}
+            </p>
           {{/if}}
-        </p>
+        </div>
       {{/if}}
-    </div>
+    {{/let}}
   </template>
 }

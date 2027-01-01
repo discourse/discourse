@@ -64,4 +64,14 @@ module("Unit | Model | site-setting", function (hooks) {
       "a delimited value keeps its own control, otherwise its key|secret pairs are rewritten as one masked string"
     );
   });
+
+  test("locked when the theme manages the setting or the server locks it", function (assert) {
+    const lockedFor = (props) =>
+      SiteSetting.create({ setting: "test_setting", type: "string", ...props })
+        .locked;
+
+    assert.false(lockedFor({}));
+    assert.true(lockedFor({ themeable: true }));
+    assert.true(lockedFor({ disabled: true }));
+  });
 });

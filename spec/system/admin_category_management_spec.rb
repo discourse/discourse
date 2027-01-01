@@ -32,6 +32,7 @@ RSpec.describe "Admin category management" do
 
   before { sign_in(admin) }
 
+  # parity: category-management.review-filter-all-categories
   it "lets admins review and filter all categories", :aggregate_failures do
     category_management_page.visit_all
 

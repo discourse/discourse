@@ -8,6 +8,7 @@ RSpec.describe "Blogs admin", type: :request do
   before { enable_blog!(category:, custom_domain: false) }
 
   describe "GET /admin/plugins/blog/blogs.json" do
+    # parity: plugin-blog.blogs.list.json
     it "lists the blogs with what the admin needs to manage them" do
       sign_in(admin)
 
@@ -27,6 +28,7 @@ RSpec.describe "Blogs admin", type: :request do
       )
     end
 
+    # parity: plugin-blog.access.moderator
     it "is for admins only" do
       sign_in(moderator)
 
@@ -58,6 +60,7 @@ RSpec.describe "Blogs admin", type: :request do
     end
   end
 
+  # parity: plugin-blog.blogs.direct-load
   it "renders the admin app when a blogs page is reloaded" do
     sign_in(admin)
     id = Blog::Instance.default_blog.id
@@ -78,6 +81,7 @@ RSpec.describe "Blogs admin", type: :request do
   describe "POST /admin/plugins/blog/blogs.json" do
     before { sign_in(admin) }
 
+    # parity: plugin-blog.blogs.new.json
     it "adds an unpublished blog" do
       post "/admin/plugins/blog/blogs.json",
            params: {
@@ -140,6 +144,7 @@ RSpec.describe "Blogs admin", type: :request do
   end
 
   describe "DELETE /admin/plugins/blog/blogs/:id.json" do
+    # parity: plugin-blog.blogs.delete.has-articles
     it "refuses to delete a blog that has articles" do
       blog = Blog::Instance.create!(name: "Engineering", slug: "engineering")
       Blog::Publication.create!(topic: Fabricate(:topic), blog:, path: "/story")

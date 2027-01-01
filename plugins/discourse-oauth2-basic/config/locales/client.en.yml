@@ -11,3 +11,15 @@ en:
         login:
           sub_pages:
             oauth2: "OAuth2"
+  admin_js:
+    admin:
+      new_navigation:
+        settings_form:
+          groups:
+            login_button: "Login button"
+        registry:
+          tabs:
+            single_sign_on:
+              oauth2:
+                name: OAuth2
+                description: Connect any OAuth2 identity provider.

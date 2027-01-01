@@ -35,6 +35,9 @@ describe "Admin Backups Page" do
 
   after { teardown_local_backups(root_directory: root_directory) }
 
+  # parity: backups.list
+  # parity: backups.restore.button
+  # parity: backups.settings.page
   it "lets an admin list and restore backups and see backup settings" do
     backups_page.visit_page
     expect(backups_page).to have_backup_listed("b.tar.gz")
@@ -47,6 +50,18 @@ describe "Admin Backups Page" do
     expect(settings_page).to have_setting("enable_backups")
   end
 
+  # parity: backups.pbc.restore-disabled-link
+  it "links to the restore setting when restoring is turned off" do
+    SiteSetting.allow_restore = false
+    backups_page.visit_page
+
+    expect(page).to have_css(
+      ".backup-message a[href='/admin/backups/settings?filter=allow_restore']",
+    )
+  end
+
+  # parity: backups.download
+  # parity: backups.delete
   it "lets an admin download and delete a backup" do
     backups_page.visit_page
     backups_page.download_backup("b.tar.gz")
@@ -65,6 +80,7 @@ describe "Admin Backups Page" do
     expect(backups_page).to have_no_backup_listed("b.tar.gz")
   end
 
+  # parity: backups.read-only
   it "can toggle read-only mode" do
     backups_page.visit_page
     backups_page.toggle_read_only
@@ -74,6 +90,7 @@ describe "Admin Backups Page" do
     expect(page).to have_no_content(I18n.t("js.read_only_mode.enabled"))
   end
 
+  # parity: backups.disabled.settings-only
   it "shows only settings tab when backups are not enabled" do
     SiteSetting.enable_backups = false
     backups_page.visit_page
@@ -81,5 +98,26 @@ describe "Admin Backups Page" do
     expect(backups_page).to have_no_read_only_button
     expect(backups_page).to have_no_backup_button
     expect(backups_page).to have_no_backup_item_more_menu
+  end
+
+  describe "in the Advanced › Backups › Backups tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "lists, downloads and deletes backups in place, and today's URL opens the tab" do
+      backups_page.visit_page
+
+      expect(page).to have_current_path("/admin/features/advanced/backups/backups")
+      expect(page).to have_css(".admin-feature-tab__page-embed .admin-backups-list")
+      expect(backups_page).to have_backup_listed("b.tar.gz")
+      expect(backups_page).to have_backup_listed("old.tar.gz")
+
+      backups_page.download_backup("b.tar.gz")
+      expect(page).to have_content(I18n.t("admin_js.admin.backups.operations.download.alert"))
+      dialog.click_ok
+
+      backups_page.delete_backup("b.tar.gz")
+      dialog.click_yes
+      expect(backups_page).to have_no_backup_listed("b.tar.gz")
+    end
   end
 end

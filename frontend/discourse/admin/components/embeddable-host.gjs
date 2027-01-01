@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import DMenu from "discourse/float-kit/components/d-menu";
 import Category from "discourse/models/category";
 import DButton from "discourse/ui-kit/d-button";
@@ -11,6 +12,7 @@ import { i18n } from "discourse-i18n";
 
 export default class EmbeddableHost extends Component {
   @service dialog;
+  @service siteSettings;
 
   /** @type {import("discourse/models/category").default | null | undefined} */
   @tracked category = null;
@@ -32,6 +34,10 @@ export default class EmbeddableHost extends Component {
     this.category = category;
     this.tags = (this.host.tags || []).map((t) => t.name).join(", ");
     this.user = this.host.user;
+  }
+
+  get editRoute() {
+    return adminPageRoute("adminEmbedding.edit", [], this.siteSettings).route;
   }
 
   @action
@@ -88,7 +94,7 @@ export default class EmbeddableHost extends Component {
           <DButton
             class="btn-default btn-small admin-embeddable-host-item__edit"
             @label="admin.embedding.edit"
-            @route="adminEmbedding.edit"
+            @route={{this.editRoute}}
             @routeModels={{this.host}}
           />
           <DMenu

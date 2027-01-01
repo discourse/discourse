@@ -100,6 +100,32 @@ module PageObjects
         page.has_no_css?(".admin-section-landing-item__title", text: title)
       end
 
+      def row(type)
+        find(".admin-feature-reports__row[data-item-id='#{type}']")
+      end
+
+      def click_group_tag(type)
+        row(type).find(".admin-feature-reports__group").click
+        self
+      end
+
+      def has_listed_report?(title)
+        page.has_css?(".admin-feature-reports .admin-list__name", text: title)
+      end
+
+      def has_no_listed_report?(title)
+        page.has_no_css?(".admin-feature-reports .admin-list__name", text: title)
+      end
+
+      def click_dashboard_toggle(type = nil)
+        (type ? row(type) : page).find(".admin-report-dashboard-toggle").click
+        self
+      end
+
+      def has_dashboard_toggle?(label, type = nil)
+        (type ? row(type) : page).has_css?(".admin-report-dashboard-toggle", text: label)
+      end
+
       def has_current_all_reports_path?
         page.has_current_path?("/admin/reports")
       end

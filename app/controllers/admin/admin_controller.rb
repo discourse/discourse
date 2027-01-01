@@ -3,6 +3,7 @@
 class Admin::AdminController < ApplicationController
   requires_login
   before_action :ensure_admin
+  include AdminNavigationPreload
 
   def index
     render body: nil

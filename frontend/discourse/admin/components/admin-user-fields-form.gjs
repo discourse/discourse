@@ -5,6 +5,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import ValueList from "discourse/admin/components/value-list";
+import { transitionToAdminPage } from "discourse/admin/lib/admin-detail-routes";
 import UserField from "discourse/admin/models/user-field";
 import Form from "discourse/components/form";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -17,6 +18,7 @@ export default class AdminUserFieldsForm extends Component {
   @service router;
   @service adminUserFields;
   @service adminCustomUserFields;
+  @service siteSettings;
   @service toasts;
 
   @tracked
@@ -96,7 +98,7 @@ export default class AdminUserFieldsForm extends Component {
         this.adminUserFields.userFields.push(this.args.userField);
       }
 
-      this.router.transitionTo("adminUserFields.index");
+      this.#toList();
       this.toasts.success({
         duration: "short",
         data: {
@@ -110,11 +112,19 @@ export default class AdminUserFieldsForm extends Component {
 
   @action
   cancel() {
-    this.router.transitionTo("adminUserFields.index");
+    this.#toList();
   }
 
   showOnSignupDisabled(formData) {
     return formData.requirement !== "optional" || formData.editable === false;
+  }
+
+  #toList() {
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminUserFields.index"
+    );
   }
 
   _focusName() {

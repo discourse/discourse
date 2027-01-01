@@ -1,10 +1,18 @@
 import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
+import {
+  activeApiKeyOrder,
+  isApiKeySortAscending,
+  nextApiKeySort,
+} from "discourse/admin/lib/api-keys-list";
 import normalizeApiKeyFilters from "discourse/admin/lib/normalize-api-key-filters";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
 export default class AdminApiKeysIndexController extends Controller {
+  @service router;
+
   @tracked asc = null;
   @tracked order = null;
 
@@ -25,9 +33,7 @@ export default class AdminApiKeysIndexController extends Controller {
   ];
 
   get activeOrder() {
-    return this.order === "created_at" || this.order === "last_used_at"
-      ? this.order
-      : "created_at";
+    return activeApiKeyOrder(this.order);
   }
 
   get filters() {
@@ -35,7 +41,7 @@ export default class AdminApiKeysIndexController extends Controller {
   }
 
   get isAscending() {
-    return this.asc === true || this.asc === "true";
+    return isApiKeySortAscending(this.asc);
   }
 
   @action
@@ -48,14 +54,14 @@ export default class AdminApiKeysIndexController extends Controller {
   }
 
   @action
+  refreshList() {
+    return this.router.refresh("adminApiKeys.index");
+  }
+
+  @action
   updateSort(column) {
-    if (this.activeOrder === column) {
-      const nextAsc = !this.isAscending;
-      this.order = column === "created_at" && !nextAsc ? null : column;
-      this.asc = nextAsc ? "true" : null;
-    } else {
-      this.order = column === "created_at" ? null : column;
-      this.asc = null;
-    }
+    const { order, asc } = nextApiKeySort(this, column);
+    this.order = order;
+    this.asc = asc;
   }
 }

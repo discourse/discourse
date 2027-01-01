@@ -67,6 +67,11 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
     set("aboutBannerImage", upload?.url ?? null);
   }
 
+  @action
+  setSettingImage(upload, { set, name }) {
+    set(name, upload?.url ?? null);
+  }
+
   #saveData(data) {
     const payload = {
       locale: this.args.locale,
@@ -94,10 +99,13 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
   }
 
   <template>
-    <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
-      <form.Field
-        @format="large"
-        @name="name"
+    {{#if @form}}
+      {{! Fields of the settings form that renders the card, named after the
+          settings; that form saves them. }}
+      <@form.Field
+        @format="max"
+        @name="title"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.community_name"}}
         @type="input"
         @validation={{this.nameValidation}}
@@ -108,57 +116,125 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
             "admin.config_areas.about.community_name_placeholder"
           }}
         />
-      </form.Field>
+      </@form.Field>
 
-      <form.Field
-        @format="large"
-        @name="summary"
+      <@form.Field
+        @format="max"
+        @name="site_description"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.community_summary"}}
         @type="input"
         as |field|
       >
         <field.Control />
-      </form.Field>
+      </@form.Field>
 
-      <form.Field
-        @name="extendedDescription"
+      <@form.Field
+        @format="max"
+        @name="extended_site_description"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.community_description"}}
         @type="composer"
         as |field|
       >
         <field.Control />
-      </form.Field>
+      </@form.Field>
 
       {{#if @isDefaultLocale}}
-        <form.Field
+        <@form.Field
           @description={{i18n "admin.config_areas.about.community_title_help"}}
-          @format="large"
-          @name="communityTitle"
+          @format="max"
+          @name="short_site_description"
+          @showOptional={{false}}
           @title={{i18n "admin.config_areas.about.community_title"}}
           @type="input"
           as |field|
         >
           <field.Control />
-        </form.Field>
-      {{/if}}
+        </@form.Field>
 
-      {{#if @isDefaultLocale}}
-        <form.Field
+        <@form.Field
+          @format="max"
           @helpText={{i18n "admin.config_areas.about.banner_image_help"}}
-          @name="aboutBannerImage"
-          @onSet={{this.setImage}}
+          @name="about_banner_image"
+          @onSet={{this.setSettingImage}}
+          @showOptional={{false}}
           @title={{i18n "admin.config_areas.about.banner_image"}}
           @type="image"
           as |field|
         >
           <field.Control @type="site_setting" />
-        </form.Field>
+        </@form.Field>
       {{/if}}
+    {{else}}
+      <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
+        <form.Field
+          @format="large"
+          @name="name"
+          @title={{i18n "admin.config_areas.about.community_name"}}
+          @type="input"
+          @validation={{this.nameValidation}}
+          as |field|
+        >
+          <field.Control
+            placeholder={{i18n
+              "admin.config_areas.about.community_name_placeholder"
+            }}
+          />
+        </form.Field>
 
-      <form.Submit
-        @disabled={{@globalSavingStatus}}
-        @label="admin.config_areas.about.update"
-      />
-    </Form>
+        <form.Field
+          @format="large"
+          @name="summary"
+          @title={{i18n "admin.config_areas.about.community_summary"}}
+          @type="input"
+          as |field|
+        >
+          <field.Control />
+        </form.Field>
+
+        <form.Field
+          @name="extendedDescription"
+          @title={{i18n "admin.config_areas.about.community_description"}}
+          @type="composer"
+          as |field|
+        >
+          <field.Control />
+        </form.Field>
+
+        {{#if @isDefaultLocale}}
+          <form.Field
+            @description={{i18n
+              "admin.config_areas.about.community_title_help"
+            }}
+            @format="large"
+            @name="communityTitle"
+            @title={{i18n "admin.config_areas.about.community_title"}}
+            @type="input"
+            as |field|
+          >
+            <field.Control />
+          </form.Field>
+        {{/if}}
+
+        {{#if @isDefaultLocale}}
+          <form.Field
+            @helpText={{i18n "admin.config_areas.about.banner_image_help"}}
+            @name="aboutBannerImage"
+            @onSet={{this.setImage}}
+            @title={{i18n "admin.config_areas.about.banner_image"}}
+            @type="image"
+            as |field|
+          >
+            <field.Control @type="site_setting" />
+          </form.Field>
+        {{/if}}
+
+        <form.Submit
+          @disabled={{@globalSavingStatus}}
+          @label="admin.config_areas.about.update"
+        />
+      </Form>
+    {{/if}}
   </template>
 }

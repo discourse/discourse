@@ -11,6 +11,7 @@ describe "Admin Badges Grouping Modal" do
   before { sign_in(current_user) }
 
   context "when adding a new grouping" do
+    # parity: badges.groupings.add
     it "saves it" do
       badges_page.visit_page(Badge::Autobiographer).edit_groupings
       badges_groupings_page.add_grouping("a new grouping")

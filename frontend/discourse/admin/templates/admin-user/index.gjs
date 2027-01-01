@@ -345,7 +345,7 @@ export default <template>
           <LinkTo
             class="btn btn-default"
             @model={{@controller.model}}
-            @route="adminUser.badges"
+            @route={{@controller.badgesRoute}}
           >
             {{dIcon "certificate"}}
             {{i18n "admin.badges.edit_badges"}}
@@ -409,10 +409,16 @@ export default <template>
         <div class="value">
           {{#if @controller.model.approved}}
             {{i18n "admin.user.approved_by"}}
-            <LinkTo @model={{@controller.model.approvedBy}} @route="adminUser">
+            <LinkTo
+              @model={{@controller.model.approvedBy}}
+              @route={{@controller.userRoute}}
+            >
               {{dAvatar @controller.model.approvedBy imageSize="small"}}
             </LinkTo>
-            <LinkTo @model={{@controller.model.approvedBy}} @route="adminUser">
+            <LinkTo
+              @model={{@controller.model.approvedBy}}
+              @route={{@controller.userRoute}}
+            >
               {{@controller.model.approvedBy.username}}
             </LinkTo>
           {{else}}
@@ -624,7 +630,7 @@ export default <template>
           {{#if @controller.model.tl3Requirements}}
             <LinkTo
               @model={{@controller.model}}
-              @route="adminUser.tl3Requirements"
+              @route={{@controller.tl3RequirementsRoute}}
             >
               {{i18n "admin.user.trust_level_3_requirements"}}
             </LinkTo>
@@ -703,10 +709,16 @@ export default <template>
       <div class="display-row highlight-danger suspension-info">
         <div class="field">{{i18n "admin.user.suspended_by"}}</div>
         <div class="value">
-          <LinkTo @model={{@controller.model.suspendedBy}} @route="adminUser">
+          <LinkTo
+            @model={{@controller.model.suspendedBy}}
+            @route={{@controller.userRoute}}
+          >
             {{dAvatar @controller.model.suspendedBy imageSize="tiny"}}
           </LinkTo>
-          <LinkTo @model={{@controller.model.suspendedBy}} @route="adminUser">
+          <LinkTo
+            @model={{@controller.model.suspendedBy}}
+            @route={{@controller.userRoute}}
+          >
             {{@controller.model.suspendedBy.username}}
           </LinkTo>
         </div>
@@ -770,10 +782,16 @@ export default <template>
       <div class="display-row highlight-danger silence-info">
         <div class="field">{{i18n "admin.user.silenced_by"}}</div>
         <div class="value">
-          <LinkTo @model={{@controller.model.silencedBy}} @route="adminUser">
+          <LinkTo
+            @model={{@controller.model.silencedBy}}
+            @route={{@controller.userRoute}}
+          >
             {{dAvatar @controller.model.silencedBy imageSize="tiny"}}
           </LinkTo>
-          <LinkTo @model={{@controller.model.silencedBy}} @route="adminUser">
+          <LinkTo
+            @model={{@controller.model.silencedBy}}
+            @route={{@controller.userRoute}}
+          >
             {{@controller.model.silencedBy.username}}
           </LinkTo>
         </div>

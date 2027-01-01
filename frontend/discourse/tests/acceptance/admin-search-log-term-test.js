@@ -5,6 +5,7 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 acceptance("Admin - Search Log Term", function (needs) {
   needs.user();
 
+  // parity: logs.search-logs.term
   test("show search log term details", async function (assert) {
     await visit("/admin/logs/search_logs/term?term=ruby");
 

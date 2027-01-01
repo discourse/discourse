@@ -10,6 +10,7 @@ describe "Admin Search Plugin Pages" do
     sign_in(current_user)
   end
 
+  # parity: plugin-chat.admin-search
   it "can find admin plugin pages in admin search" do
     visit "/admin"
     sidebar.click_search_input

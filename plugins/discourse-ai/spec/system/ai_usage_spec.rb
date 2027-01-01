@@ -29,6 +29,7 @@ RSpec.describe "AI Usage Admin Page" do
       create_usage(llm_model, feature: "translate", created_at: 2.days.ago)
     end
 
+    # parity: plugin-ai.usage.view
     it "displays total rows in tables" do
       ai_usage_page.visit
 
@@ -68,6 +69,7 @@ RSpec.describe "AI Usage Admin Page" do
       create_usage(other_model, feature: "translate")
     end
 
+    # parity: plugin-ai.usage.filter.model
     it "keeps all models in dropdown after selecting a filter" do
       ai_usage_page.visit
 
@@ -92,6 +94,7 @@ RSpec.describe "AI Usage Admin Page" do
       create_usage(old_model, feature: "translate", created_at: 5.days.ago)
     end
 
+    # parity: plugin-ai.usage.filter.period
     it "updates model dropdown to reflect the selected period" do
       ai_usage_page.visit
 
@@ -117,6 +120,7 @@ RSpec.describe "AI Usage Admin Page" do
       create_usage(other_model, feature: "translate")
     end
 
+    # parity: plugin-ai.usage.filter.reload
     it "lets admins reload the selected filters" do
       ai_usage_page.visit
       expect(ai_usage_page).to have_no_query_param("model", "[object Object]")
@@ -144,6 +148,24 @@ RSpec.describe "AI Usage Admin Page" do
 
       ai_usage_page.model_selector.open
       expect(ai_usage_page.model_selector).to have_option_name(other_model.display_name)
+    end
+  end
+
+  it "fits phones in Arabic with the new navigation" do
+    SiteSetting.admin_new_navigation = true
+    SiteSetting.default_locale = "ar"
+    create_usage(llm_model)
+
+    resize_window(width: 390, height: 844) do
+      ai_usage_page.visit
+      expect(page).to have_css(".db-date-range__trigger")
+      expect(page).to have_css(".ai-usage__features-table")
+
+      content, window =
+        page.evaluate_script(
+          "[document.documentElement.scrollWidth, document.documentElement.clientWidth]",
+        )
+      expect(content).to eq(window)
     end
   end
 end

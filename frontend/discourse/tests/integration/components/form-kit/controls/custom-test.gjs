@@ -156,5 +156,23 @@ module(
           .isClosed(`FormKit selection closes the ${name} list`);
       }
     });
+
+    test("text for screen readers isn't stretched", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field @name="more" @title="More" @type="custom" as |field|>
+              <field.Control>
+                <ul class="sr-only"><li>Held</li></ul>
+              </field.Control>
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(".form-kit__control-custom .sr-only")
+        .hasStyle({ width: "1px" });
+    });
   }
 );

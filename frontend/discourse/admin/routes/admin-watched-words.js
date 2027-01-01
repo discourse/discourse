@@ -17,9 +17,6 @@ export default class AdminWatchedWordsRoute extends DiscourseRoute {
   }
 
   setupController(controller, model) {
-    controller.setProperties({
-      allWatchedWords: model,
-      filteredWatchedWords: model,
-    });
+    controller.state.setWords(model);
   }
 }

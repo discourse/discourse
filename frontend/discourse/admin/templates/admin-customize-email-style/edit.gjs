@@ -1,24 +1,11 @@
-import EmailStylesEditor from "discourse/admin/components/email-styles-editor";
+import AdminEmailStyleForm from "discourse/admin/components/admin-email-style-form";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import DButton from "discourse/ui-kit/d-button";
 
 export default <template>
   <PluginOutlet @name="admin-customize-email-style-edit">
-    <EmailStylesEditor
+    <AdminEmailStyleForm
       @fieldName={{@controller.fieldName}}
-      @save={{@controller.save}}
       @styles={{@controller.model}}
     />
-
-    <div class="admin-footer">
-      <div class="buttons">
-        <DButton
-          class="btn-primary"
-          @action={{@controller.save}}
-          @disabled={{@controller.saveDisabled}}
-          @translatedLabel={{@controller.saveButtonText}}
-        />
-      </div>
-    </div>
   </PluginOutlet>
 </template>

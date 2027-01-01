@@ -21,6 +21,7 @@ module("Integration | Component | AskAiDashboard", function (hooks) {
     );
   });
 
+  // parity: plugin-ai.dashboard.ask-ai.waits-refreshed-dashboard-dates-before
   test("waits for refreshed dashboard dates before allowing report generation", async function (assert) {
     const loading = tracked(true);
     const data = tracked({
@@ -55,6 +56,7 @@ module("Integration | Component | AskAiDashboard", function (hooks) {
       .doesNotIncludeText("Aug 1, 2026", "does not use the previous period");
   });
 
+  // parity: plugin-ai.dashboard.ask-ai.renders-metrics-activity-outcomes
   test("renders metrics, activity, and outcomes", async function (assert) {
     const data = {
       start_date: "2026-09-01",
@@ -145,6 +147,7 @@ module("Integration | Component | AskAiDashboard", function (hooks) {
       .hasText("1.5 s", "converts milliseconds to seconds");
   });
 
+  // parity: plugin-ai.dashboard.ask-ai.links-both-headings-date-filtered
   test("links both headings to date-filtered Data Explorer queries", async function (assert) {
     const data = {
       start_date: "2026-09-01",
@@ -175,6 +178,7 @@ module("Integration | Component | AskAiDashboard", function (hooks) {
       );
   });
 
+  // parity: plugin-ai.dashboard.ask-ai.distinguishes-missing-latency-zero-latency
   test("distinguishes missing latency from zero latency", async function (assert) {
     const data = {
       questions: 0,
@@ -197,6 +201,7 @@ module("Integration | Component | AskAiDashboard", function (hooks) {
       );
   });
 
+  // parity: plugin-ai.dashboard.ask-ai.loading-failure-instead-zero-metrics
   test("shows a loading failure instead of zero metrics", async function (assert) {
     await render(<template><AskAiDashboard @fetchError={{true}} /></template>);
     assert.dom('[role="alert"]').exists("reports the failure");

@@ -1,10 +1,13 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { inject as controller } from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
 import Permalink from "discourse/admin/models/permalink";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
@@ -23,8 +26,12 @@ const TYPE_TO_FIELD_MAP = {
 
 export default class AdminFlagsForm extends Component {
   @service router;
+  @service siteSettings;
   @service store;
-  @controller adminPermalinks;
+
+  get listRoute() {
+    return adminPageRoute("adminPermalinks", [], this.siteSettings);
+  }
 
   get isUpdate() {
     return this.args.permalink;
@@ -97,8 +104,8 @@ export default class AdminFlagsForm extends Component {
         permalink_type: data.permalinkType,
         permalink_type_value: this.valueForPermalinkType(data),
       });
-      this.adminPermalinks.model.unshift(Permalink.create(result.payload));
-      this.router.transitionTo("adminPermalinks");
+      this.args.onCreated?.(Permalink.create(result.payload));
+      this.#toList();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -116,11 +123,8 @@ export default class AdminFlagsForm extends Component {
           permalink_type_value: this.valueForPermalinkType(data),
         }
       );
-      const index = this.adminPermalinks.model.findIndex(
-        (permalink) => permalink.id === this.args.permalink.id
-      );
-      this.adminPermalinks.model[index] = Permalink.create(result.payload);
-      this.router.transitionTo("adminPermalinks");
+      this.args.onUpdated?.(Permalink.create(result.payload));
+      this.#toList();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -130,8 +134,16 @@ export default class AdminFlagsForm extends Component {
     return data[TYPE_TO_FIELD_MAP[data.permalinkType]];
   }
 
+  #toList() {
+    transitionToAdminPage(this.router, this.siteSettings, "adminPermalinks");
+  }
+
   <template>
-    <BackButton @label="admin.permalink.back" @route="adminPermalinks" />
+    <BackButton
+      @label="admin.permalink.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content admin-permalink-form">
         <AdminConfigAreaCard @heading={{this.header}}>

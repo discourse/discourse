@@ -13,7 +13,20 @@ RSpec.describe DiscourseWorkflows::WorkflowsController do
 
     before { sign_in(user) }
 
+    # parity: plugin-workflows.access.non-staff
     it "returns 404 for index" do
+      get "/admin/plugins/discourse-workflows/workflows.json"
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  context "when logged in as a moderator" do
+    fab!(:moderator)
+
+    before { sign_in(moderator) }
+
+    # parity: plugin-workflows.access.moderator
+    it "returns 404 for index to moderators" do
       get "/admin/plugins/discourse-workflows/workflows.json"
       expect(response).to have_http_status(:not_found)
     end

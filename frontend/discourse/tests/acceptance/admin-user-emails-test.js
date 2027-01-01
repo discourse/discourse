@@ -29,12 +29,14 @@ function assertMultipleSecondary(assert, firstEmail, secondEmail) {
 acceptance("Admin - User Emails", function (needs) {
   needs.user();
 
+  // parity: users.show.emails
   test("viewing self without secondary emails", async function (assert) {
     await visit("/admin/users/1/eviltrout");
 
     assertNoSecondary(assert);
   });
 
+  // parity: users.show.emails.secondary
   test("viewing self with multiple secondary emails", async function (assert) {
     await visit("/admin/users/3/markvanlan");
 
@@ -49,6 +51,7 @@ acceptance("Admin - User Emails", function (needs) {
     );
   });
 
+  // parity: users.show.emails.other-user
   test("viewing another user with no secondary email", async function (assert) {
     await visit("/admin/users/1234/regular");
     await click(`.display-row.secondary-emails button`);
@@ -56,6 +59,7 @@ acceptance("Admin - User Emails", function (needs) {
     assertNoSecondary(assert);
   });
 
+  // parity: users.show.emails.other-user-secondary
   test("viewing another account with secondary emails", async function (assert) {
     await visit("/admin/users/1235/regular1");
     await click(`.display-row.secondary-emails button`);

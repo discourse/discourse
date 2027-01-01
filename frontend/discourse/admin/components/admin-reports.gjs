@@ -7,7 +7,7 @@ import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import { i18n } from "discourse-i18n";
 
-const REPORT_GROUPS = {
+export const REPORT_GROUPS = {
   engagement: [
     "daily_engaged_users",
     "dau_by_mau",

@@ -1,0 +1,30 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: assign/settings
+features:
+- section: community
+  before: composer
+  item:
+    id: assign
+    icon: user-tag
+    current_href: /admin/plugins/discourse-assign
+    plugin: discourse-assign
+    toggle_setting: assign_enabled
+  tabs:
+  - id: settings
+    groups:
+    - id: who_can_use
+      settings:
+      - assign_allowed_on_groups
+      - assigns_public
+    - id: assignments
+      settings:
+      - unassign_on_close
+      - reassign_on_open
+      - max_assigned_topics
+      - remind_assigns_frequency
+    - id: statuses
+      settings:
+      - enable_assign_status
+      - assign_statuses

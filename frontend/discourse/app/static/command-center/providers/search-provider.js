@@ -1,3 +1,4 @@
+import adminUserPath from "discourse/lib/admin-user-path";
 import { ajax } from "discourse/lib/ajax";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import getURL from "discourse/lib/get-url";
@@ -93,7 +94,7 @@ function buildUserActions(user, context) {
       label: i18n("command_center.actions.manage_user"),
       icon: "wrench",
       url: getURL(
-        `/admin/users/${user.id}/${encodeURIComponent(user.username.toLowerCase())}`
+        adminUserPath(user.id, encodeURIComponent(user.username.toLowerCase()))
       ),
       keywords: ["admin", "manage", "user", user.username].filter(Boolean),
     });

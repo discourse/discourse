@@ -27,6 +27,7 @@ RSpec.describe "Chat Integration Rule Tags" do
     sign_in(admin)
   end
 
+  # parity: plugin-chat-integration.rule-tags.edit-rule-existing-tags-add
   it "can edit a rule with existing tags and add new ones" do
     DiscourseChatIntegration::Rule.create!(
       channel: channel,

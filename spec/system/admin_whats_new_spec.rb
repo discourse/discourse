@@ -16,6 +16,7 @@ describe "Admin What's New Page" do
     Discourse.redis.set("new_features", MultiJson.dump(payload))
   end
 
+  # parity: whats-new.error-message-backend-returns-empty
   it "shows an error message when the backend returns an empty list" do
     set_new_features_response_json(nil)
     whats_new_page.visit
@@ -26,6 +27,7 @@ describe "Admin What's New Page" do
     )
   end
 
+  # parity: whats-new.displays-new-feature-indicator-sidebar
   it "displays a new feature indicator on the sidebar and clears it when navigating to what's new" do
     DiscourseUpdates.stubs(:has_unseen_features?).returns(true)
     set_new_features_response_json(
@@ -57,6 +59,7 @@ describe "Admin What's New Page" do
     )
   end
 
+  # parity: whats-new.displays-new-features-screenshot-taking
   it "displays new features with screenshot taking precedence over emoji" do
     set_new_features_response_json(
       [
@@ -109,6 +112,7 @@ describe "Admin What's New Page" do
     end
   end
 
+  # parity: whats-new.displays-new-features-emoji-no
   it "displays new features with emoji when no screenshot" do
     set_new_features_response_json(
       [

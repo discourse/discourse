@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -33,8 +34,14 @@ export default class WatchedWordUploader extends Component {
 
   <template>
     <div class="watched-words-uploader" ...attributes>
-      <label class="btn btn-default {{if this.addDisabled 'disabled'}}">
-        {{dIcon "upload"}}
+      <label
+        class={{dConcatClass
+          "btn btn-default"
+          @buttonClass
+          (if this.addDisabled "disabled")
+        }}
+      >
+        {{#unless @buttonClass}}{{dIcon "upload"}}{{/unless}}
         {{i18n "admin.watched_words.form.upload"}}
         <input
           class="hidden-upload-field"

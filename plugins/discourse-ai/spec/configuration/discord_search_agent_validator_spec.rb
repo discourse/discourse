@@ -30,6 +30,7 @@ RSpec.describe DiscourseAi::Configuration::DiscordSearchAgentValidator do
     expect(validator.valid_value?(agent_without_user.id)).to eq(true)
   end
 
+  # parity: plugin-ai.needs-setup.discord-agent
   it "blocks enabling agent mode without an associated agent user" do
     SiteSetting.ai_discord_search_mode = "agent"
     SiteSetting.ai_discord_search_agent = agent_without_user.id

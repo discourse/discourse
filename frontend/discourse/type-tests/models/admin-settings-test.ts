@@ -3,6 +3,7 @@ import type { TrustedHTML } from "@ember/template";
 import { expectTypeOf } from "expect-type";
 import SiteSetting, {
   isSettingValueTrue,
+  type SiteSettingDependent,
 } from "discourse/admin/models/site-setting";
 import Theme, {
   COMPONENTS,
@@ -73,6 +74,10 @@ expectTypeOf(setting.min).toEqualTypeOf<number | undefined>();
 expectTypeOf(setting.depends_on_upcoming_change_values).toEqualTypeOf<
   Record<string, boolean> | undefined
 >();
+expectTypeOf(setting.dependents).toEqualTypeOf<
+  SiteSettingDependent[] | undefined
+>();
+expectTypeOf(setting.locked).toEqualTypeOf<boolean>();
 expectTypeOf(setting.upload).toEqualTypeOf<
   | {
       original_filename: string;

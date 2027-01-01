@@ -35,4 +35,29 @@ describe DiscourseAi::Configuration::Feature do
       expect(test_feature.agent_setting).to eq("test_plugin_test_feature_agent")
     end
   end
+
+  describe "admin placement" do
+    let!(:areas) { SiteSetting.areas[:ai_helper_enabled] }
+
+    after do
+      SiteSetting.areas[:ai_helper_enabled] = areas
+      SiteSetting.admin_placements.delete(:test_plugin_placed_feature_agent)
+    end
+
+    it "puts the agent setting on the admin tab of the setting that enables the feature" do
+      DiscourseAi.register_feature(
+        module_name: :test_plugin,
+        feature: :placed_feature,
+        agent_klass: DiscourseAi::TestHelpers::FakeExternalAgent,
+        enabled_by_setting: "ai_helper_enabled",
+        plugin: fake_plugin,
+      )
+
+      expect(SiteSetting.admin_placements[:test_plugin_placed_feature_agent]).to eq(
+        tab: "ai-helper/settings",
+        level: "common",
+      )
+      expect(SiteSetting.admin_placements[:test_plugin_test_feature_agent]).to be_nil
+    end
+  end
 end

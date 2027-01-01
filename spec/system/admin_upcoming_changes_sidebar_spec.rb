@@ -24,6 +24,7 @@ describe "Admin upcoming changes sidebar interaction" do
     sign_in(current_user)
   end
 
+  # parity: upcoming-changes.sidebar.adds-form-templates-sidebar-link
   it "adds the form templates sidebar link when the upcoming change is enabled" do
     upcoming_changes_page.visit
 
@@ -36,6 +37,7 @@ describe "Admin upcoming changes sidebar interaction" do
     expect(page).to have_css(form_templates_link_css)
   end
 
+  # parity: upcoming-changes.sidebar.removes-form-templates-sidebar-link
   it "removes the form templates sidebar link when the upcoming change is disabled" do
     SiteSetting.enable_form_templates = true
     upcoming_changes_page.visit

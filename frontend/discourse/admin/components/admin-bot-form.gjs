@@ -5,6 +5,8 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
+import { transitionToAdminPage } from "discourse/admin/lib/admin-detail-routes";
 import {
   buildScopesFormData,
   scopesPayload,
@@ -129,7 +131,9 @@ export default class AdminBotForm extends Component {
     if (result.key) {
       this.generatedApiKey = result.key;
     } else {
-      await this.router.transitionTo(
+      await transitionToAdminPage(
+        this.router,
+        this.siteSettings,
         "adminUser",
         result.user.id,
         result.user.username
@@ -139,16 +143,28 @@ export default class AdminBotForm extends Component {
 
   @action
   async showBots() {
+    const queryParams = {
+      filter: null,
+      username: null,
+      order: "created",
+      asc: null,
+      account_type: null,
+      activation: null,
+    };
+    if (this.siteSettings.admin_new_navigation) {
+      // Today's URL would redirect to the tab, which aborts the transition
+      await this.router.transitionTo(
+        "adminFeatures.item.tab",
+        "members",
+        "users",
+        "all-users",
+        { queryParams: { ...queryParams, list: "bots" } }
+      );
+      return;
+    }
     const botsUrl = applyQueryParams(
       this.router.urlFor("adminUsersList.show", "bots"),
-      {
-        filter: null,
-        username: null,
-        order: "created",
-        asc: null,
-        account_type: null,
-        activation: null,
-      }
+      queryParams
     );
     await this.router.transitionTo(withoutPrefix(botsUrl));
     // The list manages sorting outside Ember's query-param registry.
@@ -165,7 +181,7 @@ export default class AdminBotForm extends Component {
         <LinkTo
           class="btn btn-primary"
           @models={{array this.createdBot.id this.createdBot.username}}
-          @route="adminUser"
+          @route={{adminPageRouteName "adminUser"}}
         >
           {{i18n "admin.bot_roles.manage_after_key"}}
         </LinkTo>

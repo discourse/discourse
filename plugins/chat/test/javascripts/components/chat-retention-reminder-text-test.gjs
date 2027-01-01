@@ -84,6 +84,7 @@ module("Component | ChatRetentionReminderText", function (hooks) {
       .includesText(i18n("chat.retention_reminders.short", { count: 10 }));
   });
 
+  // parity: plugin-chat.pbc.retention-settings-link
   test("links to chat settings for admins", async function (assert) {
     this.currentUser.admin = true;
     this.channel = new ChatFabricators(getOwner(this)).channel();

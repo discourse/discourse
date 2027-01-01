@@ -86,6 +86,7 @@
 
   &__additional-filters {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
 
     @include viewport.until(sm) {

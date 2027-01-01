@@ -10,6 +10,7 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
     sign_in(admin)
   end
 
+  # parity: plugin-chat.sidebar.link
   it "shows a single Chat admin link before and after toggling the sidebar" do
     visit("/admin")
     sidebar.toggle_all_sections
@@ -19,6 +20,7 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
     expect(sidebar).to have_section_link("Chat", href: "/admin/plugins/chat", count: 1)
   end
 
+  # parity: plugin-chat.sidebar.safe-mode
   it "does not show plugin links in the admin sidebar in safe mode" do
     visit("/safe-mode")
     find("#btn-enter-safe-mode").click

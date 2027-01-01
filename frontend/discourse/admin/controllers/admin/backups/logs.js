@@ -1,18 +1,14 @@
-import Controller, { inject as controller } from "@ember/controller";
-import { computed, set } from "@ember/object";
-import { autoTrackedArray } from "discourse/lib/tracked-tools";
+import Controller from "@ember/controller";
+import { service } from "@ember/service";
 
 export default class AdminBackupsLogsController extends Controller {
-  @controller("admin.backups") adminBackups;
+  @service adminBackups;
 
-  @autoTrackedArray logs = [];
-
-  @computed("adminBackups.model")
-  get status() {
-    return this.adminBackups?.model;
+  get logs() {
+    return this.adminBackups.logs;
   }
 
-  set status(value) {
-    set(this, "adminBackups.model", value);
+  get status() {
+    return this.adminBackups.status;
   }
 }

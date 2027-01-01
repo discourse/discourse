@@ -27,6 +27,7 @@ module(
       );
     });
 
+    // parity: webhooks.group-filter
     test("filters the webhook by the groups picked", async function (assert) {
       const webhook = getOwner(this)
         .lookup("service:store")

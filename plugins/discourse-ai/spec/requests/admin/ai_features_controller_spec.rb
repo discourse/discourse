@@ -651,5 +651,26 @@ RSpec.describe DiscourseAi::Admin::AiFeaturesController do
       get "/admin/plugins/discourse-ai/ai-features/1/edit.json"
       expect(response.parsed_body["module_name"]).to eq("summarization")
     end
+
+    it "finds a module by its name" do
+      get "/admin/plugins/discourse-ai/ai-features/summarization/edit.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["id"]).to eq(DiscourseAi::Configuration::Module::SUMMARIZATION_ID)
+      expect(response.parsed_body["module_name"]).to eq("summarization")
+    end
+
+    it "is not found for an unknown module name" do
+      get "/admin/plugins/discourse-ai/ai-features/nope/edit.json"
+
+      expect(response.status).to eq(404)
+    end
+
+    it "keeps an empty response for an unknown numeric id" do
+      get "/admin/plugins/discourse-ai/ai-features/999/edit.json"
+
+      expect(response.status).to eq(200)
+      expect(response.body).to eq("null")
+    end
   end
 end

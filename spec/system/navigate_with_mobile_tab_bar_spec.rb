@@ -22,6 +22,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     sign_in(current_user)
   end
 
+  # parity: navigation.pbc.admin-menu
   it "navigates sections, remembers tab destinations, shows menus, and keeps standalone and profile pages outside sections" do
     visit("/admin/users")
 

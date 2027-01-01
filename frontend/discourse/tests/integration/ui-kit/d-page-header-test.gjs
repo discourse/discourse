@@ -289,4 +289,24 @@ module("Integration | ui-kit | DPageHeader | Mobile", function (hooks) {
       .dom(".dropdown-menu.d-page-header__mobile-actions .new-badge")
       .exists();
   });
+
+  test("@iconActionsOnMobile shows icons instead of a dropdown", async function (assert) {
+    await render(
+      <template>
+        <DPageHeader @iconActionsOnMobile={{true}}>
+          <:actions as |actions|>
+            <actions.Default class="star" @icon="far-star" @label="yes_value" />
+            <actions.Default class="no-icon" @label="no_value" />
+          </:actions>
+        </DPageHeader>
+      </template>
+    );
+
+    assert.dom(".d-page-header-mobile-actions-trigger").doesNotExist();
+    assert
+      .dom(".d-page-header__actions .star")
+      .doesNotIncludeText(i18n("yes_value"))
+      .hasAria("label", i18n("yes_value"));
+    assert.dom(".d-page-header__actions .no-icon").hasText(i18n("no_value"));
+  });
 });

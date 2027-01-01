@@ -1,0 +1,20 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: anniversaries/cake-day
+features:
+- section: community
+  after: automation
+  item:
+    id: anniversaries
+    icon: cake-candles
+    plugin: discourse-cakeday
+  tabs:
+  - id: cake-day
+    toggle_setting: cakeday_enabled
+redirects:
+- from: /admin/plugins/discourse-cakeday
+  to: /admin/features/community/anniversaries/cake-day
+- from: /admin/plugins/discourse-cakeday/settings
+  to: /admin/features/community/anniversaries/cake-day
+  settings: true

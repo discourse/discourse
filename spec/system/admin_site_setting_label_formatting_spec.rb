@@ -7,6 +7,7 @@ describe "Admin Site Setting Formatting" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.label-formatting.capitalises-first-letter-labels
   it "capitalises the first letter of labels" do
     setting_name = "default_locale"
 
@@ -15,6 +16,7 @@ describe "Admin Site Setting Formatting" do
     expect(setting_label(setting_name)).to eq("Default locale")
   end
 
+  # parity: all-settings.label-formatting.capitalises-acronyms-labels
   it "capitalises acronyms in labels" do
     setting_name = "faq_url"
 
@@ -23,6 +25,7 @@ describe "Admin Site Setting Formatting" do
     expect(setting_label(setting_name)).to eq("FAQ URL")
   end
 
+  # parity: all-settings.label-formatting.matches-multi-word-replacements
   it "matches multi-word replacements" do
     setting_name = "enable_discourse_connect"
 
@@ -31,6 +34,7 @@ describe "Admin Site Setting Formatting" do
     expect(setting_label(setting_name)).to eq("Enable Discourse Connect")
   end
 
+  # parity: all-settings.label-formatting.matches-multiple-types-replacements
   it "matches multiple types of replacements" do
     setting_name = "google_oauth2_client_id"
 

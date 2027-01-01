@@ -44,6 +44,48 @@ module("Integration | ui-kit | DBreadcrumbs", function (hooks) {
       .exists();
   });
 
+  test("items leading the trail come first, the last one named once", async function (assert) {
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @label="Tools" @path="/admin/tools" />
+        <DBreadcrumbsItem @label="New" @path="/admin/tools/new" />
+        <DBreadcrumbsItem @label="Admin" @leadsTrail={{true}} @path="/admin" />
+        <DBreadcrumbsItem
+          @label="Tools"
+          @leadsTrail={{true}}
+          @path="/admin/features/tools"
+        />
+      </template>
+    );
+
+    assert.dom(".d-breadcrumbs").hasText("Admin Tools New");
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(2) a")
+      .hasAttribute("href", "/admin/features/tools");
+  });
+
+  test("items after the last one that ends the trail are skipped", async function (assert) {
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @endsTrail={{true}} @label="Admin" @path="/admin" />
+        <DBreadcrumbsItem
+          @endsTrail={{true}}
+          @label="AI"
+          @path="/admin/features/ai"
+        />
+        <DBreadcrumbsItem @label="Models" @path="/admin/plugins/ai/models" />
+      </template>
+    );
+
+    assert.dom(".d-breadcrumbs__item").exists({ count: 2 });
+    assert
+      .dom(".d-breadcrumbs__item:last-child")
+      .hasText("AI")
+      .hasAttribute("aria-current", "page");
+  });
+
   test("separator is rendered on every item except the last", async function (assert) {
     await render(
       <template>

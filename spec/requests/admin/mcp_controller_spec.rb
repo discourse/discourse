@@ -7,6 +7,7 @@ describe Admin::McpController do
   before { sign_in(admin) }
 
   describe "#overview" do
+    # parity: mcp.index.overview.json
     it "reports approved OAuth client registrations" do
       get "/admin/mcp/overview.json"
 
@@ -17,6 +18,32 @@ describe Admin::McpController do
         I18n.t("mcp.admin.site_enabled"),
         I18n.t("mcp.admin.primitives_enabled"),
         I18n.t("mcp.admin.client_registered"),
+      )
+    end
+
+    # parity: mcp.index.overview.catalog.json
+    it "counts what is exposed and available, and ticks off that something is" do
+      search = DiscourseMcp.registry.find(:tool, "discourse_search")
+      McpPrimitive.create!(kind: "tool", identifier: search.identifier, enabled: true)
+      McpPrimitive.create!(kind: "tool", identifier: "from_a_removed_plugin", enabled: true)
+      McpPrimitive.create!(
+        kind: "tool",
+        identifier: "discourse_read_topic",
+        enabled: true,
+        emergency_blocked: true,
+      )
+
+      get "/admin/mcp/overview.json"
+
+      expect(response.parsed_body["catalog"]).to eq(
+        "tools" => 1,
+        "resources" => 0,
+        "prompts" => 0,
+        "schema_bytes" => JSON.generate(search.input_schema).bytesize,
+      )
+      expect(response.parsed_body["setup_checklist"]).to include(
+        "label" => I18n.t("mcp.admin.primitives_enabled"),
+        "complete" => true,
       )
     end
 
@@ -122,6 +149,7 @@ describe Admin::McpController do
   end
 
   describe "#update_access" do
+    # parity: mcp.access.update.json
     it "replaces the scopes for one group" do
       group = Fabricate(:group)
       McpGroupScope.create!(group: group, scope: "mcp:profile:read")
@@ -139,6 +167,7 @@ describe Admin::McpController do
       )
     end
 
+    # parity: mcp.access.unknown-scope
     it "rejects unknown scopes" do
       group = Fabricate(:group)
 
@@ -162,6 +191,7 @@ describe Admin::McpController do
       )
     end
 
+    # parity: mcp.access.moderator
     it "does not allow moderators to change group access" do
       group = Fabricate(:group)
       sign_in(moderator)
@@ -174,6 +204,7 @@ describe Admin::McpController do
   end
 
   describe "#destroy_access" do
+    # parity: mcp.access.destroy.json
     it "removes the scopes for one group" do
       group = Fabricate(:group)
       McpGroupScope.create!(group: group, scope: "mcp:profile:read")
@@ -195,6 +226,7 @@ describe Admin::McpController do
   end
 
   describe "#emergency_block" do
+    # parity: mcp.capabilities.block.json
     it "immediately blocks and unblocks a registered primitive" do
       params = { primitive_id: "tool:discourse_search", blocked: true }
 

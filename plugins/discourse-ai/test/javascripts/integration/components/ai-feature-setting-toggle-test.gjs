@@ -69,4 +69,20 @@ module("Integration | Component | AiFeatureSettingToggle", function (hooks) {
       .hasAria("checked", "false", "keeps the original state");
     assert.false(onChange.called, "does not refresh after a failed write");
   });
+
+  test("moves the feature's own switch too", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_bot_enabled: false };
+    pretender.put("/admin/site_settings/ai_bot_enabled", () => response({}));
+    const setting = { name: "ai_bot_enabled", value: false };
+
+    await render(
+      <template>
+        <AiFeatureSettingToggle @label="Enable chatbot" @setting={{setting}} />
+      </template>
+    );
+    await click(".ai-feature-setting-toggle");
+
+    assert.true(toggles.isOn("ai_bot_enabled"));
+  });
 });

@@ -8,6 +8,10 @@ describe "Admin Email Templates" do
 
   before { sign_in(admin) }
 
+  # parity: email.templates.edit
+  # parity: email.templates.preview
+  # parity: email.templates.multiple-keys-link
+  # parity: email.templates.interpolation-keys
   it "previews and saves Markdown-only templates, shows multi-subject and multi-body links, and lists interpolation keys" do
     email_templates_page.visit_template("user_notifications.account_exists")
 

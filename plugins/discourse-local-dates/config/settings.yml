@@ -3,9 +3,11 @@ plugins:
     default: "Etc/UTC"
     client: true
     area: "localization"
+    admin_level: advanced
   discourse_local_dates_email_format:
     default: "llll z"
     client: true
+    admin_level: advanced
   discourse_local_dates_enabled:
     default: true
     client: true
@@ -14,7 +16,9 @@ plugins:
     default: "LLL|LTS|LL|LLLL"
     client: true
     type: list
+    admin_level: advanced
   discourse_local_dates_default_timezones:
     default: "Europe/Paris|America/Los_Angeles"
     client: true
     type: list
+    admin_level: advanced

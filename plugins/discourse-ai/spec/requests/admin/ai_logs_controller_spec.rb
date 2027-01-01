@@ -64,6 +64,7 @@ RSpec.describe DiscourseAi::Admin::AiLogsController do
     expect(response.parsed_body["workflow"]).to eq("id" => workflow.id, "name" => workflow.name)
   end
 
+  # parity: plugin-ai.logs.outcomes
   it "keeps list and detail outcomes in parity and filters incomplete responses within successful requests" do
     records =
       [

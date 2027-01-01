@@ -7,9 +7,10 @@ export default <template>
   <div class="admin-controls">
     <nav>
       <ul class="nav nav-pills">
-        <li><LinkTo @model={{@controller.model}} @route="adminUser">{{dIcon
-              "angle-left"
-            }}
+        <li><LinkTo
+            @model={{@controller.model}}
+            @route={{@controller.userRoute}}
+          >{{dIcon "angle-left"}}
             &nbsp;{{@controller.model.username}}</LinkTo></li>
         <li><LinkTo @model="member" @route="adminUsersList.show">{{i18n
               "admin.user.trust_level_2_users"

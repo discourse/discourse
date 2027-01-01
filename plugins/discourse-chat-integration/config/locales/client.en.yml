@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            chat_integrations:
+              name: Chat integrations
+              description: Send updates to Slack, Teams, Telegram and more.
+          tabs:
+            chat_integrations:
+              providers:
+                name: Providers
+              settings:
+                name: Settings
       site_settings:
         categories:
           chat_integration: "Chat Integrations"
@@ -38,6 +50,9 @@ en:
         title: "Connect your chat platform"
         body: "Send notifications from Discourse to your team's chat. Choose a provider to get started."
       channels_title: "Channels"
+      provider_settings:
+        title: "Settings"
+        setup: "Connection"
       channels_description: "Configure channels for the %{provider} provider."
       no_channels: "No channels have been configured yet."
       channel_actions: "Channel actions"

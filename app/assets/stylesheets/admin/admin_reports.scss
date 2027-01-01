@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .admin-reports {
   .admin-report {
     width: 100%;
@@ -11,5 +13,12 @@
 
   .admin-report-chart .chart-canvas-container {
     height: clamp(200px, 50vh, 350px);
+  }
+}
+
+// Rows on narrow screens float their actions over the name's right edge.
+.admin-feature-reports .admin-report-dashboard-toggle .d-button-label {
+  @include viewport.until(md) {
+    display: none;
   }
 }

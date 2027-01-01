@@ -5,13 +5,37 @@ import scrollLock from "discourse/lib/scroll-lock";
 import { ADMIN_PANEL, MAIN_PANEL } from "discourse/lib/sidebar/panels";
 
 export default class AdminSidebarStateManager extends Service {
-  @service sidebarState;
+  @service commandCenter;
+  @service currentUser;
   @service header;
+  @service modal;
+  @service sidebarState;
 
   keywords = {};
 
   get modals() {
     return { adminSearch: AdminSearchModal };
+  }
+
+  // Today's admin search only answers admins.
+  get canSearch() {
+    return this.commandCenter.enabled || this.currentUser.admin;
+  }
+
+  get searchOpen() {
+    return this.commandCenter.enabled
+      ? this.commandCenter.isOpen
+      : this.modal.activeModal?.component === AdminSearchModal;
+  }
+
+  // The admin's search: in the command center once that's on.
+  toggleSearch() {
+    if (this.commandCenter.enabled) {
+      return this.commandCenter.toggle({ scope: "admin" });
+    }
+    return this.searchOpen
+      ? this.modal.close()
+      : this.modal.show(AdminSearchModal);
   }
 
   setLinkKeywords(link_name, keywords) {

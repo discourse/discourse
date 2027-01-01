@@ -155,6 +155,63 @@ RSpec.describe DiscourseAi::Admin::AiMcpServersController do
     end
   end
 
+  describe "PUT #update" do
+    fab!(:ai_mcp_server)
+
+    # parity: plugin-ai.mcp-servers.edit
+    it "updates the server and logs the change" do
+      put "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}.json",
+          params: {
+            ai_mcp_server: {
+              name: "Renamed",
+              enabled: false,
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["ai_mcp_server"]["name"]).to eq("Renamed")
+      expect(ai_mcp_server.reload).to have_attributes(name: "Renamed", enabled: false)
+      expect(UserHistory.where(custom_type: "update_ai_mcp_server").count).to eq(1)
+    end
+
+    # parity: plugin-ai.mcp-servers.edit.invalid
+    it "returns the validation errors and keeps the server unchanged" do
+      put "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}.json",
+          params: {
+            ai_mcp_server: {
+              name: "",
+            },
+          }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to be_present
+      expect(ai_mcp_server.reload.name).not_to eq("")
+    end
+  end
+
+  describe "DELETE #destroy" do
+    fab!(:ai_mcp_server)
+
+    # parity: plugin-ai.mcp-servers.delete
+    it "deletes the server and logs it" do
+      delete "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}.json"
+
+      expect(response.status).to eq(204)
+      expect(AiMcpServer.exists?(ai_mcp_server.id)).to eq(false)
+      expect(UserHistory.where(custom_type: "delete_ai_mcp_server").count).to eq(1)
+    end
+
+    # parity: plugin-ai.mcp-servers.access
+    it "returns 404 for a moderator" do
+      sign_in(Fabricate(:moderator))
+
+      delete "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}.json"
+
+      expect(response.status).to eq(404)
+      expect(AiMcpServer.exists?(ai_mcp_server.id)).to eq(true)
+    end
+  end
+
   describe "POST #test" do
     it "returns discovered tool metadata" do
       DiscourseAi::Mcp::Client

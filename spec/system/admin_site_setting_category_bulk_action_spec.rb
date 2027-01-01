@@ -9,6 +9,7 @@ describe "Admin Site Setting Category Bulk Action" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.category-bulk-action.prompts-about-unsaved-settings-navigating
   it "prompts about unsaved settings when navigating away" do
     page.visit("/admin/config/notifications")
 

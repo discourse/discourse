@@ -1,5 +1,5 @@
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
@@ -13,7 +13,7 @@ export default <template>
     @titleLabel={{i18n "admin.config.themes_and_components.title"}}
   >
     <:breadcrumbs>
-      <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
+      <AdminPageBreadcrumbs @route="adminConfig.customize" />
     </:breadcrumbs>
 
     <:tabs>

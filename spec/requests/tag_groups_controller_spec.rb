@@ -7,6 +7,7 @@ RSpec.describe TagGroupsController do
     fab!(:tag_group)
 
     describe "for a non staff user" do
+      # parity: tag-groups.access.non-staff
       it "is not accessible" do
         get "/tag_groups.json"
 
@@ -186,6 +187,7 @@ RSpec.describe TagGroupsController do
 
     before { sign_in(admin) }
 
+    # parity: tag-groups.api.create
     it "creates a tag group and logs the creation" do
       post "/tag_groups.json",
            params: {
@@ -274,6 +276,7 @@ RSpec.describe TagGroupsController do
 
     before { sign_in(admin) }
 
+    # parity: tag-groups.api.delete
     it "deletes the tag group and logs the deletion" do
       previous_value = TagGroupSerializer.new(tag_group).to_json(root: false)
 
@@ -303,6 +306,7 @@ RSpec.describe TagGroupsController do
 
     before { sign_in(admin) }
 
+    # parity: tag-groups.api.update
     it "updates the tag group and logs the change" do
       previous_value = TagGroupSerializer.new(tag_group).to_json(root: false)
 

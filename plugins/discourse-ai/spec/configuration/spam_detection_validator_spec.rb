@@ -19,10 +19,12 @@ RSpec.describe DiscourseAi::Configuration::SpamDetectionValidator do
   end
 
   context "when no moderation setting exists" do
+    # parity: plugin-ai.needs-setup.spam
     it "returns false if a moderation setting for spam does not exist" do
       expect(validator.valid_value?("t")).to eq(false)
     end
 
+    # parity: plugin-ai.needs-setup.spam.message
     it "returns an error message when no moderation setting exists" do
       expect(validator.error_message).to eq(
         I18n.t("discourse_ai.spam_detection.configuration_missing"),

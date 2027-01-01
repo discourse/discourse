@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { get } from "@ember/helper";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -19,15 +18,13 @@ const STATUS_LABELS = {
 };
 
 export default class ProblemCheckItem extends Component {
-  @service router;
-
   @action
   async ignore(tracker) {
     try {
       await ajax(`/admin/problem_checks/${tracker.id}/ignore.json`, {
         type: "PUT",
       });
-      this.router.refresh();
+      this.args.onChange?.();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -39,7 +36,7 @@ export default class ProblemCheckItem extends Component {
       await ajax(`/admin/problem_checks/${tracker.id}/watch.json`, {
         type: "PUT",
       });
-      this.router.refresh();
+      this.args.onChange?.();
     } catch (error) {
       popupAjaxError(error);
     }

@@ -19,6 +19,11 @@
     gap: 0.5em;
     align-items: center;
 
+    // Long labels don't fit side by side on phones
+    .admin-feature-item & {
+      flex-wrap: wrap;
+    }
+
     .btn {
       padding: 0.5em 1em;
 
@@ -109,6 +114,13 @@
       grid-template-columns: none;
       display: flex;
       flex-direction: column;
+    }
+
+    // Long headings make the tables wider than their cards on phones
+    .admin-feature-item & .admin-config-area-card__content {
+      @include viewport.until(md) {
+        overflow-x: auto;
+      }
     }
   }
 

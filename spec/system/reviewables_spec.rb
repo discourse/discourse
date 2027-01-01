@@ -41,6 +41,9 @@ describe "Reviewables" do
         review_page.select_bundled_action(short_reviewable, "post-agree_and_edit", bundle_index: 1)
       end
 
+      # parity: review.queue.actions.agree-and-edit
+      # parity: review.queue.claiming
+      # parity: review.queue.actions.disagree
       it "handles dismissing modals, discarding edits, disagreeing, and claiming with Agree and edit" do
         other_post = Fabricate(:post)
         other_reviewable =
@@ -175,6 +178,7 @@ describe "Reviewables" do
     fab!(:spammer_one, :user)
     fab!(:spammer_two, :user)
 
+    # parity: review.queue.actions.delete-spammer
     it "confirms deletion of the author of the reviewable that was acted on" do
       reviewables = {
         spammer_one =>
@@ -208,6 +212,7 @@ describe "Reviewables" do
     fab!(:suspect_reviewable) { Fabricate(:suspect_user_reviewable, target: suspect_user) }
     let(:rejection_reason_modal) { PageObjects::Modals::RejectReasonReviewable.new }
 
+    # parity: review.queue.actions.reject-user
     it "suspends a suspect user without deleting them and sends a rejection email on reject" do
       review_page.visit_reviewable(suspect_reviewable)
       review_page.select_bundled_action(suspect_reviewable, "user-suspend_user")
@@ -388,6 +393,29 @@ describe "Reviewables" do
     end
   end
 
+  describe "in the admin's Moderation › Review › Queue tab" do
+    fab!(:reviewable) { Fabricate(:reviewable_flagged_post, target: post, topic: post.topic) }
+
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "reviews flagged posts in place, with the filters in the tab's URL" do
+      visit("/admin/features/moderation/review/queue")
+
+      expect(page).to have_css(
+        ".admin-feature-tab__page-embed .review-item[data-reviewable-id='#{reviewable.id}']",
+      )
+
+      review_page.select_bundled_action(reviewable, "post-agree_and_hide", bundle_index: 1)
+
+      expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
+
+      visit("/admin/features/moderation/review/queue?status=reviewed")
+
+      expect(page).to have_current_path("/admin/features/moderation/review/queue?status=reviewed")
+      expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
+    end
+  end
+
   describe "when there is an unknown plugin reviewable" do
     fab!(:reviewable) { Fabricate(:reviewable_flagged_post, target: post) }
     fab!(:reviewable2, :reviewable)
@@ -397,6 +425,8 @@ describe "Reviewables" do
       reviewable2.update_columns(type: "UnknownSource", type_source: "unknown")
     end
 
+    # parity: review.queue.unknown-types.admin
+    # parity: review.queue.unknown-types.moderator
     it "informs admins and allows deleting them, but does not inform moderators" do
       sign_in(moderator)
 

@@ -22,7 +22,7 @@ const ProblemChecksList = <template>
     </thead>
     <tbody class="d-table__body">
       {{#each @problemChecks as |tracker|}}
-        <ProblemCheckItem @tracker={{tracker}} />
+        <ProblemCheckItem @onChange={{@onChange}} @tracker={{tracker}} />
       {{/each}}
     </tbody>
   </table>

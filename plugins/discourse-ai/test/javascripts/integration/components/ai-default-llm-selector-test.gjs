@@ -233,4 +233,23 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
 
     assert.dSelect(selector).hasPlaceholder("None");
   });
+
+  test("asks again which features still need setup", async function (assert) {
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_helper_enabled: false };
+    toggles.needsSetupReasons = { ai_helper_enabled: "Choose a model." };
+    pretender.put("/admin/site_settings/ai_default_llm_model", () =>
+      response({})
+    );
+    pretender.get("/admin/features/setup.json", () =>
+      response({ needs_setup: {} })
+    );
+
+    await render(<template><AiDefaultLlmSelector /></template>);
+    const selector = selectKit(".ai-configure-default-llm__setting .combo-box");
+    await selector.expand();
+    await selector.selectRowByValue("1");
+
+    assert.strictEqual(toggles.needsSetup("ai_helper_enabled"), undefined);
+  });
 });

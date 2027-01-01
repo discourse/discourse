@@ -1,0 +1,10 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: members
+  item: users
+  after: all-users
+  tab:
+    id: user-notes
+    toggle_setting: user_notes_enabled
+settings_tab: users/user-notes

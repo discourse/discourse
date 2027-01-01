@@ -1,0 +1,20 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: community
+  item: anniversaries
+  after: cake-day
+  tab:
+    id: rewind
+    upcoming_change: discourse_rewind_enabled
+redirects:
+- from: /admin/plugins/discourse-rewind
+  to: /admin/features/community/anniversaries/rewind
+- from: /admin/plugins/discourse-rewind/settings
+  to: /admin/features/community/anniversaries/rewind
+  settings: true
+  note: Rewind's only setting is its upcoming-change switch, which its tab shows.
+- from: /admin/features/community/rewind
+  to: /admin/features/community/anniversaries/rewind
+- from: /admin/features/community/rewind/settings
+  to: /admin/features/community/anniversaries/rewind

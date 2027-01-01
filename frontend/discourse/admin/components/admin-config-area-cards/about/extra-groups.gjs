@@ -9,6 +9,13 @@ import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
+const OWN_SETTINGS = [
+  "about_page_extra_groups",
+  "about_page_extra_groups_initial_members",
+  "about_page_extra_groups_order",
+  "about_page_extra_groups_show_description",
+];
+
 export default class AdminConfigAreasAboutExtraGroups extends Component {
   @service site;
   @service toasts;
@@ -31,10 +38,22 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     };
   }
 
-  get orderingOptions() {
-    return this.args.extraGroups.aboutPageExtraGroupsOrder.choices.map(
-      (ordering) => ({ id: ordering, name: ordering })
+  // The settings form's other settings in this card (e.g. the groups the
+  // About page leaves out) keep their settings list field.
+  get otherSettings() {
+    return (this.args.settings ?? []).filter(
+      (s) => !OWN_SETTINGS.includes(s.setting)
     );
+  }
+
+  get orderingOptions() {
+    const { choices } = this.args.form
+      ? this.args.settings.find(
+          (s) => s.setting === "about_page_extra_groups_order"
+        )
+      : this.args.extraGroups.aboutPageExtraGroupsOrder;
+
+    return choices.map((ordering) => ({ id: ordering, name: ordering }));
   }
 
   @action
@@ -66,10 +85,13 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
   }
 
   <template>
-    <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
-      <form.Field
-        @format="large"
-        @name="aboutPageExtraGroups"
+    {{#if @form}}
+      {{! Fields of the settings form that renders the card, named after the
+          settings; that form saves them. }}
+      <@form.Field
+        @format="max"
+        @name="about_page_extra_groups"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.extra_groups.groups"}}
         @type="custom"
         as |field|
@@ -96,47 +118,127 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
             />
           {{/if}}
         </field.Control>
-      </form.Field>
+      </@form.Field>
 
-      <form.Field
+      <@form.Field
         @description={{i18n
           "admin.config_areas.about.extra_groups.initial_members_description"
         }}
-        @format="large"
-        @name="aboutPageExtraGroupsInitialMembers"
+        @format="small"
+        @labelFormat="max"
+        @name="about_page_extra_groups_initial_members"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.extra_groups.initial_members"}}
         @type="input-number"
         @validation="required"
         as |field|
       >
         <field.Control />
-      </form.Field>
+      </@form.Field>
 
-      <form.Field
-        @format="large"
-        @name="aboutPageExtraGroupsOrder"
+      <@form.Field
+        @format="medium"
+        @name="about_page_extra_groups_order"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.extra_groups.order"}}
         @type="select"
         @validation="required"
         as |field|
       >
         <field.Control @options={{this.orderingOptions}} @variant="static" />
-      </form.Field>
+      </@form.Field>
 
-      <form.Field
-        @format="large"
-        @name="aboutPageExtraGroupsShowDescription"
+      <@form.Field
+        @format="max"
+        @name="about_page_extra_groups_show_description"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.extra_groups.show_description"}}
         @type="checkbox"
         as |field|
       >
         <field.Control />
-      </form.Field>
+      </@form.Field>
 
-      <form.Submit
-        @disabled={{@globalSavingStatus}}
-        @label="admin.config_areas.about.update"
-      />
-    </Form>
+      {{#each this.otherSettings as |setting|}}
+        <@field @setting={{setting}} />
+      {{/each}}
+    {{else}}
+      <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
+        <form.Field
+          @format="large"
+          @name="aboutPageExtraGroups"
+          @title={{i18n "admin.config_areas.about.extra_groups.groups"}}
+          @type="custom"
+          as |field|
+        >
+          <field.Control>
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectGroup
+                @describedBy={{field.describedBy}}
+                @disabled={{field.disabled}}
+                @id={{field.id}}
+                @invalid={{if field.error true false}}
+                @multiple={{true}}
+                @onChange={{field.set}}
+                @texts={{hash ariaLabel=field.title}}
+                @value={{field.value}}
+              />
+            {{else}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              <GroupChooser
+                @content={{this.site.groups}}
+                @onChange={{field.set}}
+                @value={{field.value}}
+              />
+            {{/if}}
+          </field.Control>
+        </form.Field>
+
+        <form.Field
+          @description={{i18n
+            "admin.config_areas.about.extra_groups.initial_members_description"
+          }}
+          @format="large"
+          @name="aboutPageExtraGroupsInitialMembers"
+          @title={{i18n
+            "admin.config_areas.about.extra_groups.initial_members"
+          }}
+          @type="input-number"
+          @validation="required"
+          as |field|
+        >
+          <field.Control />
+        </form.Field>
+
+        <form.Field
+          @format="large"
+          @name="aboutPageExtraGroupsOrder"
+          @title={{i18n "admin.config_areas.about.extra_groups.order"}}
+          @type="select"
+          @validation="required"
+          as |field|
+        >
+          <field.Control @options={{this.orderingOptions}} @variant="static" />
+        </form.Field>
+
+        <form.Field
+          @format="large"
+          @name="aboutPageExtraGroupsShowDescription"
+          @title={{i18n
+            "admin.config_areas.about.extra_groups.show_description"
+          }}
+          @type="checkbox"
+          as |field|
+        >
+          <field.Control />
+        </form.Field>
+
+        <form.Submit
+          @disabled={{@globalSavingStatus}}
+          @label="admin.config_areas.about.update"
+        />
+      </Form>
+    {{/if}}
   </template>
 }

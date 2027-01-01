@@ -10,6 +10,13 @@ describe "Admin Badges Page" do
 
   before { sign_in(current_user) }
 
+  # parity: badges.edit.system-fields-locked
+  # parity: badges.pbc.site-text-links
+  # parity: badges.create
+  # parity: badges.edit.image
+  # parity: badges.edit.icon
+  # parity: badges.list.filter
+  # parity: badges.delete
   it "filters, displays, updates, creates, and deletes badges" do
     badges_page.visit_page
 
@@ -53,6 +60,11 @@ describe "Admin Badges Page" do
     expect(form.container("long_description")).to have_content(
       Nokogiri::HTML5.fragment(autobiographer.long_description).text.strip,
     )
+    %w[name description long_description].each do |field|
+      expect(form.container(field)).to have_css(
+        "a[href='/admin/customize/site_texts?q=badges.autobiographer.#{field}']",
+      )
+    end
 
     badges_page.upload_image("logo.jpg").submit_form
 
@@ -105,6 +117,8 @@ describe "Admin Badges Page" do
 
     before { SiteSetting.enable_badge_sql = true }
 
+    # parity: badges.sql
+    # parity: badges.sql.trigger
     it "shows the sql section on new badges and doesn't override a trigger of 0" do
       badges_page.new_page.fill_query("a query")
 
@@ -122,6 +136,7 @@ describe "Admin Badges Page" do
 
     before { SiteSetting.enable_new_reordering_controls = true }
 
+    # parity: badges.groupings.system-locked
     it "draws edit and remove only on the groupings that accept them" do
       badges_page.visit_page(Badge::Autobiographer).edit_groupings
 

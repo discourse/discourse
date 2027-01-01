@@ -9,8 +9,4 @@ export default class AdminLogsScreenedIpAddressesRoute extends DiscourseRoute {
       this.transitionTo("adminLogs.staffActionLogs");
     }
   }
-
-  setupController() {
-    return this.controllerFor("adminLogs.screenedIpAddresses").show();
-  }
 }

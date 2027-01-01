@@ -1,0 +1,47 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: workflows/settings
+features:
+- section: community
+  after: assign
+  item:
+    id: workflows
+    icon: code-branch
+    current_href: /admin/plugins/discourse-workflows
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
+  - id: workflows
+    route: adminPlugins.show.discourse-workflows
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: executions
+    route: adminPlugins.show.discourse-workflows-executions
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: variables
+    route: adminPlugins.show.discourse-workflows-variables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: credentials
+    route: adminPlugins.show.discourse-workflows-credentials
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: data-tables
+    route: adminPlugins.show.discourse-workflows-data-tables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: templates
+    route: adminPlugins.show.discourse-workflows-templates
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: settings
+    # Leads the settings; with Workflows off this tab is all its page has.
+    upcoming_change: enable_discourse_workflows

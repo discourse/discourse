@@ -13,6 +13,7 @@ discourse_zendesk:
     type: group_list
     list_type: compact
     default: "1|2"
+    admin_level: advanced
   zendesk_jobs_api_token:
     default: ""
     secret: true
@@ -20,25 +21,32 @@ discourse_zendesk:
     default: ""
   zendesk_oauth_client_id:
     default: ""
+    admin_level: advanced
   zendesk_oauth_client_secret:
     default: ""
     secret: true
+    admin_level: advanced
   zendesk_autogenerate_all_categories:
     default: false
+    admin_level: advanced
   zendesk_autogenerate_categories:
     type: category_list
     client: false
     default: ""
   zendesk_job_push_all_posts:
     default: true
+    admin_level: advanced
   zendesk_job_push_only_author_posts:
     default: false
+    admin_level: advanced
   sync_comments_from_zendesk:
     default: false
   zendesk_incoming_webhook_token:
     default: ""
     secret: true
+    admin_level: advanced
   zendesk_tags:
     type: list
     client: false
     default: ""
+    admin_level: advanced

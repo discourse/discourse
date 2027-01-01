@@ -205,6 +205,7 @@ acceptance("Design wizard - admin launch", function (needs) {
     await click(".dialog-footer .btn-primary");
   });
 
+  // parity: appearance.pbc.design-wizard-launch
   test("the wizard can be minimized and a new run opens expanded", async function (assert) {
     await visit("/admin");
     await click(APPEARANCE_LAUNCH_BUTTON);

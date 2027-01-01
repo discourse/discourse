@@ -1,7 +1,7 @@
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import AdminWatchedWordsActionNav from "discourse/admin/components/admin-watched-words-action-nav";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DButton from "discourse/ui-kit/d-button";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -15,10 +15,10 @@ export default <template>
     @titleLabel={{i18n "admin.config.watched_words.title"}}
   >
     <:breadcrumbs>
-      <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      <DBreadcrumbsItem
+      <AdminPageBreadcrumbs
         @label={{i18n "admin.config.watched_words.title"}}
         @path="/admin/customize/watched_words"
+        @route="adminWatchedWords"
       />
     </:breadcrumbs>
   </DPageHeader>
@@ -51,10 +51,12 @@ export default <template>
 
     <div
       class="admin-nav pull-left"
-      {{didInsert @controller.subscribe}}
-      {{willDestroy @controller.unsubscribe}}
+      {{didInsert @controller.state.subscribe}}
+      {{willDestroy @controller.state.unsubscribe}}
     >
-      <AdminWatchedWordsActionNav @items={{@controller.filteredWatchedWords}} />
+      <AdminWatchedWordsActionNav
+        @items={{@controller.state.filteredWatchedWords}}
+      />
     </div>
 
     <div class="admin-detail pull-left watched-words-detail">

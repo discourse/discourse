@@ -9,9 +9,24 @@ describe "AI Tool List Editor Dropdown" do
     sign_in(admin)
   end
 
+  it "opens the image generation presets from a link, with the button in the page header" do
+    SiteSetting.admin_new_navigation = true
+    Fabricate(:ai_tool)
+
+    visit "/admin/plugins/discourse-ai/ai-tools?presetCategory=image_generation"
+
+    expect(page).to have_css(".d-page-header .ai-tool-list-editor__new-button.-expanded")
+    expect(page).to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
+  end
+
+  # parity: plugin-ai.tools.list.presets
+  # parity: plugin-ai.tools.list.description
   it "organizes image generation presets by provider and lets the admin return to the main menu" do
     visit "/admin/plugins/discourse-ai/ai-tools"
     expect(page).to have_content("Tools")
+    expect(page).to have_css(
+      ".d-page-subheader__learn-more a[href='https://meta.discourse.org/t/ai-bot-custom-tools/314103']",
+    )
 
     find(".ai-tool-list-editor__new-button").click
     tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
@@ -126,6 +141,7 @@ describe "AI Tool List Editor Dropdown" do
     expect(tool_menu).to have_css(".btn[data-option='empty_tool']")
   end
 
+  # parity: plugin-ai.tools.mcp-server.new
   it "displays credential name after creating a new secret and saving an MCP server" do
     DiscourseAi::Mcp::ToolRegistry.stubs(:tool_definitions_for).returns([])
 

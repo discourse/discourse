@@ -65,6 +65,16 @@ RSpec.describe Admin::Config::SiteSettingsController do
         expect(response.parsed_body["site_settings"].pluck("has_history")).to eq([nil, nil])
       end
 
+      it "returns the default locale by name, only when asked for" do
+        names = ->(*filter) do
+          get "/admin/config/site_settings.json", params: { filter_names: filter }
+          response.parsed_body["site_settings"].map { _1["setting"] }
+        end
+
+        expect(names.("default_locale", "title")).to contain_exactly("default_locale", "title")
+        expect(names.("title")).to eq(["title"])
+      end
+
       it "includes setting history flags in one query when filtered by plugin" do
         plugins = Discourse.plugins_by_name.merge("test-plugin" => Plugin::Instance.new)
         plugin_settings =
@@ -91,6 +101,19 @@ RSpec.describe Admin::Config::SiteSettingsController do
         expect(queries.grep(/\bFROM "?user_histories\b/i).size).to eq(1)
       end
 
+      # parity: plugins.show.settings.disabled
+      it "returns the settings of a plugin that is off" do
+        plugin = Plugin::Instance.new
+        plugin.stubs(:enabled?).returns(false)
+        Discourse.stubs(:plugins_by_name).returns("off-plugin" => plugin)
+        SiteSetting.stubs(:plugins).returns(title: "off-plugin")
+
+        get "/admin/config/site_settings.json", params: { plugin: "off-plugin" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["site_settings"].pluck("setting")).to eq(["title"])
+      end
+
       it "returns site settings by area" do
         get "/admin/config/site_settings.json", params: { filter_area: "flags" }
         expect(response.status).to eq(200)
@@ -111,6 +134,17 @@ RSpec.describe Admin::Config::SiteSettingsController do
             tl4_additional_flags_per_day_multiplier
           ],
         )
+      end
+
+      # parity: localization.default-locale
+      it "returns the default locale with the localization area, though no settings file lists it" do
+        names = ->(area) do
+          get "/admin/config/site_settings.json", params: { filter_area: area }
+          response.parsed_body["site_settings"].map { _1["setting"] }
+        end
+
+        expect(names.("localization")).to include("default_locale", "allowed_user_locales")
+        expect(names.("flags")).not_to include("default_locale")
       end
 
       it "returns only admin API key settings for the api_keys area" do

@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import EditBadgeGroupingsModal from "discourse/admin/components/modal/edit-badge-groupings";
 import EditBadgeGroupingsModalReorderable from "discourse/admin/components/modal/edit-badge-groupings-reorderable";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
@@ -43,10 +43,10 @@ export default class AdminBadges extends Component {
         @titleLabel={{i18n "admin.config.badges.title"}}
       >
         <:breadcrumbs>
-          <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-          <DBreadcrumbsItem
+          <AdminPageBreadcrumbs
             @label={{i18n "admin.config.badges.title"}}
             @path="/admin/badges"
+            @route="adminBadges"
           />
         </:breadcrumbs>
         <:actions as |actions|>

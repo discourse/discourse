@@ -1,0 +1,1223 @@
+# The new admin navigation's map (behind the admin_new_navigation upcoming
+# change): its sections, the groups the sidebar's Features section links to,
+# the features hidden from their section's page, and core's features with
+# their tabs. Plugins add theirs in their own config/admin_features.yml with
+# the same `features:` / `tabs:` shape (Plugin::Instance#admin_features).
+# Edit it directly; AdminFeatures.core loads it.
+#
+# Tabs take the keys plugins' tabs take, plus `covers`/`details` (routes it
+# highlights; with `details_for`, only for models with that flag, as a
+# component's page is a theme's), `requires_setting` (only while that setting
+# is on) and `requires_user` (only for a current user with that flag). A tab
+# shows the settings placed on it with `admin_tab` in site_settings.yml.
+# `toggle_setting` names the setting that switches a feature or tab on.
+# `link_card` shows a card with a button to a page outside the admin (`href`,
+# `description` and `label` translation keys).
+# `upcoming_change` names the upcoming change whose switch the tab's card
+# shows (its setting is hidden, so no settings list would show it).
+# `replaces_page` makes a tab with a `route` stand in for the page it opens:
+# the tab shows its settings without a button to that page, and a
+# `redirects` entry sends the page's URL to the tab.
+# `groups` puts a simple form's settings in named cards, in order (`id`, its
+# `settings`); the tab's other settings follow in a card without a title.
+# Card headings: `admin_js.admin.new_navigation.settings_form.groups.<id>`.
+#
+# Names and descriptions are strings looked up by id:
+# `admin_js.admin.new_navigation.registry.{sections,items,tabs}…`.
+sections:
+- id: appearance
+  icon: paintbrush
+- id: moderation
+  icon: shield-halved
+- id: login-and-authentication
+  icon: right-to-bracket
+- id: spaces
+  icon: layer-group
+- id: community
+  icon: comments
+- id: members
+  icon: users
+- id: site
+  icon: globe
+- id: monetization
+  icon: coins
+- id: analytics
+  icon: chart-line
+- id: ai
+  icon: wand-magic-sparkles
+- id: integrations
+  icon: plug
+- id: developers
+  icon: code
+- id: advanced
+  icon: screwdriver-wrench
+groups:
+- id: appearance
+  entries:
+  - section: appearance
+- id: community
+  entries:
+  - section: moderation
+    card: true
+  - section: login-and-authentication
+    card: true
+  - section: spaces
+    card: true
+  - section: community
+- id: members
+  entries:
+  - section: members
+- id: site
+  entries:
+  - section: site
+  - section: monetization
+    card: true
+    after: security
+- id: analytics
+  entries:
+  - section: analytics
+- id: ai
+  entries:
+  - section: ai
+    card: true
+- id: integrations
+  entries:
+  - section: integrations
+- id: developers
+  entries:
+  - section: developers
+- id: advanced
+  entries:
+  - section: advanced
+hidden:
+- dashboard
+- updates
+- manage-account
+- support
+features:
+- section: appearance
+  item:
+    id: themes-and-components
+    icon: paintbrush
+  tabs:
+  - id: themes
+    route: adminConfig.customize.themes
+    details:
+    - adminCustomizeThemes
+  - id: components
+    route: adminConfig.customize.components
+    details:
+    - adminCustomizeThemes
+    details_for: component
+  - id: theme-site-settings
+    route: adminConfig.customize.themeSiteSettings
+- section: appearance
+  item:
+    id: setup-wizard
+    icon: wand-magic
+  tabs:
+  - id: setup-wizard
+    href: "/wizard"
+    requires_user: can_run_setup_wizard
+    link_card:
+      href: "/wizard"
+      description: admin.new_navigation.setup_wizard.description
+      label: admin.new_navigation.setup_wizard.open
+  - id: design-wizard
+    requires_user: can_run_design_wizard
+- section: appearance
+  item:
+    id: branding
+    icon: palette
+  tabs:
+  - id: logo
+    covers:
+    - adminConfig.logo
+  - id: mobile
+  - id: email-and-social
+  - id: fonts
+    route: adminConfig.fonts
+  - id: color-palettes
+    route: adminConfig.colorPalettes
+    details:
+    - adminColorPalette
+- section: appearance
+  item:
+    id: interface-and-layout
+    icon: table-cells
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.interface
+    groups:
+    - id: homepage
+      settings:
+      - default_homepage
+      - top_menu
+      - categories_topics
+    - id: header_and_colors
+      settings:
+      - short_title
+      - interface_color_selector
+      - enable_welcome_banner
+  - id: navigation
+    covers:
+    - adminConfig.navigation.settings
+    groups:
+    - id: sidebar
+      settings:
+      - navigation_menu
+      - default_navigation_menu_categories
+      - default_navigation_menu_tags
+      - default_sidebar_show_count_of_new_items
+    - id: mobile_footer
+      settings:
+      - mobile_footer_navigation_tabs
+  - id: welcome-banner
+    route: adminConfig.adminWelcomeBanner
+- section: moderation
+  item:
+    id: review
+    icon: flag
+    moderator: true
+  tabs:
+  - id: queue
+    route: review
+    moderator: true
+  - id: settings
+    route: review.settings
+- section: moderation
+  item:
+    id: logs-and-screening
+    icon: user-shield
+    moderator: true
+  tabs:
+  - id: staff-actions
+    route: adminLogs.staffActionLogs
+    covers:
+    - adminLogs
+    moderator: true
+  - id: screened-emails
+    route: adminLogs.screenedEmails
+    moderator: true
+    requires_user: can_see_emails
+  - id: screened-ips
+    route: adminLogs.screenedIpAddresses
+    moderator: true
+    requires_user: can_see_ip
+  - id: screened-urls
+    route: adminLogs.screenedUrls
+    moderator: true
+  - id: search-logs
+    route: adminSearchLogs
+    moderator: true
+- section: moderation
+  item:
+    id: moderation
+    icon: gavel
+  tabs:
+  - id: flags
+    route: adminConfig.flags.index
+    covers:
+    - adminConfig.flags
+    details:
+    - adminFlag
+    - adminFlagNew
+  - id: settings
+    covers:
+    - adminConfig.flags.settings
+- section: moderation
+  item:
+    id: watched-words
+    icon: eye
+    moderator: true
+  tabs:
+  - id: block
+    route: adminWatchedWords.action
+    route_models:
+    - block
+    covers:
+    - adminWatchedWords
+    moderator: true
+  - id: censor
+    route: adminWatchedWords.action
+    route_models:
+    - censor
+    moderator: true
+  - id: require-approval
+    route: adminWatchedWords.action
+    route_models:
+    - require_approval
+    moderator: true
+  - id: flag
+    route: adminWatchedWords.action
+    route_models:
+    - flag
+    moderator: true
+  - id: replace
+    route: adminWatchedWords.action
+    route_models:
+    - replace
+    moderator: true
+  - id: link
+    route: adminWatchedWords.action
+    route_models:
+    - link
+    moderator: true
+  - id: tag
+    route: adminWatchedWords.action
+    route_models:
+    - tag
+    moderator: true
+  - id: silence
+    route: adminWatchedWords.action
+    route_models:
+    - silence
+    moderator: true
+- section: moderation
+  item:
+    id: trust-levels
+    icon: user-shield
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.trustLevels.settings
+    groups:
+    - id: starting_level
+      settings:
+      - default_trust_level
+      - default_invitee_trust_level
+    - id: promotion_requirements
+      settings:
+      - tl1_requires_read_posts
+      - tl2_requires_days_visited
+      - tl3_requires_days_visited
+      - tl3_promotion_min_duration
+    - id: promotion_messages
+      settings:
+      - send_tl1_welcome_message
+      - send_tl2_promotion_message
+- section: moderation
+  item:
+    id: spam
+    icon: robot
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.spam.settings
+    groups:
+    - id: links
+      settings:
+      - add_rel_nofollow_to_user_content
+      - newuser_spam_host_threshold
+      - allowed_spam_host_domains
+    - id: new_accounts
+      settings:
+      - max_new_accounts_per_registration_ip
+      - auto_silence_fast_typers_on_first_post
+    - id: flagged_posts
+      settings:
+      - hide_post_sensitivity
+- section: login-and-authentication
+  item:
+    id: sign-up-and-login
+    icon: unlock
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.login
+    - adminConfig.login.settings
+    groups:
+    - id: who_can_join
+      settings:
+      - allow_new_registrations
+      - invite_only
+      - must_approve_users
+      - login_required
+    - id: how_people_log_in
+      settings:
+      - enable_local_logins
+      - enable_local_logins_via_email
+      - allow_passkeys_for_2fa
+      - enforce_second_factor
+    - id: email_domains
+      settings:
+      - blocked_email_domains
+      - allowed_email_domains
+      - auto_approve_email_domains
+- section: login-and-authentication
+  item:
+    id: discourse-id
+    icon: id-card
+  tabs:
+  - id: settings
+    route: adminConfig.login.discourse-id
+- section: login-and-authentication
+  item:
+    id: social-login
+    icon: user-group
+  tabs:
+  - id: discord
+    toggle_setting: enable_discord_logins
+    covers:
+    - adminConfig.login.authenticators
+    groups:
+    - id: credentials
+      settings:
+      - discord_client_id
+      - discord_secret
+  - id: facebook
+    toggle_setting: enable_facebook_logins
+    groups:
+    - id: credentials
+      settings:
+      - facebook_app_id
+      - facebook_app_secret
+  - id: github
+    toggle_setting: enable_github_logins
+    groups:
+    - id: credentials
+      settings:
+      - github_client_id
+      - github_client_secret
+  - id: google
+    toggle_setting: enable_google_oauth2_logins
+    groups:
+    - id: credentials
+      settings:
+      - google_oauth2_client_id
+      - google_oauth2_client_secret
+    - id: hosted_domain
+      settings:
+      - google_oauth2_hd
+      - google_oauth2_hd_groups
+      - google_oauth2_hd_groups_allowed
+      - google_oauth2_hd_groups_service_account_admin_email
+      - google_oauth2_hd_groups_service_account_json
+  - id: linkedin
+    toggle_setting: enable_linkedin_oidc_logins
+    groups:
+    - id: credentials
+      settings:
+      - linkedin_oidc_client_id
+      - linkedin_oidc_client_secret
+  - id: twitter
+    toggle_setting: enable_twitter_logins
+    groups:
+    - id: credentials
+      settings:
+      - twitter_consumer_key
+      - twitter_consumer_secret
+- section: login-and-authentication
+  item:
+    id: single-sign-on
+    icon: key
+  tabs:
+  - id: discourseconnect
+    toggle_setting: enable_discourse_connect
+    covers:
+    - adminConfig.login.discourseconnect
+    groups:
+    - id: discourse_connect_client
+      settings:
+      - discourse_connect_url
+      - discourse_connect_secret
+      - discourse_connect_overrides_groups
+    - id: discourse_connect_provider
+      settings:
+      - enable_discourse_connect_provider
+      - discourse_connect_provider_secrets
+- section: spaces
+  item:
+    id: discussion
+    icon: comment-dots
+  tabs:
+  - id: posting
+    covers:
+    - adminConfig.content
+    - adminConfig.content.sharing
+    - adminConfig.content.postsAndTopics
+    - adminConfig.content.statsAndThresholds
+    groups:
+    - id: topics
+      settings:
+      - min_topic_title_length
+      - max_topic_title_length
+      - allow_uncategorized_topics
+      - topic_featured_link_enabled
+      - auto_close_topics_post_count
+    - id: posts
+      settings:
+      - min_post_length
+      - max_post_length
+    - id: mentions_and_edits
+      settings:
+      - enable_mentions
+      - here_mention
+      - post_edit_time_limit
+      - edit_history_visible_to_public
+    - id: reading
+      settings:
+      - suggested_topics
+      - nested_replies_enabled
+    - id: sharing
+      settings:
+      - share_links
+      - enable_page_publishing
+  - id: categories
+    route: adminConfig.categoryManagement.type
+    route_models:
+    - all
+    covers:
+    - adminConfig.categoryManagement
+  - id: category-settings
+    covers:
+    - adminConfig.content.categoriesAndTags
+    - adminConfig.categoryManagement.settings
+  - id: tags
+    href: "/tag_groups"
+    covers:
+    - adminConfig.content.categoriesAndTags
+- section: community
+  item:
+    id: composer
+    icon: pen-to-square
+  tabs:
+  - id: formatting
+    groups:
+    - id: text_formatting
+      settings:
+      - details_enabled
+      - spoiler_enabled
+      - enable_markdown_footnotes
+      - checklist_enabled
+    - id: rich_content
+      settings:
+      - discourse_math_enabled
+      - discourse_graphviz_enabled
+      - discourse_local_dates_enabled
+      - lazy_videos_enabled
+  - id: form-templates
+    route: adminCustomizeFormTemplates
+    details:
+    - adminFormTemplateEdit
+    - adminFormTemplateNew
+    - adminFormTemplateTranslations
+    requires_setting: enable_form_templates
+- section: community
+  item:
+    id: emoji-and-reactions
+    icon: face-grin-hearts
+  tabs:
+  - id: emoji
+    route: adminEmojis
+    covers:
+    - adminEmojis.settings
+    details:
+    - adminEmojiNew
+    - adminEmojiImport
+    toggle_setting: enable_emoji
+  - id: gifs
+    covers:
+    - adminConfig.gifs.settings
+    toggle_setting: enable_gifs
+    groups:
+    - id: provider
+      settings:
+      - klipy_api_key
+      - klipy_content_filter
+      - klipy_country
+      - klipy_locale
+    - id: results
+      settings:
+      - klipy_file_detail
+      - klipy_max_results_limit
+      - klipy_limit_infinite_search_results
+- section: community
+  item:
+    id: uploads-and-previews
+    icon: file-image
+  tabs:
+  - id: files
+    covers:
+    - adminConfig.files.settings
+    groups:
+    - id: sizes_and_types
+      settings:
+      - max_image_size_kb
+      - max_attachment_size_kb
+      - authorized_extensions
+      - authorized_extensions_for_staff
+    - id: images
+      settings:
+      - download_remote_images_to_local
+      - block_hotlinked_media
+      - strip_image_metadata
+      - default_avatars
+    - id: storage
+      settings:
+      - enable_s3_uploads
+      - s3_upload_bucket
+      - s3_cdn_url
+      - secure_uploads
+  - id: onebox
+    covers:
+    - adminConfig.onebox.settings
+    groups:
+    - id: links
+      settings:
+      - blocked_onebox_domains
+      - max_oneboxes_per_post
+      - allowed_inline_onebox_domains
+      - enable_inline_onebox_on_all_domains
+    - id: credentials
+      settings:
+      - facebook_app_access_token
+      - github_onebox_access_tokens
+- section: members
+  item:
+    id: users
+    icon: users
+    moderator: true
+  tabs:
+  - id: all-users
+    route: adminUsersList.show
+    route_models:
+    - active
+    covers:
+    - adminUsers
+    - adminUsersList.show
+    details:
+    - adminUser
+    - adminUserPage
+    - adminUserTl3Requirements
+    - adminUserBadges
+    - adminBotsNew
+    - adminBotNew
+    moderator: true
+  - id: settings
+    covers:
+    - adminUsers.settings
+    groups:
+    - id: usernames_and_names
+      settings:
+      - min_username_length
+      - username_change_period
+      - enable_names
+      - full_name_requirement
+    - id: accounts
+      settings:
+      - min_password_length
+      - email_editable
+      - invite_expiry_days
+      - allow_anonymous_mode
+    - id: profiles
+      settings:
+      - enable_user_directory
+      - hide_user_profiles_from_public
+      - enable_user_status
+- section: members
+  item:
+    id: groups
+    icon: user-group
+    moderator: true
+  tabs:
+  - id: all-groups
+    route: adminGroups
+    moderator: true
+  - id: group-permissions
+    covers:
+    - adminConfig.groupPermissions.settings
+    groups:
+    - id: topics
+      settings:
+      - create_topic_allowed_groups
+      - personal_message_enabled_groups
+      - shared_drafts_allowed_groups
+    - id: posts
+      settings:
+      - edit_post_allowed_groups
+      - whispers_allowed_groups
+      - here_mention_allowed_groups
+      - post_links_allowed_groups
+      - embedded_media_post_allowed_groups
+    - id: tags
+      settings:
+      - create_tag_allowed_groups
+      - tag_topic_allowed_groups
+    - id: accounts
+      settings:
+      - uploaded_avatars_allowed_groups
+      - invite_allowed_groups
+    - id: moderators
+      settings:
+      - enable_category_group_moderation
+  - id: settings
+    covers:
+    - adminGroups.settings
+- section: members
+  item:
+    id: invites
+    icon: paper-plane
+  tabs:
+  - id: invites
+    stub: true
+- section: members
+  item:
+    id: user-fields
+    icon: user-pen
+  tabs:
+  - id: user-fields
+    route: adminUserFields
+    details:
+    - adminUserFieldEdit
+    - adminUserFieldNew
+- section: members
+  item:
+    id: badges
+    icon: certificate
+    toggle_setting: enable_badges
+  tabs:
+  - id: badges
+    route: adminBadges
+    details:
+    - adminBadge
+    - adminBadgeAward
+  - id: settings
+    covers:
+    - adminBadges.settings
+- section: site
+  item:
+    id: about-your-site
+    icon: circle-info
+  tabs:
+  - id: community
+    covers:
+    - adminConfig.about
+    groups:
+    - id: about
+      component: about-general
+      required:
+      - title
+      settings:
+      - title
+      - site_description
+      - extended_site_description
+      - short_site_description
+      - about_banner_image
+    - id: team
+      component: about-extra-groups
+      description: admin.config_areas.about.team_description
+      required:
+      - about_page_extra_groups_order
+      settings:
+      - about_page_extra_groups
+      - about_page_extra_groups_initial_members
+      - about_page_extra_groups_order
+      - about_page_extra_groups_show_description
+      - about_page_hidden_groups
+  - id: organization
+    groups:
+    - id: your_organization
+      component: about-your-organization
+      description: admin.config_areas.about.your_organization_description
+      settings:
+      - company_name
+      - company_url
+    - id: contact
+      component: about-contact-information
+      settings:
+      - community_owner
+      - contact_email
+      - contact_url
+      - site_contact_username
+      - site_contact_group_name
+  - id: legal
+    covers:
+    - adminConfig.legal.settings
+    groups:
+    - id: policy_pages
+      settings:
+      - tos_url
+      - privacy_policy_url
+      - faq_url
+    - id: privacy
+      settings:
+      - log_anonymizer_details
+      - display_eu_visitor_stats
+  - id: site-admin
+    covers:
+    - adminConfig.siteAdmin
+    groups:
+    - id: site_notice
+      settings:
+      - global_notice
+    - id: discourse_updates
+      settings:
+      - version_checks
+      - new_version_emails
+    - id: sharing_with_discourse
+      settings:
+      - share_anonymized_statistics
+      - include_in_discourse_discover
+      - enable_powered_by_discourse
+  - id: advanced
+    advanced: true
+- section: site
+  item:
+    id: domain
+    icon: link
+  tabs:
+  - id: domain
+    stub: true
+- section: site
+  item:
+    id: tracking-and-seo
+    icon: chart-pie
+  tabs:
+  - id: analytics
+    covers:
+    - adminAnalytics
+    groups:
+    - id: google_analytics
+      settings:
+      - ga_version
+      - ga_universal_tracking_code
+      - gtm_container_id
+  - id: search-engines
+    groups:
+    - id: indexing
+      settings:
+      - allow_index_in_robots_txt
+      - enable_sitemap
+      - google_site_verification_token
+      - exclude_rel_nofollow_domains
+  - id: crawlers
+  - id: permalinks
+    route: adminPermalinks
+    covers:
+    - adminPermalinks.settings
+    details:
+    - adminPermalink
+    - adminPermalinkNew
+  - id: robots-txt
+    route: adminCustomizeRobotsTxt
+- section: site
+  item:
+    id: user-defaults
+    icon: circle-user
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.userDefaults.settings
+    groups:
+    - id: email
+      settings:
+      - default_email_digest_frequency
+      - default_email_level
+      - default_email_messages_level
+      - default_email_mailing_list_mode
+    - id: privacy
+      settings:
+      - default_hide_profile
+      - default_hide_presence
+    - id: tags
+      settings:
+      - default_tags_watching
+      - default_tags_muted
+    - id: interface
+      settings:
+      - default_other_external_links_in_new_tab
+      - default_title_count_mode
+- section: site
+  item:
+    id: notifications
+    icon: bell
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.notifications.settings
+    groups:
+    - id: push_notifications
+      settings:
+      - push_notifications_prompt
+      - enable_desktop_push_notifications
+      - push_notifications_icon
+    - id: mentions_and_edits
+      settings:
+      - max_mentions_per_post
+      - max_users_notified_per_group_mention
+      - disable_system_edit_notifications
+- section: site
+  item:
+    id: localization
+    icon: globe
+  tabs:
+  - id: languages
+    covers:
+    - adminConfig.localization.settings
+    groups:
+    - id: member_languages
+      settings:
+      - default_locale
+      - allowed_user_locales
+      - set_locale_from_accept_language_header
+      - support_mixed_text_direction
+    - id: translated_content
+      settings:
+      - content_localization_enabled
+      - content_localization_supported_locales
+      - content_localization_language_switcher
+    - id: usernames
+      settings:
+      - unicode_usernames
+  - id: site-texts
+    route: adminSiteText
+    details:
+    - adminSiteTextEdit
+- section: site
+  item:
+    id: search
+    icon: magnifying-glass
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.search.settings
+    groups:
+    - id: who_can_search
+      settings:
+      - allow_anonymous_search
+      - min_search_term_length
+    - id: results
+      settings:
+      - search_experience
+      - search_default_sort_order
+      - search_ignore_accents
+    - id: logging
+      settings:
+      - log_search_queries
+- section: site
+  item:
+    id: security
+    icon: lock
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.security.settings
+    groups:
+    - id: site_security
+      settings:
+      - force_https
+      - content_security_policy
+      - cors_origins
+      - allowed_iframes
+      - use_admin_ip_allowlist
+    - id: moderators
+      settings:
+      - moderators_manage_categories
+      - moderators_view_emails
+      - moderators_change_trust_levels
+- section: site
+  item:
+    id: email-settings
+    icon: gear
+  tabs:
+  - id: settings
+    covers:
+    - adminEmail
+    groups:
+    - id: sender
+      settings:
+      - notification_email
+      - email_site_title
+      - email_prefix
+    - id: sending
+      settings:
+      - disable_emails
+      - max_emails_per_day_per_user
+      - unsubscribe_via_email
+    - id: digests
+      settings:
+      - disable_digest_emails
+      - digest_topics
+    - id: colors
+      settings:
+      - email_accent_bg_color
+      - email_link_color
+  - id: server
+    route: adminEmail.serverSettings
+  - id: incoming
+  - id: appearance
+    route: adminCustomizeEmailStyle
+    covers:
+    - adminCustomizeEmailStyle.edit
+  - id: templates
+    route: adminEmailTemplates
+    details:
+    - adminEmailTemplateEdit
+  - id: preview
+    route: adminEmail.previewDigest
+  - id: advanced-test
+    route: adminEmail.advancedTest
+- section: site
+  item:
+    id: updates
+    icon: arrows-rotate
+    moderator: true
+  tabs:
+  - id: what-s-new
+    route: admin.whatsNew
+    moderator: true
+  - id: upcoming-changes
+    route: adminConfig.upcomingChanges
+  - id: experimental
+    covers:
+    - adminConfig.experimental.settings
+    groups:
+    - id: composer
+      settings:
+      - enable_auto_grid_images
+      - enable_rich_text_paste
+      - enable_form_templates
+    - id: illegal_content
+      settings:
+      - dsa_reporting_enabled
+      - dsa_notice_group
+      - dsa_community_rules
+      - dsa_moderation_appeal_email
+- section: site
+  item:
+    id: manage-account
+    icon: id-card
+  tabs: []
+- section: site
+  item:
+    id: support
+    icon: life-ring
+  tabs: []
+- section: analytics
+  item:
+    id: dashboard
+    icon: gauge-high
+    moderator: true
+  tabs:
+  - id: highlights
+    route: adminDashboard
+    moderator: true
+- section: analytics
+  item:
+    id: reports
+    icon: chart-bar
+    moderator: true
+  tabs:
+  - id: reports
+    route: adminReports
+    details:
+    - adminReport
+    moderator: true
+  - id: advanced
+    advanced: true
+    covers:
+    - adminReports.dashboardSettings
+- section: developers
+  item:
+    id: api-keys
+    icon: key
+  tabs:
+  - id: api-keys
+    route: adminApiKeys
+    details:
+    - adminApiKey
+    - adminApiKeyNew
+  - id: user-api-keys
+  - id: settings
+    covers:
+    - adminApiKeys.settings
+    groups:
+    - id: api_keys
+      settings:
+      - revoke_api_keys_unused_days
+      - api_key_default_allowed_ips
+    - id: webhook_events
+      settings:
+      - retain_web_hook_events_period_days
+      - retain_web_hook_events_aggregate_days
+      - retry_web_hook_events
+- section: developers
+  item:
+    id: webhooks
+    icon: arrows-rotate
+  tabs:
+  - id: settings
+    route: adminWebHooks
+    details:
+    - adminWebHook
+    - adminWebHookEdit
+    - adminWebHookNew
+- section: developers
+  item:
+    id: mcp-server
+    icon: plug
+    toggle_setting: mcp_server_enabled
+  tabs:
+  - id: overview
+    route: adminConfig.mcp.index
+    overview: true
+  - id: capabilities
+    route: adminConfig.mcp.capabilities
+  - id: access
+    route: adminConfig.mcp.access
+    details:
+    - adminMcpAccessNew
+    - adminMcpAccessEdit
+  - id: oauth-clients
+    route: adminConfig.mcp.clients
+    details:
+    - adminMcpClientNew
+    - adminMcpClient
+    - adminMcpClientEdit
+  - id: authorizations
+    route: adminConfig.mcp.authorizations
+  - id: activity
+    route: adminConfig.mcp.activity
+  - id: settings
+    covers:
+    - adminConfig.mcp.settings
+    groups:
+    - id: access
+      settings:
+      - mcp_access_token_lifetime_minutes
+      - mcp_global_rate_limit_per_minute
+- section: developers
+  item:
+    id: embed-on-your-site
+    icon: code
+  tabs:
+  - id: hosts
+    route: adminEmbedding.index
+    covers:
+    - adminEmbedding
+    details:
+    - adminEmbeddingHostNew
+    - adminEmbeddingHost
+  - id: posts-and-topics
+    route: adminEmbedding.postsAndTopics
+  - id: crawlers
+    route: adminEmbedding.crawlers
+  - id: settings
+    covers:
+    - adminEmbedding.settings
+    groups:
+    - id: embedded_topics
+      settings:
+      - embed_any_origin
+      - embed_topics_list
+      - embed_set_canonical_url
+      - embed_full_app
+- section: developers
+  item:
+    id: debug
+    icon: keyboard
+  tabs:
+  - id: debug
+    covers:
+    - adminConfig.developer.settings
+- section: developers
+  item:
+    id: rate-limits
+    icon: rocket
+  tabs:
+  - id: settings
+    covers:
+    - adminConfig.rate-limits.settings
+    groups:
+    - id: wait_between_posts
+      settings:
+      - rate_limit_create_topic
+      - rate_limit_create_post
+    - id: daily_limits
+      settings:
+      - max_topics_per_day
+      - max_likes_per_day
+      - max_edits_per_day
+      - max_invites_per_day
+    - id: first_day
+      settings:
+      - max_topics_in_first_day
+      - max_replies_in_first_day
+- section: advanced
+  item:
+    id: all-settings
+    icon: gears
+  tabs:
+  - id: settings
+    route: adminAllSettings
+    covers:
+    - adminSiteSettingsCategory
+    - adminSiteSettings
+- section: advanced
+  item:
+    id: plugins
+    icon: puzzle-piece
+  tabs:
+  - id: settings
+    route: adminPlugins.index
+- section: advanced
+  item:
+    id: backups
+    icon: box-archive
+  tabs:
+  - id: overview
+    overview: true
+  - id: backups
+    route: admin.backups
+  - id: logs
+    route: admin.backups.logs
+  - id: settings
+    covers:
+    - admin.backups.settings
+    groups:
+    - id: schedule
+      settings:
+      - enable_backups
+      - backup_frequency
+      - backup_time_of_day
+      - maximum_backups
+    - id: storage
+      settings:
+      - backup_location
+      - s3_backup_bucket
+      - backup_with_uploads
+    - id: restore
+      settings:
+      - allow_restore
+- section: advanced
+  item:
+    id: email-logs
+    icon: square-envelope
+  tabs:
+  - id: sent
+    route: adminEmailLogs.sent
+    covers:
+    - adminEmailLogs
+  - id: skipped
+    route: adminEmailLogs.skipped
+  - id: bounced
+    route: adminEmailLogs.bounced
+  - id: received
+    route: adminEmailLogs.received
+  - id: rejected
+    route: adminEmailLogs.rejected
+- section: advanced
+  item:
+    id: problem-checks
+    icon: heart-pulse
+    moderator: true
+  tabs:
+  - id: overview
+    overview: true
+  - id: problems
+    href: "/admin/problem-checks"
+    moderator: true
+  - id: checks
+    route: adminProblemChecks

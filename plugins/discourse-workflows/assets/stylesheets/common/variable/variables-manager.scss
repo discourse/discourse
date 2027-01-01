@@ -1,7 +1,16 @@
+@use "lib/viewport";
+
 .workflows-variables {
   &__creator {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+  }
+
+  &__syntax .d-button-label {
+    @include viewport.until(sm) {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
   }
 }

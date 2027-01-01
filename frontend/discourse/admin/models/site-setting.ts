@@ -56,6 +56,13 @@ export interface SettingTypeMetadata {
   max_file_size_kb?: number;
 }
 
+/** A setting that depends on another; `depends_on_values` are the parent's values it needs. */
+export interface SiteSettingDependent {
+  setting: string;
+  humanized_name: string;
+  depends_on_values?: SettingValue[];
+}
+
 /** The admin site-settings endpoint stringifies values even for numeric and boolean types. */
 export interface SiteSettingWireRecord extends SettingTypeMetadata {
   setting: string;
@@ -81,6 +88,8 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
   depends_behavior?: string | null;
   depends_on_values?: Record<string, SettingValue[]>;
   dependent_setting_display?: string;
+  /** Settings that depend on this one and the admin can see. */
+  dependents?: SiteSettingDependent[];
   upcoming_change?: Record<string, unknown> | null;
   upcoming_change_default_override_metadata?: {
     old_default: string;
@@ -92,6 +101,8 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
   section?: string;
   unit?: string;
   field_format?: string;
+  admin_tab?: string;
+  admin_level?: string;
   upload?: {
     original_filename: string;
     human_filesize: string;
@@ -238,6 +249,14 @@ export default class SiteSetting extends EmberObject {
   @tracked isSaving = false;
 
   @tracked validationMessage: string | TrustedHTML | null = null;
+
+  /**
+   * Progress of the job that applies this setting to existing records, as
+   * the simple settings form follows it. The settings list's row keeps its
+   * own.
+   */
+  @tracked jobStatus: "enqueued" | "completed" | null = null;
+  @tracked jobProgress: string | null = null;
   updateExistingUsers = false;
 
   settingObjectHelper = new SettingObjectHelper(
@@ -294,6 +313,27 @@ export default class SiteSetting extends EmberObject {
       subject: this.setting,
       action_name: "change_site_setting",
     };
+  }
+
+  /** Whether a job applies this setting to existing records. */
+  get hasJob(): boolean {
+    return Boolean(
+      this.setting?.includes("default_categories") ||
+      this.setting?.includes("default_tags")
+    );
+  }
+
+  /** Whether that job is still running. */
+  get jobRunning(): boolean {
+    return Boolean(this.jobStatus) && this.jobStatus !== "completed";
+  }
+
+  /**
+   * Whether the setting can't be edited here: the theme manages themeable
+   * settings, and the server locks some (`disabled`).
+   */
+  get locked(): boolean {
+    return Boolean(this.themeable || this.disabled);
   }
 
   get settingSubtype(): "textarea" | "password" | undefined {

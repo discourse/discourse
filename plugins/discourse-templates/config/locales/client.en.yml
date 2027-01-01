@@ -3,6 +3,13 @@ en:
     discourse_templates:
       title: "Templates"
     admin:
+      new_navigation:
+        registry:
+          tabs:
+            composer:
+              templates:
+                name: Templates
+                description: Reusable replies and topic formats.
       site_settings:
         categories:
           discourse_templates: "Discourse Templates"

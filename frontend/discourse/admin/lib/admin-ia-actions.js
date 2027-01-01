@@ -1,0 +1,183 @@
+import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
+import { firstTab, tabUrl } from "discourse/admin/lib/admin-ia-destination";
+import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
+import {
+  adminIaSections,
+  visibleAdminIaSections,
+} from "discourse/admin/lib/admin-ia-registry";
+import getURL from "discourse/lib/get-url";
+import { i18n } from "discourse-i18n";
+
+const VERB = /^(turn on|turn off|enable|disable)\s+/;
+
+// Not cached: plugins can add features after the first call.
+function toggleableFeatures() {
+  return adminIaSections()
+    .flatMap((section) =>
+      section.items
+        .filter((item) => !item.shortcut)
+        .flatMap((item) => [
+          { name: item.name, setting: toggleSettingFor(item.id) },
+          ...(item.tabs ?? []).map((tab) => ({
+            name: `${item.name} › ${tab.name}`,
+            setting: toggleSettingFor(item.id, tab.id),
+          })),
+        ])
+    )
+    .filter((feature) => feature.setting);
+}
+
+// Admin actions for the command center. "chat" offers to turn Chat on or off
+// (whichever it isn't); "turn off chat" only offers that. `isOn(setting)` is
+// undefined for settings the site doesn't have.
+export function homeActions(filter, isOn, limit = 3) {
+  const query = filter.trim().toLowerCase();
+  if (!query) {
+    return [];
+  }
+
+  const verb = query.match(VERB)?.[1];
+  const want = verb ? ["turn on", "enable"].includes(verb) : undefined;
+  const term = query.replace(VERB, "");
+
+  const toggles = toggleableFeatures()
+    .filter(
+      (feature) =>
+        isOn(feature.setting) !== undefined &&
+        feature.name.toLowerCase().includes(term)
+    )
+    .map((feature) => ({ ...feature, on: !isOn(feature.setting) }))
+    .filter((action) => want === undefined || action.on === want)
+    .slice(0, limit);
+
+  return [
+    ...toggles.map(({ name, setting, on }) => ({
+      type: "toggle",
+      name,
+      setting,
+      on,
+    })),
+    { type: "search", term: filter.trim() },
+  ];
+}
+
+// Command center items for `homeActions`, given the admin-feature-toggles
+// service: toggles switch in place, the search opens All settings.
+export function actionItems(filter, toggles) {
+  const isOn = (setting) =>
+    toggles.has(setting) ? toggles.isOn(setting) : undefined;
+  const isOffer = !VERB.test(filter.trim().toLowerCase());
+
+  return homeActions(filter, isOn).map((action) =>
+    action.type === "toggle"
+      ? {
+          id: `admin-feature-toggle:${action.setting}`,
+          label: i18n(
+            `admin.new_navigation.actions.${action.on ? "turn_on" : "turn_off"}`,
+            { name: action.name }
+          ),
+          icon: action.on ? "toggle-on" : "toggle-off",
+          group: "admin",
+          modes: ["default", "admin", "commands"],
+          isOffer,
+          perform: () => toggles.toggle(action.setting, action.name),
+        }
+      : {
+          id: `admin-all-settings:${action.term}`,
+          label: i18n("admin.new_navigation.actions.search_all_settings", {
+            term: action.term,
+          }),
+          icon: "gear",
+          group: "search",
+          modes: ["default", "admin"],
+          url: getURL(
+            `/admin/all-settings?filter=${encodeURIComponent(action.term)}`
+          ),
+        }
+  );
+}
+
+function featurePage(
+  id,
+  { label, name, description, icon, url, keywords, primary }
+) {
+  return {
+    id: `admin:feature:${id}`,
+    label,
+    subtitle: description || i18n("command_center.subtitles.admin_page"),
+    icon,
+    url,
+    group: "admin",
+    modes: ["default", "admin"],
+    primaryNav: primary,
+    name,
+    keywords: [...keywords, "admin"].filter(Boolean),
+  };
+}
+
+function otherPages(user) {
+  const pages = [["history", "/admin/history", "clock-rotate-left"]];
+  if (user?.admin) {
+    pages.push(
+      ["recent_changes", "/admin/recent-changes", "list-check"],
+      ["features", "/admin/features", "table-cells"],
+      ["all_settings", "/admin/all-settings", "sliders"]
+    );
+  }
+  return pages.map(([key, path, icon]) => {
+    const label = i18n(`admin.new_navigation.${key}.title`);
+    return featurePage(key, {
+      label,
+      icon,
+      url: getURL(path),
+      keywords: [label],
+      primary: true,
+    });
+  });
+}
+
+// The command center's admin pages; `settingTitles` names each setting's home.
+export function featureSearchIndex(user, router) {
+  const pages = [];
+
+  for (const section of visibleAdminIaSections(user)) {
+    for (const item of section.items.filter((i) => !i.shortcut)) {
+      const label = `${section.name} › ${item.name}`;
+      const tabNames = item.tabs.map((tab) => tab.name);
+      pages.push(
+        featurePage(`${section.id}/${item.id}`, {
+          label,
+          name: item.name,
+          description: item.description,
+          icon: item.icon,
+          // Where opening it lands, so its first tab isn't listed as well.
+          url:
+            tabUrl(item, firstTab(item), router) ??
+            getURL(featurePath(item.id)),
+          keywords: [section.name, item.name, item.id, ...tabNames],
+          primary: true,
+        })
+      );
+
+      for (const tab of item.tabs) {
+        if (item.tabs.length > 1) {
+          pages.push(
+            featurePage(`${section.id}/${item.id}/${tab.id}`, {
+              label: `${label} › ${tab.name}`,
+              description: tab.description ?? item.description,
+              icon: item.icon,
+              url: tabUrl(item, tab, router),
+              keywords: [section.name, item.name, tab.name],
+            })
+          );
+        }
+      }
+    }
+  }
+
+  const settingTitles = new Map(
+    [...settingHomes()].map(([name, home]) => [name, home.label])
+  );
+  return { pages: [...pages, ...otherPages(user)], settingTitles };
+}

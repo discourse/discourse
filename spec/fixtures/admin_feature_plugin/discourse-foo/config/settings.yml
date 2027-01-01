@@ -1,0 +1,6 @@
+plugins:
+  foo_enabled: false
+  foo_api_key:
+    default: ""
+    secret: true
+  foo_banner_text: ""

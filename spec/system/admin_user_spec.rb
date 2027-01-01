@@ -12,6 +12,7 @@ describe "Admin User Page" do
 
   before { sign_in(current_user) }
 
+  # parity: users.show.bot-api-keys
   it "shows a bot's active key count, management link, and aligned controls" do
     bot = Fabricate(:bot, interactive_bot: true)
     Fabricate(:api_key, user: bot)
@@ -39,6 +40,7 @@ describe "Admin User Page" do
     end
   end
 
+  # parity: users.show.trust-level
   it "updates the trust level and lock state without reloading the page" do
     user = Fabricate(:user, trust_level: TrustLevel[2])
     admin_user_page.visit(user)
@@ -62,6 +64,7 @@ describe "Admin User Page" do
     fab!(:admin)
     fab!(:moderator)
 
+    # parity: users.show.staff-no-penalties
     it "doesn't display the suspend or silence buttons for staff accounts" do
       admin_user_page.visit(admin)
 
@@ -78,6 +81,7 @@ describe "Admin User Page" do
   context "when approving a user with a previously rejected reviewable" do
     before { SiteSetting.must_approve_users = true }
 
+    # parity: users.show.approve
     it "approves the user from the admin profile page" do
       stuck_user = Fabricate(:user, active: true, approved: false)
       Fabricate(:reviewable_user, target: stuck_user, status: Reviewable.statuses[:rejected])
@@ -95,6 +99,7 @@ describe "Admin User Page" do
     fab!(:another_mod) { Fabricate(:moderator, ip_address: user.ip_address) }
     fab!(:another_admin) { Fabricate(:admin, ip_address: user.ip_address) }
 
+    # parity: users.show.happy-path
     it "shows the username, moderation buttons, and same-IP accounts before granting moderation" do
       admin_user_page.visit(user)
 
@@ -154,6 +159,7 @@ describe "Admin User Page" do
         admin_user_page.open_upcoming_changes_modal
       end
 
+      # parity: users.show.upcoming-changes
       it "shows beta upcoming changes enabled or disabled for everyone and hides conceptual ones" do
         SiteSetting.enable_upload_debug_mode = true
         admin_user_page.visit(user)
@@ -270,6 +276,8 @@ describe "Admin User Page" do
 
       before { admin_user_page.visit(user) }
 
+      # parity: users.show.suspend
+      # parity: users.show.suspend.already-suspended
       it "silences, unsilences, suspends with similar users, unsuspends, and errors when already suspended" do
         silence_and_unsilence_user
 
@@ -313,6 +321,7 @@ describe "Admin User Page" do
         # The outer hook visited the page before the flag was on.
         before { admin_user_page.visit(user) }
 
+        # parity: users.show.silence
         it "silences and unsilences the user after showing the shared-IP matches" do
           silence_and_unsilence_user
         end
@@ -324,6 +333,7 @@ describe "Admin User Page" do
     fab!(:user)
     fab!(:group)
 
+    # parity: users.show.groups
     it "saves, displays and removes the added group" do
       admin_user_page.visit(user)
 
@@ -360,6 +370,7 @@ describe "Admin User Page" do
     context "when visiting a regular user's page" do
       fab!(:user)
 
+      # parity: users.show.moderator.trust-level
       it "enables the trust level dropdown only when moderators_change_trust_levels is enabled" do
         SiteSetting.moderators_change_trust_levels = true
         admin_user_page.visit(user)
@@ -388,6 +399,8 @@ describe "Admin User Page" do
 
     # Relates to
     # meta.discourse.org/t/-/387508
+    # parity: users.show.groups-from-list
+    # parity: users.show.action-logs
     it "displays automatic groups and refreshes the action logs filter between users" do
       admin_users_page.visit
       admin_users_page.user_row(user_a.id).username.click

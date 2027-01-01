@@ -18,6 +18,11 @@ RSpec.describe "Admin AI features configuration" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.features.list.filter
+  # parity: plugin-ai.features.edit
+  # parity: plugin-ai.features.toggle
+  # parity: plugin-ai.features.setup-links
+  # parity: plugin-ai.settings
   it "filters modules, toggles summarization features, and navigates setup and translation routes" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)
@@ -89,6 +94,13 @@ RSpec.describe "Admin AI features configuration" do
         ".ai-features-feature-row[data-feature-name='gists'] .ai-feature-setting-toggle",
       ),
     ).to be_disabled
+
+    find(
+      ".admin-plugin-config-page__top-nav-item a",
+      text: I18n.t("admin_js.admin.plugins.change_settings_short"),
+    ).click
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/settings")
+    expect(PageObjects::Pages::AdminSiteSettings.new).to have_setting("discourse_ai_enabled")
   end
 
   it "opens the Bot section from external bot setup and toggles an external agent without scrolling" do
@@ -214,6 +226,8 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-models/new?type=embedding")
   end
 
+  # parity: plugin-ai.features.edit.save
+  # parity: plugin-ai.features.review-queue.rescan-uncertain
   it "configures review queue suggestions, shows rescan description, returns to filtered queue, and surfaces sentiment and inferred concepts" do
     embedding = Fabricate(:embedding_definition)
     sentiment_model = Fabricate(:decision_model, display_name: "Sentiment Decision Model")
@@ -401,6 +415,7 @@ RSpec.describe "Admin AI features configuration" do
       end
     end
 
+    # parity: plugin-ai.features.external
     it "shows registered external modules and links to where their features can be tried" do
       ai_features_page.visit
       ai_features_page.expand_module("test_external")

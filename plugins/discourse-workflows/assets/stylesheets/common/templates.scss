@@ -28,3 +28,18 @@
     }
   }
 }
+
+// The new navigation's page; today's keeps its layout.
+.admin-feature-item .workflows-templates {
+  // Room for "Use template" on phones
+  --d-table-controls-width: 7.5em;
+
+  &__title {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+
+    .d-table-badge {
+      overflow-wrap: normal;
+    }
+  }
+}

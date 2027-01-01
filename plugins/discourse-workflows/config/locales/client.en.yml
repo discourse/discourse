@@ -1,6 +1,28 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            workflows:
+              name: Workflows
+              description: Automate your community with visual, event-driven workflows.
+          tabs:
+            workflows:
+              workflows:
+                name: Workflows
+              executions:
+                name: Executions
+              variables:
+                name: Variables
+              credentials:
+                name: Credentials
+              data_tables:
+                name: Data tables
+              templates:
+                name: Templates
+              settings:
+                name: Settings
       logs:
         staff_actions:
           actions:
@@ -141,6 +163,7 @@ en:
         filter: "Filter by name or description"
         no_results: "No templates match your filter"
       new_workflow: "New workflow"
+      add_workflow: "Add workflow"
       default_workflow_name: "My workflow"
       delete: "Delete"
       edit: "Edit"

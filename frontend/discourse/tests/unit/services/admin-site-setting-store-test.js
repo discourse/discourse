@@ -194,6 +194,67 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
     });
   });
 
+  test("a shown setting whose parent is off is not in effect; a hidden one never is", function (assert) {
+    const parent = build({ setting: "parent", type: "bool", value: "false" });
+    const shown = build({ setting: "shown", depends_on: ["parent"] });
+    const hidden = build({
+      setting: "hidden",
+      depends_on: ["parent"],
+      depends_behavior: "hidden",
+    });
+    this.store.register([parent, shown, hidden, build({ setting: "free" })]);
+
+    assert.true(this.store.isNotInEffect(shown));
+    assert.false(this.store.isNotInEffect(hidden));
+    assert.false(this.store.isNotInEffect(this.store.get("free")));
+
+    parent.set("value", "true");
+    assert.false(this.store.isNotInEffect(shown));
+  });
+
+  test("unmetDependents lists the dependents the pending value leaves out of effect", function (assert) {
+    const parent = build({
+      setting: "parent",
+      type: "enum",
+      value: "all",
+      dependents: [
+        { setting: "plain", humanized_name: "Plain" },
+        {
+          setting: "needs_all",
+          humanized_name: "Needs all",
+          depends_on_values: ["all"],
+        },
+        {
+          setting: "needs_some",
+          humanized_name: "Needs some",
+          depends_on_values: ["some"],
+        },
+      ],
+    });
+    this.store.register([parent]);
+
+    assert.deepEqual(this.store.unmetDependents(parent), [], "nothing pending");
+
+    parent.buffered.set("value", "some");
+    assert.deepEqual(
+      this.store.unmetDependents(parent).map((d) => d.setting),
+      ["needs_all"],
+      "only the ones that applied before and won't now"
+    );
+
+    const flag = build({
+      setting: "flag",
+      type: "bool",
+      value: "true",
+      dependents: [{ setting: "child", humanized_name: "Child" }],
+    });
+    flag.buffered.set("value", "false");
+    assert.deepEqual(
+      this.store.unmetDependents(flag).map((d) => d.setting),
+      ["child"]
+    );
+  });
+
   module("inlineDependentSettings", function () {
     test("returns matching inline dependents for a setting", function (assert) {
       const parent = build({ setting: "category_scope", value: "public" });

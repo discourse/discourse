@@ -1,4 +1,5 @@
 import { service } from "@ember/service";
+import { allCategoriesType } from "discourse/admin/lib/category-management-types";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
 
@@ -7,16 +8,7 @@ export default class AdminConfigCategoryManagementTypeRoute extends DiscourseRou
 
   model(params) {
     if (params.category_type_id === "all") {
-      return {
-        id: "all",
-        name: i18n("admin.config.category_management.types.all.title"),
-        title: i18n("admin.config.category_management.types.all.title"),
-        description: i18n(
-          "admin.config.category_management.types.all.description"
-        ),
-        available: true,
-        visible: true,
-      };
+      return allCategoriesType();
     }
 
     return this.site.category_types.find(

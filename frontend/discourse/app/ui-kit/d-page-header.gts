@@ -21,9 +21,10 @@ import {
   WrappedActionListItem,
   WrappedButton,
 } from "discourse/ui-kit/d-page-action-button";
+import DPageActionsBar from "discourse/ui-kit/d-page-actions";
 import { i18n } from "discourse-i18n";
 
-const HEADLESS_ACTIONS = ["new", "edit"];
+export const HEADLESS_ACTIONS = ["new", "edit"];
 
 interface DPageHeaderSignature {
   Args: {
@@ -50,6 +51,12 @@ interface DPageHeaderSignature {
 
     /** Whether to collapse the actions into a menu on mobile. Defaults to `true`. */
     collapseActionsOnMobile?: boolean;
+
+    /**
+     * Whether actions with an icon show only the icon on mobile, instead of
+     * collapsing into a menu.
+     */
+    iconActionsOnMobile?: boolean;
 
     /** A component rendered with the actions, when there is no `actions` block. */
     headerActionComponent?: ComponentLike<{ Args: { actions: DPageActions } }>;
@@ -152,7 +159,16 @@ export default class DPageHeader extends Component<DPageHeaderSignature> {
               <h1 class="d-page-header__title">{{@titleLabel}}</h1>
             {{/if}}
 
-            {{#if (or (has-block "actions") @headerActionComponent)}}
+            {{#if @iconActionsOnMobile}}
+              <DPageActionsBar
+                class="d-page-header__actions"
+                @identifier="d-page-header-mobile-actions"
+                @mobile="icons"
+                as |actions|
+              >
+                {{yield actions to="actions"}}
+              </DPageActionsBar>
+            {{else if (or (has-block "actions") @headerActionComponent)}}
               <div class="d-page-header__actions">
                 {{#if this.shouldCollapseActionsOnMobile}}
                   <DMenu

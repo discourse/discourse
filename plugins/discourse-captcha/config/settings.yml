@@ -21,10 +21,12 @@ discourse_captcha:
   recaptcha_v2_site_key:
     default: ''
     client: true
+    admin_level: advanced
   recaptcha_v2_secret_key:
     default: ''
     client: false
     secret: true
+    admin_level: advanced
   recaptcha_v3_site_key:
     default: ''
     client: true
@@ -38,3 +40,4 @@ discourse_captcha:
     min: 0.0
     max: 1.0
     client: false
+    admin_level: advanced

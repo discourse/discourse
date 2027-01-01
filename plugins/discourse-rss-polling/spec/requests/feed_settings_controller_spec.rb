@@ -73,6 +73,7 @@ RSpec.describe DiscourseRssPolling::FeedSettingsController do
       expect(feed["redacted_feed_url"]).not_to include("api_key")
     end
 
+    # parity: plugin-rss-polling.feeds.list.sort
     it "sorts the feeds by URL" do
       Fabricate(:rss_feed, url: "https://aaa.example.com/feed", user: Discourse.system_user)
       Fabricate(:rss_feed, url: "https://zzz.example.com/feed", user: Discourse.system_user)
@@ -308,6 +309,7 @@ RSpec.describe DiscourseRssPolling::FeedSettingsController do
   end
 
   describe "#update" do
+    # parity: plugin-rss-polling.feeds.new.staff-log
     it "creates a feed setting and logs a staff action" do
       expect {
         put "/admin/plugins/rss_polling/feed_settings.json",
@@ -342,6 +344,7 @@ RSpec.describe DiscourseRssPolling::FeedSettingsController do
       expect(response.status).to eq(200)
     end
 
+    # parity: plugin-rss-polling.feeds.new.required-tags
     it "rejects a feed whose category has an unsatisfied required tag group" do
       SiteSetting.tagging_enabled = true
       category = Fabricate(:category)
@@ -548,6 +551,7 @@ RSpec.describe DiscourseRssPolling::FeedSettingsController do
   describe "#poll" do
     fab!(:rss_feed) { Fabricate(:rss_feed, user: admin) }
 
+    # parity: plugin-rss-polling.feeds.poll
     it "enqueues a forced poll for the feed and logs a staff action" do
       Sidekiq::Testing.fake! do
         expect {

@@ -15,6 +15,7 @@ RSpec.describe "Admin Chat CSV exports" do
     chat_system_bootstrap
   end
 
+  # parity: plugin-chat.export.messages
   it "exports chat messages" do
     message_1 =
       Fabricate(

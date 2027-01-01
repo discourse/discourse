@@ -108,6 +108,10 @@ describe "Admin AI concepts" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.concepts.list
+  # parity: plugin-ai.concepts.merge
+  # parity: plugin-ai.concepts.list.filter
+  # parity: plugin-ai.concepts.promote-to-tag
   it "lists, filters, inspects, promotes to tag, links to /filter, and merges inferred concepts" do
     SiteSetting.tagging_enabled = true
     untagged_topic = Fabricate(:topic, title: "General community discussion without concepts")
@@ -223,6 +227,7 @@ describe "Admin AI concepts" do
     expect(kubernetes.reload.aliases).to include("k8s")
   end
 
+  # parity: plugin-ai.concepts.seed
   it "explains and starts initial concept seeding from the empty state" do
     InferredConceptTopic.delete_all
     InferredConceptPost.delete_all
@@ -245,6 +250,8 @@ describe "Admin AI concepts" do
     DiscourseAi::InferredConcepts::Seeder.reset_status!
   end
 
+  # parity: plugin-ai.concepts.tree
+  # parity: plugin-ai.concepts.edit
   it "explores tree and depth map views, links from edit lineage, and detaches a nested concept" do
     visit "/admin/plugins/discourse-ai/ai-concepts"
 
@@ -286,6 +293,7 @@ describe "Admin AI concepts" do
     expect(helm.reload.parent_id).to be_nil
   end
 
+  # parity: plugin-ai.concepts.activity
   it "explores the concept activity treemap, details inspector, and group zoom" do
     SiteSetting.inferred_concepts_enabled = true
     model_name = DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment)

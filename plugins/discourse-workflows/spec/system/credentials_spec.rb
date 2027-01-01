@@ -9,6 +9,7 @@ RSpec.describe "Discourse Workflows - Credentials" do
 
   before { sign_in(admin) }
 
+  # parity: plugin-workflows.credentials.creates-new-credential
   it "creates a new credential" do
     credentials_page.visit_index
     credentials_page.click_add_credential

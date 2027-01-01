@@ -26,13 +26,32 @@ export default class DBreadcrumbsContainer extends Component<DBreadcrumbsContain
     return () => this.breadcrumbs.containers.delete(container);
   });
 
+  /**
+   * The registered items: those leading the trail first, then the others but
+   * one naming the last of them again, up to the last item that ends the
+   * trail, if any.
+   */
+  get items() {
+    const all = [...this.breadcrumbs.items];
+    const leading = all.filter((item) => item.args.leadsTrail);
+    const last = leading.at(-1)?.args.label;
+    const items = [
+      ...leading,
+      ...all.filter(
+        (item) => !item.args.leadsTrail && (!last || item.args.label !== last)
+      ),
+    ];
+    const end = items.findLastIndex((item) => item.args.endsTrail);
+    return end === -1 ? items : items.slice(0, end + 1);
+  }
+
   get lastItemIndex() {
-    return this.breadcrumbs.items.size - 1;
+    return this.items.length - 1;
   }
 
   <template>
     <ul class="d-breadcrumbs" ...attributes {{this.registerContainer}}>
-      {{#each this.breadcrumbs.items as |item index|}}
+      {{#each this.items as |item index|}}
         {{#let item.templateForContainer as |Template|}}
           <Template
             aria-current={{if (eq index this.lastItemIndex) "page"}}

@@ -38,12 +38,20 @@ describe "Admin About Config Area Page" do
       SiteSetting.about_page_extra_groups_show_description = true
     end
 
+    # parity: about.populates-all-input-fields-correctly
+    # parity: about.keeps-language-controls-hidden-content
+    # parity: about.pbc.header-links
     it "populates all input fields correctly and hides language controls when localization is disabled" do
       SiteSetting.content_localization_enabled = false
 
       config_area.visit
 
       expect(config_area).to have_no_language_toolbar
+
+      expect(page).to have_css(".d-page-header a[href='/about']")
+      expect(page).to have_css(
+        ".d-page-header a[href='https://meta.discourse.org/t/understanding-and-customizing-the-about-page/332161']",
+      )
 
       expect(config_area.general_settings_section.community_name_input.value).to eq(
         "my forums title",
@@ -179,6 +187,9 @@ describe "Admin About Config Area Page" do
     end
 
     describe "the banner image field" do
+      # parity: about.remove-uploaded-image
+      # parity: about.upload-image-using-keyboard-nav
+      # parity: about.remove-uploaded-image-using-keyboard
       it "can upload and remove the banner image via mouse and keyboard nav" do
         SiteSetting.about_banner_image = image_upload
         toasts = PageObjects::Components::Toasts.new
@@ -212,6 +223,7 @@ describe "Admin About Config Area Page" do
       context "when login_required is true" do
         before { SiteSetting.login_required = true }
 
+        # parity: about.doesn-t-mark-banner-image
         it "doesn't mark the banner image upload as secure" do
           setup_or_skip_s3_system_test(enable_secure_uploads: true)
 
@@ -235,6 +247,10 @@ describe "Admin About Config Area Page" do
     context "with the new select controls" do
       with_select_controls(true)
 
+      # parity: about.saves-fields-corresponding-site-settings
+      # parity: about.saves-fields-corresponding-site-settings-2
+      # parity: about.saves-fields-corresponding-site-settings-3
+      # parity: about.saves-fields-corresponding-site-settings-4
       it "can saves its fields to their corresponding site settings" do
         config_area.visit
 
@@ -269,6 +285,7 @@ describe "Admin About Config Area Page" do
       SiteSetting.company_name = "English company"
     end
 
+    # parity: about.edit-view-about-page-translations
     it "lets admins edit and view about page translations" do
       config_area.visit
 
@@ -323,6 +340,7 @@ describe "Admin About Config Area Page" do
       end
     end
 
+    # parity: about.prevents-clearing-required-default-field
     it "prevents clearing a required default field and lets admins clear a translated field" do
       SiteSettingLocalization.create!(setting_name: "title", locale: "ja", value: "日本語コミュニティ")
 
@@ -351,6 +369,68 @@ describe "Admin About Config Area Page" do
       about_page.visit(locale: "ja")
 
       expect(about_page).to have_header_title("English community")
+    end
+  end
+
+  context "with the new admin navigation" do
+    let(:form) { PageObjects::Components::FormKit.new(".admin-feature-tab .admin-settings-form") }
+    let(:save_bar) { ".d-floating-control-bar" }
+
+    def card_locale
+      PageObjects::Components::DNativeSelect.new(
+        ".admin-config-area-about__locale-selector-dropdown",
+      )
+    end
+
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "saves Community's About card from the Save bar" do
+      visit("/admin/features/site/about-your-site/community")
+
+      form.field("title").fill_in("My new forum")
+      form.field("extended_site_description").fill_in("A **new** description")
+      find("#{save_bar} .btn-primary").click
+
+      expect(page).to have_no_css(save_bar)
+      expect(SiteSetting.title).to eq("My new forum")
+      expect(SiteSetting.extended_site_description).to eq("A **new** description")
+      expect(SiteSetting.extended_site_description_cooked).to include("<strong>new</strong>")
+    end
+
+    it "saves Organization's company name from the Save bar" do
+      visit("/admin/features/site/about-your-site/organization")
+
+      form.field("company_name").fill_in("Kitty Inc.")
+      find("#{save_bar} .btn-primary").click
+
+      expect(page).to have_no_css(save_bar)
+      expect(SiteSetting.company_name).to eq("Kitty Inc.")
+    end
+
+    it "saves a translation of the About card on its own" do
+      SiteSetting.allowed_user_locales = "all"
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "ja"
+      SiteSetting.title = "English community"
+
+      visit("/admin/features/site/about-your-site/community")
+      card_locale.select("ja")
+      form.field("about_translation.title").fill_in("日本語コミュニティ")
+
+      expect(page).to have_no_css(save_bar)
+
+      find(".admin-config-area-about__save-translation").click
+
+      expect(config_area.general_settings_section).to have_saved_successfully
+      expect(SiteSettingLocalization.find_by(setting_name: "title", locale: "ja").value).to eq(
+        "日本語コミュニティ",
+      )
+      expect(SiteSetting.title).to eq("English community")
+
+      page.refresh
+      card_locale.select("ja")
+
+      expect(form.field("about_translation.title").value).to eq("日本語コミュニティ")
     end
   end
 end

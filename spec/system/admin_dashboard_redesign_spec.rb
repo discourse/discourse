@@ -19,6 +19,7 @@ describe "Admin Dashboard Redesign" do
       )
     end
 
+    # parity: dashboard.sections.progressive
     it "shows highlights while traffic is still waiting for a response" do
       cdp.with_paused_request(%r{/admin/dashboard/sections/traffic\.json}) do |request|
         dashboard.visit_with_pending_requests
@@ -30,6 +31,7 @@ describe "Admin Dashboard Redesign" do
       expect(dashboard).to have_no_section_error("traffic")
     end
 
+    # parity: dashboard.sections.offscreen
     it "defers offscreen data until staff scroll to the section" do
       dashboard.visit
       expect(dashboard).to have_highlights_content
@@ -39,6 +41,7 @@ describe "Admin Dashboard Redesign" do
       expect(dashboard).to have_no_section_error("search")
     end
 
+    # parity: dashboard.sections.retry
     it "lets staff retry a failed section while other sections stay visible" do
       dashboard.fail_next_section_request("traffic").visit
       expect(dashboard).to have_section_error("traffic")
@@ -51,6 +54,7 @@ describe "Admin Dashboard Redesign" do
     end
   end
 
+  # parity: dashboard.user-use-preset-range-select
   it "allows a user to use a preset range or select a custom range",
      time: Time.utc(2026, 5, 26, 12, 0, 0) do
     dashboard.visit
@@ -78,6 +82,7 @@ describe "Admin Dashboard Redesign" do
     expect(dashboard).to have_active_period("last_6_months")
   end
 
+  # parity: dashboard.return-dashboard-after-viewing-report
   it "lets admins return to the dashboard after viewing a report" do
     admin_report.visit_default_dashboard_report
 

@@ -5,7 +5,9 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import AdminUserUpcomingChanges from "discourse/admin/components/admin-user-upcoming-changes";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import AdminUser from "discourse/admin/models/admin-user";
+import adminUserPath from "discourse/lib/admin-user-path";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import CanCheckEmailsHelper from "discourse/lib/can-check-emails-helper";
@@ -43,6 +45,21 @@ export default class AdminUserIndexController extends Controller {
   /** @type {string | null} */
   ssoLastPayload = null;
   isLoading = false;
+
+  // Another user's page: under the All users tab while the new navigation is
+  // on.
+  get userRoute() {
+    return adminPageRoute("adminUser", [], this.siteSettings).route;
+  }
+
+  get badgesRoute() {
+    return adminPageRoute("adminUser.badges", [], this.siteSettings).route;
+  }
+
+  get tl3RequirementsRoute() {
+    return adminPageRoute("adminUser.tl3Requirements", [], this.siteSettings)
+      .route;
+  }
 
   get apiKeyQueryParams() {
     return {
@@ -432,7 +449,7 @@ export default class AdminUserIndexController extends Controller {
           if (data.success) {
             if (data.username) {
               document.location = getURL(
-                `/admin/users/${user.get("id")}/${data.username}`
+                adminUserPath(user.get("id"), data.username)
               );
             } else {
               document.location = getURL("/admin/users/list/active");

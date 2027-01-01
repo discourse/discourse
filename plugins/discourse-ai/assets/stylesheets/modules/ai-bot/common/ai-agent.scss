@@ -60,6 +60,11 @@
 
   &__current {
     padding-left: 20px;
+
+    // In the new admin navigation, in line with the breadcrumbs above it
+    .admin-feature-item & {
+      padding-left: 0;
+    }
   }
 
   li.disabled {

@@ -16,6 +16,7 @@ describe "Admin Customize Themes Config Area Page" do
 
   before { sign_in(admin) }
 
+  # parity: themes.list.install-button
   it "has an install button in the subheader" do
     config_area.visit
 
@@ -25,6 +26,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(install_modal.popular_options.first).to have_text("Graceful")
   end
 
+  # parity: themes.install.from-meta
   it "opens an install modal when coming from the install theme button on Meta" do
     config_area.visit(
       { "repoName" => "graceful", "repoUrl" => "https://github.com/discourse/graceful" },
@@ -38,6 +40,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(page).to have_current_path("/admin/config/customize/themes")
   end
 
+  # parity: themes.list.delete
   it "allows to delete not system and not default theme" do
     theme.set_default!
     config_area.visit
@@ -53,6 +56,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(config_area).to have_no_theme("Second theme")
   end
 
+  # parity: themes.list.set-default
   it "allows to mark theme as default" do
     config_area.visit
     expect(config_area).to have_default_badge(foundation_theme)
@@ -64,6 +68,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(config_area).to have_no_default_badge(foundation_theme)
   end
 
+  # parity: themes.list.user-selectable
   it "allows to make theme selectable by users" do
     config_area.visit
     expect(config_area).to have_no_badge(theme, "--selectable")
@@ -73,6 +78,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(config_area).to have_no_badge(theme, "--selectable")
   end
 
+  # parity: themes.create
   it "allows a theme to be created" do
     config_area.visit.click_install_button.create_new_theme(name: "some new theme")
 
@@ -83,6 +89,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(page).to have_current_path(%r{/admin/customize/themes/\d+})
   end
 
+  # parity: themes.list.edit-delete
   it "allows to edit and delete theme" do
     config_area.visit
     config_area.click_edit(theme)
@@ -93,6 +100,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(page).to have_current_path("/admin/config/customize/themes")
   end
 
+  # parity: themes.show.back-to-list
   it "has new look when edit theme is visited directly and can go back to themes" do
     visit("/admin/customize/themes/#{theme.id}")
 
@@ -130,6 +138,7 @@ describe "Admin Customize Themes Config Area Page" do
       )
     end
 
+    # parity: themes.list.screenshot-toggle
     it "lets the admin switch between light and dark screenshots when both exist" do
       config_area.visit
 

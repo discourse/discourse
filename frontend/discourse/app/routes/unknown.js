@@ -6,8 +6,9 @@ import DiscourseRoute from "discourse/routes/discourse";
 export default class UnknownRoute extends DiscourseRoute {
   @service router;
 
-  async model(_, transition) {
-    const path = transition.intent.url;
+  async model(params, transition) {
+    // A route handing its URL over here transitions by name
+    const path = transition.intent.url ?? (params.path && `/${params.path}`);
 
     if (!this.currentUser && this.siteSettings.login_required) {
       return;

@@ -460,12 +460,18 @@ module("Integration | Component | AiTranslations", function (hooks) {
       ]);
       return response({});
     });
+    const toggles = this.owner.lookup("service:admin-feature-toggles");
+    toggles.values = { ai_translation_enabled: false };
     await render(<template><AiTranslations @model={{this.model}} /></template>);
     await click("[role='switch']");
     assert.deepEqual(
       updates,
       [["ai_translation_enabled", "true"]],
       "enabling sends only the AI flag"
+    );
+    assert.true(
+      toggles.isOn("ai_translation_enabled"),
+      "the tab's own switch follows"
     );
     assert.false(
       this.siteSettings.content_localization_enabled,
@@ -699,6 +705,19 @@ module("Integration | Component | AiTranslations", function (hooks) {
         i18n("discourse_ai.translations.credit_limit_warning_no_time"),
         "credit limits still explain why translations are paused"
       );
+  });
+
+  // parity: plugin-ai.translations.credit-limit.reset-time
+  test("says when translations resume after the credit limit", async function (assert) {
+    this.owner.lookup("service:ai-credits").getFeatureCreditStatus =
+      async () => ({
+        hard_limit_reached: true,
+        reset_time_formatted: "tomorrow at noon",
+      });
+    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    assert
+      .dom(".ai-translations__credit-warning")
+      .includesText("tomorrow at noon");
   });
 
   test("renders every setting once, with hidden settings omitted", async function (assert) {

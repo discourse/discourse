@@ -1,4 +1,5 @@
 import EmberObject, { computed } from "@ember/object";
+import adminUserPath from "discourse/lib/admin-user-path";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 
@@ -40,9 +41,7 @@ export default class AdminSubscription extends EmberObject {
 
   @computed("metadata")
   get subscriptionUserPath() {
-    return getURL(
-      `/admin/users/${this.metadata.user_id}/${this.metadata.username}`
-    );
+    return getURL(adminUserPath(this.metadata.user_id, this.metadata.username));
   }
 
   destroy(refund) {

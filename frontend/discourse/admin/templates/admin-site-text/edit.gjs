@@ -1,8 +1,8 @@
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
 import AdminInterpolationKeys from "discourse/admin/components/admin-interpolation-keys";
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import withEventValue from "discourse/helpers/with-event-value";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DButton from "discourse/ui-kit/d-button";
 import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -18,8 +18,7 @@ export default <template>
       @titleLabel={{i18n "admin.site_text.edit_title"}}
     >
       <:breadcrumbs>
-        <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem
+        <AdminPageBreadcrumbs
           @label={{i18n "admin.config.site_texts.title"}}
           @path="/admin/customize/site_texts"
         />

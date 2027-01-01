@@ -80,7 +80,12 @@ export default class DashboardDateRangePicker extends Component {
     if (!this.pendingStart || !this.pendingEnd) {
       return true;
     }
-    if (!this.args.from || !this.args.to) {
+    // A page's own preset can cover part of its days, like the last hour.
+    if (
+      (this.args.presetsArePartial && this.args.activePreset) ||
+      !this.args.from ||
+      !this.args.to
+    ) {
       return false;
     }
     return (
@@ -97,8 +102,13 @@ export default class DashboardDateRangePicker extends Component {
     if (this.viewStartMonthOverride) {
       return this.viewStartMonthOverride;
     }
-    const anchor = toDayMoment(this.args.from) ?? moment().startOf("day");
-    return anchor.clone().startOf("month");
+    if (this.args.from) {
+      return moment(this.args.from).startOf("month");
+    }
+    // Days after today can't be picked, so this month comes last.
+    return moment()
+      .startOf("month")
+      .subtract(this.showTwoMonths ? 1 : 0, "month");
   }
 
   get visibleMonths() {

@@ -10,6 +10,7 @@ describe "Admin User Badges Page" do
 
   before { sign_in(granter) }
 
+  # parity: users.badges.granter-link
   it "displays badge granter and links to their profile" do
     BadgeGranter.grant(badge, user, granted_by: granter)
     badge_row = user_badges_page.visit_page(user).find_badge_row_by_granter(granter)
@@ -20,6 +21,7 @@ describe "Admin User Badges Page" do
   end
 
   shared_examples "granting from the badge list" do
+    # parity: users.badges.grant-sql-badges
     it "shows badges with SQL queries in the grant dropdown" do
       badge_with_query =
         Fabricate(

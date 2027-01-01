@@ -1,4 +1,5 @@
 import EmberObject from "@ember/object";
+import { searchLogRange } from "discourse/admin/lib/search-logs";
 import { ajax } from "discourse/lib/ajax";
 import { translateResults } from "discourse/lib/search";
 import { fillMissingDates } from "discourse/lib/utilities";
@@ -8,6 +9,8 @@ export default class AdminSearchLogsTermRoute extends DiscourseRoute {
   queryParams = {
     term: { refreshModel: true },
     period: { refreshModel: true },
+    startDate: { refreshModel: true },
+    endDate: { refreshModel: true },
     searchType: { refreshModel: true },
   };
 
@@ -16,7 +19,7 @@ export default class AdminSearchLogsTermRoute extends DiscourseRoute {
 
     const json = await ajax(`/admin/logs/search_logs/term.json`, {
       data: {
-        period: params.period,
+        ...searchLogRange(params),
         search_type: params.searchType,
         term: params.term,
       },
@@ -48,6 +51,8 @@ export default class AdminSearchLogsTermRoute extends DiscourseRoute {
       model,
       term: params.term,
       period: params.period,
+      startDate: params.startDate,
+      endDate: params.endDate,
       searchType: params.searchType,
     });
   }

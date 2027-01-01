@@ -33,6 +33,10 @@ describe "Admin Dashboard Redesign | Engagement section" do
     sign_in(current_user)
   end
 
+  # parity: dashboard.engagement.persists-s-activity-category-selection
+  # parity: dashboard.engagement.parent-category-next-sub-category
+  # parity: dashboard.engagement.saves-s-who-s-posting
+  # parity: dashboard.engagement.adds-group-compare-groups-modal
   it "persists an admin's category, who's posting, and group selections across refreshes",
      time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
     support_group = Fabricate(:group, name: "support")
@@ -88,6 +92,9 @@ describe "Admin Dashboard Redesign | Engagement section" do
     expect(engagement).to have_whos_posting_bar("support")
   end
 
+  # parity: dashboard.engagement.not-persist-moderator-s-activity
+  # parity: dashboard.engagement.not-persist-moderator-s-who
+  # parity: dashboard.engagement.not-persist-moderator-s-group
   it "does not persist a moderator's category, who's posting, or group selections",
      time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
     support_group = Fabricate(:group, name: "support")
@@ -121,6 +128,7 @@ describe "Admin Dashboard Redesign | Engagement section" do
     expect(engagement).to have_no_whos_posting_bar("support")
   end
 
+  # parity: dashboard.engagement.keeps-persisted-category-selected-even
   it "keeps a persisted category selected even when it has no activity in the period",
      time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
     AdminDashboardSectionConfiguration.update_setting(
@@ -143,6 +151,7 @@ describe "Admin Dashboard Redesign | Engagement section" do
     expect(engagement).to have_selected_activity_category(category_dormant)
   end
 
+  # parity: dashboard.engagement.engagement-up-every-engagement-metric
   it "shows that engagement is up when every engagement metric improves",
      time: Time.zone.local(2026, 6, 15, 12, 0, 0) do
     Fabricate(:user_visit_daily_rollup, date: Date.new(2026, 5, 1), dau: 1, mau: 2)

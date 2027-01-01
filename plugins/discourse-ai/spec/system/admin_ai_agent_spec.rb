@@ -11,6 +11,26 @@ RSpec.describe "Admin AI agent configuration" do
 
   before { sign_in(admin) }
 
+  it "shows the feature's breadcrumbs on an agent's page in the new admin navigation" do
+    SiteSetting.admin_new_navigation = true
+    agent_editor_page.visit_edit(Fabricate(:ai_agent))
+
+    expect(page).to have_css(".admin-detail-page__breadcrumbs .d-breadcrumbs__item")
+    expect(all(".admin-detail-page__breadcrumbs .d-breadcrumbs__item").map(&:text)).to eq(
+      %w[Admin AI Bot Agents],
+    )
+  end
+
+  it "shows no feature breadcrumbs on an agent's page while the new admin navigation is off" do
+    agent_editor_page.visit_edit(Fabricate(:ai_agent))
+
+    expect(page).to have_css(".ai-agent-editor")
+    expect(page).to have_no_css(".admin-detail-page__breadcrumbs")
+  end
+
+  # parity: plugin-ai.agents.system-readonly
+  # parity: plugin-ai.nav.breadcrumbs
+  # parity: plugin-ai.agents.legacy-redirect
   it "protects system agents, shows Post Illustrator automatic tools, handles unavailable tools, navigates breadcrumbs, and redirects legacy routes" do
     agent = Fabricate(:ai_agent)
     disabled_tool = Fabricate(:ai_tool, enabled: false)
@@ -89,6 +109,7 @@ RSpec.describe "Admin AI agent configuration" do
     end
   end
 
+  # parity: plugin-ai.agents.new
   it "creates an agent with forced tools, edits upgraded tool options, and toggles required document search" do
     visit "/admin/plugins/discourse-ai/ai-agents"
 
@@ -193,6 +214,8 @@ RSpec.describe "Admin AI agent configuration" do
     expect(parent.reload.subagent_ids).to eq([])
   end
 
+  # parity: plugin-ai.agents.list.search
+  # parity: plugin-ai.agents.duplicate
   it "duplicates system and custom agents from edit pages and searchable list, preserving RAG uploads and creating distinct users" do
     embedding_definition = Fabricate(:embedding_definition)
     SiteSetting.ai_embeddings_selected_model = embedding_definition.id
@@ -266,6 +289,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_no_agent_user(source_user.username)
   end
 
+  # parity: plugin-ai.agents.edit
   it "preserves draft edits across enabled and priority toggles and keeps actions floating on edit and save failure" do
     first_agent = Fabricate(:ai_agent, enabled: false)
     agent = Fabricate(:ai_agent, enabled: false, priority: false)

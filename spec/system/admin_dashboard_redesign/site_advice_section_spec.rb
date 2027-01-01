@@ -8,6 +8,7 @@ describe "Admin Dashboard Redesign | Site Advice section" do
 
     before { sign_in(current_user) }
 
+    # parity: dashboard.advice.every-active-problem-count-severity
     it "shows every active problem with its count, severity order, and actions" do
       dashboard.visit
 
@@ -29,6 +30,7 @@ describe "Admin Dashboard Redesign | Site Advice section" do
       expect(dashboard).to have_site_advice_refresh_button
     end
 
+    # parity: dashboard.advice.ignore-problem-refresh-list-place
     it "lets an admin ignore a problem and refresh the list in place" do
       ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
 
@@ -56,6 +58,7 @@ describe "Admin Dashboard Redesign | Site Advice section" do
 
     before { sign_in(moderator) }
 
+    # parity: dashboard.advice.advice-read-only-without-any
     it "shows the advice read-only, without any Ignore buttons" do
       Fabricate(:admin_notice, identifier: "host_names", priority: "low")
 

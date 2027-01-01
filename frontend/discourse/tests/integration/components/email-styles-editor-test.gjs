@@ -27,6 +27,8 @@ module("Integration | Component | EmailStylesEditor", function (hooks) {
     this.siteSettings.enable_email_theme_header_and_footer = true;
   });
 
+  // parity: email.appearance.edit
+  // parity: email.appearance.reset
   test("typing in the editor edits the field, and reset restores it", async function (assert) {
     const styles = EmailStyle.create({
       css: "body { color: red; }",
@@ -56,6 +58,7 @@ module("Integration | Component | EmailStylesEditor", function (hooks) {
     );
   });
 
+  // parity: email.appearance.reset
   test("resetting follows the edited field", async function (assert) {
     const styles = EmailStyle.create({
       css: "body { color: red; }",
@@ -92,6 +95,7 @@ module("Integration | Component | EmailStylesEditor", function (hooks) {
       .isDisabled("the reset field matches its default again");
   });
 
+  // parity: email.appearance.custom-theme-link
   test("links the HTML template to custom default theme email fields when enabled", async function (assert) {
     const styles = EmailStyle.create({
       html: "%{theme_email_header}%{email_content}%{theme_email_footer}",

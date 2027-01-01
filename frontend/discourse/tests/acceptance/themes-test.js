@@ -186,6 +186,7 @@ acceptance("Theme", function (needs) {
     });
   });
 
+  // parity: themes.install.force
   test("can force install themes", async function (assert) {
     await visit("/admin/config/customize/themes");
 
@@ -211,6 +212,7 @@ acceptance("Theme", function (needs) {
     assert.dom(".admin-install-theme-modal").doesNotExist("modal is closed");
   });
 
+  // parity: themes.install.continue
   test("can continue installation", async function (assert) {
     await visit("/admin/config/customize/themes");
 

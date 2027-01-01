@@ -14,8 +14,8 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasAboutContactInformation extends Component {
   @service site;
-  @service toasts;
   @service siteSettings;
+  @service toasts;
 
   @cached
   get data() {
@@ -51,6 +51,16 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
   @action
   setContactGroup(groupIds, { set }) {
     set("contactGroupName", groupIds[0] ?? null);
+  }
+
+  @action
+  setSettingUsername(usernames, { set, name }) {
+    set(name, usernames[0] || null);
+  }
+
+  @action
+  setSettingGroup(groupIds, { set, name }) {
+    set(name, groupIds[0] ?? null);
   }
 
   @action
@@ -103,11 +113,14 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
   }
 
   <template>
-    <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
-      <form.Field
+    {{#if @form}}
+      {{! Fields of the settings form that renders the card, named after the
+          settings; that form saves them. }}
+      <@form.Field
         @description={{i18n "admin.config_areas.about.community_owner_help"}}
-        @format="large"
-        @name="communityOwner"
+        @format="max"
+        @name="community_owner"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.community_owner"}}
         @type="input"
         as |field|
@@ -117,115 +130,233 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
             "admin.config_areas.about.community_owner_placeholder"
           }}
         />
-      </form.Field>
+      </@form.Field>
 
-      {{#if @isDefaultLocale}}
+      <@form.Field
+        @description={{i18n "admin.config_areas.about.contact_email_help"}}
+        @format="max"
+        @name="contact_email"
+        @showOptional={{false}}
+        @title={{i18n "admin.config_areas.about.contact_email"}}
+        @type="input-email"
+        as |field|
+      >
+        <field.Control
+          placeholder={{i18n
+            "admin.config_areas.about.contact_email_placeholder"
+          }}
+        />
+      </@form.Field>
+
+      <@form.Field
+        @description={{i18n "admin.config_areas.about.contact_url_help"}}
+        @format="max"
+        @name="contact_url"
+        @showOptional={{false}}
+        @title={{i18n "admin.config_areas.about.contact_url"}}
+        @type="input-url"
+        as |field|
+      >
+        <field.Control
+          placeholder={{i18n
+            "admin.config_areas.about.contact_url_placeholder"
+          }}
+        />
+      </@form.Field>
+
+      <@form.Field
+        @description={{i18n "admin.config_areas.about.site_contact_name_help"}}
+        @format="max"
+        @name="site_contact_username"
+        @onSet={{this.setSettingUsername}}
+        @showOptional={{false}}
+        @title={{i18n "admin.config_areas.about.site_contact_name"}}
+        @type="custom"
+        as |field|
+      >
+        <field.Control>
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectUser
+              @clearMode="button"
+              @describedBy={{field.describedBy}}
+              @disabled={{field.disabled}}
+              @id={{field.id}}
+              @invalid={{if field.error true false}}
+              @onChange={{legacyPickOne field.set}}
+              @texts={{hash ariaLabel=field.title}}
+              @value={{field.value}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <UserChooser
+              @onChange={{field.set}}
+              @options={{hash maximum=1}}
+              @value={{field.value}}
+            />
+          {{/if}}
+        </field.Control>
+      </@form.Field>
+
+      <@form.Field
+        @description={{i18n "admin.config_areas.about.site_contact_group_help"}}
+        @format="max"
+        @name="site_contact_group_name"
+        @onSet={{this.setSettingGroup}}
+        @showOptional={{false}}
+        @title={{i18n "admin.config_areas.about.site_contact_group"}}
+        @type="custom"
+        as |field|
+      >
+        <field.Control>
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectGroup
+              @clearMode="button"
+              @describedBy={{field.describedBy}}
+              @disabled={{field.disabled}}
+              @id={{field.id}}
+              @invalid={{if field.error true false}}
+              @onChange={{legacyPickOne field.set}}
+              @texts={{hash ariaLabel=field.title}}
+              @value={{field.value}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <GroupChooser
+              @content={{this.site.groups}}
+              @onChange={{field.set}}
+              @options={{hash maximum=1}}
+              @value={{field.value}}
+            />
+          {{/if}}
+        </field.Control>
+      </@form.Field>
+    {{else}}
+      <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
         <form.Field
-          @description={{i18n "admin.config_areas.about.contact_email_help"}}
+          @description={{i18n "admin.config_areas.about.community_owner_help"}}
           @format="large"
-          @name="contactEmail"
-          @title={{i18n "admin.config_areas.about.contact_email"}}
-          @type="input-email"
+          @name="communityOwner"
+          @title={{i18n "admin.config_areas.about.community_owner"}}
+          @type="input"
           as |field|
         >
           <field.Control
             placeholder={{i18n
-              "admin.config_areas.about.contact_email_placeholder"
+              "admin.config_areas.about.community_owner_placeholder"
             }}
           />
         </form.Field>
 
-        <form.Field
-          @description={{i18n "admin.config_areas.about.contact_url_help"}}
-          @format="large"
-          @name="contactURL"
-          @title={{i18n "admin.config_areas.about.contact_url"}}
-          @type="input-url"
-          as |field|
-        >
-          <field.Control
-            placeholder={{i18n
-              "admin.config_areas.about.contact_url_placeholder"
+        {{#if @isDefaultLocale}}
+          <form.Field
+            @description={{i18n "admin.config_areas.about.contact_email_help"}}
+            @format="large"
+            @name="contactEmail"
+            @title={{i18n "admin.config_areas.about.contact_email"}}
+            @type="input-email"
+            as |field|
+          >
+            <field.Control
+              placeholder={{i18n
+                "admin.config_areas.about.contact_email_placeholder"
+              }}
+            />
+          </form.Field>
+
+          <form.Field
+            @description={{i18n "admin.config_areas.about.contact_url_help"}}
+            @format="large"
+            @name="contactURL"
+            @title={{i18n "admin.config_areas.about.contact_url"}}
+            @type="input-url"
+            as |field|
+          >
+            <field.Control
+              placeholder={{i18n
+                "admin.config_areas.about.contact_url_placeholder"
+              }}
+            />
+          </form.Field>
+
+          <form.Field
+            @description={{i18n
+              "admin.config_areas.about.site_contact_name_help"
             }}
-          />
-        </form.Field>
-
-        <form.Field
-          @description={{i18n
-            "admin.config_areas.about.site_contact_name_help"
-          }}
-          @format="large"
-          @name="contactUsername"
-          @onSet={{this.setContactUsername}}
-          @title={{i18n "admin.config_areas.about.site_contact_name"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            {{! TODO (select-kit-replacement-cleanup) }}
-            {{#if this.siteSettings.enable_new_select_controls}}
-              <DSelectUser
-                @clearMode="button"
-                @describedBy={{field.describedBy}}
-                @disabled={{field.disabled}}
-                @id={{field.id}}
-                @invalid={{if field.error true false}}
-                @onChange={{legacyPickOne field.set}}
-                @texts={{hash ariaLabel=field.title}}
-                @value={{field.value}}
-              />
-            {{else}}
+            @format="large"
+            @name="contactUsername"
+            @onSet={{this.setContactUsername}}
+            @title={{i18n "admin.config_areas.about.site_contact_name"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
               {{! TODO (select-kit-replacement-cleanup) }}
-              <UserChooser
-                @onChange={{field.set}}
-                @options={{hash maximum=1}}
-                @value={{field.value}}
-              />
-            {{/if}}
-          </field.Control>
-        </form.Field>
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectUser
+                  @clearMode="button"
+                  @describedBy={{field.describedBy}}
+                  @disabled={{field.disabled}}
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @onChange={{legacyPickOne field.set}}
+                  @texts={{hash ariaLabel=field.title}}
+                  @value={{field.value}}
+                />
+              {{else}}
+                {{! TODO (select-kit-replacement-cleanup) }}
+                <UserChooser
+                  @onChange={{field.set}}
+                  @options={{hash maximum=1}}
+                  @value={{field.value}}
+                />
+              {{/if}}
+            </field.Control>
+          </form.Field>
 
-        <form.Field
-          @description={{i18n
-            "admin.config_areas.about.site_contact_group_help"
-          }}
-          @format="large"
-          @name="contactGroupName"
-          @onSet={{this.setContactGroup}}
-          @title={{i18n "admin.config_areas.about.site_contact_group"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            {{! TODO (select-kit-replacement-cleanup) }}
-            {{#if this.siteSettings.enable_new_select_controls}}
-              <DSelectGroup
-                @clearMode="button"
-                @describedBy={{field.describedBy}}
-                @disabled={{field.disabled}}
-                @id={{field.id}}
-                @invalid={{if field.error true false}}
-                @onChange={{legacyPickOne field.set}}
-                @texts={{hash ariaLabel=field.title}}
-                @value={{field.value}}
-              />
-            {{else}}
+          <form.Field
+            @description={{i18n
+              "admin.config_areas.about.site_contact_group_help"
+            }}
+            @format="large"
+            @name="contactGroupName"
+            @onSet={{this.setContactGroup}}
+            @title={{i18n "admin.config_areas.about.site_contact_group"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
               {{! TODO (select-kit-replacement-cleanup) }}
-              <GroupChooser
-                @content={{this.site.groups}}
-                @onChange={{field.set}}
-                @options={{hash maximum=1}}
-                @value={{field.value}}
-              />
-            {{/if}}
-          </field.Control>
-        </form.Field>
-      {{/if}}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectGroup
+                  @clearMode="button"
+                  @describedBy={{field.describedBy}}
+                  @disabled={{field.disabled}}
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @onChange={{legacyPickOne field.set}}
+                  @texts={{hash ariaLabel=field.title}}
+                  @value={{field.value}}
+                />
+              {{else}}
+                {{! TODO (select-kit-replacement-cleanup) }}
+                <GroupChooser
+                  @content={{this.site.groups}}
+                  @onChange={{field.set}}
+                  @options={{hash maximum=1}}
+                  @value={{field.value}}
+                />
+              {{/if}}
+            </field.Control>
+          </form.Field>
+        {{/if}}
 
-      <form.Submit
-        @disabled={{@globalSavingStatus}}
-        @label="admin.config_areas.about.update"
-      />
-    </Form>
+        <form.Submit
+          @disabled={{@globalSavingStatus}}
+          @label="admin.config_areas.about.update"
+        />
+      </Form>
+    {{/if}}
   </template>
 }

@@ -1,15 +1,33 @@
+import { waitForPromise } from "@ember/test-waiters";
 import { ajax } from "discourse/lib/ajax";
+import { withoutPrefix } from "discourse/lib/get-url";
+import loadAdminModule from "discourse/lib/load-admin-module";
+import { getAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
   buildAdminNavIndex,
+  formatAdminAllSettingsItem,
+  formatAdminLinkPages,
   formatAdminReportItem,
   formatAdminSettingItem,
   formatAdminThemeOrComponentItem,
   formatAdminUpcomingChangeItem,
 } from "discourse/static/command-center/providers/admin-nav-index";
+import { i18n } from "discourse-i18n";
 
 let pendingAdminRequest = null;
 let pendingAdminUserId = null;
+// The new navigation's sidebar sections and old URL redirects, loaded with the
+// feature index.
+let adminNewNavigation = null;
+let adminPageRedirects = null;
+
+// The new navigation lives in the admin bundle, so it's loaded on demand.
+function loadAdminFeatureData() {
+  return loadAdminModule("lib/admin-ia-plugin-features").then((features) =>
+    features.loadAdminFeatureData()
+  );
+}
 
 export function resetAdminProviderCache() {
   pendingAdminRequest = null;
@@ -61,15 +79,48 @@ async function loadAdminSearchData(userId, sessionCache) {
   return data;
 }
 
-function getAsyncCatalog(data, context) {
-  const cached = context?.sessionCache?.get("adminAsyncCatalog");
-  if (cached?.data === data) {
-    return cached;
+function newNavigation(context) {
+  return Boolean(
+    context?.siteSettings?.admin_new_navigation && context.currentUser?.staff
+  );
+}
+
+function featureIndex(context) {
+  return context?.sessionCache?.get("adminFeatureIndex");
+}
+
+export function hasAdminFeatureIndex(context) {
+  return Boolean(featureIndex(context));
+}
+
+function formatSettings(settings, context) {
+  if (newNavigation(context)) {
+    const settingTitles = featureIndex(context)?.settingTitles;
+    return settings.map((setting) =>
+      formatAdminAllSettingsItem(setting, settingTitles)
+    );
   }
 
   const { settingPageMap, pluginsMap } = buildAdminNavIndex(context);
+  return settings.map((setting) =>
+    formatAdminSettingItem(setting, {
+      router: context.router,
+      pluginsMap,
+      settingPageMap,
+    })
+  );
+}
+
+function getAsyncCatalog(data, context) {
+  const index = featureIndex(context);
+  const cached = context?.sessionCache?.get("adminAsyncCatalog");
+  if (cached?.data === data && cached.index === index) {
+    return cached;
+  }
+
   const catalog = {
     data,
+    index,
     reports: (data?.reports || []).map(formatAdminReportItem),
     themesAndComponents: (data?.themes_and_components || []).map(
       formatAdminThemeOrComponentItem
@@ -77,13 +128,7 @@ function getAsyncCatalog(data, context) {
     upcomingChanges: (data?.upcoming_changes || []).map(
       formatAdminUpcomingChangeItem
     ),
-    settings: (data?.settings || []).map((setting) =>
-      formatAdminSettingItem(setting, {
-        router: context.router,
-        pluginsMap,
-        settingPageMap,
-      })
-    ),
+    settings: formatSettings(data?.settings || [], context),
   };
 
   context?.sessionCache?.set("adminAsyncCatalog", catalog);
@@ -158,17 +203,125 @@ export const cachedAdminCatalogProvider = {
   },
 };
 
+// New admin navigation: the features and their tabs, in the navigation's words.
+// The registry lives in the admin bundle, so it's loaded on demand.
+export function preloadAdminFeatureIndex(context) {
+  if (!newNavigation(context) || featureIndex(context)) {
+    return Promise.resolve(null);
+  }
+
+  return waitForPromise(
+    Promise.all([
+      loadAdminModule("lib/admin-ia-actions"),
+      loadAdminModule("lib/sidebar/admin-new-navigation"),
+      loadAdminModule("lib/admin-page-redirects"),
+      loadAdminFeatureData(),
+    ])
+      .then(([{ featureSearchIndex }, navigation, redirects]) => {
+        adminNewNavigation = navigation;
+        adminPageRedirects = redirects;
+        const index = featureSearchIndex(context.currentUser, context.router);
+        context.sessionCache?.set("adminFeatureIndex", index);
+        return index;
+      })
+      .catch(() => null)
+  );
+}
+
+// /admin, which today's index names Dashboard, is Home.
+function withHome(pages) {
+  return pages.map((page) =>
+    page.id === "admin:page:admin_home"
+      ? {
+          ...page,
+          label: i18n("admin.new_navigation.home.title"),
+          subtitle: i18n("command_center.subtitles.admin_page"),
+        }
+      : page
+  );
+}
+
+// The sidebar's Other section: plugin features no section takes (admins) and
+// the links plugins add to the root.
+function otherPages(context) {
+  const moderator = !context.currentUser.admin;
+  const extraLinks = (
+    getAdditionalAdminSidebarSectionLinks().root ?? []
+  ).filter((link) => !moderator || link.moderator);
+  const section = adminNewNavigation?.otherSection({ extraLinks, moderator });
+  return section
+    ? formatAdminLinkPages(section.links, context, section.text)
+    : [];
+}
+
+// An old URL whose page a feature tab shows in place opens the tab, which is
+// listed already. So is the review queue's, though /review itself stays: it
+// isn't an admin URL.
+function opensFeatureTab(page, context) {
+  return Boolean(
+    page.id === "admin:page:admin_review" ||
+    adminPageRedirects?.adminPageRedirectTarget(
+      withoutPrefix(page.url),
+      context.currentUser,
+      context.router
+    )
+  );
+}
+
+// Feature pages and Other first; today's pages stay listed (as in the sidebar)
+// unless one of those already opens them or shows them in place.
+function adminPages(context) {
+  const todaysPages = buildAdminNavIndex(context).pages;
+  if (!newNavigation(context)) {
+    return todaysPages;
+  }
+  const index = featureIndex(context);
+  if (!index) {
+    return withHome(todaysPages);
+  }
+
+  const cached = context.sessionCache?.get("adminFeaturePages");
+  if (cached?.index === index) {
+    return cached.pages;
+  }
+
+  const listed = [...index.pages, ...otherPages(context)];
+  const listedUrls = new Set(listed.map((page) => page.url));
+  const pages = [
+    ...listed,
+    ...withHome(todaysPages).filter(
+      (page) => !listedUrls.has(page.url) && !opensFeatureTab(page, context)
+    ),
+  ];
+  context.sessionCache?.set("adminFeaturePages", { index, pages });
+  return pages;
+}
+
 export const adminNavProvider = {
   id: "core-admin-nav",
   modes: ["default", "admin"],
   priority: 25,
 
-  getItems(_query, context) {
+  getItems(query, context) {
     if (!context?.currentUser?.staff) {
       return [];
     }
 
-    return buildAdminNavIndex(context).pages;
+    const pages = adminPages(context);
+    if (!context.isAdmin && context.scope !== "admin") {
+      return pages;
+    }
+
+    // In the admin, a feature's exact name finds it first
+    const term = query
+      ?.trim()
+      .replace(/^[#@>]\s*/, "")
+      .toLowerCase();
+    return pages.map((page) =>
+      term && page.name?.toLowerCase() === term
+        ? { ...page, prioritized: true }
+        : page
+    );
   },
 };
 
@@ -204,5 +357,34 @@ export const adminProvider = {
     }
 
     return queryAdminCatalog(data, query, context);
+  },
+};
+
+// New admin navigation: "Turn on/off …" and "Search all settings for …".
+export const adminFeatureActionsProvider = {
+  id: "core-admin-feature-actions",
+  modes: ["default", "admin", "commands"],
+  priority: 20,
+
+  async getItems(query, context) {
+    const term = query?.trim().replace(/^>\s*/, "") || "";
+    if (
+      !newNavigation(context) ||
+      !context.currentUser.admin ||
+      term.length < 2
+    ) {
+      return [];
+    }
+
+    return waitForPromise(
+      Promise.all([
+        loadAdminModule("lib/admin-ia-actions"),
+        loadAdminFeatureData(),
+      ]).then(async ([{ actionItems }]) => {
+        const toggles = context.owner.lookup("service:admin-feature-toggles");
+        await toggles.load();
+        return actionItems(term, toggles);
+      })
+    );
   },
 };

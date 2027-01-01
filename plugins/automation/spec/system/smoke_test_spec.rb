@@ -22,6 +22,7 @@ describe "DiscourseAutomation | smoke test" do
 
     after { DiscourseAutomation::Scriptable.remove("test") }
 
+    # parity: plugin-automation.smoke-test.populates-correctly-deleted
     it "populates correctly and can be deleted" do
       visit("/admin/plugins/automation")
 
@@ -51,6 +52,7 @@ describe "DiscourseAutomation | smoke test" do
     end
   end
 
+  # parity: plugin-automation.smoke-test.creates-enabled-group-membership-automation
   it "creates an enabled group membership automation" do
     visit("/admin/plugins/automation")
 

@@ -3,6 +3,11 @@ import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
 import {
   formatApiKeyExpiry,
   handleApiKeyError,
@@ -30,6 +35,11 @@ const IP_ACCESS_ICONS = {
 
 export default class ApiKeyItem extends Component {
   @service router;
+  @service siteSettings;
+
+  get showRoute() {
+    return adminPageRoute("adminApiKeys.show", [], this.siteSettings).route;
+  }
 
   get scopeIcon() {
     return SCOPE_ICONS[this.args.apiKey.scope_mode];
@@ -53,18 +63,12 @@ export default class ApiKeyItem extends Component {
 
   @action
   async revokeKey(key) {
-    const indexRoute = "adminApiKeys.index";
-
     try {
       await key.revoke();
       await this.dMenu.close();
 
-      if (
-        !this.isDestroying &&
-        this.router.currentRouteName === indexRoute &&
-        this.args.filters?.uses_default
-      ) {
-        await this.router.refresh(indexRoute);
+      if (!this.isDestroying && this.args.filters?.uses_default) {
+        await this.args.onRevoked?.();
       }
     } catch (error) {
       if (error?.name !== "TransitionAborted") {
@@ -88,7 +92,12 @@ export default class ApiKeyItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminApiKeys.show", this.args.apiKey.id);
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminApiKeys.show",
+      this.args.apiKey.id
+    );
   }
 
   <template>
@@ -98,7 +107,7 @@ export default class ApiKeyItem extends Component {
           <LinkTo
             class="d-table__overview-name key-description"
             @model={{@apiKey.id}}
-            @route="adminApiKeys.show"
+            @route={{this.showRoute}}
           >
             {{@apiKey.shortDescription}}
           </LinkTo>
@@ -125,7 +134,10 @@ export default class ApiKeyItem extends Component {
       <td class="d-table__cell --detail key-user">
         <div class="d-table__mobile-label">{{i18n "admin.api.user"}}</div>
         {{#if @apiKey.user}}
-          <LinkTo @model={{@apiKey.user}} @route="adminUser">
+          <LinkTo
+            @model={{@apiKey.user}}
+            @route={{adminPageRouteName "adminUser"}}
+          >
             {{dAvatar @apiKey.user imageSize="small"}}
           </LinkTo>
         {{else}}
@@ -162,7 +174,10 @@ export default class ApiKeyItem extends Component {
       <td class="d-table__cell --detail key-created">
         <div class="d-table__mobile-label">{{i18n "admin.api.created"}}</div>
         <div class="d-table__value-wrapper">
-          <LinkTo @model={{@apiKey.createdBy}} @route="adminUser">
+          <LinkTo
+            @model={{@apiKey.createdBy}}
+            @route={{adminPageRouteName "adminUser"}}
+          >
             {{dAvatar @apiKey.createdBy imageSize="small"}}
           </LinkTo>
           {{dFormatDate @apiKey.created_at}}

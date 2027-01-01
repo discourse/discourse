@@ -4,6 +4,11 @@
   margin-block: var(--space-4) var(--space-8);
 }
 
+// A module's page in its feature's tab, whose layout owns the space above it.
+.admin-ai-features-edit > .ai-features-list:first-child {
+  margin-top: 0;
+}
+
 .ai-features-module-row {
   scroll-margin-block-start: calc(var(--header-offset, 0px) + var(--space-3));
 
@@ -20,6 +25,10 @@
     font-weight: bold;
     color: var(--primary);
     text-align: left;
+
+    .d-button-label {
+      white-space: normal;
+    }
 
     .d-icon {
       color: var(--primary-medium);

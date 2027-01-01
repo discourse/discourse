@@ -11,6 +11,7 @@ RSpec.describe "Browse queries" do
     sign_in(admin)
   end
 
+  # parity: plugin-data-explorer.browse-queries.browse-every-query-author-groups
   it "lets the admin browse every query, its author, groups and last run" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     recent = Fabricate(:query, user: alice, last_run_at: 1.hour.ago)
@@ -35,6 +36,39 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_view_only(default_query)
   end
 
+  it "opens its queries while turned on, fitting a long word in their description, in the new admin navigation" do
+    SiteSetting.admin_new_navigation = true
+    SiteSetting.data_explorer_enabled = false
+    Fabricate(:query, description: "Telecommunicationsinfrastructuremaintenance" * 4)
+
+    visit("/admin/features/analytics/data-explorer")
+    toggle =
+      PageObjects::Components::DToggleSwitch.new(
+        ".d-page-header .admin-feature-toggle .d-toggle-switch__checkbox",
+      )
+    toggle.toggle
+    find(".admin-feature-item__tab", text: "Queries").click
+    expect(page).to have_css(".query-desc")
+
+    toggle.toggle
+    PageObjects::Components::Dialog.new.click_danger
+    expect(page).to have_no_css(".admin-feature-item__tab", text: "Queries")
+    expect(page).to have_css(".d-page-header .admin-feature-toggle")
+
+    SiteSetting.data_explorer_enabled = true
+    resize_window(width: 390, height: 844) do
+      visit("/admin/features/analytics/data-explorer/queries")
+      expect(page).to have_css(".admin-feature-item .query-desc")
+
+      overflow = page.evaluate_script(<<~JS)
+        document.documentElement.scrollWidth - document.documentElement.clientWidth
+      JS
+
+      expect(overflow).to eq(0)
+    end
+  end
+
+  # parity: plugin-data-explorer.browse-queries.narrow-queries-tags-search-keeps
   it "lets the admin narrow queries by tags and search, and keeps that when they come back" do
     monthly_revenue = Fabricate(:query, name: "Monthly revenue")
     refunds = Fabricate(:query, name: "Refunds")
@@ -58,6 +92,7 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_queries([monthly_revenue])
   end
 
+  # parity: plugin-data-explorer.browse-queries.delete-query-list
   it "lets the admin delete a query from the list" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     obsolete = Fabricate(:query, name: "Zebra obsolete")
@@ -75,6 +110,7 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_no_delete_option(default_query)
   end
 
+  # parity: plugin-data-explorer.browse-queries.add-query-dashboard-list-remove
   it "lets the admin add a query to the dashboard from the list and remove it again" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     default_query = DiscourseDataExplorer::Query.where("id < 0").first

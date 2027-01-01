@@ -73,6 +73,8 @@ describe "Admin Color Palettes Config Area Page" do
 
   before { sign_in(admin) }
 
+  # parity: color-palettes.create
+  # parity: color-palettes.create.from-custom
   it "can create new color palettes from built-in and custom bases" do
     config_area.visit
 
@@ -91,6 +93,10 @@ describe "Admin Color Palettes Config Area Page" do
   end
 
   describe "filtering and managing color palette list items" do
+    # parity: color-palettes.list.filter
+    # parity: color-palettes.list.type-filter
+    # parity: color-palettes.list.user-selectable
+    # parity: color-palettes.list.theme-default
     it "filters palettes, shows details, marks user selectable, and sets theme defaults" do
       config_area.visit
 
@@ -162,6 +168,7 @@ describe "Admin Color Palettes Config Area Page" do
   end
 
   describe "live preview functionality" do
+    # parity: color-palettes.list.live-preview-toast
     it "shows a toast only when the admin cannot see live preview" do
       admin.user_option.update!(
         theme_ids: [Theme.find_default.id],
@@ -224,6 +231,7 @@ describe "Admin Color Palettes Config Area Page" do
       )
     end
 
+    # parity: color-palettes.list.sort
     it "sorts schemes by selectable, custom, current default theme, and name for horizon and foundation themes" do
       SiteSetting.default_theme_id = Theme.horizon_theme.id
       config_area.visit

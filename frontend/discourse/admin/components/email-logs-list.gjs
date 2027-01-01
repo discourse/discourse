@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { get } from "@ember/helper";
+import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -15,16 +15,33 @@ import DiscourseURL, {
   searchParamsFromPath,
 } from "discourse/lib/url";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
+// In the new navigation, one search covers every field. Links with a field of
+// their own fill it in.
+const SEARCH = { property: "search", name: "filter" };
+const FIELD_PARAMS = [
+  "user",
+  "address",
+  "type",
+  "reply_key",
+  "from",
+  "to",
+  "subject",
+  "error",
+];
+
 export default class EmailLogsList extends Component {
   @service router;
+  @service siteSettings;
 
   @tracked allLoaded = false;
   @tracked loading = false;
   @tracked filterValues = {};
+  @tracked initialSearch = "";
   @tracked initialized = false;
   @tracked loadMoreEnabled = false;
   @autoTrackedArray model;
@@ -33,7 +50,9 @@ export default class EmailLogsList extends Component {
     if (!Array.isArray(addresses) || addresses.length === 0) {
       return [];
     }
-    const targetEmail = this.filterValues.filterAddress;
+    const targetEmail = this.hasSearch
+      ? this.filterValues.search
+      : this.filterValues.filterAddress;
 
     if (!targetEmail) {
       return addresses;
@@ -50,6 +69,16 @@ export default class EmailLogsList extends Component {
     });
   };
 
+  #sequence = 0;
+
+  get hasSearch() {
+    return this.siteSettings.admin_new_navigation;
+  }
+
+  get filters() {
+    return this.hasSearch ? [SEARCH] : (this.args.filters ?? []);
+  }
+
   get sourceModel() {
     return this.args.sourceModel || EmailLog;
   }
@@ -57,7 +86,7 @@ export default class EmailLogsList extends Component {
   get filterArgs() {
     const args = { status: this.args.status };
 
-    this.args.filters?.forEach(({ property, name }) => {
+    this.filters.forEach(({ property, name }) => {
       const value = this.filterValues[property];
       if (value) {
         args[name] = value;
@@ -86,15 +115,20 @@ export default class EmailLogsList extends Component {
     if (!this.initialized) {
       this.initialized = true;
 
-      // router.currentURL, unlike window.location, is also correct under the
-      // test environment's mock location
-      const params = searchParamsFromPath(this.router.currentURL);
+      if (this.hasSearch) {
+        this.initialSearch = this.#searchFromUrl();
+        this.filterValues = { [SEARCH.property]: this.initialSearch };
+      } else {
+        // router.currentURL, unlike window.location, is also correct under the
+        // test environment's mock location
+        const params = searchParamsFromPath(this.router.currentURL);
 
-      const initialValues = {};
-      this.args.filters?.forEach((filter) => {
-        initialValues[filter.property] = params.get(filter.name) || "";
-      });
-      this.filterValues = initialValues;
+        const initialValues = {};
+        this.filters.forEach((filter) => {
+          initialValues[filter.property] = params.get(filter.name) || "";
+        });
+        this.filterValues = initialValues;
+      }
 
       this.loadLogs();
     }
@@ -106,6 +140,7 @@ export default class EmailLogsList extends Component {
       return;
     }
 
+    const sequence = ++this.#sequence;
     this.loading = true;
 
     if (!loadMore && this.model) {
@@ -117,6 +152,11 @@ export default class EmailLogsList extends Component {
         this.filterArgs,
         loadMore ? this.model?.length : null
       );
+
+      // A slower, earlier search would replace the latest one's results.
+      if (sequence !== this.#sequence) {
+        return;
+      }
 
       if (this.model && loadMore) {
         addUniqueValuesToArray(this.model, logs);
@@ -130,13 +170,15 @@ export default class EmailLogsList extends Component {
         this.loadMoreEnabled = true;
       }
     } finally {
-      this.loading = false;
+      if (sequence === this.#sequence) {
+        this.loading = false;
+      }
     }
   }
 
   @action
   updateFilter(filterName, event) {
-    const filterConfig = this.args.filters.find((f) => f.name === filterName);
+    const filterConfig = this.filters.find((f) => f.name === filterName);
     if (filterConfig) {
       this.filterValues = {
         ...this.filterValues,
@@ -145,6 +187,18 @@ export default class EmailLogsList extends Component {
       this.loadMoreEnabled = false;
       discourseDebounce(this, this.applyFilters, INPUT_DELAY);
     }
+  }
+
+  @action
+  updateSearch(event) {
+    this.updateFilter(SEARCH.name, {
+      target: { value: event.target.value.trim() },
+    });
+  }
+
+  @action
+  resetSearch() {
+    this.updateFilter(SEARCH.name, { target: { value: "" } });
   }
 
   applyFilters() {
@@ -158,8 +212,10 @@ export default class EmailLogsList extends Component {
       return;
     }
 
-    const updates = {};
-    this.args.filters?.forEach(({ property, name }) => {
+    const updates = this.hasSearch
+      ? Object.fromEntries(FIELD_PARAMS.map((name) => [name, null]))
+      : {};
+    this.filters.forEach(({ property, name }) => {
       updates[name] = this.filterValues[property];
     });
 
@@ -181,7 +237,26 @@ export default class EmailLogsList extends Component {
     }
   }
 
+  #searchFromUrl() {
+    const params = searchParamsFromPath(this.router.currentURL);
+    return (
+      [SEARCH.name, ...FIELD_PARAMS]
+        .map((name) => params.get(name)?.trim())
+        .find(Boolean) ?? ""
+    );
+  }
+
   <template>
+    {{#if this.hasSearch}}
+      <DFilterControls
+        @initialTextFilter={{this.initialSearch}}
+        @inputPlaceholder={{i18n (concat "admin.email.logs.search." @logType)}}
+        @onResetFilters={{this.resetSearch}}
+        @onTextFilterChange={{this.updateSearch}}
+        @showNoResults={{false}}
+      />
+    {{/if}}
+
     <DLoadMore
       @action={{this.loadMore}}
       @enabled={{this.canLoadMore}}
@@ -199,23 +274,25 @@ export default class EmailLogsList extends Component {
             </tr>
           </thead>
           <tbody>
-            <tr class="filters">
-              <td><span class="sr-only">
-                  {{i18n "admin.email.logs.filters.title"}}</span>
-              </td>
-              {{#each @filters as |filter|}}
-                <td>
-                  <DTextField
-                    @placeholderKey={{filter.placeholder}}
-                    @value={{get this.filterValues filter.property}}
-                    {{on "input" (fn this.updateFilter filter.name)}}
-                  />
+            {{#unless this.hasSearch}}
+              <tr class="filters">
+                <td><span class="sr-only">
+                    {{i18n "admin.email.logs.filters.title"}}</span>
                 </td>
-              {{/each}}
-              {{#each @extraFilterCells as |cell|}}
-                <td>{{#if cell.content}}{{cell.content}}{{/if}}</td>
-              {{/each}}
-            </tr>
+                {{#each @filters as |filter|}}
+                  <td>
+                    <DTextField
+                      @placeholderKey={{filter.placeholder}}
+                      @value={{get this.filterValues filter.property}}
+                      {{on "input" (fn this.updateFilter filter.name)}}
+                    />
+                  </td>
+                {{/each}}
+                {{#each @extraFilterCells as |cell|}}
+                  <td>{{#if cell.content}}{{cell.content}}{{/if}}</td>
+                {{/each}}
+              </tr>
+            {{/unless}}
 
             {{#each this.model as |emailLog|}}
               {{yield

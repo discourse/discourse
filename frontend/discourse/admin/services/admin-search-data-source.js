@@ -277,6 +277,7 @@ export class UpcomingChangeLinkFormatter {
 export default class AdminSearchDataSource extends Service {
   @service router;
   @service adminNavManager;
+  @service siteSettings;
 
   plugins = {};
   pageDataSourceItems = [];
@@ -421,6 +422,13 @@ export default class AdminSearchDataSource extends Service {
 
     this.adminNavManager.filteredNavMap.forEach((navMapSection) => {
       navMapSection.links.forEach((link) => {
+        // In the new navigation /admin is Home.
+        if (
+          link.name === "admin_home" &&
+          this.siteSettings.admin_new_navigation
+        ) {
+          link = { ...link, route: "adminDashboard", icon: "gauge-high" };
+        }
         let parentLabel = this.#addPageLink(navMapSection, link);
 
         link.links?.forEach((subLink) => {

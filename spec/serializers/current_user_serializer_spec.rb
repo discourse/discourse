@@ -653,6 +653,37 @@ RSpec.describe CurrentUserSerializer do
     end
   end
 
+  describe "#can_run_setup_wizard" do
+    fab!(:admin)
+
+    let(:admin_serializer) { described_class.new(admin, scope: Guardian.new(admin), root: false) }
+
+    before { SiteSetting.wizard_enabled = true }
+
+    it "is not included without the new admin navigation" do
+      expect(admin_serializer.as_json).not_to have_key(:can_run_setup_wizard)
+    end
+
+    context "with the new admin navigation" do
+      before { SiteSetting.admin_new_navigation = true }
+
+      it "is true for an admin while the wizard is enabled" do
+        expect(admin_serializer.as_json[:can_run_setup_wizard]).to eq(true)
+      end
+
+      it "is not included while the wizard is disabled" do
+        SiteSetting.wizard_enabled = false
+        expect(admin_serializer.as_json).not_to have_key(:can_run_setup_wizard)
+      end
+
+      it "is not included for moderators" do
+        moderator = Fabricate(:moderator)
+        json = described_class.new(moderator, scope: moderator.guardian, root: false).as_json
+        expect(json).not_to have_key(:can_run_setup_wizard)
+      end
+    end
+  end
+
   describe "#has_new_upcoming_changes" do
     def serialize_for(user)
       described_class.new(user, scope: user.guardian, root: false).as_json

@@ -1,27 +1,10 @@
-import { trackedArray } from "@ember/reactive/collections";
 import Route from "@ember/routing/route";
-import Backup from "discourse/admin/models/backup";
-import { bind } from "discourse/lib/decorators";
+import { service } from "@ember/service";
 
 export default class AdminBackupsIndexRoute extends Route {
-  activate() {
-    this.messageBus.subscribe("/admin/backups", this.onMessage);
-  }
+  @service adminBackups;
 
-  deactivate() {
-    this.messageBus.unsubscribe("/admin/backups", this.onMessage);
-  }
-
-  async model() {
-    const backups = await Backup.find();
-    return trackedArray(backups.map((backup) => Backup.create(backup)));
-  }
-
-  @bind
-  onMessage(backups) {
-    this.controller.set(
-      "model",
-      backups.map((backup) => Backup.create(backup))
-    );
+  model() {
+    return this.adminBackups.loadBackups();
   }
 }

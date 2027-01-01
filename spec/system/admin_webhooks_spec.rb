@@ -16,6 +16,7 @@ describe "Admin Webhooks Page" do
     sign_in(admin)
   end
 
+  # parity: webhooks.happy-path
   it "lets an admin list, create, edit, and delete webhooks" do
     webhooks_page.visit_page
 
@@ -50,6 +51,7 @@ describe "Admin Webhooks Page" do
     )
   end
 
+  # parity: webhooks.tag-filter
   it "lets an admin create a webhook with a tag filter that persists when re-editing" do
     tag_chooser = PageObjects::Components::SelectKit.new(".tag-chooser")
 

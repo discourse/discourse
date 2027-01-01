@@ -22,7 +22,7 @@ import { i18n } from "discourse-i18n";
 
 const PAGE_SIZE = 50;
 const DESCRIPTION_MAX_LENGTH = 500;
-const VISIBILITY_FILTER_OPTIONS = [
+export const VISIBILITY_FILTER_OPTIONS = [
   {
     value: "all",
     label: i18n("admin.config.category_management.visibility_filter.all"),

@@ -20,6 +20,15 @@ en:
 
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          tabs:
+            security:
+              captcha:
+                name: Captcha
+                description: Ask for a captcha at sign-up and login.
+              captcha_test:
+                name: Captcha test
       site_settings:
         categories:
           discourse_captcha: "Discourse Captcha"

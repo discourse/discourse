@@ -1,6 +1,12 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          tabs:
+            anniversaries:
+              rewind:
+                name: Rewind
       site_settings:
         categories:
           discourse_rewind: "Discourse Rewind"

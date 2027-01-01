@@ -59,6 +59,7 @@ RSpec.describe "Param input" do
     sign_in(admin)
   end
 
+  # parity: plugin-data-explorer.param-input.correctly-displays-parameter-input-boxes
   it "correctly displays parameter input boxes" do
     visit("/admin/plugins/discourse-data-explorer/queries/#{all_params_query.id}")
 
@@ -107,6 +108,7 @@ RSpec.describe "Param input" do
       )
     end
 
+    # parity: plugin-data-explorer.param-input.supports-setting-group-list-param
     it "supports setting a group_list param" do
       query_runner.visit_admin_query(q2.id, params: { groups: "admins,trust_level_1" }).run_query
 
@@ -123,6 +125,7 @@ RSpec.describe "Param input" do
       SELECT id, username FROM users WHERE id = :me
     SQL
 
+    # parity: plugin-data-explorer.param-input.auto-injects-current-user-id
     it "auto-injects the current user's id without showing an input field" do
       query_runner.visit_admin_query(query.id)
 
@@ -146,6 +149,7 @@ RSpec.describe "Param input" do
       )
     end
 
+    # parity: plugin-data-explorer.param-input.sets-up-input-fields-default
     it "sets up the input fields with the default params" do
       query_runner.visit_admin_query(query_with_defaults.id)
 
@@ -153,6 +157,7 @@ RSpec.describe "Param input" do
       expect(page).to have_field("name", with: "hello world")
     end
 
+    # parity: plugin-data-explorer.param-input.overrides-sql-params-url-params
     it "overrides sql params when URL params are provided" do
       query_runner.visit_admin_query(
         query_with_defaults.id,

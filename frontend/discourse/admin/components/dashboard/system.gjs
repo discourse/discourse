@@ -1,7 +1,10 @@
 import Component from "@glimmer/component";
 import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DashboardSection from "discourse/admin/components/dashboard/section";
+import { adminIaFeaturePath } from "discourse/admin/lib/admin-ia-registry";
+import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import dashIfEmpty from "discourse/helpers/dash-if-empty";
@@ -15,52 +18,28 @@ import I18n, { i18n } from "discourse-i18n";
 const PREFIX = "admin.dashboard.sections.system";
 
 export default class DashboardSystem extends Component {
+  @service currentUser;
+  @service siteSettings;
+
+  // While the new admin navigation is on, Updates owns the version and when
+  // Discourse was last updated; System links there instead.
+  get updatesOwnsVersion() {
+    return this.siteSettings.admin_new_navigation;
+  }
+
+  get updatesUrl() {
+    return getUrl(
+      adminIaFeaturePath("updates", this.currentUser) ?? "/admin/whats-new"
+    );
+  }
+
   get versionCheck() {
     const version = this.args.data?.version;
     return version ? new VersionCheck(version) : null;
   }
 
   get versionStatus() {
-    const check = this.versionCheck;
-
-    if (
-      check.noCheckPerformed ||
-      (check.stale_data && !check.version_check_pending)
-    ) {
-      return {
-        icon: "triangle-exclamation",
-        className: "--critical",
-        message: i18n(`${PREFIX}.update_check_failed`),
-      };
-    }
-
-    if (check.stale_data) {
-      return {
-        icon: "circle-check",
-        className: "--ok",
-        message: i18n("admin.dashboard.version_check_pending"),
-      };
-    }
-
-    if (check.upToDate) {
-      return {
-        icon: "circle-check",
-        className: "--ok",
-        message: check.newerCommitsAvailable
-          ? i18n("admin.dashboard.up_to_date_newer_commits", {
-              count: check.newChangesCount,
-            })
-          : i18n("admin.dashboard.up_to_date"),
-      };
-    }
-
-    return {
-      icon: "triangle-exclamation",
-      className: "--warning",
-      message: check.latest_version
-        ? i18n(`${PREFIX}.update_available`, { version: check.latest_version })
-        : i18n("admin.dashboard.updates_available"),
-    };
+    return versionStatus(this.versionCheck);
   }
 
   get backups() {
@@ -137,7 +116,7 @@ export default class DashboardSystem extends Component {
   }
 
   get hasStatus() {
-    return !!this.args.data?.discourse_updated_at;
+    return !this.updatesOwnsVersion && !!this.args.data?.discourse_updated_at;
   }
 
   get backupsSummary() {
@@ -164,72 +143,88 @@ export default class DashboardSystem extends Component {
           {{i18n "admin.dashboard.sections.system.fetch_error"}}
         </div>
       {{else if @data}}
-        <div class="db-section__row-block db-system__block">
-          <div class="db-section__row-block-header">
-            <h3 class="db-section__header">
-              {{dIcon "tag" class="db-system__block-icon"}}
-              {{i18n "admin.dashboard.version"}}
-            </h3>
+        {{#if this.updatesOwnsVersion}}
+          <div class="db-section__row-block db-system__block --version">
+            <div class="db-section__row-block-header">
+              <h3 class="db-section__header">
+                {{dIcon "tag" class="db-system__block-icon"}}
+                {{i18n "admin.dashboard.version"}}
+              </h3>
+            </div>
+            <div class="db-system__footer">
+              <a class="db-system__link" href={{this.updatesUrl}}>
+                {{i18n "admin.dashboard.sections.system.version_in_updates"}}
+              </a>
+            </div>
           </div>
-
-          <div class="db-system__headline">
-
-            <div class="db-group">
-              <div class="db-system__value">
-                {{dashIfEmpty this.versionCheck.installed_version}}
-              </div>
-
-              {{#if this.versionCheck.installedCommitsAhead}}
-                <span
-                  class="db-pill"
-                  title={{i18n
-                    "admin.dashboard.commits_ahead"
-                    count=this.versionCheck.installedCommitsAhead
-                  }}
-                >
-                  {{i18n
-                    "admin.dashboard.sections.system.commits"
-                    count=this.versionCheck.installedCommitsAhead
-                  }}
-                </span>
-              {{/if}}
+        {{else}}
+          <div class="db-section__row-block db-system__block">
+            <div class="db-section__row-block-header">
+              <h3 class="db-section__header">
+                {{dIcon "tag" class="db-system__block-icon"}}
+                {{i18n "admin.dashboard.version"}}
+              </h3>
             </div>
 
-            {{#if this.versionCheck.gitLink}}
-              <a
-                class="db-system__link"
-                href={{this.versionCheck.gitLink}}
-                rel="noopener noreferrer"
-                target="_blank"
-                title={{i18n
-                  "admin.dashboard.commit_on_github"
-                  sha=this.versionCheck.shortSha
-                }}
-              >
-                {{i18n "admin.dashboard.sections.system.view_on_github"}}
-                {{dIcon "up-right-from-square"}}
-              </a>
-            {{/if}}
+            <div class="db-system__headline">
 
+              <div class="db-group">
+                <div class="db-system__value">
+                  {{dashIfEmpty this.versionCheck.installed_version}}
+                </div>
+
+                {{#if this.versionCheck.installedCommitsAhead}}
+                  <span
+                    class="db-pill"
+                    title={{i18n
+                      "admin.dashboard.commits_ahead"
+                      count=this.versionCheck.installedCommitsAhead
+                    }}
+                  >
+                    {{i18n
+                      "admin.dashboard.sections.system.commits"
+                      count=this.versionCheck.installedCommitsAhead
+                    }}
+                  </span>
+                {{/if}}
+              </div>
+
+              {{#if this.versionCheck.gitLink}}
+                <a
+                  class="db-system__link"
+                  href={{this.versionCheck.gitLink}}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  title={{i18n
+                    "admin.dashboard.commit_on_github"
+                    sha=this.versionCheck.shortSha
+                  }}
+                >
+                  {{i18n "admin.dashboard.sections.system.view_on_github"}}
+                  {{dIcon "up-right-from-square"}}
+                </a>
+              {{/if}}
+
+            </div>
+
+            <div
+              class={{dConcatClass
+                "db-system__footer"
+                this.versionStatus.className
+              }}
+            >
+              <span class="db-system__label">
+                {{dIcon this.versionStatus.icon class="db-system__status-icon"}}
+                {{this.versionStatus.message}}
+              </span>
+            </div>
+
+            <PluginOutlet
+              @name="admin-upgrade-header"
+              @outletArgs={{lazyHash versionCheck=this.versionCheck}}
+            />
           </div>
-
-          <div
-            class={{dConcatClass
-              "db-system__footer"
-              this.versionStatus.className
-            }}
-          >
-            <span class="db-system__label">
-              {{dIcon this.versionStatus.icon class="db-system__status-icon"}}
-              {{this.versionStatus.message}}
-            </span>
-          </div>
-
-          <PluginOutlet
-            @name="admin-upgrade-header"
-            @outletArgs={{lazyHash versionCheck=this.versionCheck}}
-          />
-        </div>
+        {{/if}}
 
         {{#if @data.storage}}
           <div class="db-section__row-block db-system__block --storage">

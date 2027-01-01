@@ -11,7 +11,13 @@ export default class AdminPluginsShowDiscourseAiAgentsEdit extends DiscourseRout
   async model(params) {
     const allAgents = this.modelFor("adminPlugins.show.discourse-ai-agents");
     const id = parseInt(params.id, 10);
-    return allAgents.content.find((item) => item.id === id);
+    const record = allAgents.content.find((item) => item.id === id);
+
+    if (!record) {
+      return this.router.replaceWith("/404");
+    }
+
+    return record;
   }
 
   redirect(model) {

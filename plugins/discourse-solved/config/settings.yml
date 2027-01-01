@@ -17,6 +17,7 @@ discourse_solved:
     default: ""
     allow_any: false
     refresh: true
+    admin_level: advanced
   accept_all_solutions_trust_level:
     default: 4
     client: true
@@ -36,6 +37,7 @@ discourse_solved:
   solved_quote_length:
     default: 700
     client: true
+    admin_level: advanced
   solved_topics_auto_close_hours:
     default: 0
     min: 0
@@ -48,8 +50,10 @@ discourse_solved:
     hidden: true
   disable_solved_education_message:
     default: false
+    admin_level: advanced
   accept_solutions_topic_author:
     default: true
+    admin_level: advanced
   solved_add_schema_markup:
     type: enum
     default: "always"
@@ -57,14 +61,18 @@ discourse_solved:
       - "never"
       - "always"
       - "answered only"
-  prioritize_solved_topics_in_search: false
+    admin_level: advanced
+  prioritize_solved_topics_in_search:
+    default: false
   enable_solved_tags:
     type: tag_list
     default: ""
     client: true
+    admin_level: advanced
   enable_solved_shared_issues:
     default: true
     client: true
+    admin_level: advanced
   discourse_solved_admin_dashboard_seeded:
     default: false
     hidden: true

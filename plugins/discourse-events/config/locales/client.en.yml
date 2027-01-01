@@ -1,6 +1,22 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        settings_form:
+          groups:
+            calendar: "Calendar"
+            events: "Events"
+        registry:
+          items:
+            events:
+              name: Events
+              description: Add events to topics, collect RSVPs and show everything on a calendar.
+          tabs:
+            events:
+              settings:
+                name: Settings
+              holidays:
+                name: Holidays
       site_settings:
         categories:
           discourse_post_event: "Discourse Event"

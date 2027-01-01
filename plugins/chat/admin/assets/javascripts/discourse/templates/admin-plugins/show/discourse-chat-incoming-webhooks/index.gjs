@@ -18,10 +18,18 @@ export default <template>
         <actions.Primary
           class="admin-incoming-webhooks-new"
           @icon="plus"
-          @label="chat.incoming_webhooks.new"
+          @label={{if
+            @controller.siteSettings.admin_new_navigation
+            "chat.incoming_webhooks.add"
+            "chat.incoming_webhooks.new"
+          }}
           @route="adminPlugins.show.discourse-chat-incoming-webhooks.new"
           @routeModels="chat"
-          @title="chat.incoming_webhooks.new"
+          @title={{if
+            @controller.siteSettings.admin_new_navigation
+            "chat.incoming_webhooks.add"
+            "chat.incoming_webhooks.new"
+          }}
         />
       </:actions>
     </DPageSubheader>

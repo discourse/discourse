@@ -13,6 +13,8 @@ RSpec.describe "Managing LLM configurations" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.llms.new.preset
+  # parity: plugin-ai.llms.new.manual
   it "creates LLMs from presets, falls back for retired templates, switches providers, and manually configures an LLM" do
     visit "/admin/plugins/discourse-ai/ai-models/new?type=llm"
 
@@ -178,6 +180,8 @@ RSpec.describe "Managing LLM configurations" do
     fab!(:group_1, :group)
     fab!(:quota) { Fabricate(:llm_quota, group: group_1, llm_model: llm_model_1, max_tokens: 1000) }
 
+    # parity: plugin-ai.llms.edit
+    # parity: plugin-ai.llms.quotas
     it "shows provider params on edit and manages quotas from existing down to none" do
       visit "/admin/plugins/discourse-ai/ai-llms/#{anthropic_llm.id}/edit"
 

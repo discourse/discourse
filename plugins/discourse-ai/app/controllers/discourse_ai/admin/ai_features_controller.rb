@@ -13,7 +13,13 @@ module DiscourseAi
       def edit
         raise Discourse::InvalidParameters.new(:id) if params[:id].blank?
 
-        a_module = DiscourseAi::Configuration::Module.find_by(id: params[:id].to_i)
+        a_module =
+          if params[:id].match?(/\A\d+\z/)
+            DiscourseAi::Configuration::Module.find_by(id: params[:id].to_i)
+          else
+            DiscourseAi::Configuration::Module.all.find { |m| m.name == params[:id] } ||
+              raise(Discourse::NotFound)
+          end
 
         render json: serialize_module(a_module)
       end

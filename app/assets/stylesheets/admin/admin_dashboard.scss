@@ -81,6 +81,12 @@ $db-bar-height: var(--space-2);
   }
 }
 
+// The buttons are spaced like the page's other actions.
+.db-actions,
+.d-page-action-wrapped-button:has(> .db-actions) {
+  display: contents;
+}
+
 .db-main {
   display: flex;
   flex-direction: column;

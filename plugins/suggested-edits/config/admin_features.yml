@@ -1,0 +1,24 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: suggested-edits/settings
+features:
+- section: spaces
+  after: policies
+  item:
+    id: suggested-edits
+    icon: suggested-edits
+    current_href: /admin/plugins/suggested-edits
+    plugin: suggested-edits
+  tabs:
+  - id: settings
+    upcoming_change: suggested_edits_enabled
+    groups:
+    - id: who_can_use
+      settings:
+      - suggested_edits_suggest_groups
+      - suggested_edits_review_groups
+    - id: where_people_can_suggest
+      settings:
+      - suggested_edits_included_categories
+      - suggested_edits_included_tags

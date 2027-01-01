@@ -1,0 +1,21 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: login-and-authentication
+  item: social-login
+  after: apple
+  tab:
+    id: amazon
+    toggle_setting: enable_login_with_amazon
+    groups:
+    - id: credentials
+      settings:
+      - login_with_amazon_client_id
+      - login_with_amazon_client_secret
+      - login_with_amazon_scope
+    - id: accounts
+      settings:
+      - login_with_amazon_overrides_email
+      - login_with_amazon_user_can_connect
+      - login_with_amazon_user_can_revoke
+settings_tab: social-login/amazon

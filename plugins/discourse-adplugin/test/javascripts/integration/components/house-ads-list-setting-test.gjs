@@ -10,6 +10,7 @@ import HouseAdsListSetting from "discourse/plugins/discourse-adplugin/admin/comp
 module("Integration | Component | HouseAdsListSetting", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugin-adplugin.house-ads.list-setting.saves-picked-ads-setting
   test("saves the picked ads to the setting", async function (assert) {
     let saved;
     pretender.put(

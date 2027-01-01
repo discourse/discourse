@@ -1,9 +1,10 @@
-import Route from "@ember/routing/route";
 import { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
+import DiscourseRoute from "discourse/routes/discourse";
 
-export default class AdminSchemaRoute extends Route {
+export default class AdminSchemaRoute extends DiscourseRoute {
   @service routeHistory;
+  @service siteSettings;
 
   async model(params) {
     const setting = await SiteSetting.findByName(params.setting_name);
@@ -26,8 +27,18 @@ export default class AdminSchemaRoute extends Route {
     return {
       setting,
       settingName: params.setting_name,
+      heading: this.siteSettings.admin_new_navigation
+        ? setting.humanized_name
+        : params.setting_name,
       goBackUrl:
         this.routeHistory.lastURL || "/admin/site_settings/category/required",
     };
+  }
+
+  titleToken() {
+    return (
+      this.siteSettings.admin_new_navigation &&
+      this.currentModel.setting.humanized_name
+    );
   }
 }

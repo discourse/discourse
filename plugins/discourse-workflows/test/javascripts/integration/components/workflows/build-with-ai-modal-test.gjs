@@ -9,6 +9,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    // parity: plugin-workflows.new.ai-prompt
     test("saves a new workflow when the first prompt is sent", async function (assert) {
       const saveNewWorkflow = async () => {
         assert.step("saved");

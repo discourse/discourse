@@ -93,4 +93,51 @@ describe Admin::FormTemplateTranslationsController do
     expect(response.status).to eq(200)
     expect(form_template.localizations.pluck(:locale)).to eq(["de"])
   end
+
+  # parity: form-templates.translations.invalid-source-locale
+  it "rejects a source locale that is not a string" do
+    sign_in(admin)
+
+    put "#{path}/de.json", params: { source_locale: ["en"], changes: [] }, as: :json
+
+    expect(response.status).to eq(400)
+    expect(form_template.reload.localizations.pluck(:locale)).to eq(["fr"])
+  end
+
+  # parity: form-templates.translations.source-locale-translated
+  it "rejects a source locale that already has a translation" do
+    sign_in(admin)
+
+    put "#{path}/de.json", params: { source_locale: "fr", changes: [] }, as: :json
+
+    expect(response.status).to eq(400)
+    expect(response.parsed_body["errors"]).to eq(
+      [
+        I18n.t(
+          "invalid_params",
+          message: I18n.t("form_templates.errors.source_locale_has_translation"),
+        ),
+      ],
+    )
+    expect(form_template.reload.locale).to eq("en")
+  end
+
+  # parity: form-templates.translations.outdated
+  it "answers 409 when a change targets a text the template no longer has" do
+    sign_in(admin)
+
+    put "#{path}/de.json",
+        params: {
+          changes: [
+            { field_id: "gone", attribute: "label", choice: nil, text: "Weg", source: "Gone" },
+          ],
+        },
+        as: :json
+
+    expect(response.status).to eq(409)
+    expect(response.parsed_body["errors"]).to eq(
+      [I18n.t("form_templates.errors.translations_outdated")],
+    )
+    expect(form_template.reload.localizations.pluck(:locale)).to eq(["fr"])
+  end
 end
