@@ -14,6 +14,7 @@ describe BackupRestore::Creator do
   end
 
   before do
+    Rails.stubs(:public_path).returns(Pathname.new(@directory))
     BackupRestore::LocalBackupStore.stubs(:base_directory).returns(@directory)
     BackupRestore::BackupStore.stubs(:create).returns(
       stub(remote?: false, delete_old: nil, reset_cache: nil),
@@ -29,7 +30,6 @@ describe BackupRestore::Creator do
     creator = described_class.new(Discourse.system_user.id, with_uploads:)
     creator.instance_variable_set(:@tmp_directory, @staging)
     creator.instance_variable_set(:@dump_filename, @dump)
-    creator.instance_variable_set(:@local_uploads_directory, @local_uploads)
     creator.stubs(:dump_public_schema)
     creator
   end
@@ -388,7 +388,6 @@ describe BackupRestore::Creator do
   describe "backups with local uploads" do
     shared_examples "creating a compatible backup archive" do |include_thumbnails:|
       it "creates a compatible gzip archive with thumbnails #{include_thumbnails}" do
-        Rails.stubs(:public_path).returns(Pathname.new(@directory))
         SiteSetting.include_thumbnails_in_backups = include_thumbnails
         FileUtils.mkdir_p(File.join(@local_uploads, "optimized"))
         File.write(File.join(@local_uploads, "file.txt"), "local upload")
@@ -399,7 +398,7 @@ describe BackupRestore::Creator do
         archive = File.join(@directory, creator.run)
 
         Discourse::Utils.execute_command("gzip", "-t", archive)
-        expect(File.exist?(File.join(@directory, "backup.tar"))).to eq(false)
+        expect(File.exist?(archive.delete_suffix(".gz"))).to eq(false)
         expect(File.exist?("#{archive}.partial")).to eq(false)
         expect(File.exist?(@staging)).to eq(false)
 
@@ -509,6 +508,7 @@ describe BackupRestore::Creator do
 
     shared_examples "cleaning up an interrupted backup archive" do |error_class:|
       it "removes the partial archive and waits for gzip" do
+        File.write(File.join(@local_uploads, "file.txt"), "local upload")
         BackupRestore::ArchiveWriter.any_instance.stubs(:add_file).raises(error_class)
         creator.stubs(:notify_user)
         creator.run
@@ -527,6 +527,7 @@ describe BackupRestore::Creator do
     end
 
     it "does not publish an archive when gzip fails" do
+      File.write(File.join(@local_uploads, "file.txt"), "local upload")
       SiteSetting.stubs(:backup_gzip_compression_level_for_uploads).returns("invalid")
       creator.stubs(:notify_user)
       creator.run
@@ -546,6 +547,7 @@ describe BackupRestore::Creator do
           "#!/bin/sh\nhead -c 16 >/dev/null\necho 'gzip: No space left on device' >&2\nexit 1\n",
         )
         File.chmod(0o755, gzip)
+        File.write(File.join(@local_uploads, "file.txt"), "local upload")
         File.write(@dump, "x" * 1.megabyte)
         creator.stubs(:notify_user)
         original_path = ENV["PATH"]
