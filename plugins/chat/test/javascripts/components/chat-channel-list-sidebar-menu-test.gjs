@@ -317,6 +317,28 @@ module(
         .doesNotExist("create channel is hidden for non-staff");
     });
 
+    test("shows the create channel option to a category manager", async function (assert) {
+      const currentUser = getOwner(this).lookup("service:current-user");
+      this.siteSettings.chat_enabled = true;
+      currentUser.setProperties({
+        admin: false,
+        moderator: false,
+        has_chat_enabled: true,
+        managed_chat_category_ids: [1],
+      });
+
+      await render(
+        <template>
+          <ChatChannelListSidebarMenu @data={{CHANNELS_DATA}} />
+          <DMenus />
+        </template>
+      );
+
+      assert
+        .dom('[data-menu-option-id="createChannel"]')
+        .exists("managing a category is enough");
+    });
+
     test("creates a channel from the channels header menu", async function (assert) {
       getOwner(this).lookup("service:current-user").set("admin", true);
 

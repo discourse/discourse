@@ -158,13 +158,12 @@ class Guardian
     moderated_category_ids.include?(category.id)
   end
 
-  EMPTY_CATEGORY_ID_SET = Set.new.freeze
-  private_constant :EMPTY_CATEGORY_ID_SET
+  def category_permissions
+    @category_permissions ||= Category::Permissions.new(self)
+  end
 
   def moderated_category_ids
-    return EMPTY_CATEGORY_ID_SET if !category_group_moderation_allowed?
-
-    @moderated_category_ids ||= category_group_moderator_scope.pluck(:id).to_set
+    category_permissions.moderated_ids
   end
 
   def is_silenced?
@@ -188,11 +187,15 @@ class Guardian
   end
 
   def has_acl_permission?(target, permission)
-    @user.permission_acl.has_target_permission?(target, permission)
+    has_any_acl_permission?(target, [permission])
   end
 
   def has_any_acl_permission?(target, permissions)
-    @user.permission_acl.has_any_target_permission?(target, permissions)
+    if Acl::Inheritance.can_inherit_grants?(target.class)
+      has_inherited_acl_permission?(target.class, target.id, permissions)
+    else
+      @user.permission_acl.has_any_target_permission?(target, permissions)
+    end
   end
 
   def is_acl_owner?(target)
@@ -204,11 +207,34 @@ class Guardian
   end
 
   def target_ids_with_acl_permission(target_klass, permission)
-    @user.permission_acl.target_ids_with_permission(target_klass, permission)
+    target_ids_with_any_acl_permissions(target_klass, [permission])
   end
 
   def target_ids_with_any_acl_permissions(target_klass, permissions)
-    @user.permission_acl.target_ids_with_any_permissions(target_klass, permissions)
+    if Acl::Inheritance.can_inherit_grants?(target_klass)
+      return [] if Array.wrap(permissions).empty?
+      Acl::Inheritance.new(target_klass).target_ids(user, permissions).pluck(:checked_target_id)
+    else
+      @user.permission_acl.target_ids_with_any_permissions(target_klass, permissions)
+    end
+  end
+
+  def preload_inherited_acl_permissions(target_klass, ids)
+    return if !Acl::Inheritance.can_inherit_grants?(target_klass)
+
+    @inherited_acl_permissions ||= {}
+    cached = (@inherited_acl_permissions[target_klass] ||= {})
+    missing = ids.compact.uniq - cached.keys
+    return if missing.empty?
+
+    missing.each { |id| cached[id] = Set.new }
+
+    Acl::Inheritance
+      .new(target_klass, targets: target_klass.where(id: missing))
+      .effective_permissions(user)
+      .distinct
+      .pluck(:checked_target_id, :permission)
+      .each { |id, permission| cached[id].add(permission) }
   end
 
   def in_any_groups?(group_ids)
@@ -743,14 +769,39 @@ class Guardian
   end
 
   def category_group_moderator_scope
-    Category.joins(category_moderation_groups: { group: :group_users }).where(
-      group_users: {
-        user_id: user.id,
-      },
-    )
+    # Callers of the legacy scope apply its site setting separately.
+    return category_permissions.legacy_moderated_categories unless category_permissions.acl_enabled?
+
+    category_permissions.moderated_categories
+  end
+
+  def category_acl_moderation_ids
+    category_permissions.acl_moderation_ids
+  end
+
+  def can_manage_category_private_space?(category)
+    category.present? && category_permissions.managed_ids.include?(category.id)
+  end
+
+  def can_create_private_subcategory?(category)
+    category.present? && category_permissions.private_child_parent_ids.include?(category.id)
+  end
+
+  def category_private_space_manage_ids
+    category_permissions.managed_ids.to_a
   end
 
   private
+
+  def has_inherited_acl_permission?(model, id, permissions)
+    cached = @inherited_acl_permissions&.dig(model, id)
+
+    if cached
+      return cached.intersect?(Array.wrap(permissions).map(&:to_s) | [Acl::Permissions::OWNER])
+    end
+
+    Acl::Inheritance.new(model, targets: model.where(id:)).target_ids(user, permissions).exists?
+  end
 
   def bot_role_target?(bot, role)
     can_manage_bot_roles? && bot&.bot? && !bot.is_system_user? && BotRoleGrant.roles.key?(role)
@@ -801,6 +852,10 @@ class Guardian
   protected
 
   def category_group_moderation_allowed?
-    authenticated? && SiteSetting.enable_category_group_moderation
+    category_permissions.legacy_moderation_enabled?
+  end
+
+  def category_moderation_allowed?
+    category_permissions.moderation_enabled?
   end
 end

@@ -663,6 +663,21 @@ RSpec.describe StaffActionLogger do
       expect(UserHistory.find_by_subject("name").category).to eq(category)
     end
 
+    it "does not log permissions when the update does not include them" do
+      attributes = { name: "new_name" }
+      category.update!(attributes)
+
+      logger.log_category_settings_change(
+        category,
+        attributes,
+        old_permissions: {
+          category_group.group_name => category_group.permission_type,
+        },
+      )
+
+      expect(UserHistory.where(category_id: category.id).pluck(:subject)).to contain_exactly("name")
+    end
+
     it "logs custom fields changes" do
       attributes = { custom_fields: { "auto_populated" => "t" } }
       category.update!(attributes)

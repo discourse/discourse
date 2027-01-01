@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
-import EditCategoryTab from "discourse/admin/components/edit-category-tab";
 import BackButton from "discourse/components/back-button";
 import BreadCrumbs from "discourse/components/bread-crumbs";
+import EditCategoryTab from "discourse/components/edit-category-tab";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
@@ -48,12 +48,14 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
     >
 
       <:actions>
-        <DToggleSwitch
-          class="category-show-advanced-tabs-toggle"
-          @label="category.show_advanced"
-          @state={{@controller.showAdvancedTabs}}
-          {{on "click" @controller.toggleAdvancedTabs}}
-        />
+        {{#unless @controller.isManagedEdit}}
+          <DToggleSwitch
+            class="category-show-advanced-tabs-toggle"
+            @label="category.show_advanced"
+            @state={{@controller.showAdvancedTabs}}
+            {{on "click" @controller.toggleAdvancedTabs}}
+          />
+        {{/unless}}
       </:actions>
       <:tabs>
         {{#let
@@ -64,35 +66,41 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
           )
           as |Tab|
         }}
-          {{#if (or @controller.showAdvancedTabs this.hasPrimaryTabs)}}
-            <Tab @tab="general" />
-            {{#each this.visiblePrimaryTabs as |pluginTab|}}
-              <Tab @tab={{pluginTab.id}} @tabTitle={{pluginTab.name}} />
+          {{#if @controller.isManagedEdit}}
+            {{#each @controller.managedTabs as |tab|}}
+              <Tab @tab={{tab}} />
             {{/each}}
-            {{#each @controller.dynamicCategoryTypeTabs as |dynamicTab|}}
-              <Tab @tab={{dynamicTab.id}} @tabTitle={{dynamicTab.name}} />
-            {{/each}}
-          {{/if}}
+          {{else}}
+            {{#if (or @controller.showAdvancedTabs this.hasPrimaryTabs)}}
+              <Tab @tab="general" />
+              {{#each this.visiblePrimaryTabs as |pluginTab|}}
+                <Tab @tab={{pluginTab.id}} @tabTitle={{pluginTab.name}} />
+              {{/each}}
+              {{#each @controller.dynamicCategoryTypeTabs as |dynamicTab|}}
+                <Tab @tab={{dynamicTab.id}} @tabTitle={{dynamicTab.name}} />
+              {{/each}}
+            {{/if}}
 
-          {{#if @controller.showAdvancedTabs}}
-            <Tab @tab="security" />
-            <Tab @tab="settings" />
-            <Tab @tab="moderation" />
-            <Tab @tab="images" />
-            <Tab @tab="topic-template" />
-            {{#if @controller.siteSettings.tagging_enabled}}
-              <Tab @tab="tags" />
+            {{#if @controller.showAdvancedTabs}}
+              <Tab @tab="security" />
+              <Tab @tab="settings" />
+              <Tab @tab="moderation" />
+              <Tab @tab="images" />
+              <Tab @tab="topic-template" />
+              {{#if @controller.siteSettings.tagging_enabled}}
+                <Tab @tab="tags" />
+              {{/if}}
+              {{#if @controller.siteSettings.content_localization_enabled}}
+                <Tab @tab="localizations" />
+              {{/if}}
+              {{#each registeredEditCategoryTabs as |pluginTab|}}
+                {{#unless pluginTab.primary}}
+                  {{#if (this.evaluateTabCondition pluginTab @controller)}}
+                    <Tab @tab={{pluginTab.id}} @tabTitle={{pluginTab.name}} />
+                  {{/if}}
+                {{/unless}}
+              {{/each}}
             {{/if}}
-            {{#if @controller.siteSettings.content_localization_enabled}}
-              <Tab @tab="localizations" />
-            {{/if}}
-            {{#each registeredEditCategoryTabs as |pluginTab|}}
-              {{#unless pluginTab.primary}}
-                {{#if (this.evaluateTabCondition pluginTab @controller)}}
-                  <Tab @tab={{pluginTab.id}} @tabTitle={{pluginTab.name}} />
-                {{/if}}
-              {{/unless}}
-            {{/each}}
           {{/if}}
         {{/let}}
       </:tabs>

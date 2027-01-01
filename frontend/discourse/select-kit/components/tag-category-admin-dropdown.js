@@ -17,9 +17,9 @@ import { pluginApiIdentifiers, selectKitOptions } from "./select-kit.js";
 })
 @pluginApiIdentifiers(["tag-category-admin-dropdown"])
 export default class TagCategoryAdminDropdown extends DropdownSelectBoxComponent {
-  @computed("category", "tag")
+  @computed("category", "tag", "canCreatePrivateSubcategory")
   get content() {
-    return [
+    const items = [
       {
         id: "editCategory",
         name: i18n(
@@ -36,7 +36,19 @@ export default class TagCategoryAdminDropdown extends DropdownSelectBoxComponent
         ),
         icon: "folder-open",
       },
-      {
+    ];
+
+    if (this.canCreatePrivateSubcategory) {
+      items.push({
+        id: "createPrivateSubcategory",
+        name: i18n("category.create_private_subcategory.button"),
+        description: i18n("category.create_private_subcategory.description"),
+        icon: "lock",
+      });
+    }
+
+    if (this.tag) {
+      items.push({
         id: "editTag",
         name: i18n(
           "select_kit.components.tag_category_admin_dropdown.edit_tag"
@@ -46,8 +58,10 @@ export default class TagCategoryAdminDropdown extends DropdownSelectBoxComponent
           { badge: renderTag(this.tag, { tagName: "span" }) }
         ),
         icon: "tag",
-      },
-    ];
+      });
+    }
+
+    return items;
   }
 
   _onChange(value, item) {

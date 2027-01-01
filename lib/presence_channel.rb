@@ -49,11 +49,14 @@ class PresenceChannel
   #     the viewing audiences (for example, when audiences must be intersected). Must be set
   #     whenever required_group_ids is set.
   #   count_only: boolean. If true, user identities are never revealed to clients. (default [])
+  #   resource_group: a MessageBus resource address. Its permission check governs both
+  #     presence requests and live events, including while this config is cached.
   class Config
     NOT_FOUND = "notfound"
 
     attr_accessor :public, :allowed_user_ids, :allowed_group_ids, :count_only, :timeout
     attr_reader :required_group_ids, :publish_group_ids
+    attr_reader :resource_group
 
     def initialize(
       public: false,
@@ -61,6 +64,7 @@ class PresenceChannel
       allowed_group_ids: nil,
       required_group_ids: nil,
       publish_group_ids: nil,
+      resource_group: nil,
       count_only: false,
       timeout: nil
     )
@@ -71,6 +75,7 @@ class PresenceChannel
       @allowed_group_ids = allowed_group_ids
       @required_group_ids = required_group_ids
       @publish_group_ids = publish_group_ids
+      @resource_group = resource_group
       @count_only = count_only
       @timeout = timeout
     end
@@ -95,6 +100,7 @@ class PresenceChannel
           :allowed_group_ids,
           :required_group_ids,
           :publish_group_ids,
+          :resource_group,
           :count_only,
           :timeout,
         ),
@@ -107,6 +113,7 @@ class PresenceChannel
       data[:allowed_group_ids] = allowed_group_ids if allowed_group_ids
       data[:required_group_ids] = required_group_ids if required_group_ids
       data[:publish_group_ids] = publish_group_ids if publish_group_ids
+      data[:resource_group] = resource_group if resource_group
       data[:count_only] = count_only if count_only
       data[:timeout] = timeout if timeout
       data.to_json
@@ -148,6 +155,15 @@ class PresenceChannel
   # Is this user allowed to view this channel?
   # Pass `nil` for anonymous viewers
   def can_view?(user_id: nil, group_ids: nil)
+    if config.resource_group
+      return(
+        !!MessageBus::ResourceAudience.allowed?(
+          config.resource_group,
+          user_id,
+          message_bus_channel_name,
+        )
+      )
+    end
     return true if config.public
     return true if user_id && config.allowed_user_ids&.include?(user_id)
     return false if user_id.nil?
@@ -404,7 +420,9 @@ class PresenceChannel
 
     params = {}
 
-    if config.public
+    if config.resource_group
+      params[:group_ids] = [config.resource_group]
+    elsif config.public
       # no params required
     else
       publish_group_ids = config.publish_group_ids || config.allowed_group_ids

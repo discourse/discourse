@@ -83,6 +83,17 @@ RSpec.describe Live::ChatSession do
 
       expect(availability).to eq(room.id => true, restricted_room.id => false)
     end
+
+    it "makes a group DM available to its participants and admins" do
+      dm = Fabricate(:direct_message_channel, users: [user, Fabricate(:user)], group: true)
+      room.update!(chat_channel_id: dm.id, ephemeral: true)
+
+      expect(described_class.available_for_rooms([room], user.guardian)).to eq(room.id => true)
+      expect(described_class.available_for_rooms([room], other.guardian)).to eq(room.id => false)
+      expect(described_class.available_for_rooms([room], Fabricate(:admin).guardian)).to eq(
+        room.id => true,
+      )
+    end
   end
 
   describe ".state" do

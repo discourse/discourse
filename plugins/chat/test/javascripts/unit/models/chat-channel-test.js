@@ -87,4 +87,54 @@ module("Unit | Models | chat-channel", function (hooks) {
       assert.strictEqual(channel.watchedThreadsUnreadCount, 8);
     });
   });
+
+  module("canModifyMessages", function () {
+    const buildChannel = (owner, status, canManage) => {
+      const channel = new ChatFabricators(owner).channel();
+      channel.status = status;
+      channel.meta = { can_manage_category_channel: canManage };
+      return channel;
+    };
+
+    test("open channels are modifiable", function (assert) {
+      const channel = buildChannel(getOwner(this), "open", false);
+
+      assert.true(channel.canModifyMessages({ staff: false }));
+    });
+
+    test("closed channels", function (assert) {
+      const owner = getOwner(this);
+
+      assert.true(
+        buildChannel(owner, "closed", true).canModifyMessages({ staff: false }),
+        "category channel manager"
+      );
+      assert.false(
+        buildChannel(owner, "closed", false).canModifyMessages({
+          staff: false,
+          moderator: true,
+        }),
+        "non-manager"
+      );
+      assert.true(
+        buildChannel(owner, "closed", false).canModifyMessages({ staff: true }),
+        "staff"
+      );
+    });
+
+    ["read_only", "archived"].forEach((status) => {
+      test(`${status} channels are never modifiable`, function (assert) {
+        const owner = getOwner(this);
+
+        assert.false(
+          buildChannel(owner, status, true).canModifyMessages({ staff: false }),
+          "manager"
+        );
+        assert.false(
+          buildChannel(owner, status, false).canModifyMessages({ staff: true }),
+          "staff"
+        );
+      });
+    });
+  });
 });

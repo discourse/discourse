@@ -481,8 +481,4 @@ export default function () {
     this.route("setup");
     this.route("tabs", { path: "/:tab" });
   });
-
-  this.route("editCategory", { path: "/c/*slug/edit" }, function () {
-    this.route("tabs", { path: "/:tab" });
-  });
 }

@@ -69,6 +69,35 @@ acceptance("Unit | Service | chat-guardian", function (needs) {
     assert.true(this.chatGuardian.canUseChat());
   });
 
+  test("#canManageCategoryChannel", async function (assert) {
+    const channel = new ChatFabricators(getOwner(this)).channel();
+    this.siteSettings.chat_enabled = true;
+    set(this.currentUser, "has_chat_enabled", true);
+
+    set(this.currentUser, "admin", false);
+    set(this.currentUser, "moderator", false);
+    assert.false(this.chatGuardian.canManageCategoryChannel(channel));
+
+    channel.meta = { can_manage_category_channel: true };
+    assert.true(this.chatGuardian.canManageCategoryChannel(channel));
+    assert.false(
+      this.chatGuardian.canEditChatChannel(),
+      "does not grant staff-only controls"
+    );
+    assert.false(
+      this.chatGuardian.canArchiveChannel(channel),
+      "does not grant archive"
+    );
+
+    set(this.currentUser, "has_chat_enabled", false);
+    assert.false(this.chatGuardian.canManageCategoryChannel(channel));
+    set(this.currentUser, "has_chat_enabled", true);
+
+    channel.meta = {};
+    set(this.currentUser, "admin", true);
+    assert.true(this.chatGuardian.canManageCategoryChannel(channel));
+  });
+
   test("#canArchiveChannel", async function (assert) {
     const channel = new ChatFabricators(getOwner(this)).channel();
 

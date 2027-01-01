@@ -327,9 +327,15 @@ class PostRevisionSerializer < ApplicationSerializer
 
     latest_modifications["tags"] = [topic.tags.map(&:name).sort]
 
+    # Without access to hidden revisions, marking the current version as hidden would drop it
+    # from the history that a category moderator can see.
+    current_version_hidden =
+      post.hidden &&
+        (scope.can_view_hidden_post_revisions? || !scope.can_moderate_hidden_post?(post))
+
     post_revisions << PostRevision.new(
       number: post_revisions.last.number + 1,
-      hidden: post.hidden,
+      hidden: current_version_hidden,
       modifications: latest_modifications,
     )
 

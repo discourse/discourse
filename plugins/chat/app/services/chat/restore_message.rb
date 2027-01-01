@@ -48,9 +48,9 @@ module Chat
 
     def invalid_access(guardian:, message:)
       (
-        guardian.can_post_in_chatable?(message.chat_channel.chatable) ||
-          guardian.can_moderate_chat?(message.chat_channel.chatable)
-      ) && guardian.can_restore_chat?(message, message.chat_channel.chatable)
+        guardian.chat_channel_access.participate?(message.chat_channel) ||
+          guardian.can_moderate_chat_channel?(message.chat_channel)
+      ) && guardian.can_restore_chat?(message)
     end
 
     def restore_message(message:)

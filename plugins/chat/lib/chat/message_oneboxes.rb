@@ -43,13 +43,13 @@ module Chat
           .index_by { |message| message.id.to_s }
 
       channels = messages.values.filter_map(&:chat_channel).uniq
-      category_ids = channels.select(&:category_channel?).map(&:chatable_id)
-      allowed_category_ids =
-        if guardian.is_anonymous?
-          nil
-        else
-          Category.post_create_allowed(guardian).where(id: category_ids).pluck(:id).to_set
-        end
+      joinable_channel_ids =
+        guardian
+          .chat_channel_access
+          .joinable_channels
+          .where(id: channels.map(&:id))
+          .pluck(:id)
+          .to_set
 
       direct_messages = channels.select(&:direct_message_channel?).filter_map(&:chatable)
       ActiveRecord::Associations::Preloader.new(records: direct_messages, associations: :users).call
@@ -57,10 +57,8 @@ module Chat
       allowed_channels =
         channels
           .filter do |channel|
-            guardian.can_join_chat_channel?(
-              channel,
-              post_allowed_category_ids: allowed_category_ids,
-            ) || guardian.can_preview_anonymous_public_chat_channel?(channel)
+            guardian.can_join_chat_channel?(channel, joinable_channel_ids:) ||
+              guardian.can_preview_anonymous_public_chat_channel?(channel)
           end
           .to_set
 

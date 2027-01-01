@@ -148,7 +148,7 @@ module Chat
     def include_in_reply_to?
       return false if object.in_reply_to_id.blank?
       return true if object.thread_id.blank?
-      return true if scope&.can_moderate_chat?(channel_object.chatable)
+      return true if scope&.can_moderate_chat_channel?(channel_object)
       object.thread&.original_message.present? && !object.thread.original_message.trashed?
     end
 
@@ -229,7 +229,7 @@ module Chat
 
       # The thread carries its title and a preview of the last reply, which stay
       # hidden while the original message is trashed.
-      !object.trashed? || scope.can_moderate_chat?(channel_object.chatable)
+      !object.trashed? || scope.can_moderate_chat_channel?(channel_object)
     end
 
     def include_thread_title?

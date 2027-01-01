@@ -6,6 +6,7 @@ import AddCategoryTagClasses from "discourse/components/add-category-tag-classes
 import CategoryLogo from "discourse/components/category-logo";
 import DNavigation from "discourse/components/d-navigation";
 import AccessibleDiscoveryHeading from "discourse/components/discovery/accessible-discovery-heading";
+import CreatePrivateSubcategory from "discourse/components/modal/create-private-subcategory";
 import ReorderCategories from "discourse/components/modal/reorder-categories";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import bodyClass from "discourse/helpers/body-class";
@@ -39,13 +40,23 @@ export default class DiscoveryNavigation extends Component {
     return this.router.currentRoute.queryParams.f === TRACKED_QUERY_PARAM_VALUE;
   }
 
+  get isPrivateWithoutWritableCategory() {
+    const { category } = this.args;
+
+    return (
+      category?.read_restricted &&
+      !category.descendants.some((descendant) => descendant.canCreateTopic)
+    );
+  }
+
   get canCreateTopic() {
     let value = this.currentUser?.can_create_topic ?? false;
 
     if (
       value &&
-      this.siteSettings.hide_disabled_create_topic_button &&
-      this.args.createTopicDisabled
+      this.args.createTopicDisabled &&
+      (this.siteSettings.hide_disabled_create_topic_button ||
+        this.isPrivateWithoutWritableCategory)
     ) {
       value = false;
     }
@@ -91,6 +102,13 @@ export default class DiscoveryNavigation extends Component {
   @action
   createCategory() {
     this.categoryTypeChooser.createCategory();
+  }
+
+  @action
+  createPrivateSubcategory() {
+    return this.modal.show(CreatePrivateSubcategory, {
+      model: { category: this.args.category },
+    });
   }
 
   @action
@@ -169,6 +187,7 @@ export default class DiscoveryNavigation extends Component {
         @canCreateTopicOnTag={{@canCreateTopicOnTag}}
         @category={{@category}}
         @createCategory={{this.createCategory}}
+        @createPrivateSubcategory={{this.createPrivateSubcategory}}
         @createTopic={{@createTopic}}
         @createTopicDisabled={{@createTopicDisabled}}
         @dismissRead={{@dismissRead}}

@@ -60,74 +60,13 @@ module Chat
     end
 
     def self.allowed_channels(guardian)
-      return Chat::Channel.none if !guardian.can_chat?
-
-      categories =
-        DiscoursePluginRegistry.apply_modifier(
-          :chat_channel_fetcher_category_channels_query,
-          allowed_categories(guardian).secured(guardian).where(
-            "categories.id = chat_channels.chatable_id",
-          ),
-          guardian,
-        )
-      direct_messages =
-        Chat::DirectMessageUser.where(user_id: guardian.user&.id).where(
-          "direct_message_users.direct_message_channel_id = chat_channels.chatable_id",
-        )
-
-      Chat::Channel.where(<<~SQL)
-        (chat_channels.chatable_type = 'Category' AND #{Notification::Feed.exists(categories)})
-        OR (chat_channels.chatable_type = 'DirectMessage' AND #{Notification::Feed.exists(direct_messages)})
-      SQL
-    end
-
-    def self.allowed_categories(guardian)
-      if guardian.anonymous? && Chat.anonymous_public_channel_access_allowed?
-        Category.secured(guardian)
-      else
-        Category.post_create_allowed(guardian)
-      end
+      guardian.chat_channel_access.joinable_channels
     end
 
     def self.generate_allowed_channel_ids_sql(guardian, exclude_dm_channels: false)
-      category_channel_sql =
-        allowed_categories(guardian).joins(
-          "INNER JOIN chat_channels ON chat_channels.chatable_id = categories.id AND chat_channels.chatable_type = 'Category'",
-        ).select("chat_channels.id")
-
-      category_channel_sql =
-        DiscoursePluginRegistry.apply_modifier(
-          :chat_channel_fetcher_category_channels_query,
-          category_channel_sql,
-          guardian,
-        ).to_sql
-
-      dm_channel_sql = ""
-
-      if !exclude_dm_channels && guardian.user
-        dm_channel_sql = <<~SQL
-      UNION
-
-      -- secured direct message chat channels
-      #{
-          Chat::Channel
-            .select(:id)
-            .joins(
-              "INNER JOIN direct_message_channels ON direct_message_channels.id = chat_channels.chatable_id
-               AND chat_channels.chatable_type = 'DirectMessage'
-               INNER JOIN direct_message_users ON direct_message_users.direct_message_channel_id = direct_message_channels.id",
-            )
-            .where("direct_message_users.user_id = :user_id", user_id: guardian.user.id)
-            .to_sql
-        }
-      SQL
-      end
-
-      <<~SQL
-        -- secured category chat channels
-        #{category_channel_sql}
-        #{dm_channel_sql}
-      SQL
+      channels = guardian.chat_channel_access.joinable_channels(anonymous_preview: true)
+      channels = channels.where(chatable_type: "Category") if exclude_dm_channels
+      channels.select(:id).to_sql
     end
 
     def self.secured_public_channel_slug_lookup(guardian, slugs)

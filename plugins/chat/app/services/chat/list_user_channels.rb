@@ -16,7 +16,7 @@ module Chat
     model :structured
     step :inject_unread_thread_overview
     step :inject_has_threads
-    model :post_allowed_category_ids, optional: true
+    model :joinable_channel_ids, optional: true
 
     private
 
@@ -51,11 +51,9 @@ module Chat
       ).thread_unread_overview_by_channel
     end
 
-    def fetch_post_allowed_category_ids(guardian:, structured:)
-      ::Category
-        .post_create_allowed(guardian)
-        .where(id: structured[:public_channels].map(&:chatable_id))
-        .pluck(:id)
+    def fetch_joinable_channel_ids(guardian:, structured:)
+      channels = structured[:public_channels] + structured[:direct_message_channels]
+      guardian.chat_channel_access.joinable_channels.where(id: channels.map(&:id)).pluck(:id).to_set
     end
   end
 end

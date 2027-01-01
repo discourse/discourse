@@ -10,20 +10,14 @@ module Chat
       def sti_class_mapping = { "ReviewableChatMessage" => Chat::ReviewableMessage }
       def polymorphic_class_mapping = { "ChatMessage" => Chat::Message }
 
-      def viewable_by(user, ...)
-        result = super
+      def viewable_by(user, guardian: nil, **options)
+        guardian ||= user&.guardian
+        result = super(user, guardian:, **options)
         return result if user.blank? || user.admin?
 
-        allowed_category_ids = user.guardian.allowed_category_ids
-        inaccessible_category_condition =
-          if allowed_category_ids.empty?
-            "TRUE"
-          else
-            "chat_channels.chatable_id NOT IN (:allowed_category_ids)"
-          end
+        visible_channels = guardian.chat_channel_access.previewable_channels.select(:id)
 
-        result.where(
-          <<~SQL,
+        result.where(<<~SQL, chat_reviewable_type: Chat::ReviewableMessage.sti_name)
           NOT EXISTS (
             SELECT 1
             FROM chat_messages
@@ -31,12 +25,9 @@ module Chat
             WHERE reviewables.type = :chat_reviewable_type
               AND chat_messages.id = reviewables.target_id
               AND chat_channels.chatable_type = 'Category'
-              AND #{inaccessible_category_condition}
+              AND chat_channels.id NOT IN (#{visible_channels.to_sql})
           )
         SQL
-          chat_reviewable_type: Chat::ReviewableMessage.sti_name,
-          allowed_category_ids:,
-        )
       end
     end
   end

@@ -44,7 +44,7 @@ class Chat::Action::SearchForMessages < Service::ActionBase
   end
 
   def can_see_deleted_threads?
-    channel ? guardian.can_moderate_chat?(channel.chatable) : guardian.is_staff?
+    channel ? guardian.can_moderate_chat_channel?(channel) : guardian.is_staff?
   end
 
   def sorted_and_filtered_messages

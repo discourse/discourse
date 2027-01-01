@@ -44,6 +44,30 @@ module PageObjects
         has_selector?("[data-name='threading_enabled']")
       end
 
+      def has_no_threading_toggle?
+        has_no_selector?("[data-name='threading_enabled']")
+      end
+
+      def has_no_auto_join_toggle?
+        has_no_selector?("[data-name='auto_join_users']")
+      end
+
+      def open_category_chooser
+        find(".category-chooser").click
+      end
+
+      def has_category_option?(category)
+        has_selector?(".category-row[data-value='#{category.id}']")
+      end
+
+      def has_no_category_option?(category)
+        has_no_selector?(".category-row[data-value='#{category.id}']")
+      end
+
+      def choose_category_option(category)
+        find(".category-row[data-value='#{category.id}']").click
+      end
+
       def toggle_auto_join
         find("[data-name='auto_join_users'] .form-kit__control-checkbox-label").click
       end

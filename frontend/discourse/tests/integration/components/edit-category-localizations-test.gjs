@@ -1,6 +1,6 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import EditCategoryLocalizations from "discourse/admin/components/edit-category-localizations";
+import EditCategoryLocalizations from "discourse/components/edit-category-localizations";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";

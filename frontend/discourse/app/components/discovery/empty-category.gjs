@@ -17,7 +17,7 @@ export default class EmptyCategory extends Component {
   }
 
   get editCategoryUrl() {
-    if (this.args.category.can_edit) {
+    if (this.args.category.canOpenEditor) {
       return getEditCategoryUrl(this.args.category);
     }
   }

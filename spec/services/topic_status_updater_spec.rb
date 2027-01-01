@@ -77,6 +77,17 @@ RSpec.describe TopicStatusUpdater do
     expect(tu.last_read_post_number).to eq(1)
   end
 
+  it "does not post a custom message for a user who cannot reply" do
+    group = Fabricate(:group, users: [user])
+    category = Fabricate(:private_category, group:, permission_type: 3)
+    topic = Fabricate(:topic, category:)
+
+    expect do
+      described_class.new(topic, user).update!("closed", true, message: "My own text")
+    end.not_to change { topic.posts.count }
+    expect(topic.reload).to be_closed
+  end
+
   it "adds an autoclosed message" do
     topic = create_topic
     topic.set_or_create_timer(TopicTimer.types[:close], "10")

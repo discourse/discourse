@@ -51,12 +51,14 @@ module Chat
           scope: scope,
           membership: channel_membership(channel.id),
           **message_bus_last_ids,
-          # NOTE: The public channels passed into this serializer have been fetched with
-          # [Chat::ChannelFetcher], which only returns channels that the user has access to based
-          # on category permissions. Anonymous users get a join CTA, but the client sends them to
-          # the login/signup flow before attempting to join.
-          can_join_chat_channel: true,
-          post_allowed_category_ids: @options[:post_allowed_category_ids],
+          # Anonymous visitors get a sign-in prompt when they try to join.
+          can_join_chat_channel:
+            scope.anonymous? ||
+              scope.can_join_chat_channel?(
+                channel,
+                joinable_channel_ids: @options[:joinable_channel_ids],
+              ),
+          joinable_channel_ids: @options[:joinable_channel_ids],
         }.merge(shared_channel_serializer_options)
 
         Chat::ChannelSerializer.new(channel, channel_serializer_options)

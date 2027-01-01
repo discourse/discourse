@@ -12,7 +12,7 @@ class Jobs::NotifyReviewable < ::Jobs::Base
 
     all_updates = Hash.new { |h, k| h[k] = {} }
 
-    if args[:updated_reviewable_ids].present?
+    if args[:updated_reviewable_ids].present? && !SiteSetting.enable_category_moderation_acl
       Reviewable
         .where(id: args[:updated_reviewable_ids])
         .each do |r|
@@ -61,6 +61,24 @@ class Jobs::NotifyReviewable < ::Jobs::Base
         end
 
         @contacted += users.pluck(:id)
+      end
+
+      if SiteSetting.enable_category_moderation_acl
+        items = Reviewable.where(id: [reviewable.id, *args[:updated_reviewable_ids]])
+        items
+          .where.not(category_id: nil)
+          .distinct
+          .pluck(:category_id)
+          .each do |category_id|
+            Reviewable::Audience.each_acl_reviewer(
+              category_id,
+              items.where(category_id:),
+              except: @contacted.to_a,
+            ) do |user|
+              notify_user(user, nil)
+              @contacted << user.id
+            end
+          end
       end
     end
   end

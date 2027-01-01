@@ -49,12 +49,14 @@ end
 
 require_relative "lib/chat/engine"
 after_initialize do
-  original_message_bus_group_ids_lookup = MessageBus.group_ids_lookup
-  MessageBus.group_ids_lookup do |env|
-    host = RailsMultisite::ConnectionManagement.host(env)
-    RailsMultisite::ConnectionManagement.with_hostname(host) do
-      Chat.message_bus_group_ids_for(original_message_bus_group_ids_lookup&.call(env))
-    end
+  MessageBus::ResourceAudience.register("chat") do |guardian, channel_id, stream, data|
+    Chat::ChannelAudience.allows?(guardian, channel_id, stream, data)
+  end
+  MessageBus::ResourceAudience.register("chat-moderation") do |guardian, channel_id, stream, data|
+    Chat::ChannelAudience.allows?(guardian, channel_id, stream, data, moderators: true)
+  end
+  register_modifier(:message_bus_group_ids) do |groups, guardian|
+    Chat.message_bus_group_ids_for(groups) + Chat::ChannelAudience.for_user(guardian)
   end
 
   register_seedfu_fixtures(Rails.root.join("plugins/chat/db/fixtures"))
@@ -291,6 +293,12 @@ after_initialize do
     end,
   ) { true }
 
+  add_to_serializer(
+    :current_user,
+    :managed_chat_category_ids,
+    include_condition: -> { include_has_chat_enabled? && managed_chat_category_ids.present? },
+  ) { @managed_chat_category_ids ||= scope.delegated_chat_channel_category_ids }
+
   add_to_serializer(:current_user, :has_joinable_public_channels) do
     Chat::ChannelFetcher.secured_public_channel_search(
       scope,
@@ -431,6 +439,22 @@ after_initialize do
     include_condition: -> { SiteSetting.chat_enabled },
   ) { object.category_channels.exists? }
 
+  register_site_categories_callback do |categories, guardian|
+    next if guardian.is_staff? || !SiteSetting.chat_enabled || !guardian.can_chat?
+
+    categories.each do |category|
+      if guardian.can_create_delegated_chat_channel?(Category.new(id: category[:id]))
+        category[:can_create_chat_channel] = true
+      end
+    end
+  end
+
+  add_to_serializer(
+    :basic_category,
+    :can_create_chat_channel,
+    include_condition: -> { scope&.can_create_delegated_chat_channel?(object) },
+  ) { true }
+
   on(:site_setting_changed) do |name, old_value, new_value|
     user_option_field = Chat::RETENTION_SETTINGS_TO_USER_OPTION_FIELDS[name.to_sym]
     begin
@@ -523,24 +547,7 @@ after_initialize do
         Chat::Channel.find_by(id: channel_id)
       end
 
-    next if chat_channel.nil?
-
-    PresenceChannel::Config.new.tap do |config|
-      config.allowed_user_ids = chat_channel.allowed_user_ids
-
-      if chat_channel.category_channel? && chat_channel.read_restricted?
-        config.allowed_group_ids = chat_channel.allowed_group_ids
-        config.publish_group_ids =
-          chat_channel.allowed_group_ids.map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id)
-          end
-        config.required_group_ids = Chat.message_bus_allowed_group_ids
-      elsif chat_channel.category_channel? && Chat.anonymous_public_channel_access_allowed?
-        config.public = true
-      elsif chat_channel.category_channel?
-        config.allowed_group_ids = Chat.message_bus_allowed_group_ids
-      end
-    end
+    Chat::ChannelAudience.presence_config(chat_channel) if chat_channel
   end
 
   on(:user_seen) do |user|

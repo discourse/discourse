@@ -55,6 +55,7 @@ module Chat
         )
       end
     end
+    policy :delegated_edit_is_ordinary
     step :update_channel
     step :mark_all_threads_as_read_if_needed
     step :update_site_settings_if_needed
@@ -71,6 +72,20 @@ module Chat
       guardian.can_preview_chat_channel?(channel) && guardian.can_edit_chat_channel?(channel)
     end
 
+    def delegated_manager?(guardian:, channel:)
+      !guardian.is_staff? && channel.category_channel?
+    end
+
+    # Channel settings with site-wide or bulk effects stay with staff; a
+    # scoped manager may only change ordinary channel metadata.
+    def delegated_edit_is_ordinary(guardian:, channel:, params:)
+      return true if !delegated_manager?(guardian:, channel:)
+
+      %i[auto_join_users threading_enabled allow_channel_wide_mentions].all? do |setting|
+        params.public_send(setting) == channel.public_send(setting)
+      end
+    end
+
     def update_channel(channel:, params:)
       channel.update!(**params)
     end
@@ -81,7 +96,9 @@ module Chat
       Jobs.enqueue(Jobs::Chat::MarkAllChannelThreadsRead, channel_id: channel.id)
     end
 
-    def update_site_settings_if_needed
+    def update_site_settings_if_needed(guardian:, channel:)
+      return if delegated_manager?(guardian:, channel:)
+
       SiteSetting.chat_threads_enabled = Chat::Channel.exists?(threading_enabled: true)
     end
 
@@ -92,7 +109,9 @@ module Chat
       Chat::Publisher.publish_chat_channel_edit(channel, guardian.user)
     end
 
-    def auto_join_users_if_needed(channel:)
+    def auto_join_users_if_needed(channel:, guardian:)
+      return if delegated_manager?(guardian:, channel:)
+
       Chat::AutoJoinChannels.call(params: { channel_id: channel.id }) if channel.auto_join_users?
     end
   end

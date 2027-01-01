@@ -43,6 +43,36 @@ RSpec.describe AccessControlList::EvaluateModification do
       it { is_expected.to fail_to_find_a_model(:target_type_klass) }
     end
 
+    context "when the target type inherits ACLs" do
+      class EvaluateModificationTestParentProvider
+        PERMISSIONS = { "view" => "view" }.freeze
+
+        def self.child_model = EvaluateModificationTestTargetClass
+
+        def self.parent_model = EvaluateModificationTestTargetClass
+
+        def self.parent_pairs
+          child_model.none.select("id AS child_id, id AS parent_id")
+        end
+      end
+
+      before do
+        DiscoursePluginRegistry.stubs(:acl_parent_providers).returns(
+          [EvaluateModificationTestParentProvider],
+        )
+      end
+
+      context "when the target does not exist" do
+        let(:target_id) { Post.maximum(:id).to_i + 1 }
+
+        it { is_expected.to fail_to_find_a_model(:target) }
+      end
+
+      context "when the actor cannot edit the target ACL" do
+        it { is_expected.to fail_a_policy(:can_edit_acl) }
+      end
+    end
+
     context "when an existing owner removes ownership without retaining another grant" do
       let(:new_acl) { [] }
 
@@ -144,6 +174,34 @@ RSpec.describe AccessControlList::EvaluateModification do
         end
 
         it { is_expected.to run_successfully }
+      end
+    end
+
+    context "when evaluating a persisted category" do
+      fab!(:category)
+      fab!(:admin)
+
+      let(:target_type) { "Category" }
+      let(:target_id) { category.id }
+      let(:guardian) { admin.guardian }
+      let(:new_acl) { [] }
+
+      before { SiteSetting.enable_category_moderation_acl = true }
+
+      context "when the actor is a site admin without a personal grant" do
+        it { is_expected.to run_successfully }
+      end
+
+      context "when the category ACL feature is disabled" do
+        before { SiteSetting.enable_category_moderation_acl = false }
+
+        it { is_expected.to fail_a_policy(:user_will_have_permission) }
+      end
+
+      context "when the actor is not an admin" do
+        let(:guardian) { current_user.guardian }
+
+        it { is_expected.to fail_a_policy(:can_edit_acl) }
       end
     end
   end

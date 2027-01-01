@@ -28,6 +28,11 @@ class AccessControlList::Action::ReassignDeletedUserOwnership < Service::ActionB
         Time.current,
       ],
     )
+    AccessControlListPropagation.where(
+      access_control_list_id: acls.where.not(permission: Acl::Permissions::OWNER).select(:id),
+      grantee_type: "user",
+      grantee_id: new_admin_owner.id,
+    ).delete_all
     acls
       .where.not(permission: Acl::Permissions::OWNER)
       .where("allowed_user_ids = '{}'::bigint[] AND allowed_group_ids = '{}'::bigint[]")

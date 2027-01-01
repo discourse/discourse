@@ -691,62 +691,62 @@ RSpec.describe Chat::GuardianExtensions do
     end
 
     describe "#can_restore_chat?" do
-      fab!(:message) { Fabricate(:chat_message, chat_channel: channel, user: user) }
-      fab!(:chatable, :category)
+      let(:message) { Fabricate(:chat_message, chat_channel: channel, user: user) }
 
       context "when channel is closed" do
         before { channel.update!(status: :closed) }
 
         it "disallows a owner to restore" do
-          expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+          expect(guardian.can_restore_chat?(message)).to eq(false)
         end
 
         it "allows a staff to restore" do
-          expect(staff_guardian.can_restore_chat?(message, chatable)).to eq(true)
+          expect(staff_guardian.can_restore_chat?(message)).to eq(true)
         end
       end
 
       context "when chatable is a direct message" do
-        fab!(:chatable) { Chat::DirectMessage.create! }
+        fab!(:channel) { Fabricate(:direct_message_channel, users: [user]) }
 
         it "allows owner to restore when deleted by owner" do
           message.trash!(guardian.user)
-          expect(guardian.can_restore_chat?(message, chatable)).to eq(true)
+          expect(guardian.can_restore_chat?(message)).to eq(true)
         end
 
         it "disallow owner to restore when deleted by staff" do
           message.trash!(staff_guardian.user)
-          expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+          expect(guardian.can_restore_chat?(message)).to eq(false)
         end
 
         it "allows staff to restore" do
-          expect(staff_guardian.can_restore_chat?(message, chatable)).to eq(true)
+          expect(staff_guardian.can_restore_chat?(message)).to eq(true)
         end
       end
 
       context "when user is not owner of the message" do
-        fab!(:message) { Fabricate(:chat_message, chat_channel: channel, user: Fabricate(:user)) }
+        let(:message) { Fabricate(:chat_message, chat_channel: channel, user: Fabricate(:user)) }
 
         context "when chatable is a category" do
           context "when category is not restricted" do
             it "allows staff to restore" do
-              expect(staff_guardian.can_restore_chat?(message, chatable)).to eq(true)
+              expect(staff_guardian.can_restore_chat?(message)).to eq(true)
             end
 
             it "disallows any user to restore" do
-              expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+              expect(guardian.can_restore_chat?(message)).to eq(false)
             end
           end
 
           context "when category is restricted" do
-            fab!(:chatable) { Fabricate(:category, read_restricted: true) }
+            fab!(:access_group, :group)
+            fab!(:channel) { Fabricate(:private_category_channel, group: access_group) }
 
             it "allows staff to restore" do
-              expect(staff_guardian.can_restore_chat?(message, chatable)).to eq(true)
+              expect(staff_guardian.can_restore_chat?(message)).to eq(true)
             end
 
             it "disallows any user to restore" do
-              expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+              expect(guardian.can_restore_chat?(message)).to eq(false)
             end
 
             context "when group moderation is enabled" do
@@ -756,34 +756,36 @@ RSpec.describe Chat::GuardianExtensions do
                 moderator = Fabricate(:user)
                 mods = Fabricate(:group)
                 mods.add(moderator)
-                Fabricate(:category_moderation_group, category: chatable, group: mods)
+                Fabricate(:category_moderation_group, category: channel.chatable, group: mods)
+                access_group.add(moderator)
 
-                expect(Guardian.new(moderator).can_restore_chat?(message, chatable)).to eq(true)
+                expect(Guardian.new(moderator).can_restore_chat?(message)).to eq(true)
 
                 UserSilencer.new(moderator).silence
 
-                expect(Guardian.new(moderator).can_restore_chat?(message, chatable)).to eq(false)
+                expect(Guardian.new(moderator).can_restore_chat?(message)).to eq(false)
               end
 
               it "allows a group moderator to restore" do
                 moderator = Fabricate(:user)
                 mods = Fabricate(:group)
                 mods.add(moderator)
-                Fabricate(:category_moderation_group, category: chatable, group: mods)
-                expect(Guardian.new(moderator).can_restore_chat?(message, chatable)).to eq(true)
+                Fabricate(:category_moderation_group, category: channel.chatable, group: mods)
+                access_group.add(moderator)
+                expect(Guardian.new(moderator).can_restore_chat?(message)).to eq(true)
               end
             end
           end
 
           context "when chatable is a direct message" do
-            fab!(:chatable) { Chat::DirectMessage.create! }
+            fab!(:channel) { Fabricate(:direct_message_channel, users: [user]) }
 
             it "allows staff to restore" do
-              expect(staff_guardian.can_restore_chat?(message, chatable)).to eq(true)
+              expect(staff_guardian.can_restore_chat?(message)).to eq(true)
             end
 
             it "disallows any user to restore" do
-              expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+              expect(guardian.can_restore_chat?(message)).to eq(false)
             end
           end
         end
@@ -793,42 +795,43 @@ RSpec.describe Chat::GuardianExtensions do
         context "when chatable is a category" do
           it "allows owner to restore when deleted by owner" do
             message.trash!(guardian.user)
-            expect(guardian.can_restore_chat?(message, chatable)).to eq(true)
+            expect(guardian.can_restore_chat?(message)).to eq(true)
           end
 
           it "disallows owner to restore when deleted by staff" do
             message.trash!(staff_guardian.user)
-            expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+            expect(guardian.can_restore_chat?(message)).to eq(false)
           end
 
           context "when category is restricted" do
-            fab!(:chatable) { Fabricate(:category, read_restricted: true) }
+            fab!(:access_group, :group)
+            fab!(:channel) { Fabricate(:private_category_channel, group: access_group) }
 
             it "disallows to restore if owner can't see category" do
-              expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+              expect(guardian.can_restore_chat?(message)).to eq(false)
             end
 
             it "allows staff to restore" do
-              expect(staff_guardian.can_restore_chat?(message, chatable)).to eq(true)
+              expect(staff_guardian.can_restore_chat?(message)).to eq(true)
             end
           end
         end
 
         context "when chatable is a direct message" do
-          fab!(:chatable) { Chat::DirectMessage.create! }
+          fab!(:channel) { Fabricate(:direct_message_channel, users: [user]) }
 
           it "allows staff to restore" do
-            expect(staff_guardian.can_restore_chat?(message, chatable)).to eq(true)
+            expect(staff_guardian.can_restore_chat?(message)).to eq(true)
           end
 
           it "allows owner to restore when deleted by owner" do
             message.trash!(guardian.user)
-            expect(guardian.can_restore_chat?(message, chatable)).to eq(true)
+            expect(guardian.can_restore_chat?(message)).to eq(true)
           end
 
           it "disallow owner to restore when deleted by staff" do
             message.trash!(staff_guardian.user)
-            expect(guardian.can_restore_chat?(message, chatable)).to eq(false)
+            expect(guardian.can_restore_chat?(message)).to eq(false)
           end
         end
 
@@ -845,7 +848,7 @@ RSpec.describe Chat::GuardianExtensions do
           end
 
           it "disallows owner to restore" do
-            expect(guardian.can_restore_chat?(message, revoked_category)).to eq(false)
+            expect(guardian.can_restore_chat?(message)).to eq(false)
           end
         end
 
@@ -860,19 +863,18 @@ RSpec.describe Chat::GuardianExtensions do
           end
 
           it "disallows owner to restore" do
-            expect(guardian.can_restore_chat?(message, dm_channel.chatable)).to eq(false)
+            expect(guardian.can_restore_chat?(message)).to eq(false)
           end
         end
       end
     end
 
     describe "#can_delete_chat?" do
-      fab!(:message) { Fabricate(:chat_message, chat_channel: channel, user: user) }
-      fab!(:chatable, :category)
+      let(:message) { Fabricate(:chat_message, chat_channel: channel, user: user) }
 
       context "when user is owner of the message" do
         it "allows the owner to delete while they can still see the channel" do
-          expect(guardian.can_delete_chat?(message, chatable)).to eq(true)
+          expect(guardian.can_delete_chat?(message)).to eq(true)
         end
 
         context "when the owner has lost access to a private category channel" do
@@ -887,7 +889,7 @@ RSpec.describe Chat::GuardianExtensions do
           end
 
           it "disallows the owner to delete" do
-            expect(guardian.can_delete_chat?(message, revoked_category)).to eq(false)
+            expect(guardian.can_delete_chat?(message)).to eq(false)
           end
         end
 
@@ -899,24 +901,24 @@ RSpec.describe Chat::GuardianExtensions do
           before { dm_channel.chatable.direct_message_users.find_by!(user: user).destroy! }
 
           it "disallows the owner to delete" do
-            expect(guardian.can_delete_chat?(message, dm_channel.chatable)).to eq(false)
+            expect(guardian.can_delete_chat?(message)).to eq(false)
           end
         end
       end
 
       context "when user is not owner of the message" do
         fab!(:other_user, :user)
-        fab!(:message) { Fabricate(:chat_message, chat_channel: channel, user: other_user) }
+        let(:message) { Fabricate(:chat_message, chat_channel: channel, user: other_user) }
 
         context "when chatable is a direct message the actor cannot preview" do
-          fab!(:chatable) { Chat::DirectMessage.create! }
+          fab!(:channel, :direct_message_channel)
 
           it "still allows staff to delete (non-owner path is unchanged)" do
-            expect(staff_guardian.can_delete_chat?(message, chatable)).to eq(true)
+            expect(staff_guardian.can_delete_chat?(message)).to eq(true)
           end
 
           it "disallows a regular user to delete" do
-            expect(guardian.can_delete_chat?(message, chatable)).to eq(false)
+            expect(guardian.can_delete_chat?(message)).to eq(false)
           end
         end
       end

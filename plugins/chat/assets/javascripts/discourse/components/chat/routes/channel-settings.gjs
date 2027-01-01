@@ -25,6 +25,11 @@ import {
 import slugifyChannel from "discourse/plugins/chat/discourse/lib/slugify-channel";
 
 const SAVE_ERROR_NAME = "channel";
+const STAFF_ONLY_FIELDS = [
+  "auto_join_users",
+  "allow_channel_wide_mentions",
+  "threading_enabled",
+];
 
 export default class ChatRouteChannelSettings extends Component {
   @service chatApi;
@@ -65,10 +70,7 @@ export default class ChatRouteChannelSettings extends Component {
   }
 
   get canEditChannel() {
-    if (
-      this.args.channel.isCategoryChannel &&
-      this.chatGuardian.canEditChatChannel()
-    ) {
+    if (this.chatGuardian.canManageCategoryChannel(this.args.channel)) {
       return true;
     }
 
@@ -88,14 +90,22 @@ export default class ChatRouteChannelSettings extends Component {
 
   get shouldRenderAdminFields() {
     return (
-      this.canEditChannel &&
+      this.canEditStaffOnlySettings &&
       this.args.channel.isCategoryChannel &&
       this.args.channel.isOpen
     );
   }
 
+  get canEditStaffOnlySettings() {
+    return this.chatGuardian.canEditChatChannel();
+  }
+
   get shouldRenderStatusSection() {
-    return this.canEditChannel && this.args.channel.isCategoryChannel;
+    return this.canEditStaffOnlySettings && this.args.channel.isCategoryChannel;
+  }
+
+  get shouldRenderDeleteRow() {
+    return this.chatGuardian.canManageCategoryChannel(this.args.channel);
   }
 
   get shouldRenderArchiveRow() {
@@ -124,6 +134,7 @@ export default class ChatRouteChannelSettings extends Component {
   get shouldRenderDangerZone() {
     return (
       this.shouldRenderStatusSection ||
+      this.shouldRenderDeleteRow ||
       this.args.channel.currentUserMembership.following
     );
   }
@@ -168,6 +179,10 @@ export default class ChatRouteChannelSettings extends Component {
   @action
   onSubmitChannelForm(data) {
     const changes = this.#changedValues(data, this.channelFormData);
+
+    if (this.args.channel.isCategoryChannel && !this.canEditStaffOnlySettings) {
+      STAFF_ONLY_FIELDS.forEach((field) => delete changes[field]);
+    }
 
     if (!Object.keys(changes).length) {
       this.toasts.success({ data: { message: i18n("saved") } });
@@ -611,7 +626,9 @@ export default class ChatRouteChannelSettings extends Component {
                     </div>
                   </li>
                 {{/if}}
+              {{/if}}
 
+              {{#if this.shouldRenderDeleteRow}}
                 <li class="c-channel-settings__danger-action">
                   <div class="c-channel-settings__danger-action-context">
                     <div class="c-channel-settings__danger-action-title">

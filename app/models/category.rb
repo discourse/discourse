@@ -12,6 +12,11 @@ class Category < ActiveRecord::Base
   include AnonCacheInvalidator
   include HasDestroyedWebHook
   include Localizable
+  include AclTarget
+
+  # Ordered from least to most privileged; each permission also grants every
+  # permission before it.
+  ACL_PERMISSIONS = Acl::Permissions.new(:moderate, :manage_private_spaces)
 
   SLUG_REF_SEPARATOR = ":"
   DEFAULT_TEXT_COLORS = %w[FFFFFF 000000]
@@ -173,7 +178,7 @@ class Category < ActiveRecord::Base
   after_save :clear_subcategory_ids
   after_save :clear_url_cache
   after_save :publish_discourse_stylesheet
-  after_save :publish_category
+  after_save_commit :publish_committed_category
 
   after_save do
     if saved_change_to_uploaded_logo_id? || saved_change_to_uploaded_logo_dark_id? ||
@@ -216,34 +221,31 @@ class Category < ActiveRecord::Base
 
   scope :secured,
         ->(guardian = nil) do
-          ids = guardian.secure_category_ids if guardian
-
-          if ids.present?
-            where(
-              "NOT categories.read_restricted OR categories.id IN (:cats)",
-              cats: ids,
-            ).references(:categories)
-          else
-            where("NOT categories.read_restricted").references(:categories)
-          end
+          readable =
+            unscoped { (guardian || Guardian.new).category_permissions.readable_categories }
+          where(id: readable.select(:id)).references(:categories)
         end
 
   TOPIC_CREATION_PERMISSIONS = [:full]
   POST_CREATION_PERMISSIONS = %i[create_post full]
 
   scope :topic_create_allowed,
-        ->(guardian) do
-          scoped = scoped_to_permissions(guardian, TOPIC_CREATION_PERMISSIONS)
-
-          if !SiteSetting.allow_uncategorized_topics && !guardian.is_staff?
-            scoped = scoped.where.not(id: SiteSetting.uncategorized_category_id)
-          end
-
-          scoped
+        ->(guardian, managers: true) do
+          allowed =
+            unscoped do
+              (guardian || Guardian.new).category_permissions.topic_creatable_categories(managers:)
+            end
+          where(id: allowed.select(:id))
         end
 
   scope :post_create_allowed,
-        ->(guardian) { scoped_to_permissions(guardian, POST_CREATION_PERMISSIONS) }
+        ->(guardian, managers: true) do
+          allowed =
+            unscoped do
+              (guardian || Guardian.new).category_permissions.replyable_categories(managers:)
+            end
+          where(id: allowed.select(:id))
+        end
 
   scope :readable_by_groups,
         ->(group_ids) do
@@ -351,7 +353,7 @@ class Category < ActiveRecord::Base
   attr_accessor :acting_user
 
   # Allows us to skip creating the category definition topic in tests.
-  attr_accessor :skip_category_definition, :skip_publish
+  attr_accessor :skip_category_definition
 
   enum :style_type, { square: 0, icon: 1, emoji: 2 }
   enum :description_mode, { topic: 0, simple: 1 }, prefix: true, validate: true
@@ -541,36 +543,18 @@ class Category < ActiveRecord::Base
     parent_category_id.nil?
   end
 
-  def self.scoped_to_permissions(guardian, permission_types)
-    if guardian.try(:is_admin?)
-      all
-    elsif !guardian || guardian.anonymous?
-      if permission_types.include?(:readonly)
-        where("NOT categories.read_restricted")
-      else
-        where("1 = 0")
+  def self.scoped_to_permissions(guardian, types, managers: true)
+    guardian ||= Guardian.new
+    allowed =
+      unscoped do
+        native = CategoryGroup.categories_for(guardian, types)
+        if managers && types.intersect?(POST_CREATION_PERMISSIONS)
+          guardian.category_permissions.including_managed_categories(native)
+        else
+          native
+        end
       end
-    else
-      permissions = permission_types.map { |p| CategoryGroup.permission_types[p] }
-      where(
-        "(:staged AND LENGTH(COALESCE(email_in, '')) > 0 AND email_in_allow_strangers)
-          OR (NOT categories.read_restricted
-              AND categories.id NOT IN (SELECT category_id FROM category_groups))
-          OR categories.id IN (
-                SELECT category_id
-                  FROM category_groups
-                 WHERE permission_type IN (:permissions)
-                   AND (group_id = :everyone
-                        OR group_id = :logged_in_users
-                        OR group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id))
-             )",
-        staged: guardian.is_staged?,
-        permissions: permissions,
-        user_id: guardian.user.id,
-        everyone: Group::AUTO_GROUPS[:everyone],
-        logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
-      )
-    end
+    where(id: allowed.select(:id))
   end
 
   def self.update_stats
@@ -850,9 +834,11 @@ class Category < ActiveRecord::Base
     slug.presence || "#{id}-category"
   end
 
-  def publish_category
-    return if skip_publish
+  def publish_committed_category
+    Category.find_by(id: id)&.publish_category
+  end
 
+  def publish_category
     if read_restricted
       group_ids = groups.pluck(:id)
 
@@ -994,8 +980,17 @@ class Category < ActiveRecord::Base
     hash
   end
 
+  def permissions_for_audit
+    permissions = permissions_params
+    return permissions if permissions.present? || read_restricted?
+
+    { Group[:everyone].name => CategoryGroup.permission_types[:full] }
+  end
+
   def apply_permissions
     if @permissions
+      # Concurrent replacements would each miss the other's rows and leave both sets.
+      Category.lock.where(id:).pick(:id) if persisted?
       category_groups.destroy_all
       @permissions.each do |group_id, permission_type|
         category_groups.build(group_id: group_id, permission_type: permission_type)
@@ -1284,6 +1279,39 @@ class Category < ActiveRecord::Base
     category_moderation_groups.pluck(:group_id)
   end
 
+  # Category ACLs are owned exclusively by the system user.
+  def self.exclusive_acl_owner_user_ids
+    [Discourse::SYSTEM_USER_ID]
+  end
+
+  def self.mandatory_acl
+    return [] if !SiteSetting.enable_category_moderation_acl
+
+    [
+      {
+        type: :group,
+        id: Group::AUTO_GROUPS[:admins],
+        permission: ACL_PERMISSIONS.manage_private_spaces,
+      },
+    ]
+  end
+
+  def self.conflicting_mandatory_grant(entry)
+    mandatory_acl.find do |grant|
+      grant[:type].to_s == entry[:type].to_s && grant[:id] == entry[:id] &&
+        grant[:permission].to_s != entry[:permission].to_s
+    end
+  end
+
+  # Automatic groups other than the staff ones are too broad to moderate a
+  # category (trust_level_0 alone is every user), so only staff groups and
+  # custom groups can receive a grant.
+  def self.banned_acl
+    (Group::AUTO_GROUPS.keys - Group::STAFF_GROUPS)
+      .product([ACL_PERMISSIONS.moderate, ACL_PERMISSIONS.manage_private_spaces])
+      .map { |group, permission| { type: :group, id: Group::AUTO_GROUPS[group], permission: } }
+  end
+
   def self.find_by_slug_path(slug_path)
     return nil if slug_path.empty?
     return nil if slug_path.size > SiteSetting.max_category_nesting
@@ -1343,27 +1371,19 @@ class Category < ActiveRecord::Base
   end
 
   def permissions_compatibility_validator
-    # when saving subcategories
-    if (@permissions || parent_category_id_changed?) && parent_category_id.present?
-      return if parent_category.blank? || parent_category.category_groups.empty?
+    permissions_changed = @permissions || will_save_change_to_read_restricted?
+    return unless permissions_changed || will_save_change_to_parent_category_id?
 
-      parent_permissions = parent_category.category_groups.pluck(:group_id, :permission_type)
-      child_permissions =
-        @permissions ||
-          category_groups.map { |permission| [permission.group_id, permission.permission_type] }
-      if child_permissions.empty?
-        child_permissions = [[Group[:everyone].id, CategoryGroup.permission_types[:full]]]
-      end
-      check_permissions_compatibility(parent_permissions, child_permissions)
+    group_ids = @permissions ? @permissions.map(&:first) : category_groups.map(&:group_id)
+    group_ids = [Group::AUTO_GROUPS[:everyone]] if group_ids.empty? && !read_restricted?
 
-      # when saving parent category
-    elsif @permissions && subcategories.present?
-      return if @permissions.empty?
+    if parent_category && group_ids.present?
+      parent_groups = permission_group_ids_for(Category.where(id: parent_category_id))
+      check_permissions_compatibility(parent_groups, group_ids)
+    end
 
-      parent_permissions = @permissions
-      child_permissions = subcategories_permissions.uniq
-
-      check_permissions_compatibility(parent_permissions, child_permissions)
+    if persisted? && permissions_changed && !group_ids.include?(Group::AUTO_GROUPS[:everyone])
+      check_permissions_compatibility(group_ids, permission_group_ids_for(subcategories))
     end
   end
 
@@ -1571,12 +1591,9 @@ class Category < ActiveRecord::Base
     end
   end
 
-  def check_permissions_compatibility(parent_permissions, child_permissions)
-    parent_groups = parent_permissions.map(&:first)
+  def check_permissions_compatibility(parent_groups, child_groups)
+    return if parent_groups.include?(Group::AUTO_GROUPS[:everyone])
 
-    return if parent_groups.include?(Group[:everyone].id)
-
-    child_groups = child_permissions.map(&:first)
     if parent_groups.include?(Group::AUTO_GROUPS[:logged_in_users])
       child_groups &= Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users)
     end
@@ -1589,27 +1606,13 @@ class Category < ActiveRecord::Base
     end
   end
 
-  def subcategories_permissions
-    everyone = Group[:everyone].id
-    full = CategoryGroup.permission_types[:full]
-
-    result = DB.query(<<-SQL, id: id, everyone: everyone, full: full)
-        SELECT category_groups.group_id, category_groups.permission_type
-        FROM categories, category_groups
-        WHERE categories.parent_category_id = :id
-        AND categories.id = category_groups.category_id
-        UNION
-        SELECT :everyone, :full
-        FROM categories
-        WHERE categories.parent_category_id = :id
-        AND (
-          SELECT DISTINCT 1
-          FROM category_groups
-          WHERE category_groups.category_id = categories.id
-        ) IS NULL
-      SQL
-
-    result.map { |row| [row.group_id, row.permission_type] }
+  def permission_group_ids_for(categories)
+    # Only public categories grant everyone access in the absence of group rows.
+    categories
+      .left_joins(:category_groups)
+      .where("category_groups.group_id IS NOT NULL OR NOT categories.read_restricted")
+      .distinct
+      .pluck(Arel.sql("COALESCE(category_groups.group_id, ?)", Group::AUTO_GROUPS[:everyone]))
   end
 
   def clear_page_not_found_topics_cache

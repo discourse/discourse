@@ -164,7 +164,7 @@ export default class DNavigation extends Component {
   }
 
   get showCategoryEdit() {
-    return this.args.category?.can_edit;
+    return this.args.category?.canOpenEditor;
   }
 
   get showTagEdit() {
@@ -186,8 +186,25 @@ export default class DNavigation extends Component {
     );
   }
 
+  get canCreatePrivateSubcategory() {
+    const { category } = this.args;
+    return (
+      category?.can_create_private_subcategory &&
+      category.ancestors.length < this.siteSettings.max_category_nesting
+    );
+  }
+
   get showCombinedAdminDropdown() {
-    return this.args.category?.can_edit && this.showTagEdit;
+    return (
+      this.showCategoryEdit &&
+      (this.showTagEdit || this.canCreatePrivateSubcategory)
+    );
+  }
+
+  get combinedAdminDropdownTitle() {
+    return this.showTagEdit
+      ? "select_kit.components.tag_category_admin_dropdown.title"
+      : "select_kit.components.tag_category_admin_dropdown.category_title";
   }
 
   @cached
@@ -299,6 +316,9 @@ export default class DNavigation extends Component {
     switch (actionId) {
       case "editCategory":
         this.args.editCategory();
+        break;
+      case "createPrivateSubcategory":
+        this.args.createPrivateSubcategory();
         break;
       case "editTag":
         this.editTag();
@@ -451,10 +471,14 @@ export default class DNavigation extends Component {
 
       {{#if this.showCombinedAdminDropdown}}
         <TagCategoryAdminDropdown
+          @canCreatePrivateSubcategory={{this.canCreatePrivateSubcategory}}
           @category={{@category}}
           @onChange={{this.handleTagCategoryAdmin}}
-          @options={{hash triggerOnChangeOnTab=false}}
-          @tag={{@tag}}
+          @options={{hash
+            none=this.combinedAdminDropdownTitle
+            triggerOnChangeOnTab=false
+          }}
+          @tag={{if this.showTagEdit @tag}}
         />
       {{else}}
         {{#if (and @category this.showCategoryEdit)}}

@@ -5,16 +5,26 @@ import { i18n } from "discourse-i18n";
 
 export default class EditCategory extends DiscourseRoute {
   @service router;
+  @service currentUser;
   @service categoryTypeChooser;
 
   model(params) {
+    // Only the admin-scoped payload carries the ACL, so it rides on the
+    // editor's own request instead of a second fetch.
+    const includeAcl = !!this.currentUser?.admin;
+
     return this.site.lazy_load_categories
-      ? Category.asyncFindBySlugPath(params.slug, { includePermissions: true })
-      : Category.reloadCategoryWithPermissions(params, this.store, this.site);
+      ? Category.asyncFindBySlugPath(params.slug, {
+          includePermissions: true,
+          includeAcl,
+        })
+      : Category.reloadCategoryWithPermissions(params, this.store, this.site, {
+          includeAcl,
+        });
   }
 
   async afterModel(model) {
-    if (!model.can_edit) {
+    if (!model.canOpenEditor) {
       this.router.replaceWith("/404");
       return;
     }

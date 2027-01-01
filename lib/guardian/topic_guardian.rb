@@ -48,7 +48,7 @@ module TopicGuardian
     is_staff? ||
       (
         user && user.in_any_groups?(SiteSetting.create_topic_allowed_groups_map) &&
-          can_create_post?(parent) && Category.topic_create_allowed(self).any?
+          can_create_post?(parent) && category_permissions.topic_creatable_categories.exists?
       )
   end
 
@@ -57,7 +57,7 @@ module TopicGuardian
     category_id = Category === category ? category.id : category
 
     can_create_topic?(nil) &&
-      (!category || Category.topic_create_allowed(self).where(id: category_id).count == 1)
+      (!category || category_permissions.topic_creatable_categories.exists?(id: category_id))
   end
 
   def can_set_topic_timer?(topic = nil)
@@ -236,7 +236,7 @@ module TopicGuardian
 
     if deleted == :visible && !can_delete_all_posts_and_topics?
       visible = scope.where(deleted_at: nil)
-      if category_group_moderation_allowed?
+      if category_moderation_allowed?
         visible = visible.or(scope.where(category_id: category_group_moderator_scope.select(:id)))
       end
       scope = visible

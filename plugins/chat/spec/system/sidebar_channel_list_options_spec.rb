@@ -7,6 +7,7 @@ RSpec.describe "Chat sidebar channel list options" do
   fab!(:message_author, :user)
 
   let(:chat_sidebar) { PageObjects::Pages::ChatSidebar.new }
+  let(:create_channel_modal) { PageObjects::Modals::ChatChannelCreate.new }
 
   fab!(:read_message) do
     Fabricate(
@@ -114,6 +115,51 @@ RSpec.describe "Chat sidebar channel list options" do
     menu.option('[data-menu-option-id="createChannel"]').click
 
     expect(page).to have_css(".chat-modal-create-channel")
+  end
+
+  it "lets a category manager create a channel in the categories they manage" do
+    managed_category = Fabricate(:category)
+    unmanaged_category = Fabricate(:category)
+    SiteSetting.enable_category_moderation_acl = true
+    AccessControlList::Apply.call(
+      guardian: Discourse.system_user.guardian,
+      params: {
+        acl_target_type: "Category",
+        acl_target_id: managed_category.id,
+        acl_entries: [
+          {
+            type: :user,
+            id: current_user.id,
+            permission: Category::ACL_PERMISSIONS.manage_private_spaces,
+            apply_to_children: false,
+          },
+        ],
+        source: "core",
+        initial_owner_user_id: Discourse::SYSTEM_USER_ID,
+      },
+    )
+    # The Channels section must be reachable before the first channel exists.
+    Chat::Channel.where(id: [read_channel.id, unread_channel.id]).destroy_all
+    visit("/")
+
+    chat_sidebar.open_channel_list_options.option('[data-menu-option-id="createChannel"]').click
+
+    expect(create_channel_modal).to have_no_threading_toggle
+    expect(create_channel_modal).to have_no_auto_join_toggle
+    create_channel_modal.open_category_chooser
+    expect(create_channel_modal).to have_category_option(managed_category)
+    expect(create_channel_modal).to have_no_category_option(unmanaged_category)
+
+    create_channel_modal.choose_category_option(managed_category)
+    create_channel_modal.fill_name("Managed channel")
+    create_channel_modal.click_primary_button
+
+    expect(chat_sidebar.channels_section).to have_content("Managed channel")
+    expect(Chat::Channel.find_by(name: "Managed channel")).to have_attributes(
+      chatable: managed_category,
+      threading_enabled: false,
+      auto_join_users: false,
+    )
   end
 
   it "keeps the starred section visible when the starred filter hides its channels" do

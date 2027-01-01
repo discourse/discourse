@@ -3,12 +3,12 @@
 class Chat::Api::CurrentUserChannelsController < Chat::ApiController
   def index
     Chat::ListUserChannels.call(service_params) do
-      on_success do |structured:, post_allowed_category_ids:|
+      on_success do |structured:, joinable_channel_ids:|
         render_serialized(
           structured,
           Chat::ChannelIndexSerializer,
           root: false,
-          post_allowed_category_ids: post_allowed_category_ids,
+          joinable_channel_ids: joinable_channel_ids,
         )
       end
       on_failure { render(json: failed_json, status: :unprocessable_entity) }

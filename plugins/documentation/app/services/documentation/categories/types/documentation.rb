@@ -69,28 +69,27 @@ module Documentation
             category.with_lock do
               values = configuration_values || {}
               values = values.with_indifferent_access if values.is_a?(Hash)
-              index_activated = false
+              category_saved = false
               # Category edits echo the setup fields without the type's activation field.
               # Reapplying those defaults would turn a disabled sidebar back on.
               if !category_matches?(category) || values.empty? || values.key?(CUSTOM_FIELD)
                 category.custom_fields[CUSTOM_FIELD] = true
                 category.save!
+                category_saved = true
 
                 if category.documentation_index&.index_topic_id.nil?
                   initialize_index(category, values[:doc_initial_index], guardian)
-                  index_activated = true
                 end
               end
 
               if ActiveModel::Type::Boolean.new.cast(values[:doc_include_topics])
-                # Activating the index already schedules its post-commit broadcast.
                 Sidebar::AddMissingCategoryTopics.call(
                   guardian:,
                   params: {
                     category_id: category.id,
                   },
                   options: {
-                    publish_changes: !index_activated,
+                    publish_changes: !category_saved,
                   },
                 ) do
                   on_failed_contract do |contract|
@@ -201,8 +200,12 @@ module Documentation
           end
 
           def initialize_index(category, sections, guardian)
+            # The category save publishes the completed index after the transaction commits.
             if sections.nil? || sections == []
               CategoryIndexManager.call!(
+                options: {
+                  publish_changes: false,
+                },
                 params: {
                   category_id: category.id,
                   topic_id: Index::INDEX_TOPIC_ID_DIRECT,
@@ -212,7 +215,15 @@ module Documentation
               unless guardian.is_admin? && guardian.can_see?(category)
                 raise Discourse::InvalidAccess
               end
-              IndexSaver.call(params: { category_id: category.id, sections: sections.as_json }) do
+              IndexSaver.call(
+                params: {
+                  category_id: category.id,
+                  sections: sections.as_json,
+                },
+                options: {
+                  publish_changes: false,
+                },
+              ) do
                 on_failed_step(:parse_and_validate_sections) do |step|
                   raise Discourse::InvalidParameters.new(step.error)
                 end

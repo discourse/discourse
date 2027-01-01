@@ -177,24 +177,11 @@ module Chat
       thread_target = thread_message_bus_channel(channel.id, message.thread_id)
       return unless targets.include?(thread_target) && message.thread&.original_message
 
-      user_ids = channel_moderator_ids(channel)
-      return if user_ids.empty?
+      permissions = ChannelAudience.for_hidden_thread(channel)
+      return unless permissions
 
-      publish_to_targets!([thread_target], channel, payload, permissions: { user_ids: user_ids })
+      publish_to_targets!([thread_target], channel, payload, permissions:)
     end
-
-    def self.channel_moderator_ids(channel)
-      candidates = User.staff
-      if channel.direct_message_channel?
-        candidates = candidates.where(id: channel.allowed_user_ids)
-      elsif channel.category_channel? && SiteSetting.enable_category_group_moderation
-        members = GroupUser.where(group_id: channel.chatable.moderating_group_ids)
-        candidates = candidates.or(User.where(id: members.select(:user_id)))
-      end
-
-      candidates.real.filter_map { |user| user.id if user.guardian.can_join_chat_channel?(channel) }
-    end
-    private_class_method :channel_moderator_ids
 
     def self.publish_reaction!(chat_channel, chat_message, action, user, emoji)
       message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
@@ -318,15 +305,16 @@ module Chat
         },
       )
 
-      # Publish flag with link to reviewable to staff
       publish_to_targets!(
         message_bus_targets,
         chat_message.chat_channel,
         { type: :flag, chat_message_id: chat_message.id, reviewable_id: reviewable.id },
-        permissions: {
-          group_ids: [Group::AUTO_GROUPS[:staff]],
-        },
+        permissions: ChannelAudience.for_review_flag(chat_message.chat_channel),
       )
+    end
+
+    def self.permissions(channel)
+      ChannelAudience.for_channel(channel)
     end
 
     def self.publish_to_channel!(channel, payload)
@@ -342,7 +330,7 @@ module Chat
         MessageBus.publish(
           message_bus_channel,
           payload.as_json,
-          permissions || permissions(channel),
+          permissions || self.permissions(channel),
         )
       end
     end
@@ -592,25 +580,6 @@ module Chat
         .merge(created_at: chat_message.created_at.iso8601(3))
     end
     private_class_method :serialize_message_for_unread_tracking
-
-    def self.permissions(channel)
-      if channel.category_channel? && channel.read_restricted?
-        group_ids =
-          channel.allowed_group_ids.map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id)
-          end
-        return { group_ids:, user_ids: channel.allowed_user_ids.presence }.compact
-      end
-
-      group_ids = channel.allowed_group_ids.presence
-      if group_ids.blank? && channel.category_channel? && !channel.read_restricted?
-        return {} if Chat.anonymous_public_channel_access_allowed?
-
-        group_ids = Chat.message_bus_allowed_group_ids
-      end
-
-      { user_ids: channel.allowed_user_ids.presence, group_ids: group_ids }.compact
-    end
 
     def self.anonymous_guardian
       Guardian.new(nil)

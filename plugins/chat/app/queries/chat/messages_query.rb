@@ -55,7 +55,7 @@ module Chat
     )
       include_bookmarks = guardian.user.present?
       messages = base_query(channel: channel, include_bookmarks: include_bookmarks)
-      messages = messages.with_deleted if guardian.can_moderate_chat?(channel.chatable)
+      messages = messages.with_deleted if guardian.can_moderate_chat_channel?(channel)
       if thread_id.present?
         include_thread_messages = true
         messages = messages.where(thread_id: thread_id)

@@ -30,7 +30,7 @@ class Site
   end
 
   def self.categories_callbacks
-    @categories_callbacks ||= []
+    @categories_callbacks ||= Set.new
   end
 
   def initialize(guardian)
@@ -78,6 +78,14 @@ class Site
 
   def self.access_control
     {
+      acl_inheritance:
+        access_control_target_classes
+          .select { |target_class| Acl::Inheritance.can_inherit_grants?(target_class) }
+          .map(&:acl_target_key),
+      acl_propagation:
+        access_control_target_classes
+          .select { |target_class| Acl::Inheritance.can_propagate_grants?(target_class) }
+          .map(&:acl_target_key),
       mandatory_acl:
         access_control_target_classes.each_with_object({}) do |target_class, mandatory_acl|
           next if !target_class.respond_to?(:has_mandatory_acl?)
@@ -215,6 +223,13 @@ class Site
             category_id: category[:id],
             read_restricted: category[:read_restricted],
           )
+
+          if @guardian.category_permissions.managed_ids.include?(category[:id])
+            category[:can_manage_private_space] = true
+          end
+          if @guardian.category_permissions.private_child_parent_ids.include?(category[:id])
+            category[:can_create_private_subcategory] = true
+          end
 
           by_id[category[:id]] = category
         end

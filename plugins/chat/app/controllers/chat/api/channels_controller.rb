@@ -87,6 +87,7 @@ class Chat::Api::ChannelsController < Chat::ApiController
         render_json_error(I18n.t("chat.errors.public_channels_disabled"))
       end
       on_failed_policy(:can_create_channel_in_category) { raise Discourse::InvalidAccess }
+      on_failed_policy(:delegated_create_is_ordinary) { raise Discourse::InvalidAccess }
       on_failed_policy(:category_channel_does_not_exist) do
         raise Discourse::InvalidParameters.new(I18n.t("chat.errors.channel_exists_for_category"))
       end
@@ -132,6 +133,7 @@ class Chat::Api::ChannelsController < Chat::ApiController
       end
       on_model_not_found(:channel) { raise ActiveRecord::RecordNotFound }
       on_failed_policy(:check_channel_permission) { raise Discourse::InvalidAccess }
+      on_failed_policy(:delegated_edit_is_ordinary) { raise Discourse::InvalidAccess }
     end
   end
 

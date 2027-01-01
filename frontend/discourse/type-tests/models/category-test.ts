@@ -91,6 +91,13 @@ expectTypeOf(typeMetadata.svg_icon).toEqualTypeOf<string | null | undefined>();
 expectTypeOf(typeMetadata.configuration_schema).not.toBeAny();
 expectTypeOf(typeMetadata["type_specific_extra"]).toEqualTypeOf<unknown>();
 
+interface ExpectedAclEntry {
+  type: "group" | "user";
+  id: number;
+  permission: string;
+  apply_to_children?: boolean;
+}
+
 // Every data field core sends or assigns, with its presence and nullability.
 interface ExpectedCategoryFields {
   id: number;
@@ -115,6 +122,8 @@ interface ExpectedCategoryFields {
   parent_category_id?: number | null;
   notification_level?: number | null;
   can_edit?: boolean;
+  can_manage_private_space?: boolean;
+  can_create_private_subcategory?: boolean;
   can_delete?: true;
   cannot_delete_reason?: string;
   is_special?: true;
@@ -152,6 +161,7 @@ interface ExpectedCategoryFields {
   auto_close_hours?: number | null;
   auto_close_based_on_last_post?: boolean | null;
   group_permissions?: ExpectedPermission[];
+  acl?: ExpectedAclEntry[];
   email_in?: string | null;
   email_in_allow_strangers?: boolean | null;
   mailinglist_mirror?: boolean;

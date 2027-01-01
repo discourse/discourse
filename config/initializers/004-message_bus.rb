@@ -76,6 +76,9 @@ def setup_message_bus_env(env)
         [Group::AUTO_GROUPS[:anonymous_users]]
       end
 
+    guardian = user&.guardian
+    group_ids = DiscoursePluginRegistry.apply_modifier(:message_bus_group_ids, group_ids, guardian)
+    group_ids += Reviewable::Audience.groups_for(guardian)
     extra_headers["Discourse-Logged-Out"] = "1" if env[Auth::DefaultCurrentUserProvider::BAD_TOKEN]
 
     if Rails.env.development?
@@ -104,6 +107,10 @@ end
 MessageBus.user_id_lookup do |env|
   setup_message_bus_env(env)
   env["__mb"][:user_id]
+end
+
+MessageBus::ResourceAudience.register("review") do |guardian, category_id, stream, data|
+  Reviewable::Audience.allows?(guardian, category_id, stream, data)
 end
 
 MessageBus.group_ids_lookup do |env|

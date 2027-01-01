@@ -38,8 +38,9 @@ module Chat
       ::Chat::Channel.find_by(id: params.channel_id)
     end
 
+    # Inviting reaches people outside the category, so managing it isn't enough.
     def can_join_channel(guardian:, channel:)
-      guardian.can_join_chat_channel?(channel)
+      guardian.can_natively_join_chat_channel?(channel)
     end
 
     def fetch_users(params:)

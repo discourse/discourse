@@ -25,11 +25,13 @@ class ReviewableClaimedTopic < ActiveRecord::Base
   end
 
   def publish_change(performed_by, claimed:)
+    if SiteSetting.enable_category_group_moderation? || SiteSetting.enable_category_moderation_acl
+      category_id = Topic.with_deleted.where(id: topic_id).pick(:category_id)
+    end
     group_ids = [Group::AUTO_GROUPS[:staff]]
 
     if SiteSetting.enable_category_group_moderation?
-      category = Topic.with_deleted.find_by(id: topic_id)&.category
-      group_ids |= category.moderating_group_ids if category
+      group_ids |= CategoryModerationGroup.where(category_id:).pluck(:group_id) if category_id
     end
 
     data = {
@@ -39,9 +41,13 @@ class ReviewableClaimedTopic < ActiveRecord::Base
       claimed:,
     }
 
-    MessageBus.publish("/reviewable_claimed", data, group_ids:)
-
-    Jobs.enqueue(:refresh_users_reviewable_counts, group_ids:)
+    if SiteSetting.enable_category_moderation_acl && category_id
+      MessageBus.publish("/reviewable_claimed", data, Reviewable::Audience.address(category_id))
+      Jobs.enqueue(:refresh_users_reviewable_counts, group_ids:, topic_id:)
+    else
+      MessageBus.publish("/reviewable_claimed", data, group_ids:)
+      Jobs.enqueue(:refresh_users_reviewable_counts, group_ids:)
+    end
   end
 
   def self.claimed_hash(topic_ids)

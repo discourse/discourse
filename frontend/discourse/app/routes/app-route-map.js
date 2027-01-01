@@ -61,6 +61,10 @@ export default function () {
     this.route("login-required");
   });
 
+  this.route("editCategory", { path: "/c/*slug/edit" }, function () {
+    this.route("tabs", { path: "/:tab" });
+  });
+
   this.route("groups", { path: "/g" }, function () {
     this.route("new", { path: "custom/new" });
   });

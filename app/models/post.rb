@@ -684,7 +684,7 @@ class Post < ActiveRecord::Base
       )
     if updated > 0
       category.description = new_description
-      category.publish_category
+      DB.after_commit { category.publish_committed_category }
       if notify_category_change
         DB.after_commit do
           Site.clear_category_localization_cache

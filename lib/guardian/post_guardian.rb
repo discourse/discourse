@@ -434,7 +434,7 @@ module PostGuardian
 
   def reviewable_post_scope
     return Post.with_deleted if is_admin?
-    return Post.none if !is_staff? && !category_group_moderation_allowed?
+    return Post.none if !is_staff? && !category_moderation_allowed?
 
     topics = visible_topic_scope(Topic.with_deleted.where("topics.id = posts.topic_id"))
     topics = topics.where(category_id: category_group_moderator_scope.select(:id)) if !is_staff?
@@ -463,7 +463,7 @@ module PostGuardian
     conditions = ["posts.hidden = false", "posts.user_id = :user_id"]
     params = { user_id: user.id }
 
-    if category.nil? && category_group_moderation_allowed?
+    if category.nil? && category_moderation_allowed?
       conditions << "#{category_id_column} IN (:moderated_category_ids)"
       params[:moderated_category_ids] = category_group_moderator_scope.select(:id)
     end
@@ -480,8 +480,14 @@ module PostGuardian
       is_category_group_moderator?(category)
   end
 
+  # Moderators see a hidden post's content and history as if it weren't hidden.
+  # Individually hidden revisions are covered by can_view_hidden_post_revisions?
+  def can_moderate_hidden_post?(post)
+    is_staff? || is_category_group_moderator?(post_topic_including_deleted(post)&.category)
+  end
+
   def can_see_hidden_post?(post)
-    return true if can_see_all_hidden_posts?
+    return true if can_see_all_hidden_posts? || can_moderate_hidden_post?(post)
     # TODO (martin) Remove this when granular_anonymous_and_logged_in_groups_permissions is
     # permanent, as the check is covered inside guardian.in_any_groups? for anon
     return false if anonymous? && !SiteSetting.granular_anonymous_and_logged_in_groups_permissions

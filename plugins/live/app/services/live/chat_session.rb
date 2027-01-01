@@ -54,7 +54,15 @@ module Live
         channel_ids = rooms.filter_map(&:chat_channel_id).uniq
         return availability if channel_ids.empty?
 
-        channels = ::Chat::Channel.includes(:chatable).where(id: channel_ids).index_by(&:id)
+        # Direct calls use the DM's own access check, including admin access to group DMs.
+        channels =
+          guardian
+            .chat_channel_access
+            .joinable_channels
+            .or(::Chat::Channel.where(chatable_type: "DirectMessage"))
+            .where(id: channel_ids)
+            .includes(:chatable)
+            .index_by(&:id)
         direct_messages =
           channels.values.filter_map do |channel|
             channel.chatable if channel.direct_message_channel?
@@ -66,26 +74,18 @@ module Live
           ).call
         end
 
-        category_ids =
-          channels.values.filter_map { |channel| channel.chatable_id if channel.category_channel? }
-        post_allowed_category_ids =
-          if !guardian.is_anonymous? && category_ids.present?
-            Category.post_create_allowed(guardian).where(id: category_ids).pluck(:id)
-          end
+        joinable_channel_ids =
+          channels.values.filter_map { |channel| channel.id if channel.category_channel? }.to_set
 
         rooms.each do |room|
           channel = channels[room.chat_channel_id]
-          room.preload_chat_channel(channel)
           next unless channel
 
-          availability[room.id] = if post_allowed_category_ids
-            guardian.can_join_chat_channel?(
-              channel,
-              post_allowed_category_ids: post_allowed_category_ids,
-            )
-          else
-            guardian.can_join_chat_channel?(channel)
-          end
+          room.preload_chat_channel(channel)
+          availability[room.id] = guardian.can_join_chat_channel?(
+            channel,
+            joinable_channel_ids: channel.category_channel? ? joinable_channel_ids : nil,
+          )
         end
 
         availability

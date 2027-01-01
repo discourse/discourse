@@ -1456,6 +1456,48 @@ RSpec.describe Category do
       expect(child.reload.parent_category_id).to be_nil
     end
 
+    it "allows moving a private category without group grants under a group-only parent" do
+      parent = Fabricate(:private_category, group:)
+      child = Fabricate(:category, permissions: {})
+
+      expect(child.update(parent_category_id: parent.id)).to eq(true)
+      expect(child.reload).to have_attributes(parent_category_id: parent.id, read_restricted: true)
+      expect(child.category_groups).to be_empty
+    end
+
+    it "rejects a group or public audience under a private parent without group grants" do
+      parent = Fabricate(:category, permissions: {})
+      child = Fabricate(:category, parent_category: parent, permissions: {})
+
+      expect(child.update(read_restricted: false)).to eq(false)
+      expect(child.errors[:base]).to contain_exactly(
+        I18n.t("category.errors.permission_conflict", group_names: Group[:everyone].name),
+      )
+
+      expect(child.update(permissions: { group => :full })).to eq(false)
+      expect(child.errors[:base]).to contain_exactly(
+        I18n.t("category.errors.permission_conflict", group_names: group.name),
+      )
+    end
+
+    it "allows restricting a parent when its child has no ordinary audience" do
+      subcategory.update!(permissions: {})
+
+      expect(parent_category.update(permissions: { group => :readonly })).to eq(true)
+      expect(parent_category.update(permissions: {})).to eq(true)
+    end
+
+    it "checks existing children when a nested parent removes its last group grant" do
+      SiteSetting.max_category_nesting = 3
+      subcategory.update!(permissions: { group => :readonly })
+      Fabricate(:private_category, group:, parent_category: subcategory)
+
+      expect(subcategory.update(permissions: {})).to eq(false)
+      expect(subcategory.errors[:base]).to contain_exactly(
+        I18n.t("category.errors.permission_conflict", group_names: group.name),
+      )
+    end
+
     it "allows compatible permissions supplied when creating a private subcategory" do
       private_parent = Fabricate(:private_category, group:)
       child =
@@ -1672,6 +1714,22 @@ RSpec.describe Category do
   end
 
   describe "messageBus" do
+    it "publishes to the groups that can read the category after commit" do
+      category = Fabricate(:category)
+      group = Fabricate(:group)
+
+      messages =
+        MessageBus.track_publish("/categories") do
+          Category.transaction do
+            category.update!(name: "Restricted category")
+            Category.find(category.id).update!(permissions: { group.id => :readonly })
+          end
+        end
+
+      expect(messages).not_to be_empty
+      expect(messages.map(&:group_ids)).to all(eq([group.id]))
+    end
+
     it "does not publish notification level when publishing to /categories" do
       category = Fabricate(:category)
       category.name = "Amazing category"
@@ -2143,6 +2201,20 @@ RSpec.describe Category do
 
       expect(result).to eq(category)
       expect(category.permission).to be_nil
+    end
+  end
+
+  describe ".banned_acl" do
+    it "bans both moderation levels for every automatic group except the staff ones" do
+      banned_group_ids = described_class.banned_acl.map { |entry| entry[:id] }.uniq
+      allowed_group_ids = Group::STAFF_GROUPS.map { |group| Group::AUTO_GROUPS[group] }
+
+      expect(banned_group_ids).to match_array(Group::AUTO_GROUPS.values - allowed_group_ids)
+      expect(described_class.banned_acl.map { |entry| entry[:permission] }.uniq).to contain_exactly(
+        "moderate",
+        "manage_private_spaces",
+      )
+      expect(described_class.banned_acl.size).to eq(banned_group_ids.size * 2)
     end
   end
 end

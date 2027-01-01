@@ -52,7 +52,7 @@ module Chat
     end
 
     def invalid_access(guardian:, message:)
-      guardian.can_delete_chat?(message, message.chat_channel.chatable)
+      guardian.can_delete_chat?(message)
     end
 
     def trash_message(message:, guardian:)

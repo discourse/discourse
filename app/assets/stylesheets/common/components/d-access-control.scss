@@ -59,6 +59,13 @@
     height: var(--space-3);
   }
 
+  &__inheritance-source {
+    display: block;
+    color: var(--primary-medium);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   &__tooltip {
     font-size: var(--font-down-3);
     background: var(--primary-100);
@@ -84,5 +91,53 @@
     .d-select__option-content
     > :first-child {
     color: var(--danger);
+  }
+}
+
+.d-access-control.--can-propagate {
+  .d-access-control__row,
+  .d-access-control__column-headings {
+    align-items: center;
+    column-gap: var(--space-2);
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) 8rem 2.5rem;
+    padding-inline: var(--space-3);
+  }
+
+  .d-access-control__column-headings {
+    background: var(--primary-very-low);
+    border-bottom: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius) var(--d-border-radius) 0 0;
+    font-size: var(--font-down-1);
+    font-weight: var(--font-weight-semibold);
+    padding-block: var(--space-2);
+  }
+
+  .d-access-control__permission {
+    justify-self: start;
+    text-align: start;
+  }
+
+  .d-access-control__propagation-heading {
+    text-align: end;
+  }
+
+  .d-access-control__grant-propagation {
+    grid-column: 3;
+    justify-self: end;
+    margin: 0;
+  }
+
+  .d-access-control__remove {
+    grid-column: 4;
+    justify-self: end;
+  }
+
+  @media (width <= 500px) {
+    .d-access-control__row,
+    .d-access-control__column-headings {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 5.5rem 2rem;
+      padding-inline: var(--space-2);
+    }
   }
 }
