@@ -60,6 +60,8 @@ RSpec.describe "Sidebar navigation menu" do
     end
 
     it "renders public channel icons, badges, emojis, muted state, escaped descriptions, and DM labels" do
+      SiteSetting.external_system_avatars_url = ""
+
       visit("/")
 
       section = sidebar_page.channels_section
