@@ -361,7 +361,18 @@ const themeTestPages = process.env.THEME_TEST_PAGES;
 module.exports.proxies = {};
 
 if (pluginTestPages) {
-  module.exports.test_page = pluginTestPages.split(",").map((plugin) => {
+  module.exports.test_page = pluginTestPages.split(",").flatMap((entry) => {
+    const [plugin, splitValue] = entry.split(":");
+    const split = parseInt(splitValue, 10);
+
+    if (split > 1) {
+      return Array.from(
+        { length: split },
+        (_, index) =>
+          `tests?hidepassed&target=${plugin}&split=${split}&partition=${index + 1}`
+      );
+    }
+
     return `tests?hidepassed&target=${plugin}`;
   });
 } else if (themeTestPages) {
