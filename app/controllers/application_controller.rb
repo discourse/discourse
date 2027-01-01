@@ -726,6 +726,8 @@ class ApplicationController < ActionController::Base
         theme_id: @theme_id,
         theme_target: view_context.mobile_device? ? :mobile : :desktop,
         login_method:,
+        readonly_mode: @readonly_mode,
+        staff_writes_only_mode: @staff_writes_only_mode,
       )
   end
 

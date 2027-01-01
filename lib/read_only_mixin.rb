@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module ReadOnlyMixin
+  ALL_READONLY_KEYS = [*Discourse::READONLY_KEYS, Discourse::STAFF_WRITES_ONLY_MODE_KEY].freeze
+  private_constant :ALL_READONLY_KEYS
+
   module ClassMethods
     def actions_allowed_in_readonly_mode
       @actions_allowed_in_readonly_mode ||= []
@@ -28,7 +31,10 @@ module ReadOnlyMixin
   end
 
   def check_readonly_mode
-    if Discourse.readonly_mode?
+    if !Discourse.readonly_mode?(ALL_READONLY_KEYS)
+      @readonly_mode = false
+      @staff_writes_only_mode = false
+    elsif Discourse.readonly_mode?
       @readonly_mode = true
       @staff_writes_only_mode = false
     elsif Discourse.staff_writes_only_mode?

@@ -7,11 +7,20 @@ class ApplicationLayoutPreloader
     @banner_json_cache ||= DistributedCache.new("banner_json")
   end
 
-  def initialize(guardian:, theme_id:, theme_target:, login_method:)
+  def initialize(
+    guardian:,
+    theme_id:,
+    theme_target:,
+    login_method:,
+    readonly_mode: nil,
+    staff_writes_only_mode: nil
+  )
     @guardian = guardian
     @theme_id = theme_id
     @theme_target = theme_target
     @login_method = login_method
+    @readonly_mode = readonly_mode
+    @staff_writes_only_mode = staff_writes_only_mode
     @preloaded = {}
   end
 
