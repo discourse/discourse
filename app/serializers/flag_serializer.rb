@@ -42,7 +42,11 @@ class FlagSerializer < ApplicationSerializer
   end
 
   def is_used
-    @options[:used_flag_ids]&.include?(object.id) || object.used?
+    if @options[:used_flag_ids]
+      @options[:used_flag_ids].include?(object.id)
+    else
+      object.used?
+    end
   end
 
   def applies_to

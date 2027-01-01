@@ -69,6 +69,23 @@ RSpec.describe SiteSerializer do
       PostActionType.replace_flag_settings(nil)
       Flag.reset_flag_settings!
     end
+
+    it "marks post-only flags as used even when topic_flag_types is serialized first" do
+      flag = Fabricate(:flag, applies_to: ["Post"])
+      Fabricate(:post_action, post_action_type_id: flag.id)
+      Discourse.cache.delete("post_action_types_#{I18n.locale}")
+      Discourse.cache.delete("post_action_flag_types_#{I18n.locale}")
+
+      serializer = described_class.new(Site.new(guardian), scope: guardian, root: false)
+      serializer.topic_flag_types
+      post_action_types = serializer.post_action_types
+
+      serialized_flag = post_action_types.find { |type| type[:id] == flag.id }
+      expect(serialized_flag[:is_used]).to eq(true)
+    ensure
+      flag&.destroy!
+      Flag.reset_flag_settings!
+    end
   end
 
   describe "#homepage_choices" do

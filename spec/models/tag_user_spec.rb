@@ -519,6 +519,35 @@ RSpec.describe TagUser do
           [tag1.id, tag3.id, tag4.id],
         )
       end
+
+      it "reuses the user's guardian when passed" do
+        guardian = user.guardian
+        guardian.allowed_category_ids
+
+        queries =
+          track_sql_queries do
+            expect(TagUser.notification_levels_for(user, guardian:).keys).to contain_exactly(
+              tag1.id,
+              tag2.id,
+              tag3.id,
+              tag4.id,
+            )
+          end
+
+        expect(queries.none? { |sql| sql.include?('FROM "categories"') }).to eq(true)
+      end
+
+      it "does not reuse a guardian built from a different user instance with stale permissions" do
+        group = Fabricate(:group)
+        Fabricate(:tag_group, tags: [tag2], permissions: { group.name => 1 })
+
+        stale_guardian = User.find(user.id).guardian
+        user.update!(admin: true)
+
+        expect(TagUser.notification_levels_for(user, guardian: stale_guardian).keys).to(
+          contain_exactly(tag1.id, tag2.id, tag3.id, tag4.id),
+        )
+      end
     end
   end
 end
