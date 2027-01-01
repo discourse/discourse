@@ -246,12 +246,15 @@ martin</div>
     COOKED
   end
 
-  it "shares the hashtag lookup limit across chat transcripts in one cook and resets on the next cook" do
+  it "keeps separate hashtag lookup limits for the outer post and sibling chat transcripts" do
     stub_const(HashtagAutocompleteService, "HASHTAGS_PER_REQUEST", 1) do
+      Fabricate(:category, slug: "outer-cat")
       Fabricate(:category, slug: "chat-cat-one")
       Fabricate(:category, slug: "chat-cat-two")
 
       md = <<~MD
+        Outer #outer-cat
+
         [chat quote="martin;2321;2022-01-25T05:40:39Z"]
         First #chat-cat-one
         [/chat]
@@ -262,6 +265,7 @@ martin</div>
       MD
 
       first_cooked = PrettyText.cook(md)
+      expect(first_cooked).to include('data-slug="outer-cat"')
       expect(first_cooked).to include('data-slug="chat-cat-one"')
       expect(first_cooked).not_to include('data-slug="chat-cat-two"')
 

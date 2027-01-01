@@ -233,14 +233,25 @@ class Setup {
       makeEngine(options, markdownItOptions, markdownItRules);
     }
 
+    const childHashtagCaches = new WeakMap();
+
     return function customCookFunction(raw) {
       rebindDiscourseOptions(options.discourse, defaultOptions.discourse);
       if (!options.setup) {
         makeEngine(options, markdownItOptions, markdownItRules);
       }
       const prevHashtagCache = options.discourse.hashtagLookupCache;
-      options.discourse.hashtagLookupCache =
-        defaultOptions.discourse.hashtagLookupCache;
+      const parentCache = defaultOptions.discourse.hashtagLookupCache;
+      if (parentCache) {
+        let childCache = childHashtagCaches.get(parentCache);
+        if (!childCache) {
+          childCache = new Map();
+          childHashtagCaches.set(parentCache, childCache);
+        }
+        options.discourse.hashtagLookupCache = childCache;
+      } else {
+        delete options.discourse.hashtagLookupCache;
+      }
       try {
         return cook(raw, options);
       } finally {

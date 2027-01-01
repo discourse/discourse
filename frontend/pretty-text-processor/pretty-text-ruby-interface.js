@@ -104,7 +104,10 @@ export class PrettyTextRubyInterface {
   static cook(text, optInput) {
     runtime.paths = optInput.paths || {};
     runtime.avatarSizes = optInput.avatar_sizes;
-    return this.#buildEngine(optInput).cook(text);
+    cachedPluginFeatures = null;
+    cachedRequirejsEntriesCount = -1;
+    engineCache.clear();
+    return this.#buildEngine(optInput, loadPluginFeatures()).cook(text);
   }
 
   static cookWithEngine(engineId, text, cookOpts, engineOptionsJsonOrNull) {
@@ -194,7 +197,7 @@ export class PrettyTextRubyInterface {
     return spliceHashtags(raw, replacements);
   }
 
-  static #buildEngine(optInput) {
+  static #buildEngine(optInput, pluginFeatures = getPluginFeatures()) {
     optInput.getURL = getURL;
     optInput.getCurrentUser = getCurrentUser;
     optInput.lookupAvatar = lookupAvatar;
@@ -206,7 +209,7 @@ export class PrettyTextRubyInterface {
     optInput.emojiUnicodeReplacer = emojiUnicodeReplacer;
 
     const pt =
-      DiscourseMarkdownIt.withCustomFeatures(getPluginFeatures()).withOptions(
+      DiscourseMarkdownIt.withCustomFeatures(pluginFeatures).withOptions(
         optInput
       );
 
