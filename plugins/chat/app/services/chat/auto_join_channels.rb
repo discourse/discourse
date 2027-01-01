@@ -8,6 +8,7 @@ module Chat
       CategoryGroup.permission_types[:create_post],
       CategoryGroup.permission_types[:full],
     ]
+    RECENTLY_SEEN_WINDOW = 30.days
 
     policy :chat_enabled?
 
@@ -17,14 +18,67 @@ module Chat
       attribute :category_id, :integer
     end
 
-    lock(:user_id, :channel_id, :category_id) do
-      try(PG::UniqueViolation) { step :create_memberships }
+    only_if(:auto_join_possible) do
+      lock(:user_id, :channel_id, :category_id) do
+        try(PG::UniqueViolation) { step :create_memberships }
+      end
     end
 
     private
 
     def chat_enabled?
       SiteSetting.chat_enabled
+    end
+
+    def auto_join_possible(params:)
+      max_users = SiteSetting.max_chat_auto_joined_users
+      return false if max_users <= 0
+      return false if params.user_id && params.user_id <= 0
+
+      args = { max_users: }
+      checks = []
+
+      if params.user_id
+        args[:user_id] = params.user_id
+        args[:last_seen_at] = RECENTLY_SEEN_WINDOW.ago
+        checks << <<~SQL
+          EXISTS (
+            SELECT 1
+            FROM users
+            WHERE id = :user_id
+              AND active = TRUE
+              AND staged = FALSE
+              AND last_seen_at > :last_seen_at
+          )
+        SQL
+      end
+
+      channel_conditions = [
+        "auto_join_users = TRUE",
+        "chatable_type = 'Category'",
+        "deleted_at IS NULL",
+        "user_count < :max_users",
+      ]
+
+      if params.channel_id
+        args[:channel_id] = params.channel_id
+        channel_conditions << "id = :channel_id"
+      end
+
+      if params.category_id
+        args[:category_id] = params.category_id
+        channel_conditions << "chatable_id = :category_id"
+      end
+
+      checks << <<~SQL
+        EXISTS (
+          SELECT 1
+          FROM chat_channels
+          WHERE #{channel_conditions.join(" AND ")}
+        )
+      SQL
+
+      DB.query_single("SELECT 1 WHERE #{checks.join(" AND ")}", args).any?
     end
 
     def create_memberships(params:)
@@ -36,7 +90,7 @@ module Chat
           group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
       max_users = SiteSetting.max_chat_auto_joined_users
       now = Time.zone.now
-      last_seen_at = 30.days.ago
+      last_seen_at = RECENTLY_SEEN_WINDOW.ago
 
       # used to filter down to a specific user, chat channel, or category
       user_sql = params.user_id ? "AND u.id = #{params.user_id}" : ""
