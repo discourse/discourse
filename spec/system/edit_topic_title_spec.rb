@@ -117,6 +117,35 @@ RSpec.describe "Edit topic title" do
     expect(title_editor).to have_controls_within_viewport
   end
 
+  context "with the old select controls" do
+    with_select_controls(false)
+
+    it "shows a border around the category and tags" do
+      topic_page.visit_topic(topic)
+      topic_page.click_topic_edit_title
+      expect(title_editor).to have_visible_border(find(".category-chooser .select-kit-header"))
+      expect(title_editor).to have_visible_border(find(".mini-tag-chooser .select-kit-header"))
+    end
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    let(:category_select) do
+      PageObjects::Components::UiKit::DSelect.at(".edit-category__wrapper .d-select-category")
+    end
+    let(:tag_select) do
+      PageObjects::Components::UiKit::DSelect.at(".edit-tags__wrapper .d-select-tag")
+    end
+
+    it "shows a border around the category and tags" do
+      topic_page.visit_topic(topic)
+      topic_page.click_topic_edit_title
+      expect(title_editor).to have_visible_border(category_select.root)
+      expect(title_editor).to have_visible_border(tag_select.root)
+    end
+  end
+
   it "keeps the focused title visible in high contrast mode" do
     topic_page.visit_topic(topic)
     page.driver.with_browser_page do |browser|
