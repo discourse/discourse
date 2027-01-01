@@ -1294,24 +1294,36 @@ class Theme < ActiveRecord::Base
 
     return nil, nil if tests_tree.blank?
 
+    extra_js = load_all_extra_js
     migrations_tree =
       theme_fields_to_tree(
         theme_fields.where(target_id: Theme.targets[:migrations]).order(name: :asc),
       )
 
-    compiler = ThemeJavascriptCompiler.new(id, name, minify: false)
-    compiler.append_tree(load_all_extra_js)
-    compiler.append_tree(migrations_tree)
-    compiler.append_tree(tests_tree)
+    cache_key =
+      "theme_baked_js_tests:#{
+        Digest::SHA1.hexdigest(
+          Marshal.dump([Theme.compiler_version, id, name, extra_js, migrations_tree, tests_tree]),
+        )
+      }"
 
-    content = compiler.content
+    Discourse
+      .cache
+      .fetch(cache_key, expires_in: 5.minutes) do
+        compiler = ThemeJavascriptCompiler.new(id, name, minify: false)
+        compiler.append_tree(extra_js)
+        compiler.append_tree(migrations_tree)
+        compiler.append_tree(tests_tree)
 
-    if compiler.source_map
-      content +=
-        "\n//# sourceMappingURL=data:application/json;base64,#{Base64.strict_encode64(compiler.source_map)}\n"
-    end
+        content = compiler.content
 
-    [content, Digest::SHA1.hexdigest(content)]
+        if compiler.source_map
+          content +=
+            "\n//# sourceMappingURL=data:application/json;base64,#{Base64.strict_encode64(compiler.source_map)}\n"
+        end
+
+        [content, Digest::SHA1.hexdigest(content)]
+      end
   end
 
   def repository_url

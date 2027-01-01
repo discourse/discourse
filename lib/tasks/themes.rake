@@ -511,38 +511,43 @@ end
 # the themes QUnit tests requires the themes to be installed in the database.
 desc "Runs qunit tests for all official themes"
 task "themes:qunit_all_official" => :environment do |task, args|
-  official_theme_ids_with_qunit_tests = []
+  official_themes_with_test_counts = []
 
   ThemeMetadata::OFFICIAL_THEMES.each do |theme_name|
     path = Rails.root.join("tmp/themes/#{theme_name}").to_s
+    test_file_count = Dir.glob("#{File.join(path, "test")}/**/*.{js,gjs,ts,gts}").size
 
-    if Dir.glob("#{File.join(path, "test")}/**/*.{js,gjs,ts,gts}").any?
+    if test_file_count.positive?
       theme = RemoteTheme.import_theme_from_directory(path)
-      official_theme_ids_with_qunit_tests << theme.id
+      official_themes_with_test_counts << [theme.id, test_file_count]
     else
       puts "Skipping #{theme_name} as no QUnit tests have been detected"
     end
   end
 
-  core_theme_ids_with_qunit_tests = []
+  core_themes_with_test_counts = []
 
   Theme::CORE_THEMES.each do |(theme_name, theme_id)|
     path = Rails.root.join("themes/#{theme_name}").to_s
+    test_file_count = Dir.glob("#{File.join(path, "test")}/**/*.{js,gjs,ts,gts}").size
 
-    if Dir.glob("#{File.join(path, "test")}/**/*.{js,gjs,ts,gts}").any?
-      core_theme_ids_with_qunit_tests << theme_id
+    if test_file_count.positive?
+      core_themes_with_test_counts << [theme_id, test_file_count]
     else
       puts "Skipping #{theme_name} as no QUnit tests have been detected"
     end
   end
 
-  if official_theme_ids_with_qunit_tests.empty?
+  if official_themes_with_test_counts.empty?
     raise "No official theme QUnit tests found. Run `bin/rake themes:clone_all_official` first."
   end
 
-  raise "No core theme QUnit tests found." if core_theme_ids_with_qunit_tests.empty?
+  raise "No core theme QUnit tests found." if core_themes_with_test_counts.empty?
 
-  all_theme_ids = official_theme_ids_with_qunit_tests + core_theme_ids_with_qunit_tests
+  all_theme_ids =
+    (official_themes_with_test_counts + core_themes_with_test_counts)
+      .sort_by { |theme_id, count| [-count, theme_id] }
+      .map(&:first)
   Rake::Task["themes:qunit"].reenable
   Rake::Task["themes:qunit"].invoke("ids", all_theme_ids.join("|"))
 end

@@ -365,6 +365,7 @@ class QunitRunner
       puts "[dry-run] skipping dev environment check"
       return
     end
+    return if @standalone_mode
 
     rails_ok = check_server(@rails_port, "Rails")
 
@@ -522,7 +523,7 @@ class QunitRunner
            Net::HTTPBadResponse,
            EOFError
       if Time.now <= deadline
-        sleep 1
+        sleep 0.1
         retry
       end
 
@@ -558,7 +559,7 @@ class QunitRunner
         ["#{@qunit_path}?#{query}"]
       end
 
-    pages.shuffle.join(",")
+    pages.join(",")
   end
 
   # Directories are passed as prefixes rather than expanded, to keep the filter within
