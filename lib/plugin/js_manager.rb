@@ -9,6 +9,9 @@ module Plugin
 
     @url_glob_patterns = {}
 
+    DEFAULT_MAX_PARALLEL_PROCESSES = 8
+    private_constant :DEFAULT_MAX_PARALLEL_PROCESSES
+
     # A plugin route map can mount on a core route, so the build needs these to derive its urls.
     CORE_ROUTE_MAPS = {
       "app-route-map.js" => "frontend/discourse/app/routes/app-route-map.js",
@@ -129,18 +132,34 @@ module Plugin
     private_class_method :url_glob_pattern
 
     def compile!
-      log "Compiling #{Discourse.plugins.count} plugins..."
+      plugins = Discourse.plugins
+      log "Compiling #{plugins.count} plugins..."
       start = Time.now
 
       if !GlobalSetting.mini_racer_single_threaded && AssetProcessor.booted?
         raise "Cannot fork Plugin::JsManager for parallel compilation because AssetProcessor is already booted."
       end
 
-      parallel_count = [Etc.nprocessors, 4].min
       AssetProcessor.timeout = 120_000
 
-      Parallel.each(Discourse.plugins, in_processes: parallel_count) do |plugin|
-        compile_js_bundle(plugin)
+      sized_plugins =
+        plugins.filter_map do |plugin|
+          size_bytes = plugin_source_size_bytes(plugin)
+          [plugin, size_bytes] if !size_bytes.nil?
+        end
+
+      if sized_plugins.any?
+        AssetProcessor.load_or_build_processor_source
+
+        parallel_count = [Etc.nprocessors, max_parallel_processes].min
+        sorted_plugins =
+          sized_plugins
+            .sort_by { |plugin, size_bytes| [-size_bytes, plugin.directory_name] }
+            .map(&:first)
+
+        Parallel.each(sorted_plugins, in_processes: parallel_count) do |plugin|
+          compile_js_bundle(plugin)
+        end
       end
 
       log "Finished initial compilation of plugins in #{(Time.now - start).round(2)}s"
@@ -151,8 +170,7 @@ module Plugin
       js_dir = "#{base_output_dir}/js/plugins"
       map_dir = "#{base_output_dir}/map/plugins"
 
-      entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
-      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      entrypoints = js_entrypoints
 
       tree = {}
       entrypoints_config = {}
@@ -329,6 +347,36 @@ module Plugin
 
     def production_build?
       Rails.env.production? || ENV["EMBER_ENV"] == "production"
+    end
+
+    def js_entrypoints
+      entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
+      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      entrypoints
+    end
+
+    def max_parallel_processes
+      raw = ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"]
+      override = raw ? Integer(raw, 10, exception: false) : nil
+      override && override > 0 ? override : DEFAULT_MAX_PARALLEL_PROCESSES
+    end
+
+    def plugin_source_size_bytes(plugin)
+      total_bytes = nil
+
+      js_entrypoints.each_value do |js_path|
+        js_base = "#{plugin.directory}/#{js_path}"
+        Dir
+          .glob("**/*", base: js_base)
+          .each do |file|
+            full_path = File.join(js_base, file)
+            next if !File.file?(full_path)
+
+            total_bytes = (total_bytes || 0) + File.size(full_path)
+          end
+      end
+
+      total_bytes
     end
 
     def compress_to_brotli(path)
