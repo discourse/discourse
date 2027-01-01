@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe VideoConversion::BaseAdapter do
+RSpec.describe VideoConversion::AwsMediaConvertAdapter do
   before(:each) { SiteSetting.authorized_extensions = "mp4" }
 
   fab!(:user)
@@ -48,7 +48,6 @@ RSpec.describe VideoConversion::BaseAdapter do
     end
 
     it "rebakes chat messages and updates cooked content with optimized video URL" do
-      optimized_video # Ensure optimized video is created
       original_cooked = chat_message.cooked.dup
       optimized_url = Discourse.store.cdn_url(optimized_upload.url)
 
@@ -56,7 +55,17 @@ RSpec.describe VideoConversion::BaseAdapter do
       # This simulates the initial cooked state before optimization
       allow(Chat::Message).to receive(:cook).and_return(original_cooked)
 
-      chat_message.rebake!
+      object = instance_double(Aws::S3::Object, exists?: true, size: 1024)
+      helper = instance_double(S3Helper, object:, remove: nil, copy: %w[converted.mp4 etag])
+      store = FileStore::S3Store.new
+      allow(store).to receive(:s3_helper).and_return(helper)
+      allow(store).to receive(:update_file_access_control)
+      allow(FileStore::S3Store).to receive(:new).and_return(store)
+      allow(OptimizedVideo).to receive(:create_for).and_return(optimized_video)
+
+      expect(described_class.new(upload).handle_completion("job", optimized_upload.sha1)).to eq(
+        true,
+      )
 
       chat_message.reload
       expect(chat_message.cooked).not_to eq(original_cooked)

@@ -1654,10 +1654,11 @@ RSpec.describe TopicView do
       nested_record = Fabricate(:topic, user: first_poster, last_post_user_id: reply_user.id)
       nested = Fabricate(:nested_topic, topic: nested_record)
       shared_draft = Fabricate(:shared_draft, topic: nested_record)
+      viewer = admin
 
       queries =
         track_sql_queries do
-          found = described_class.new(nested_record.id.to_s, admin, skip_post_loading: true).topic
+          found = described_class.new(nested_record.id.to_s, viewer, skip_post_loading: true).topic
           expect(found).to eq(nested_record)
           expect(found.category).to eq(nested_record.category)
           expect(found.shared_draft).to eq(shared_draft)
@@ -1666,7 +1667,8 @@ RSpec.describe TopicView do
           expect(found.nested_topic).to eq(nested)
         end
 
-      expect(queries.grep(/FROM "topics"/)).to contain_exactly(/JOIN/)
+      topic_queries = queries.grep(/FROM "(?:topics|categories|shared_drafts|users|nested_topics)"/)
+      expect(topic_queries).to contain_exactly(/FROM "topics".*JOIN/m)
     end
 
     it "casts topic IDs like find_by and handles invalid ones without database errors" do

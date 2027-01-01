@@ -689,7 +689,10 @@ describe BackupRestore::Creator do
               }
       end
 
-      expect(Topic.last.first_post.raw).to include("Notifying 'system' of the end of the backup...")
+      expect(Topic.last.first_post.raw).to include(
+        "[STARTED]",
+        "Notifying 'system' of the end of the backup...",
+      )
     end
 
     it "include upload if log is long" do
@@ -719,7 +722,9 @@ describe BackupRestore::Creator do
               }
       end
 
-      expect(Topic.last.first_post.raw).to include("Notifying 'system' of the end of the backup...")
+      message = Topic.last.first_post.raw
+      expect(message).to include("\n...\n", "Notifying 'system' of the end of the backup...")
+      expect(message).not_to include("[STARTED]")
     end
   end
 
