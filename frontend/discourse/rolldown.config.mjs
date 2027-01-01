@@ -79,7 +79,9 @@ export function buildConfig({ devMode } = {}) {
     },
     input: {
       discourse: "discourse.js",
-      ...(!isProduction || process.env.FORCE_BUILD_TESTS
+      ...((!isProduction &&
+        process.env.DISCOURSE_CI_SKIP_TEST_ASSETS !== "1") ||
+      process.env.FORCE_BUILD_TESTS
         ? {
             "test-entrypoint": "tests/test-entrypoint.js",
             "qunit-live-reload": "qunit-live-reload.js",
