@@ -137,10 +137,7 @@ jobs:
         if: matrix.build_type == 'frontend'
         run: |
           cores=$(nproc)
-          workers=$cores
-          if [[ "${{ matrix.target }}" == core ]]; then
-            workers=$((cores * 3 / 2))
-          fi
+          workers=$((cores * 3 / 2))
           echo "QUNIT_PARALLEL=$workers" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7

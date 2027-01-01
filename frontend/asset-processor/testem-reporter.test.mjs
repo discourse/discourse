@@ -76,3 +76,29 @@ test("waits for every page before printing the sum of their totals", () => {
 
   expect(output.written).toBe("# total 12\n");
 });
+
+test("expands partitioned plugin targets into disjoint split test pages", () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({}));
+  const previous = process.env.PLUGIN_TARGETS;
+  const resolved = require.resolve("../discourse/testem.js");
+
+  try {
+    process.env.PLUGIN_TARGETS = "discourse-ai:3,boards";
+    delete require.cache[resolved];
+    const config = require(resolved);
+
+    expect(config.test_page).toEqual([
+      "tests?hidepassed&target=discourse-ai&split=3&partition=1",
+      "tests?hidepassed&target=discourse-ai&split=3&partition=2",
+      "tests?hidepassed&target=discourse-ai&split=3&partition=3",
+      "tests?hidepassed&target=boards",
+    ]);
+  } finally {
+    delete require.cache[resolved];
+    if (previous === undefined) {
+      delete process.env.PLUGIN_TARGETS;
+    } else {
+      process.env.PLUGIN_TARGETS = previous;
+    }
+  }
+});
