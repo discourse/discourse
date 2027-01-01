@@ -567,6 +567,11 @@
         var(--all-settings-pinned-height) + var(--space-4)
       );
     }
+
+    // Descriptions with a URL
+    .form-kit__container-description {
+      overflow-wrap: anywhere;
+    }
   }
 
   &__section {
