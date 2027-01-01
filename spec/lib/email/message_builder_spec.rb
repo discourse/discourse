@@ -839,6 +839,30 @@ RSpec.describe Email::MessageBuilder do
           link.com/invite
         EMAIL
       end
+
+      it "renders literal_template_args as HTML escaped text without interpreting markup" do
+        TranslationOverride.upsert!(
+          "en",
+          "system_messages.email_reject_empty.text_body_template",
+          "Title: %{former_title}\n\n<%{destination}>\n\n[Link](%{destination})",
+        )
+        untrusted_title = "&#10;**bold** <script>alert(1)</script> \\& %{destination}"
+        builder =
+          Email::MessageBuilder.new(
+            to_address,
+            template: "system_messages.email_reject_empty",
+            former_title: untrusted_title,
+            destination: "https://evil.example/attr",
+            literal_template_args: %i[former_title destination],
+          )
+
+        doc = Nokogiri::HTML5.parse(builder.html_part.body.to_s)
+
+        expect(builder.body).to include(untrusted_title, "https://evil.example/attr")
+        expect(doc.css("strong, script")).to be_empty
+        expect(doc.text).to include(untrusted_title, "<https://evil.example/attr>")
+        expect(doc.css("a").map { |link| link["href"] }).not_to include("https://evil.example/attr")
+      end
     end
   end
 

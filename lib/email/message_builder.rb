@@ -19,6 +19,7 @@ module Email
         user_preferences_url: "#{Discourse.base_url}/my/preferences",
         hostname: Discourse.current_hostname,
       }.merge!(@opts)
+      @template_args.delete(:literal_template_args)
 
       if @opts[:recipient_user].present?
         @template_args[:recipient_username] = @opts[:recipient_user].username
@@ -191,6 +192,11 @@ module Email
         elsif rule = @opts[:community_rule]
           {
             html_body: moderation_notice_html(rule).html_safe,
+            email_preview: @template_args[:email_preview],
+          }
+        elsif @opts[:template] && @opts[:literal_template_args].present?
+          {
+            html_body: literal_template_html.html_safe,
             email_preview: @template_args[:email_preview],
           }
         else
@@ -469,6 +475,47 @@ module Email
       guideline = Dsa::ModerationGuideline.email_html(rule:, locale: email_locale)
       footer = PrettyText.cook(CGI.unescapeHTML(append_body_footer(+"")), user_id:)
       "#{original}#{guideline}#{footer}"
+    end
+
+    def literal_template_html
+      args =
+        @template_args.merge(
+          optional_re: "",
+          optional_pm: "",
+          optional_cat: format_category,
+          optional_tags: ->(_) { format_tag_hashtags },
+        )
+      replacements = {}
+      Array(@opts[:literal_template_args]).each do |literal_key|
+        key = literal_key.to_sym
+        next unless args.key?(key)
+
+        value = args[key].to_s
+        if value.empty?
+          args[key] = ""
+        else
+          token = "0#{SecureRandom.hex(16).tr("0-9a-f", "bcdfghjkmnpqrstz")}"
+          args[key] = token
+          replacements[token] = value
+        end
+      end
+
+      source = finish_body(I18n.t("#{@opts[:template]}.text_body_template", args).dup)
+      cooked =
+        PrettyText.cook(
+          CGI.unescapeHTML(source),
+          user_id: @opts[:recipient_user]&.id,
+          features: {
+            "watched-words" => false,
+            "censored" => false,
+          },
+          disable_emojis: true,
+        )
+      return cooked if replacements.empty?
+
+      cooked.gsub(Regexp.union(replacements.keys)) do |token|
+        ERB::Util.html_escape(replacements[token]).gsub(/\r\n?|\n/, "<br>")
+      end
     end
 
     def email_locale
