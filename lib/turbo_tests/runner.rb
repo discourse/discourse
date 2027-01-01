@@ -297,10 +297,21 @@ module TurboTests
     end
 
     def prepare_queues(files:, ids:)
-      @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
+      @regular_queue =
+        if @ordered
+          files.dup
+        else
+          longest_first(files.shuffle(random: Random.new(@seed.to_i)))
+        end
 
       # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
       @multisite_queue = ids.include?("multisite") ? files.dup : []
+    end
+
+    def longest_first(files)
+      files.sort_by.with_index do |file, index|
+        [file.end_with?("core_features_spec.rb") ? 0 : 1, -File.size?(file).to_i.bit_length, index]
+      end
     end
 
     def dispatch(worker)
