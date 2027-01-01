@@ -43,11 +43,7 @@ module Chat
     )
       return [] if channel_ids.blank? && thread_ids.blank?
 
-      unread_mentions =
-        user
-          .notification_feed
-          .notifications(types: [::Notification.types[:chat_mention]], state: :unread)
-          .to_sql
+      unread_mentions = ::Chat::UnreadMentionsQuery.to_sql(user:)
 
       # The CTE picks the candidate thread set up front — at most MAX_THREADS,
       # ordered by recency — and resolves the static per-thread filters

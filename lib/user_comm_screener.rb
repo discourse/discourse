@@ -203,7 +203,7 @@ class UserCommScreener
 
     # Since noone can prevent staff communicating with them there is no
     # need to load their preferences.
-    if @acting_user.staff?
+    if @acting_user.staff? || @target_users.empty?
       return UserCommPrefs.new(acting_user, resolved_user_communication_preferences)
     end
 

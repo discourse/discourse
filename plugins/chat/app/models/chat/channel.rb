@@ -17,11 +17,15 @@ module Chat
                inverse_of: :direct_message_channel,
                optional: true
 
-    has_many :chat_messages, class_name: "Chat::Message", foreign_key: :chat_channel_id
+    has_many :chat_messages,
+             class_name: "Chat::Message",
+             foreign_key: :chat_channel_id,
+             inverse_of: :chat_channel
     has_many :user_chat_channel_memberships,
              class_name: "Chat::UserChatChannelMembership",
-             foreign_key: :chat_channel_id
-    has_many :threads, class_name: "Chat::Thread", foreign_key: :channel_id
+             foreign_key: :chat_channel_id,
+             inverse_of: :chat_channel
+    has_many :threads, class_name: "Chat::Thread", foreign_key: :channel_id, inverse_of: :channel
     has_one :chat_channel_archive, class_name: "Chat::ChannelArchive", foreign_key: :chat_channel_id
     belongs_to :last_message,
                class_name: "Chat::Message",

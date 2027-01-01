@@ -128,11 +128,12 @@ module Chat
     end
 
     def fetch_membership(guardian:, channel:)
-      channel.membership_for(guardian.user)
+      channel.membership_for(guardian.user)&.tap { |membership| membership.user = guardian.user }
     end
 
-    def fetch_reply(params:)
-      Chat::Message.find_by(id: params.in_reply_to_id)
+    def fetch_reply(params:, channel:)
+      return if params.in_reply_to_id.blank?
+      channel.chat_messages.find_by(id: params.in_reply_to_id)
     end
 
     def ensure_reply_consistency(channel:, params:, reply:)
@@ -141,7 +142,7 @@ module Chat
     end
 
     def fetch_thread(params:, reply:, channel:, options:)
-      return Chat::Thread.find_by(id: params.thread_id) if params.thread_id.present?
+      return channel.threads.find_by(id: params.thread_id) if params.thread_id.present?
       return unless reply
       reply.thread ||
         reply.build_thread(
@@ -175,7 +176,7 @@ module Chat
     end
 
     def fetch_uploads(params:, guardian:)
-      return [] if !SiteSetting.chat_allow_uploads
+      return [] if !SiteSetting.chat_allow_uploads || params.upload_ids.blank?
       Upload
         .where(id: params.upload_ids)
         .joins(:user_uploads)
@@ -207,7 +208,7 @@ module Chat
     end
 
     def save_message(message_instance:)
-      message_instance.save!
+      message_instance.save!(validate: false)
     end
 
     def delete_drafts(channel:, guardian:, options:)

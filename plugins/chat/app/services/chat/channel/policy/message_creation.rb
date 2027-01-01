@@ -54,11 +54,11 @@ class Chat::Channel::Policy::MessageCreation < Service::PolicyBase
     end
 
     def solo_chat?
-      @solo_chat ||= channel.chatable.users.size === 1
+      @solo_chat ||= channel.chatable.users.length === 1
     end
 
     def group_chat?
-      @group_chat ||= channel.chatable.group? && channel.chatable.users.size > 2
+      @group_chat ||= channel.chatable.group? && channel.chatable.users.length > 2
     end
   end
 

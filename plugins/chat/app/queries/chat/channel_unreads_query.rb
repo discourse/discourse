@@ -20,11 +20,7 @@ module Chat
     #   is a member of where they have read all the messages. This overrides
     #   include_missing_memberships.
     def self.call(channel_ids:, user:, include_missing_memberships: false, include_read: true)
-      unread_mentions =
-        user
-          .notification_feed
-          .notifications(types: [::Notification.types[:chat_mention]], state: :unread)
-          .to_sql
+      unread_mentions = ::Chat::UnreadMentionsQuery.to_sql(user:, channel_ids:)
 
       # The CTE picks the candidate channel set up front and resolves the
       # static per-channel filters (threading_enabled, muted, and
