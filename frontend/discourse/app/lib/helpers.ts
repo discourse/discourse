@@ -71,3 +71,7 @@ export function createHelperContext(ctx: HelperContext) {
 export function helperContext() {
   return _helperContext;
 }
+
+export function resetHelperContext() {
+  _helperContext = undefined as unknown as HelperContext;
+}

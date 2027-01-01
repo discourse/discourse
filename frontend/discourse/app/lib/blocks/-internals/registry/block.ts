@@ -14,7 +14,7 @@ import type {
   BlockRegistryEntry,
 } from "discourse/lib/blocks/-internals/types";
 import type { CustomizationSource } from "discourse/lib/customization-source";
-import { isTesting } from "discourse/lib/environment";
+import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import {
   assertNotDuplicate,
   assertRegistryNotFrozen,
@@ -492,7 +492,7 @@ export function _resetBlockRegistryState(): void {
   if (!DEBUG) {
     return;
   }
-  if (!isTesting()) {
+  if (!isTesting() && !isRailsTesting()) {
     throw new Error("_resetBlockRegistryState can only be used in tests.");
   }
   blockRegistry.clear();

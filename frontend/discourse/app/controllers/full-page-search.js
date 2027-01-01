@@ -46,6 +46,10 @@ const PAGE_LIMIT = 10;
 
 const customSearchTypes = [];
 
+export function resetFullPageSearchTypes() {
+  customSearchTypes.length = 0;
+}
+
 export function registerFullPageSearchType(
   translationKey,
   searchTypeId,

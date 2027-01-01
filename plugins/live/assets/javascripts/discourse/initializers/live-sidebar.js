@@ -10,8 +10,10 @@ import LiveParticipantSidebarSuffix from "discourse/plugins/live/discourse/compo
 import LiveRoomSidebarContextMenu from "discourse/plugins/live/discourse/components/live-room-sidebar-context-menu";
 import LiveCreateRoomModal from "discourse/plugins/live/discourse/components/modal/live-create-room";
 import buildAnonRoomsSection from "../lib/live/anon-rooms-section.js";
+import { clearLiveMediaProcessors } from "../lib/live/media-processors.js";
 import { humanKeyName } from "../lib/live/ptt-utils.js";
 import roomIcon, { roomBadge } from "../lib/live/room-icon.js";
+import { resetSoundEffectsForTesting } from "../lib/live/sound-effects.js";
 import { sortStageAudience } from "../lib/live/stage-roles.js";
 
 const LINK_NAME_PREFIX = "live-room-";
@@ -725,5 +727,14 @@ export default {
 
       document.addEventListener("click", sidebarClickHandler);
     });
+  },
+
+  teardown() {
+    if (sidebarClickHandler) {
+      document.removeEventListener("click", sidebarClickHandler);
+      sidebarClickHandler = null;
+    }
+    clearLiveMediaProcessors();
+    resetSoundEffectsForTesting();
   },
 };

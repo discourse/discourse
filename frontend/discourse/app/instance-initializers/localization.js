@@ -21,4 +21,9 @@ export default {
       I18n.enableVerboseLocalization();
     }
   },
+
+  teardown() {
+    I18n.noFallbacks = false;
+    I18n.verbose = false;
+  },
 };

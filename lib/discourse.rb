@@ -551,6 +551,7 @@ module Discourse
             imports: Plugin::JsManager.import_paths_for(plugin.directory_name, "admin"),
             plugin: plugin,
             type_module: true,
+            is_admin: true,
             external_plugin_imports:
               Plugin::JsManager.external_plugin_imports(plugin.directory_name, "admin"),
             route_bundle:
@@ -575,11 +576,16 @@ module Discourse
     end
 
     assets.each do |asset|
-      asset[:plugin_attributes] = {
+      attrs = {
         "data-official": !!asset[:plugin].metadata&.official?,
         "data-preinstalled": asset[:plugin].preinstalled?,
         "data-plugin-name": asset[:plugin].name,
       }
+      if (asset[:is_admin] || !asset[:plugin].enabled?) && Rails.env.test? &&
+           ENV["DISCOURSE_WARM_SYSTEM_RUNTIME"] == "1"
+        attrs[:"data-plugin-admin"] = "true"
+      end
+      asset[:plugin_attributes] = attrs
     end
 
     assets

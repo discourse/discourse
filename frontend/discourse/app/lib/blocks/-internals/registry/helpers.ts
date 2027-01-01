@@ -9,7 +9,7 @@ import {
   type CustomizationSource,
   resolveSourceId,
 } from "discourse/lib/customization-source";
-import { isTesting } from "discourse/lib/environment";
+import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { getThemeInfo } from "discourse/lib/source-identifier";
 
 /**
@@ -343,7 +343,7 @@ export function _resetSourceNamespaceState(): void {
   if (!DEBUG) {
     return;
   }
-  if (!isTesting()) {
+  if (!isTesting() && !isRailsTesting()) {
     throw new Error("_resetSourceNamespaceState can only be used in tests.");
   }
   sourceNamespaceMap.clear();

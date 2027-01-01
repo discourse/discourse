@@ -73,9 +73,10 @@ export default {
     // but would only stop a handful of interval, message bus being delayed by
     // 500ms on load is fine. stuff that needs to catch up correctly should
     // pass in a position
-    const interval = setInterval(() => {
+    this._startInterval = setInterval(() => {
       if (document.readyState === "complete") {
-        clearInterval(interval);
+        clearInterval(this._startInterval);
+        this._startInterval = null;
         messageBus.start();
       }
     }, 500);
@@ -100,6 +101,13 @@ export default {
 
     if (user) {
       messageBus.callbackInterval = siteSettings.polling_interval;
+    }
+  },
+
+  teardown() {
+    if (this._startInterval) {
+      clearInterval(this._startInterval);
+      this._startInterval = null;
     }
   },
 };

@@ -1,6 +1,6 @@
 import { ajax } from "discourse/lib/ajax";
 import { SVG_NAMESPACE } from "discourse/lib/icon-library";
-import loadScript from "discourse/lib/load-script";
+import loadScript, { forgetLoadedScript } from "discourse/lib/load-script";
 
 const SVG_CONTAINER_ID = "svg-sprites";
 const EXTRA_SPRITE_NAME = "extra-icons";
@@ -121,9 +121,23 @@ export function loadSprites(spritePath, spriteName) {
     spriteContainer.appendChild(sprites);
   }
 
+  if (
+    sprites.dataset.spritePath === spritePath &&
+    sprites.childElementCount > 0
+  ) {
+    return Promise.resolve();
+  }
+
+  if (sprites.dataset.spritePath && sprites.dataset.spritePath !== spritePath) {
+    forgetLoadedScript(spritePath);
+  }
+
   return loadScript(spritePath).then(() => {
-    sprites.innerHTML = window.__svg_sprite;
-    // we got to clean up here... this is one giant string
-    delete window.__svg_sprite;
+    if (window.__svg_sprite !== undefined) {
+      sprites.innerHTML = window.__svg_sprite;
+      sprites.dataset.spritePath = spritePath;
+      // we got to clean up here... this is one giant string
+      delete window.__svg_sprite;
+    }
   });
 }

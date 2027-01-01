@@ -8,10 +8,15 @@ import { number } from "discourse/lib/formatter";
 import { replaceIcon } from "discourse/lib/icon-library";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
+import { resetChatAlerts } from "discourse/plugins/chat/discourse/lib/chat-alert-dedup";
+import { resetChatChannelNavbarActions } from "discourse/plugins/chat/discourse/lib/chat-channel-navbar-actions";
 import { clearChatComposerButtons } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
 import { buildGifPickHandler } from "discourse/plugins/chat/discourse/lib/gif-pick-handler";
 import groupChatTranscripts from "discourse/plugins/chat/discourse/lib/group-chat-transcripts";
 import ChannelHashtagType from "discourse/plugins/chat/discourse/lib/hashtag-types/channel";
+import { resetTranscriptSourceTypes } from "discourse/plugins/chat/discourse/lib/transcript-source-types";
+import { resetChatSounds } from "discourse/plugins/chat/discourse/services/chat-audio-manager";
+import { resetChatDrawerStateCallbacks } from "discourse/plugins/chat/discourse/services/chat-state-manager";
 import richEditorExtension from "../../lib/rich-editor-extension.js";
 import ChatHeaderIcon from "../components/chat/header/icon.gjs";
 
@@ -287,13 +292,13 @@ class ChatSetupInit {
 
   teardown() {
     this.appEvents.off("discourse:focus-changed", this, "_handleFocusChanged");
-
-    if (!this.chatService.userCanChat) {
-      return;
-    }
-
     _lastForcedRefreshAt = null;
     clearChatComposerButtons();
+    resetChatChannelNavbarActions();
+    resetChatDrawerStateCallbacks();
+    resetChatSounds();
+    resetChatAlerts();
+    resetTranscriptSourceTypes();
   }
 
   @bind

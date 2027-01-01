@@ -173,23 +173,29 @@ function sortSections(a, b) {
   return a.id < b.id ? -1 : 1;
 }
 
+export function resetStyleguide() {
+  _allCategories = null;
+  _sectionsById = {};
+}
+
 export function allCategories() {
   if (_allCategories) {
     return _allCategories;
   }
 
+  const grouped = {};
   for (const section of SECTIONS) {
     section.priority ??= 100;
 
-    categories[section.category] ||= [];
-    categories[section.category].push(section);
+    grouped[section.category] ||= [];
+    grouped[section.category].push(section);
 
     _sectionsById[section.id] = section;
   }
 
   _allCategories = [];
   for (const category of CATEGORIES) {
-    const sections = categories[category];
+    const sections = grouped[category];
 
     if (sections) {
       _allCategories.push({

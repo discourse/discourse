@@ -12,7 +12,8 @@ export default class SessionStoreService extends Service {
 
   constructor(ctx = DISCOURSE_PREFIX) {
     super(...arguments);
-    this.context = isTesting() ? `${TEST_KEY_PREFIX}${ctx}` : ctx;
+    const prefix = typeof ctx === "string" ? ctx : DISCOURSE_PREFIX;
+    this.context = isTesting() ? `${TEST_KEY_PREFIX}${prefix}` : prefix;
   }
 
   abandonLocal() {

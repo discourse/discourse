@@ -1228,6 +1228,8 @@ module ApplicationHelper
         setup_data[:system_test_debug_client_settled] = true
       end
 
+      setup_data[:warm_system_runtime] = true if ENV["DISCOURSE_WARM_SYSTEM_RUNTIME"] == "1"
+
       # Allow controlling deprecation behavior in tests via environment variable
       # Used to enforce or disable deprecation throwing for specific test runs
       if ENV["EMBER_RAISE_ON_DEPRECATION"] == "1"

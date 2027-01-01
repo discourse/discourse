@@ -1143,4 +1143,10 @@ export default {
       }
     });
   },
+
+  teardown() {
+    this.chatService = null;
+    this.siteSettings = null;
+    this.currentUser = null;
+  },
 };

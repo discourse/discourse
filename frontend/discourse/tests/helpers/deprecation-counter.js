@@ -76,6 +76,14 @@ export default class DeprecationCounter {
     return this.counts.size > 0;
   }
 
+  reset() {
+    this.counts.clear();
+    this.details.clear();
+    this.#countsChanged.clear();
+    this.#stackCaptures = 0;
+    this.#instanceId = crypto.randomUUID();
+  }
+
   start(origin, qunit) {
     this.startDiscourseHandler(origin, qunit);
     this.startEmberHandler();
@@ -294,6 +302,8 @@ function reportDeprecationDetailsToTestem(details) {
   });
 }
 
+let railsTestingCounter = null;
+
 /**
  * Starts counting deprecations for a QUnit run or a system spec page.
  *
@@ -303,13 +313,19 @@ function reportDeprecationDetailsToTestem(details) {
  * @returns {DeprecationCounter} The counter, so the run can enforce stricter rules on it.
  */
 export function setupDeprecationCounter({ QUnit, origin } = {}) {
-  const deprecationCounter = new DeprecationCounter();
-
   // for system specs
   if (isRailsTesting()) {
-    deprecationCounter.start(origin, QUnit);
-    return deprecationCounter;
+    if (railsTestingCounter) {
+      railsTestingCounter.reset();
+      return railsTestingCounter;
+    }
+
+    railsTestingCounter = new DeprecationCounter();
+    railsTestingCounter.start(origin, QUnit);
+    return railsTestingCounter;
   }
+
+  const deprecationCounter = new DeprecationCounter();
 
   if (QUnit) {
     // The counter has to see a deprecation before the handler which raises on

@@ -1,7 +1,7 @@
 import { DEBUG } from "@glimmer/env";
 import { raiseBlockError } from "discourse/lib/blocks/-internals/error";
 import type { CustomizationSource } from "discourse/lib/customization-source";
-import { isTesting } from "discourse/lib/environment";
+import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { BLOCK_OUTLETS } from "discourse/lib/registry/block-outlets";
 import {
   assertRegistryNotFrozen,
@@ -172,7 +172,7 @@ export function _resetOutletRegistryState(): void {
   if (!DEBUG) {
     return;
   }
-  if (!isTesting()) {
+  if (!isTesting() && !isRailsTesting()) {
     throw new Error("_resetOutletRegistryState can only be used in tests.");
   }
   customOutletRegistry.clear();

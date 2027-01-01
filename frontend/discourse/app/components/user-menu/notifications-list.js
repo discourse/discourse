@@ -34,6 +34,10 @@ export function setNotificationsLimit(newLimit) {
   limit = newLimit;
 }
 
+export function resetNotificationsLimit() {
+  limit = DEFAULT_LIMIT;
+}
+
 export default class UserMenuNotificationsList extends UserMenuItemsList {
   @service appEvents;
   @service currentUser;

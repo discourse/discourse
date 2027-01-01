@@ -1,4 +1,5 @@
 /* eslint-disable ember/no-jquery */
+import { DEBUG } from "@glimmer/env";
 import $ from "jquery";
 import { registerAdminDashboardSection } from "discourse/admin/lib/admin-dashboard-sections";
 import { registerAdminReportRelatedItemsRenderer } from "discourse/admin/lib/admin-report-related-items";
@@ -81,7 +82,11 @@ import deprecated from "discourse/lib/deprecated";
 import { registerDesktopNotificationHandler } from "discourse/lib/desktop-notifications";
 import { downloadCalendar } from "discourse/lib/download-calendar";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
-import { isDevelopment, isTesting } from "discourse/lib/environment";
+import {
+  isDevelopment,
+  isRailsTesting,
+  isTesting,
+} from "discourse/lib/environment";
 import { registerFilterTypeSuggester } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { registerHashtagType } from "discourse/lib/hashtag-type-registry";
@@ -145,6 +150,7 @@ import { registerUserMenuTab } from "discourse/lib/user-menu/tab";
 import { replaceFormatter } from "discourse/lib/utilities";
 import { _addCategoryPropertyForSave } from "discourse/models/category";
 import Composer, {
+  registerComposerBeforeSave,
   registerCustomizationCallback,
 } from "discourse/models/composer";
 import { addNavItem } from "discourse/models/nav-item";
@@ -175,6 +181,14 @@ import {
 import { registerCustomAvatarHelper } from "discourse/ui-kit/helpers/d-user-avatar";
 
 const appliedModificationIds = new WeakMap();
+const activePluginApis = new Set();
+
+export function clearPluginApiContainers() {
+  for (const api of activePluginApis) {
+    api.container = null;
+  }
+  activePluginApis.clear();
+}
 
 // This helper prevents us from applying the same `modifyClass` over and over in test mode.
 function canModify(klass, type, resolverName, changes) {
@@ -1899,7 +1913,7 @@ class _PluginApi {
    * })
    */
   composerBeforeSave(method) {
-    Composer.reopen({ beforeSave: method });
+    registerComposerBeforeSave(method);
   }
 
   /**
@@ -2999,7 +3013,7 @@ class _PluginApi {
    * Set separated sidebar section mode. In this mode, only sections from the current panel are displayed.
    */
   setSeparatedSidebarMode() {
-    this._lookupContainer("service:sidebar-state").setSeparatedMode();
+    this._lookupContainer("service:sidebar-state")?.setSeparatedMode();
   }
 
   /**
@@ -3007,7 +3021,7 @@ class _PluginApi {
    * Show sidebar switch panels buttons in separated mode.
    */
   showSidebarSwitchPanelButtons() {
-    this._lookupContainer("service:sidebar-state").showSwitchPanelButtons();
+    this._lookupContainer("service:sidebar-state")?.showSwitchPanelButtons();
   }
 
   /**
@@ -4045,6 +4059,10 @@ export function withPluginApi(apiCodeCallback, opts) {
     getOwnerWithFallback(this),
     opts[_INTERNAL_SOURCE_KEY]
   );
+
+  if (DEBUG && isRailsTesting()) {
+    activePluginApis.add(api);
+  }
 
   return apiCodeCallback(api, opts);
 }

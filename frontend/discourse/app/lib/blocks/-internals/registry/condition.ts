@@ -3,7 +3,7 @@ import type { BlockCondition } from "discourse/blocks/conditions";
 import { isDecoratedCondition } from "discourse/blocks/conditions/decorator";
 import { raiseBlockError } from "discourse/lib/blocks/-internals/error";
 import type { CustomizationSource } from "discourse/lib/customization-source";
-import { isTesting } from "discourse/lib/environment";
+import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import {
   assertRegistryNotFrozen,
   createTestRegistrationWrapper,
@@ -190,7 +190,7 @@ export function _resetConditionRegistryState(): void {
   if (!DEBUG) {
     return;
   }
-  if (!isTesting()) {
+  if (!isTesting() && !isRailsTesting()) {
     throw new Error("_resetConditionRegistryState can only be used in tests.");
   }
   conditionTypeRegistry.clear();
