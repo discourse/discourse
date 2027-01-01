@@ -6,6 +6,8 @@
 module TestSetup
   # This is run before each test and before each before_all block
   def self.test_setup(type = nil)
+    Discourse.redis.flushdb
+
     # This allows DB.transaction_open? to work in tests. See lib/mini_sql_multisite_connection.rb
     DB.test_transaction = ActiveRecord::Base.connection.current_transaction
 
@@ -16,7 +18,6 @@ module TestSetup
     NotificationEmailer.disable
     SiteIconManager.disable
     WordWatcher.disable_cache
-    UpcomingChanges.clear_caches!
     EmbeddableHost.clear_cache!
 
     previous_default_theme_id = SiteSetting.default_theme_id
@@ -34,7 +35,8 @@ module TestSetup
       Theme.clear_cache!
     end
 
-    Discourse.clear_readonly!
+    Discourse.clear_redis_readonly!
+    Discourse.postgres_last_read_only.clear(after_commit: false)
     Sidekiq::Worker.clear_all
 
     I18n.locale = SiteSettings::DefaultsProvider::DEFAULT_LOCALE

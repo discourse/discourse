@@ -33,7 +33,8 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
   def reset!
     clear
     @overrides.each { |name, value, type| save(name, value.dup, type) }
-    SiteSetting.refresh!
+    SiteSetting.refresh!(clear_caches: false)
+    SiteSetting.clear_cache!
     SiteSetting.modified.merge!(TEST_OVERRIDES)
   end
 

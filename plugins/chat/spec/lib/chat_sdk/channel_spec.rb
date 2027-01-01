@@ -89,7 +89,7 @@ describe ChatSDK::Channel do
     fab!(:user)
     fab!(:channel_1) { Fabricate(:chat_channel, threading_enabled: true) }
     fab!(:thread_1) { Fabricate(:chat_thread, channel: channel_1) }
-    fab!(:client_id) do
+    let!(:client_id) do
       described_class.start_reply(
         channel_id: channel_1.id,
         thread_id: thread_1.id,
