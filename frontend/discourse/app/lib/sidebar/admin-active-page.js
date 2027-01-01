@@ -13,12 +13,15 @@ const itemRoutes = (item) =>
     .flatMap((tab) => [tab.route, ...(tab.covers ?? [])])
     .filter(Boolean);
 
-// On a features page, the feature it shows and its section, or the section
-// (or group) whose page of cards it is: their ids don't clash.
+// On a features page, or the page that edits one of a feature's settings, the
+// feature and its section, or the section (or group) whose page of cards it
+// is: their ids don't clash.
 function featuresPage(routeInfo) {
   for (let route = routeInfo; route; route = route.parent) {
     const id =
-      route.name?.startsWith("adminFeatures.") && route.params?.item_id;
+      route.name === "admin.schema"
+        ? route.attributes?.featureId
+        : route.name?.startsWith("adminFeatures.") && route.params?.item_id;
     if (id) {
       const feature = findFeatureIn(adminIaNavSections(), id);
       return feature

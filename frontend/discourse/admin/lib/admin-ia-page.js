@@ -41,6 +41,7 @@ const webHookTitle = ({ payload_url }) =>
 
 // What names the pages of things that have no name themselves.
 const DETAIL_TITLES = {
+  "admin.schema": ({ setting }) => setting.humanized_name,
   adminApiKey: (key) => key.description,
   adminEmbeddingHost: (host) => host.host,
   adminMcpAccessEdit: ({ access_rule }) => access_rule?.group_name,

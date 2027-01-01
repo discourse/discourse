@@ -96,6 +96,15 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "advanced",
       "or with the list of plugins, when no section places it"
     );
+    const schema = {
+      ...route("admin.schema"),
+      attributes: { featureId: "updates" },
+    };
+    assert.strictEqual(
+      activeSectionId(schema),
+      activeSectionId(route("adminFeatures.item", { item_id: "updates" })),
+      "the page that edits a feature's setting"
+    );
     assert.strictEqual(
       activeSectionId(route("admin.dashboard")),
       undefined,
