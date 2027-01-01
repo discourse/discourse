@@ -140,6 +140,7 @@ RSpec.describe Plugin::JsManager do
     before do
       allow(manager).to receive(:log)
       allow(manager).to receive(:compile_js_bundle)
+      allow(manager).to receive(:production_build?).and_return(false)
       allow(AssetProcessor).to receive(:booted?).and_return(false)
       allow(AssetProcessor).to receive(:timeout=)
     end
@@ -151,12 +152,29 @@ RSpec.describe Plugin::JsManager do
         FileUtils.mkdir_p(File.dirname(full_path))
         File.write(full_path, content)
       end
-      stub(directory: dir)
+      stub(directory: dir, directory_name: name)
     end
 
-    it "preloads the processor bundle and compiles plugins largest first" do
+    def with_max_processes_env(value)
+      previous = ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"]
+      if value.nil?
+        ENV.delete("DISCOURSE_PLUGIN_JS_MAX_PROCESSES")
+      else
+        ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"] = value
+      end
+      yield
+    ensure
+      if previous.nil?
+        ENV.delete("DISCOURSE_PLUGIN_JS_MAX_PROCESSES")
+      else
+        ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"] = previous
+      end
+    end
+
+    it "preloads the processor bundle and compiles plugins largest first with name tiebreaker" do
       Dir.mktmpdir do |tmpdir|
-        small = create_plugin_dir(tmpdir, "small", "assets/javascripts/a.js" => "x" * 10)
+        small_b = create_plugin_dir(tmpdir, "small-b", "assets/javascripts/nested/a.js" => "x" * 10)
+        small_a = create_plugin_dir(tmpdir, "small-a", "assets/javascripts/nested/a.js" => "x" * 10)
         medium =
           create_plugin_dir(
             tmpdir,
@@ -166,8 +184,8 @@ RSpec.describe Plugin::JsManager do
           )
         large = create_plugin_dir(tmpdir, "large", "test/javascripts/a.js" => "x" * 300)
 
-        allow(Discourse).to receive(:plugins).and_return([small, large, medium])
-        allow(Etc).to receive(:nprocessors).and_return(12)
+        allow(Discourse).to receive(:plugins).and_return([small_b, large, small_a, medium])
+        allow(Etc).to receive(:nprocessors).and_return(4)
 
         events = []
         captured_processes = nil
@@ -181,45 +199,77 @@ RSpec.describe Plugin::JsManager do
         compiled = []
         allow(manager).to receive(:compile_js_bundle) { |plugin| compiled << plugin }
 
-        manager.compile!
+        with_max_processes_env(nil) { manager.compile! }
 
         expect(events).to eq(%i[preload parallel])
-        expect(captured_processes).to eq(3)
-        expect(compiled).to eq([large, medium, small])
+        expect(captured_processes).to eq(4)
+        expect(compiled).to eq([large, medium, small_a, small_b])
       end
     end
 
-    it "caps parallel processes at 8 when more plugins and processors are available" do
+    it "excludes test javascripts when ordering production builds" do
       Dir.mktmpdir do |tmpdir|
-        plugins =
-          10.times.map do |index|
-            create_plugin_dir(tmpdir, "plugin-#{index}", "assets/javascripts/a.js" => "x")
-          end
+        mostly_tests =
+          create_plugin_dir(
+            tmpdir,
+            "mostly-tests",
+            "assets/javascripts/a.js" => "x" * 10,
+            "test/javascripts/a.js" => "x" * 500,
+          )
+        larger_main =
+          create_plugin_dir(tmpdir, "larger-main", "assets/javascripts/a.js" => "x" * 80)
 
-        allow(Discourse).to receive(:plugins).and_return(plugins)
+        allow(manager).to receive(:production_build?).and_return(true)
+        allow(Discourse).to receive(:plugins).and_return([mostly_tests, larger_main])
+        allow(AssetProcessor).to receive(:load_or_build_processor_source)
+
+        compiled = []
+        allow(Parallel).to receive(:each) { |items, **_opts, &block| items.each(&block) }
+        allow(manager).to receive(:compile_js_bundle) { |plugin| compiled << plugin }
+
+        manager.compile!
+
+        expect(compiled).to eq([larger_main, mostly_tests])
+      end
+    end
+
+    it "caps parallel processes at 8 by default and respects DISCOURSE_PLUGIN_JS_MAX_PROCESSES" do
+      Dir.mktmpdir do |tmpdir|
+        plugin = create_plugin_dir(tmpdir, "plugin", "assets/javascripts/a.js" => "x")
+
+        allow(Discourse).to receive(:plugins).and_return([plugin])
         allow(Etc).to receive(:nprocessors).and_return(16)
         allow(AssetProcessor).to receive(:load_or_build_processor_source)
 
-        captured_processes = nil
-        allow(Parallel).to receive(:each) do |_items, in_processes:|
-          captured_processes = in_processes
-        end
+        captured = []
+        allow(Parallel).to receive(:each) { |_items, in_processes:| captured << in_processes }
 
-        manager.compile!
+        with_max_processes_env(nil) { manager.compile! }
+        with_max_processes_env("3") { manager.compile! }
+        with_max_processes_env("0") { manager.compile! }
+        with_max_processes_env("invalid") { manager.compile! }
 
-        expect(captured_processes).to eq(8)
+        expect(captured).to eq([8, 3, 8, 8])
       end
     end
 
-    it "skips bundle preloading and parallel compilation when no plugins are loaded" do
-      allow(Discourse).to receive(:plugins).and_return([])
-      allow(AssetProcessor).to receive(:load_or_build_processor_source)
-      allow(Parallel).to receive(:each)
+    it "succeeds without loading the processor bundle when plugins have no JS files" do
+      Dir.mktmpdir do |tmpdir|
+        ruby_only =
+          create_plugin_dir(tmpdir, "ruby-only", "plugin.rb" => "# frozen_string_literal: true\n")
 
-      manager.compile!
+        allow(Discourse).to receive(:plugins).and_return([ruby_only])
+        allow(AssetProcessor).to receive(:load_or_build_processor_source).and_raise(
+          "processor bundle should not be loaded",
+        )
 
-      expect(AssetProcessor).not_to have_received(:load_or_build_processor_source)
-      expect(Parallel).not_to have_received(:each)
+        compiled = []
+        allow(Parallel).to receive(:each) { |items, **_opts, &block| items.each(&block) }
+        allow(manager).to receive(:compile_js_bundle) { |plugin| compiled << plugin }
+
+        expect { manager.compile! }.not_to raise_error
+        expect(compiled).to be_empty
+      end
     end
   end
 end

@@ -9,6 +9,9 @@ module Plugin
 
     @url_glob_patterns = {}
 
+    DEFAULT_MAX_PARALLEL_PROCESSES = 8
+    private_constant :DEFAULT_MAX_PARALLEL_PROCESSES
+
     # A plugin route map can mount on a core route, so the build needs these to derive its urls.
     CORE_ROUTE_MAPS = {
       "app-route-map.js" => "frontend/discourse/app/routes/app-route-map.js",
@@ -139,11 +142,13 @@ module Plugin
 
       AssetProcessor.timeout = 120_000
 
-      if plugins.any?
+      sized_plugins = plugins.map { |plugin| [plugin, plugin_source_size_bytes(plugin)] }
+      if sized_plugins.any? { |_plugin, size| size > 0 }
         AssetProcessor.load_or_build_processor_source
 
-        parallel_count = [Etc.nprocessors, plugins.size, 8].min
-        sorted_plugins = plugins.sort_by { |plugin| -plugin_source_size_bytes(plugin) }
+        parallel_count = [Etc.nprocessors, max_parallel_processes].min
+        sorted_plugins =
+          sized_plugins.sort_by { |plugin, size| [-size, plugin.directory_name] }.map(&:first)
 
         Parallel.each(sorted_plugins, in_processes: parallel_count) do |plugin|
           compile_js_bundle(plugin)
@@ -158,8 +163,7 @@ module Plugin
       js_dir = "#{base_output_dir}/js/plugins"
       map_dir = "#{base_output_dir}/map/plugins"
 
-      entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
-      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      entrypoints = js_entrypoints
 
       tree = {}
       entrypoints_config = {}
@@ -338,12 +342,20 @@ module Plugin
       Rails.env.production? || ENV["EMBER_ENV"] == "production"
     end
 
-    def plugin_source_size_bytes(plugin)
-      dirs = %w[assets/javascripts admin/assets/javascripts]
-      dirs << "test/javascripts" if Rails.env.local? && !production_build?
+    def js_entrypoints
+      entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
+      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      entrypoints
+    end
 
-      dirs.sum do |dir|
-        js_base = "#{plugin.directory}/#{dir}"
+    def max_parallel_processes
+      override = ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"].to_i
+      override > 0 ? override : DEFAULT_MAX_PARALLEL_PROCESSES
+    end
+
+    def plugin_source_size_bytes(plugin)
+      js_entrypoints.each_value.sum do |js_path|
+        js_base = "#{plugin.directory}/#{js_path}"
         Dir
           .glob("**/*", base: js_base)
           .sum do |file|
