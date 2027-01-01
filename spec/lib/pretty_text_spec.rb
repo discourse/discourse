@@ -3302,6 +3302,22 @@ HTML
   end
 
   describe "engine caching" do
+    it "reuses the compiled engine on consecutive cooks with identical engine options" do
+      calls = []
+      ctx = PrettyText.v8
+      allow(ctx).to receive(:call).and_wrap_original do |method, *args|
+        calls << args if args.first == "__PrettyText.cookWithEngine"
+        method.call(*args)
+      end
+
+      PrettyText.cook("# First", post_id: 1)
+      PrettyText.cook("# Second", post_id: 2)
+
+      expect(calls.length).to eq(2)
+      expect(calls[1][1]).to eq(calls[0][1])
+      expect(calls[1][4]).to be_nil
+    end
+
     it "rebinds post_id across cached cooks without leaking heading anchors" do
       cooked_42 = PrettyText.cook("# Hello", post_id: 42)
       cooked_none = PrettyText.cook("# Hello")
@@ -3461,13 +3477,25 @@ HTML
       topic = Fabricate(:topic, title: "Safe topic title for test")
       md = "[quote=\"EvilTrout, post:2, topic:#{topic.id}\"]\nhello\n[/quote]"
 
+      calls = []
+      ctx = PrettyText.v8
+      allow(ctx).to receive(:call).and_wrap_original do |method, *args|
+        calls << args if args.first == "__PrettyText.cookWithEngine"
+        method.call(*args)
+      end
+
       expect(PrettyText.cook(md, topic_id: topic.id + 1)).to include(topic.title)
+      first_engine_id = calls.last[1]
 
       Topic.stubs(:find_by).raises(RuntimeError, "boom")
       expect { PrettyText.cook(md, topic_id: topic.id + 1) }.to raise_error(StandardError, /boom/)
 
       Topic.unstub(:find_by)
       expect(PrettyText.cook(md, topic_id: topic.id + 1)).to include(topic.title)
+
+      recovery_call = calls.last
+      expect(recovery_call[1]).not_to eq(first_engine_id)
+      expect(recovery_call[4]).to be_an(Array)
     end
 
     it "rebuilds the engine cleanly after PrettyText.reset_context" do
@@ -3501,8 +3529,17 @@ HTML
       handler = proc { |_ctx| called = true }
       DiscourseEvent.on(:markdown_context, &handler)
 
+      called_methods = []
+      ctx = PrettyText.v8
+      allow(ctx).to receive(:call).and_wrap_original do |method, *args|
+        called_methods << args.first
+        method.call(*args)
+      end
+
       expect(PrettyText.cook("**hello**")).to eq("<p><strong>hello</strong></p>")
       expect(called).to eq(true)
+      expect(called_methods).to include("__PrettyText.cook")
+      expect(called_methods).not_to include("__PrettyText.cookWithEngine")
     ensure
       DiscourseEvent.off(:markdown_context, &handler)
     end

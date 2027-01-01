@@ -50,7 +50,7 @@ function addHashtag(buffer, matches, state) {
   let result;
 
   if (hashtagLookup) {
-    const cache = (state.env.hashtagLookupCache ??= new Map());
+    const cache = (options.hashtagLookupCache ??= new Map());
     const limit = options.hashtagLookupLimit ?? Infinity;
 
     if (!cache.has(slug) && cache.size < limit) {

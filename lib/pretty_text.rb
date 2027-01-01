@@ -191,13 +191,19 @@ module PrettyText
         v8.call("__PrettyText.cook", text, opt_input)
       end
     else
-      engine_key = [client_settings_json, JSON.generate(engine_options(opts))]
+      engine_opts = engine_options(opts)
+      engine_key = [client_settings_json, JSON.generate(engine_opts)]
       cook_opts = cook_options(opts)
 
       protect do
         ctx = v8
         DiscourseEvent.trigger(:markdown_context, ctx)
-        cook_with_cached_engine(ctx, text, cook_opts, engine_key)
+        if DiscourseEvent.events[:markdown_context].any?
+          opt_input = engine_opts.merge(cook_opts, siteSettings: SiteSetting.client_settings_hash)
+          ctx.call("__PrettyText.cook", text, opt_input)
+        else
+          cook_with_cached_engine(ctx, text, cook_opts, engine_key)
+        end
       end
     end
   end

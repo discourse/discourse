@@ -75,6 +75,10 @@ export function cook(raw, options) {
   // this is the case for oneboxes and also certain plugins that require
   // raw HTML rendering within markdown bbcode rules
   options.discourse.hoisted = {};
+  const ownsHashtagCache = !options.discourse.hashtagLookupCache;
+  if (ownsHashtagCache) {
+    options.discourse.hashtagLookupCache = new Map();
+  }
 
   try {
     const rendered = options.engine.render(raw);
@@ -85,6 +89,9 @@ export function cook(raw, options) {
     return unhoistForCooked(options.discourse.hoisted, cooked);
   } finally {
     options.discourse.hoisted = {};
+    if (ownsHashtagCache) {
+      delete options.discourse.hashtagLookupCache;
+    }
   }
 }
 

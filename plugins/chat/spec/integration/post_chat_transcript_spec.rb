@@ -245,4 +245,57 @@ martin</div>
 </div>
     COOKED
   end
+
+  it "shares the hashtag lookup limit across chat transcripts in one cook and resets on the next cook" do
+    stub_const(HashtagAutocompleteService, "HASHTAGS_PER_REQUEST", 1) do
+      Fabricate(:category, slug: "chat-cat-one")
+      Fabricate(:category, slug: "chat-cat-two")
+
+      md = <<~MD
+        [chat quote="martin;2321;2022-01-25T05:40:39Z"]
+        First #chat-cat-one
+        [/chat]
+
+        [chat quote="martin;2322;2022-01-25T05:41:39Z"]
+        Second #chat-cat-two
+        [/chat]
+      MD
+
+      first_cooked = PrettyText.cook(md)
+      expect(first_cooked).to include('data-slug="chat-cat-one"')
+      expect(first_cooked).not_to include('data-slug="chat-cat-two"')
+
+      second_md = <<~MD
+        [chat quote="martin;2323;2022-01-25T05:42:39Z"]
+        Fresh #chat-cat-two
+        [/chat]
+      MD
+
+      second_cooked = PrettyText.cook(second_md)
+      expect(second_cooked).to include('data-slug="chat-cat-two"')
+    end
+  end
+
+  it "does not leak private category hashtags across users in cached chat transcript cooks" do
+    allowed_user = Fabricate(:user)
+    other_user = Fabricate(:user)
+    group = Fabricate(:group)
+    group.add(allowed_user)
+    private_category =
+      Fabricate(:private_category, name: "Secret Chat", slug: "secret-chat", group:)
+
+    md = <<~MD
+      [chat quote="martin;2321;2022-01-25T05:40:39Z"]
+      Check #secret-chat
+      [/chat]
+    MD
+
+    allowed_cooked = PrettyText.markdown(md, user_id: allowed_user.id)
+    other_cooked = PrettyText.markdown(md, user_id: other_user.id)
+
+    expect(allowed_cooked).to include(%(data-id="#{private_category.id}"))
+    expect(allowed_cooked).to include('class="hashtag-cooked"')
+    expect(other_cooked).not_to include(%(data-id="#{private_category.id}"))
+    expect(other_cooked).to include('<span class="hashtag-raw">#secret-chat</span>')
+  end
 end

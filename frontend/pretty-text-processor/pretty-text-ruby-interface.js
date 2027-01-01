@@ -77,6 +77,7 @@ function getPluginFeatures() {
   if (!cachedPluginFeatures || entriesCount !== cachedRequirejsEntriesCount) {
     cachedPluginFeatures = loadPluginFeatures();
     cachedRequirejsEntriesCount = entriesCount;
+    engineCache.clear();
   }
   return cachedPluginFeatures;
 }
@@ -109,6 +110,7 @@ export class PrettyTextRubyInterface {
   static cookWithEngine(engineId, text, cookOpts, engineOptionsJsonOrNull) {
     runtime.paths = cookOpts.paths || {};
     runtime.avatarSizes = cookOpts.avatar_sizes;
+    getPluginFeatures();
 
     let engine;
     if (engineOptionsJsonOrNull) {

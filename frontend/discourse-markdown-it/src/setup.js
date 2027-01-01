@@ -234,11 +234,22 @@ class Setup {
     }
 
     return function customCookFunction(raw) {
+      rebindDiscourseOptions(options.discourse, defaultOptions.discourse);
       if (!options.setup) {
         makeEngine(options, markdownItOptions, markdownItRules);
       }
-      rebindDiscourseOptions(options.discourse, defaultOptions.discourse);
-      return cook(raw, options);
+      const prevHashtagCache = options.discourse.hashtagLookupCache;
+      options.discourse.hashtagLookupCache =
+        defaultOptions.discourse.hashtagLookupCache;
+      try {
+        return cook(raw, options);
+      } finally {
+        if (prevHashtagCache === undefined) {
+          delete options.discourse.hashtagLookupCache;
+        } else {
+          options.discourse.hashtagLookupCache = prevHashtagCache;
+        }
+      }
     };
   }
 
