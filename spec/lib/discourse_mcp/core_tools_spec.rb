@@ -69,6 +69,76 @@ describe DiscourseMcp::Tools::FilterTopics do
     expect(result.dig(:structuredContent, :results).pluck(:id)).to eq([public_topic.id])
   end
 
+  context "when filtering topic archetypes" do
+    fab!(:direct_pm) { Fabricate(:private_message_topic, user: member, recipient: viewer) }
+    fab!(:group_pm) do
+      Fabricate(:group_private_message_topic, user: member, recipient_group: group)
+    end
+    fab!(:unrelated_pm) { Fabricate(:private_message_topic, user: member, recipient: moderator) }
+
+    before { group.add(viewer) }
+
+    let(:scopes) { [DiscourseMcp::Scopes::CONTENT_READ] }
+    let(:request_context) do
+      DiscourseMcp::RequestContext.new(
+        McpOauthAccessToken.new(
+          authorization: McpOauthAuthorization.new(user: viewer),
+          user: viewer,
+          scopes:,
+        ),
+      )
+    end
+
+    def filter_archetypes(filter, page: 0, per_page: 20)
+      topic_ids = [public_topic.id, direct_pm.id, group_pm.id, unrelated_pm.id]
+      described_class.call(
+        arguments: {
+          "filter" => "topic:#{topic_ids.join(",")} #{filter}",
+          "page" => page,
+          "per_page" => per_page,
+        },
+        request_context:,
+      ).fetch(:structuredContent)
+    end
+
+    it "rejects PM-only filters without the private message read scope" do
+      expect { filter_archetypes("archetype:private_message") }.to raise_error(
+        DiscourseMcp::Error,
+        "Insufficient scope",
+      )
+    end
+
+    it "rejects mixed filters before fetching either page without the private message read scope" do
+      allow(TopicQuery).to receive(:new).and_call_original
+
+      expect do
+        filter_archetypes("archetype:regular,private_message", page: 1, per_page: 1)
+      end.to raise_error(DiscourseMcp::Error, "Insufficient scope")
+
+      expect(TopicQuery).not_to have_received(:new)
+    end
+
+    it "still permits regular-topic filters without the private message read scope" do
+      expect(filter_archetypes("archetype:regular")[:results].pluck(:id)).to eq([public_topic.id])
+      expect(filter_archetypes("-archetype:private_message")[:results].pluck(:id)).to eq(
+        [public_topic.id],
+      )
+    end
+
+    context "with the private message read scope" do
+      let(:scopes) { super() + [DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ] }
+
+      it "returns only participating private messages and matching regular topics" do
+        expect(
+          filter_archetypes("archetype:private_message")[:results].pluck(:id),
+        ).to contain_exactly(direct_pm.id, group_pm.id)
+        expect(
+          filter_archetypes("archetype:regular,private_message")[:results].pluck(:id),
+        ).to contain_exactly(public_topic.id, direct_pm.id, group_pm.id)
+      end
+    end
+  end
+
   it "returns truthful pagination and the requested top view" do
     TopTopic.create!(topic: public_topic, weekly_score: 2, daily_score: 1)
     second_topic = Fabricate(:topic)

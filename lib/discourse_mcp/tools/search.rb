@@ -80,6 +80,10 @@ module DiscourseMcp
         per_page = arguments.fetch("per_page", 20)
         validate_arguments!(view:, filter:, top_period:)
 
+        if view == "filtered" && TopicsFilter.includes_private_messages?(filter)
+          request_context&.ensure_scopes!(Scopes::PRIVATE_MESSAGES_READ)
+        end
+
         period = view == "hot" ? "daily" : (top_period || "weekly" if view == "top")
         topics = topic_page(view:, filter:, period:, page:, per_page:, user: guardian.user)
         next_topics =
