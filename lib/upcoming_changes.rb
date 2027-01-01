@@ -187,7 +187,7 @@ module UpcomingChanges
   # An upcoming change owned by a plugin that is not configurable on this site,
   # is never available. It must not be displayed, notified about, or enabled.
   #
-  # This is deliberately broader than the guard in SiteSettingExtension#setting,
+  # This is deliberately broader than the guard in SiteSettingExtension#register_setting,
   # which only forces a plugin's own enabled_site_setting to false. A change
   # gating a sub-feature of an unavailable plugin is equally unavailable.
   #

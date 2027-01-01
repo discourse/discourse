@@ -56,7 +56,7 @@ RSpec.describe SiteSettings::DeprecatedSettings do
       it "can access the old method and does not act as a proxy to the new method" do
         global_setting(:old_one, true)
 
-        load_test_setting(SiteSetting, :old_one, true)
+        SiteSetting.load_settings({ old_one: { default: true } })
 
         stub_deprecated_settings!(override: false) do
           SiteSetting.old_one = true
@@ -74,7 +74,7 @@ RSpec.describe SiteSettings::DeprecatedSettings do
       it "can access the old method and acts as a proxy to the new method" do
         global_setting(:old_one, true)
 
-        load_test_setting(SiteSetting, :old_one, true)
+        SiteSetting.load_settings({ old_one: { default: true } })
 
         stub_deprecated_settings!(override: true) do
           SiteSetting.old_one = true

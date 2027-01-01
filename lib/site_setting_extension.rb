@@ -292,7 +292,11 @@ module SiteSettingExtension
   def load_settings(source, plugin: nil)
     if source.is_a?(Hash)
       source.each do |name, options|
-        setting(name, options.fetch(:default), options.except(:default).merge(plugin: plugin))
+        register_setting(
+          name,
+          options.fetch(:default),
+          options.except(:default).merge(plugin: plugin),
+        )
       end
       return
     end
@@ -300,7 +304,7 @@ module SiteSettingExtension
     SiteSettings::YamlLoader
       .new(source)
       .load do |category, name, default, opts|
-        setting(name, default, opts.merge(category: category, plugin: plugin))
+        register_setting(name, default, opts.merge(category: category, plugin: plugin))
       end
   end
 
@@ -543,7 +547,7 @@ module SiteSettingExtension
         type_hash = type_supervisor.type_hash(s)
 
         # NOTE: This can be overridden by an upcoming change, see .refresh!() for the
-        # logic here, and .setting() for where we load the upcoming change default overrides
+        # logic here, and .register_setting() for where we load the upcoming change default overrides
         # from yaml.
         default = default_value.to_s
 
@@ -1389,7 +1393,7 @@ module SiteSettingExtension
     end
   end
 
-  def setting(name_arg, default = nil, opts = {})
+  def register_setting(name_arg, default = nil, opts = {})
     name = name_arg.to_sym
 
     if name == :default_locale

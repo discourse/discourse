@@ -16,6 +16,13 @@ RSpec.describe Onebox::Engine::WikipediaOnebox do
   it_behaves_like "an engine"
 
   describe "#to_html" do
+    it "links the article title to the Wikipedia page" do
+      heading = Nokogiri::HTML5.fragment(html).at_css("h3 a")
+
+      expect(heading.text).to eq("Billy Jack")
+      expect(heading["href"]).to eq("https://en.wikipedia.org/wiki/Billy_Jack")
+    end
+
     it "includes article image" do
       expect(html).to include("Billy_Jack_poster.jpg")
     end

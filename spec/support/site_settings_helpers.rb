@@ -10,10 +10,6 @@ module SiteSettingsHelpers
     SiteSetting.dsa_reporting_enabled = true
   end
 
-  def load_test_setting(settings, name, default = nil, options = {})
-    settings.load_settings({ name => options.merge(default: default) }, plugin: options[:plugin])
-  end
-
   def new_settings(provider)
     Class.new do
       extend SiteSettingExtension
@@ -21,6 +17,10 @@ module SiteSettingsHelpers
       # so we set listen_for_changes to false
       self.listen_for_changes = false
       self.provider = provider
+
+      def self.setting(name, default = nil, options = {})
+        load_settings({ name => options.merge(default: default) }, plugin: options[:plugin])
+      end
     end
   end
 

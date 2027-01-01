@@ -10,7 +10,7 @@ RSpec.describe SiteSettingExtension, type: :multisite do
   let(:settings) { new_settings(provider_local) }
 
   it "has no db cross talk" do
-    load_test_setting(settings, :hello, 1)
+    settings.setting(:hello, 1)
     settings.hello = 100
 
     test_multisite_connection("second") { expect(settings.hello).to eq(1) }
@@ -18,7 +18,7 @@ RSpec.describe SiteSettingExtension, type: :multisite do
 
   describe ".after_fork" do
     it "loads the current settings for each configured site" do
-      load_test_setting(settings, :hello, 1)
+      settings.setting(:hello, 1)
 
       settings.hello = 100
       test_multisite_connection("second") { settings.hello = 200 }
@@ -35,7 +35,7 @@ RSpec.describe SiteSettingExtension, type: :multisite do
     end
 
     it "does not publish cache invalidation messages while reloading settings" do
-      load_test_setting(settings, :hello, 1)
+      settings.setting(:hello, 1)
       settings.hello = 100
       settings.provider.save(:hello, 111, SiteSetting.types[:integer])
       test_multisite_connection("second") do
