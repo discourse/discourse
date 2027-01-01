@@ -37,7 +37,8 @@ module Chat
 
     def fetch_message(params:, channel:)
       Chat::Message
-        .includes(thread: :channel, chat_channel: :chatable)
+        .with_deleted_threads
+        .includes(thread: %i[channel original_message], chat_channel: :chatable)
         .where(deleted_at: nil)
         .find_by(id: params.message_id, chat_channel_id: channel.id)
     end
@@ -50,7 +51,8 @@ module Chat
       # Undo must work even after threading was turned off; only
       # enabling requires the channel to currently support threads.
       return message.broadcasted? if !params.broadcast
-      channel.threading_enabled? && message.thread_reply?
+      channel.threading_enabled? && message.thread_reply? &&
+        message.thread&.original_message.present? && !message.thread.original_message.trashed?
     end
 
     def apply_broadcast(message:, params:)
@@ -68,9 +70,11 @@ module Chat
     # The thread copy is refreshed in place so its broadcast state updates live.
     def publish_broadcast_change(message:, params:, channel:)
       if params.broadcast
-        Chat::Publisher.publish_to_channel!(
+        Chat::Publisher.publish_message_update!(
           channel,
-          Chat::Publisher.serialize_message_with_type(message, :sent),
+          message,
+          :sent,
+          targets: [Chat::Publisher.root_message_bus_channel(channel.id)],
         )
         Chat::Publisher.publish_new_message_indicator(channel, message)
       elsif Chat::Publisher.allow_publish_to_thread?(channel, message)

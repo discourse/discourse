@@ -88,7 +88,7 @@ module Chat
           message = @message_data.first[:message]
           thread = Chat::Thread.find(thread_id)
 
-          if thread.present? && thread.replies_count > 0
+          if thread.present? && (@threads_markdown[thread_id].present? || thread.replies_count > 0)
             attrs << thread_id_attr
             attrs << thread_title_attr(message, thread)
           end
@@ -319,7 +319,7 @@ module Chat
         thread_id = message_data.first.thread_id
         if thread_id.present?
           thread = Chat::Thread.find(thread_id)
-          if thread&.replies_count&.> 0
+          if rendered_thread_markdown.present? || thread&.replies_count.to_i > 0
             open_bbcode_tag.add_thread_markdown(
               thread_id: thread_id,
               markdown: rendered_thread_markdown.join("\n"),
@@ -352,9 +352,11 @@ module Chat
     end
 
     def filter_deleted_threads(relation)
-      return relation if @acting_user&.guardian&.can_moderate_chat?(@channel.chatable)
+      if @acting_user&.guardian&.can_moderate_chat?(@channel.chatable)
+        return relation.with_deleted_threads
+      end
 
-      relation.excluding_deleted_threads
+      relation
     end
 
     ##

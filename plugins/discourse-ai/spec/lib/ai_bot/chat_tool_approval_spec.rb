@@ -439,5 +439,36 @@ RSpec.describe DiscourseAi::AiBot::ChatToolApproval do
         "reviewable_id" => reviewable.id,
       )
     end
+
+    it "allows an admin to resolve an approval card inside a trashed thread" do
+      dm_channel.update!(threading_enabled: true)
+      original = Fabricate(:chat_message, chat_channel: dm_channel, user: admin)
+      thread = Fabricate(:chat_thread, channel: dm_channel, original_message: original)
+      reviewable = create_reviewable
+      reviewable.update!(payload: reviewable.payload.merge("chat_message_id" => original.id))
+      card_message =
+        Fabricate(
+          :chat_message,
+          chat_channel: dm_channel,
+          thread: thread,
+          user: ai_agent.user,
+          blocks: described_class.pending_blocks(reviewable.id),
+        )
+      original.trash!(admin)
+
+      result =
+        Chat::CreateMessageInteraction.call(
+          params: {
+            message_id: card_message.id,
+            channel_id: dm_channel.id,
+            action_id: described_class.build_action_id("reject", reviewable.id),
+          },
+          guardian: Guardian.new(admin),
+        )
+
+      expect(result.success?).to eq(true)
+      expect(reviewable.reload).to be_rejected
+      expect(Chat::Message.with_deleted_threads.find(card_message.id).blocks).to be_blank
+    end
   end
 end

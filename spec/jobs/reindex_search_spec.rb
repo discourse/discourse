@@ -220,6 +220,25 @@ RSpec.describe Jobs::ReindexSearch do
 
       expect { job.rebuild_registered_search_handlers(indexer: indexer) }.not_to raise_error
     end
+
+    it "uses the handler scope to load records when provided" do
+      indexer = mock("SearchIndexer")
+      scoped_record = stub(id: 42)
+      custom_scope = mock("custom_scope")
+      custom_scope.expects(:find_by).with(id: 42).returns(scoped_record)
+      indexer.expects(:index).with(scoped_record, force: true).once
+
+      plugin.register_search_index(
+        model_class: mock_model_class,
+        scope: -> { custom_scope },
+        search_data_class: mock_search_data_class,
+        index_version: 1,
+        search_data: ->(record, indexer_helper) { { a_weight: "test" } },
+        load_unindexed_record_ids: ->(**_args) { [42] },
+      )
+
+      job.rebuild_registered_search_handlers(indexer: indexer)
+    end
   end
 
   describe "#execute" do

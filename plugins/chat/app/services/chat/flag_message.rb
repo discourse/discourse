@@ -51,10 +51,10 @@ module Chat
     private
 
     def fetch_message(params:)
-      Chat::Message.includes(:chat_channel, :revisions).find_by(
-        id: params.message_id,
-        chat_channel_id: params.channel_id,
-      )
+      Chat::Message
+        .with_deleted_threads
+        .includes(:chat_channel, :revisions, thread: :original_message)
+        .find_by(id: params.message_id, chat_channel_id: params.channel_id)
     end
 
     def can_flag_message_in_channel(guardian:, params:, message:)

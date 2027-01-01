@@ -297,6 +297,39 @@ describe Chat::Message do
     it "keeps messages that are not in a thread" do
       expect(described_class.excluding_deleted_threads).to include(original_message)
     end
+
+    it "fails closed by default and allows explicit opt out without dropping other filters" do
+      individually_trashed_reply =
+        Fabricate(:chat_message, chat_channel: threading_channel, thread: thread)
+      other_thread_message = Fabricate(:chat_message, chat_channel: threading_channel)
+      individually_trashed_reply.trash!
+      original_message.trash!
+
+      expect(described_class.where(thread_id: thread.id)).to be_empty
+      expect(threading_channel.chat_messages).to contain_exactly(other_thread_message)
+      expect(described_class.where(thread_id: thread.id).with_deleted_threads).to contain_exactly(
+        reply,
+      )
+      expect(described_class.where(thread_id: thread.id).with_deleted).to contain_exactly(
+        original_message,
+        reply,
+        individually_trashed_reply,
+      )
+
+      original_message.recover!
+      expect(described_class.where(thread_id: thread.id)).to contain_exactly(
+        original_message,
+        reply,
+      )
+    end
+
+    it "applies deleted thread exclusion to aliased self joins" do
+      channel_message =
+        Fabricate(:chat_message, chat_channel: threading_channel, in_reply_to: reply)
+      original_message.trash!
+
+      expect(described_class.joins(:in_reply_to).where(id: channel_message.id)).to be_empty
+    end
   end
 
   describe "#cook" do
@@ -995,6 +1028,23 @@ describe Chat::Message do
 
       expect(message_2.reload.in_reply_to_id).to be_nil
       expect(message_3.reload.in_reply_to_id).to eq(message_2.id)
+    end
+
+    it "nullifies in_reply_to_id on replies of a trashed thread when the original is purged" do
+      channel = Fabricate(:chat_channel, threading_enabled: true)
+      original = Fabricate(:chat_message, chat_channel: channel)
+      thread = Fabricate(:chat_thread, channel:, original_message: original)
+      reply = Fabricate(:chat_message, chat_channel: channel, thread:, in_reply_to: original)
+      thread.update!(last_message: reply)
+      pinned = Fabricate(:chat_pinned_message, chat_channel: channel, chat_message: reply)
+      original.trash!
+
+      expect(thread.reload.last_message).to eq(reply)
+      expect(pinned.reload.chat_message).to eq(reply)
+
+      original.destroy!
+
+      expect(Chat::Message.with_deleted.find(reply.id).in_reply_to_id).to be_nil
     end
 
     it "destroys chat_message_revisions" do

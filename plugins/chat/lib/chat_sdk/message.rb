@@ -73,7 +73,7 @@ module ChatSDK
     end
 
     def start_stream(message_id:, guardian:)
-      message = Chat::Message.find(message_id)
+      message = Chat::Message.with_deleted_threads.find(message_id)
       guardian.ensure_can_edit_chat!(message)
       message.update!(streaming: true)
       ::Chat::Publisher.publish_edit!(message.chat_channel, message.reload)
@@ -81,7 +81,7 @@ module ChatSDK
     end
 
     def stream(message_id:, raw:, guardian:, &block)
-      message = Chat::Message.find(message_id)
+      message = Chat::Message.with_deleted_threads.find(message_id)
       helper = StreamHelper.new(message, guardian)
       helper.stream(raw: raw)
       ::Chat::Publisher.publish_edit!(message.chat_channel, message.reload)

@@ -287,4 +287,40 @@ describe Jobs::Chat::ProcessMessage do
       end
     end
   end
+
+  describe "replies in a trashed thread" do
+    fab!(:user)
+    fab!(:mentioned_user, :user)
+    fab!(:chat_channel) { Fabricate(:chat_channel, threading_enabled: true) }
+    fab!(:original) { Fabricate(:chat_message, chat_channel:, user:) }
+    fab!(:thread) { Fabricate(:chat_thread, channel: chat_channel, original_message: original) }
+    fab!(:reply) do
+      Fabricate(
+        :chat_message,
+        chat_channel:,
+        thread:,
+        user:,
+        message: "Check https://example.com @#{mentioned_user.username}",
+      )
+    end
+
+    before do
+      chat_channel.add(user)
+      chat_channel.add(mentioned_user)
+      original.trash!
+    end
+
+    it "extracts links and mentions without sending notifications" do
+      expect_not_enqueued_with(job: Jobs::Chat::NotifyMentioned) do
+        described_class.new.execute(chat_message_id: reply.id, edit_timestamp: Time.zone.now)
+      end
+
+      expect(Chat::MessageLink.where(chat_message_id: reply.id).pluck(:url)).to include(
+        "https://example.com",
+      )
+      expect(
+        Chat::UserMention.exists?(chat_message_id: reply.id, target_id: mentioned_user.id),
+      ).to eq(true)
+    end
+  end
 end

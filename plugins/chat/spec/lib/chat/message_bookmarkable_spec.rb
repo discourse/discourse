@@ -81,14 +81,86 @@ describe Chat::MessageBookmarkable do
 
       before { original_message.trash! }
 
-      it "returns the bookmark for staff" do
+      it "returns and preloads the bookmark for staff" do
         admin = Fabricate(:admin)
         threading_channel.add(admin)
         admin_bookmark = Fabricate(:bookmark, user: admin, bookmarkable: reply)
 
+        results = BookmarkQuery.new(user: admin).list_all
+        found = results.find { |bookmark| bookmark.id == admin_bookmark.id }
+        expect(found).to be_present
+        expect(found.bookmarkable).to eq(reply)
+      end
+
+      it "does not return the bookmark for regular users" do
+        threading_channel.add(user)
+        user_bookmark = Fabricate(:bookmark, user: user, bookmarkable: reply)
+
         expect(
-          registered_bookmarkable.perform_list_query(admin, Guardian.new(admin)).map(&:id),
-        ).to include(admin_bookmark.id)
+          registered_bookmarkable.perform_list_query(user, Guardian.new(user)).map(&:id),
+        ).not_to include(user_bookmark.id)
+      end
+
+      it "handles direct visibility and reminders without error for regular users and staff" do
+        admin = Fabricate(:admin)
+        threading_channel.add(admin)
+        threading_channel.add(user)
+
+        admin_bookmark =
+          BookmarkManager.new(admin).create_for(
+            bookmarkable_id: reply.id,
+            bookmarkable_type: Chat::Message.polymorphic_name,
+            reminder_at: 1.day.from_now,
+          )
+        expect(admin_bookmark).to be_persisted
+        admin_bookmark.reload
+        expect(registered_bookmarkable.can_see?(admin.guardian, admin_bookmark)).to eq(true)
+        expect(registered_bookmarkable.can_send_reminder?(admin_bookmark)).to eq(true)
+        expect(registered_bookmarkable.visible_scope(admin.guardian).pluck(:id)).to include(
+          reply.id,
+        )
+        expect(registered_bookmarkable.visible_scope(user.guardian).pluck(:id)).not_to include(
+          reply.id,
+        )
+
+        expect {
+          BookmarkManager.new(user).create_for(
+            bookmarkable_id: reply.id,
+            bookmarkable_type: Chat::Message.polymorphic_name,
+          )
+        }.to raise_error(Discourse::InvalidAccess)
+
+        user_bookmark =
+          Fabricate(:bookmark, user: user, bookmarkable: reply, reminder_at: 1.day.from_now)
+        user_bookmark.reload
+        expect(registered_bookmarkable.can_see?(user.guardian, user_bookmark)).to eq(false)
+        expect(registered_bookmarkable.can_see_bookmarkable?(user.guardian, nil)).to eq(false)
+        expect(registered_bookmarkable.can_send_reminder?(user_bookmark)).to eq(false)
+
+        threading_channel.trash!(admin)
+        admin_bookmark.reload
+        expect(registered_bookmarkable.can_see?(admin.guardian, admin_bookmark)).to eq(false)
+        expect(registered_bookmarkable.can_send_reminder?(admin_bookmark)).to eq(false)
+      end
+
+      it "lists and exposes bookmarks in visible_scope for category group moderators" do
+        SiteSetting.enable_category_group_moderation = true
+        group = Fabricate(:group)
+        category_mod = Fabricate(:user)
+        group.add(category_mod)
+        threading_channel.chatable.category_moderation_groups.create!(group: group)
+        threading_channel.add(category_mod)
+
+        mod_bookmark =
+          BookmarkManager.new(category_mod).create_for(
+            bookmarkable_id: reply.id,
+            bookmarkable_type: Chat::Message.polymorphic_name,
+          )
+        expect(mod_bookmark).to be_persisted
+        expect(BookmarkQuery.new(user: category_mod).list_all.map(&:id)).to include(mod_bookmark.id)
+        expect(registered_bookmarkable.visible_scope(category_mod.guardian).pluck(:id)).to include(
+          reply.id,
+        )
       end
     end
   end

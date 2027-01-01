@@ -3,7 +3,7 @@
 module Chat
   class MessageHashtagStore < HashtagRemapper::Store
     def self.key = "chat_message"
-    def self.relation = Chat::Message.where(deleted_at: nil)
+    def self.relation = Chat::Message.with_deleted_threads
     def self.raw_column = :message
     def self.cooked(message) = message.cooked
 

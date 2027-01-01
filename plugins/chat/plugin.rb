@@ -66,6 +66,7 @@ after_initialize do
   register_search_index(
     enabled: -> { SiteSetting.chat_search_enabled },
     model_class: Chat::Message,
+    scope: -> { Chat::Message.with_deleted_threads },
     search_data_class: Chat::MessageSearchData,
     index_version: 1,
     search_data:
@@ -78,6 +79,7 @@ after_initialize do
     load_unindexed_record_ids:
       proc do |limit:, index_version:|
         Chat::Message
+          .with_deleted_threads
           .joins("LEFT JOIN chat_message_search_data ON chat_message_id = chat_messages.id")
           .where(
             "chat_message_search_data.locale IS NULL OR chat_message_search_data.locale != ? OR chat_message_search_data.version != ?",
@@ -205,11 +207,10 @@ after_initialize do
   end
 
   register_upload_in_use do |upload|
-    Chat::Message.where(
-      "message LIKE ? OR message LIKE ?",
-      "%#{upload.sha1}%",
-      "%#{upload.base62_sha1}%",
-    ).exists? ||
+    Chat::Message
+      .with_deleted_threads
+      .where("message LIKE ? OR message LIKE ?", "%#{upload.sha1}%", "%#{upload.base62_sha1}%")
+      .exists? ||
       Chat::Draft.where(
         "data LIKE ? OR data LIKE ?",
         "%#{upload.sha1}%",

@@ -287,6 +287,20 @@ describe Chat::ThreadUnreadsQuery do
           )
         end
 
+        it "does not count mentions in threads when the thread original message is deleted" do
+          thread_1.original_message.trash!
+
+          expect(query.map(&:to_h).find { |tracking| tracking[:thread_id] == thread_1.id }).to eq(
+            {
+              thread_id: thread_1.id,
+              channel_id: channel_1.id,
+              unread_count: 0,
+              mention_count: 0,
+              watched_threads_unread_count: 0,
+            },
+          )
+        end
+
         it "aggregates multiple unread mentions per thread while excluding read mentions" do
           second_message = Fabricate(:chat_message, chat_channel: channel_1, thread: thread_1)
           create_mention(second_message, channel_1, thread_1)

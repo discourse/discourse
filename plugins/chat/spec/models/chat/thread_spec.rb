@@ -41,6 +41,21 @@ RSpec.describe Chat::Thread do
         expect(thread_1.reload.replies_count).to eq(0)
       end
 
+      it "counts live replies accurately when the original message is trashed" do
+        thread_3.original_message.trash!
+
+        described_class.ensure_consistency!
+        expect(thread_3.reload.replies_count).to eq(1)
+      end
+
+      it "sets the replies count to 0 when both the original message and replies are trashed" do
+        thread_3.original_message.trash!
+        thread_3_message_1.trash!
+
+        described_class.ensure_consistency!
+        expect(thread_3.reload.replies_count).to eq(0)
+      end
+
       it "clears the affected replies_count caches" do
         thread_1.set_replies_count_cache(100)
         expect(thread_1.replies_count_cache).to eq(100)

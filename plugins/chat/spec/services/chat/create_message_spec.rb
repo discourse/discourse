@@ -550,6 +550,44 @@ RSpec.describe Chat::CreateMessage do
                         Chat::Publisher.expects(:publish_thread_created!).never
                         result
                       end
+
+                      it "restricts publication to moderators if the original is trashed before publishing" do
+                        SiteSetting.chat_thread_improvements = true
+                        admin = Fabricate(:admin)
+                        channel.update!(threading_enabled: true)
+                        params[:broadcast] = true
+
+                        trashed = false
+                        callback =
+                          lambda do |*, payload|
+                            if !trashed && payload[:sql]&.include?('INSERT INTO "chat_messages"')
+                              trashed = true
+                              Chat::Message.find(thread.original_message_id).trash!(admin)
+                            end
+                          end
+
+                        events =
+                          MessageBus.track_publish do
+                            ActiveSupport::Notifications.subscribed(
+                              callback,
+                              "sql.active_record",
+                            ) { result }
+                          end
+
+                        expect(trashed).to eq(true)
+                        expect(events.map(&:channel)).not_to include("/chat/#{channel.id}")
+                        expect(events.map(&:channel)).not_to include(
+                          "/chat/#{channel.id}/new-messages",
+                        )
+                        thread_events =
+                          events.select do |e|
+                            e.channel == "/chat/#{channel.id}/thread/#{thread.id}"
+                          end
+                        expect(thread_events).not_to be_empty
+                        expect(thread_events).to all(have_attributes(group_ids: nil))
+                        expect(thread_events.flat_map(&:user_ids)).to include(admin.id)
+                        expect(thread_events.flat_map(&:user_ids)).not_to include(user.id)
+                      end
                     end
                   end
                 end

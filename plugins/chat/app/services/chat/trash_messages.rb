@@ -44,10 +44,10 @@ module Chat
     private
 
     def fetch_messages(params:)
-      Chat::Message.includes(chat_channel: :chatable).where(
-        id: params.message_ids,
-        chat_channel_id: params.channel_id,
-      )
+      Chat::Message
+        .with_deleted_threads
+        .includes(chat_channel: :chatable)
+        .where(id: params.message_ids, chat_channel_id: params.channel_id)
     end
 
     def can_delete_all_chat_messages(guardian:, messages:)

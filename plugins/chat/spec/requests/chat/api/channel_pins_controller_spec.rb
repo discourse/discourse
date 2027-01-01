@@ -159,6 +159,28 @@ RSpec.describe Chat::Api::ChannelPinsController do
         )
         expect(response.body).to include("thread reply secret")
       end
+
+      it "preserves nested reply context for a chat moderator" do
+        nested_reply =
+          Fabricate(
+            :chat_message,
+            chat_channel: thread_channel,
+            thread: thread,
+            in_reply_to: reply,
+            message: "nested thread reply",
+          )
+        Fabricate(:chat_pinned_message, chat_message: nested_reply, chat_channel: thread_channel)
+        sign_in(admin)
+
+        get "/chat/api/channels/#{thread_channel.id}/pins"
+
+        expect(response.status).to eq(200)
+        pinned_nested =
+          response.parsed_body["pinned_messages"].find do |pin|
+            pin["chat_message_id"] == nested_reply.id
+          end
+        expect(pinned_nested.dig("message", "in_reply_to", "id")).to eq(reply.id)
+      end
     end
   end
 

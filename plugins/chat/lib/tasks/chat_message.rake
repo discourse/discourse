@@ -15,7 +15,7 @@ end
 
 def rebake_uncooked_chat_messages
   puts "Rebaking uncooked chat messages on #{RailsMultisite::ConnectionManagement.current_db}"
-  uncooked = Chat::Message.uncooked
+  uncooked = Chat::Message.with_deleted_threads.uncooked
 
   rebaked = 0
   total = uncooked.count

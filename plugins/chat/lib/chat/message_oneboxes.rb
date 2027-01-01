@@ -38,6 +38,7 @@ module Chat
 
       messages =
         Message
+          .with_deleted_threads
           .where(id: routes.map { |_, route| route[:message_id] })
           .includes(:user, :uploads, chat_channel: :chatable, thread: %i[channel original_message])
           .index_by { |message| message.id.to_s }

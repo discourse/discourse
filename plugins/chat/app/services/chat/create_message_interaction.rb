@@ -37,7 +37,10 @@ module Chat
     private
 
     def fetch_message(params:)
-      Chat::Message.find_by(id: params.message_id, chat_channel_id: params.channel_id)
+      Chat::Message.with_deleted_threads.find_by(
+        id: params.message_id,
+        chat_channel_id: params.channel_id,
+      )
     end
 
     def fetch_action(params:, message:)

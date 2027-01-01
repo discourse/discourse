@@ -35,8 +35,9 @@ module Chat
     private
 
     def ensure_chat_message!(message_id)
-      message = Chat::Message.find_by(id: message_id, chat_channel: @chat_channel)
-      raise Discourse::NotFound unless message
+      message =
+        Chat::Message.with_deleted_threads.find_by(id: message_id, chat_channel: @chat_channel)
+      raise Discourse::NotFound unless message && @guardian.can_see_chat_message_thread?(message)
       message
     end
 

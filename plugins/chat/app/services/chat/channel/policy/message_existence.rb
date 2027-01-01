@@ -6,6 +6,12 @@ class Chat::Channel::Policy::MessageExistence < Service::PolicyBase
   def call
     return true if target_message_id.blank?
     return false if target_message.blank?
+    if target_message.thread_reply? && !guardian.can_see_chat_message_thread?(target_message)
+      return false if !context[:params]&.fetch_from_last_read
+
+      context[:target_message_id] = nil
+      return true
+    end
     return true if !target_message.trashed?
     if target_message.trashed? && target_message.user_id == guardian.user.id || guardian.is_staff?
       return true

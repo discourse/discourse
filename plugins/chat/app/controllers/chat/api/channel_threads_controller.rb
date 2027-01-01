@@ -86,6 +86,7 @@ class Chat::Api::ChannelThreadsController < Chat::ApiController
         render(json: failed_json.merge(errors: contract.errors.full_messages), status: :bad_request)
       end
       on_model_not_found(:channel) { raise Discourse::NotFound }
+      on_model_not_found(:original_message) { raise Discourse::NotFound }
       on_failed_policy(:can_view_channel) { raise Discourse::InvalidAccess }
       on_failed_policy(:can_create_thread_in_channel) { raise Discourse::InvalidAccess }
       on_failed_policy(:threading_enabled_for_channel) { raise Discourse::NotFound }

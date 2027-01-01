@@ -11,9 +11,10 @@ module Jobs
           validity: 10.minutes,
         ) do
           chat_message =
-            ::Chat::Message.includes(uploads: { optimized_videos: :optimized_upload }).find_by(
-              id: args[:chat_message_id],
-            )
+            ::Chat::Message
+              .with_deleted_threads
+              .includes(uploads: { optimized_videos: :optimized_upload })
+              .find_by(id: args[:chat_message_id])
           return if !chat_message
 
           processor =
@@ -44,7 +45,7 @@ module Jobs
           # extract external links for webhook-based rebaking
           ::Chat::MessageLink.extract_from(chat_message)
 
-          unless args[:skip_notifications]
+          if !args[:skip_notifications] && ::Chat::Message.exists?(id: chat_message.id)
             if args[:edit_timestamp]
               ::Chat::Notifier.new(chat_message, args[:edit_timestamp]).notify_edit
             else

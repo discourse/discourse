@@ -288,6 +288,23 @@ describe Chat::ChannelUnreadsQuery do
           },
         )
       end
+
+      it "excludes thread mentions when the thread original message is deleted" do
+        channel_1.update!(threading_enabled: true)
+        thread.add(current_user)
+        reply = Fabricate(:chat_message, chat_channel: channel_1, thread: thread)
+        create_mention(reply, channel_1)
+        thread_om.trash!
+
+        expect(query.first).to eq(
+          {
+            mention_count: 0,
+            unread_count: 0,
+            watched_threads_unread_count: 0,
+            channel_id: channel_1.id,
+          },
+        )
+      end
     end
 
     context "for unread mentions in a thread the user does not participate in" do
@@ -732,6 +749,30 @@ describe Chat::ChannelUnreadsQuery do
       )
 
       expect(counts_for(current_user).unread_count).to eq(0)
+    end
+  end
+
+  context "when a broadcasted thread reply belongs to a trashed thread" do
+    fab!(:other_user, :user)
+
+    before { channel_1.update!(threading_enabled: true) }
+
+    it "does not count the hidden broadcasted reply in unread_count" do
+      original = Fabricate(:chat_message, chat_channel: channel_1, user: other_user)
+      channel_1.membership_for(current_user).mark_read!(original.id)
+      thread = Fabricate(:chat_thread, channel: channel_1, original_message: original)
+      Fabricate(
+        :chat_message,
+        chat_channel: channel_1,
+        thread: thread,
+        user: other_user,
+        broadcasted: true,
+      )
+      original.trash!
+
+      expect(
+        described_class.call(channel_ids: [channel_1.id], user: current_user).first.unread_count,
+      ).to eq(0)
     end
   end
 end

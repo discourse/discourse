@@ -132,7 +132,7 @@ module Chat
     end
 
     def fetch_reply(params:)
-      Chat::Message.find_by(id: params.in_reply_to_id)
+      Chat::Message.with_deleted_threads.find_by(id: params.in_reply_to_id)
     end
 
     def ensure_reply_consistency(channel:, params:, reply:)
@@ -202,7 +202,8 @@ module Chat
         blocks: params.blocks,
         broadcasted:
           params.broadcast && guardian.user&.upcoming_change_enabled?(:chat_thread_improvements) &&
-            channel.threading_enabled? && thread.present?,
+            channel.threading_enabled? && thread.present? && thread.original_message.present? &&
+            !thread.original_message.trashed?,
       )
     end
 

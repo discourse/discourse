@@ -46,7 +46,7 @@ class BookmarkManager
       return add_error(I18n.t("bookmarks.errors.invalid_bookmarkable", type: bookmarkable_type))
     end
 
-    bookmarkable = registered_bookmarkable.model.find_by(id: bookmarkable_id)
+    bookmarkable = registered_bookmarkable.find_bookmarkable(bookmarkable_id, @guardian)
     registered_bookmarkable.validate_before_create(@guardian, bookmarkable)
 
     bookmark =

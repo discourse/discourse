@@ -27,6 +27,7 @@ module Chat
              class_name: "Chat::Message"
     has_many :user_chat_thread_memberships
     belongs_to :last_message,
+               -> { with_deleted_threads },
                class_name: "Chat::Message",
                foreign_key: :last_message_id,
                optional: true
@@ -161,8 +162,7 @@ module Chat
     def self.update_counts
       # NOTE: Chat::Thread#replies_count is not updated every time
       # a message is created or deleted in a channel, the UI will lag
-      # behind unless it is kept in sync with MessageBus. The count
-      # has 1 subtracted from it to account for the original message.
+      # behind unless it is kept in sync with MessageBus.
       #
       # It is updated eventually via Jobs::Chat::PeriodicalUpdates. In
       # future we may want to update this more frequently.
@@ -170,10 +170,13 @@ module Chat
         UPDATE chat_threads ct
         SET replies_count = GREATEST(COALESCE(subquery.new_count, 0), 0)
         FROM (
-          SELECT cm.thread_id, COUNT(cm.*) - 1 AS new_count
+          SELECT chat_threads.id AS thread_id, COUNT(cm.id) AS new_count
           FROM chat_threads
-          LEFT JOIN chat_messages cm ON cm.thread_id = chat_threads.id AND cm.deleted_at IS NULL
-          GROUP BY cm.thread_id
+          LEFT JOIN chat_messages cm
+            ON cm.thread_id = chat_threads.id
+            AND cm.deleted_at IS NULL
+            AND cm.id IS DISTINCT FROM chat_threads.original_message_id
+          GROUP BY chat_threads.id
         ) AS subquery
         WHERE ct.id = subquery.thread_id AND ct.replies_count IS DISTINCT FROM GREATEST(COALESCE(subquery.new_count, 0), 0)
         RETURNING ct.id AS thread_id

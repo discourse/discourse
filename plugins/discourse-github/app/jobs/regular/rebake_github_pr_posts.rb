@@ -69,6 +69,7 @@ module Jobs
       invalidate_onebox_caches(rows.map(&:first).uniq)
 
       ::Chat::Message
+        .with_deleted_threads
         .where(id: rows.map(&:last).uniq)
         .where(
           "cooked ~* :pattern AND (cooked LIKE '%githubpullrequest%' OR cooked LIKE '%inline-onebox%')",

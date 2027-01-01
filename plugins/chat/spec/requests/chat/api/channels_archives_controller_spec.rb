@@ -239,5 +239,77 @@ RSpec.describe Chat::Api::ChannelsArchivesController do
         expect(response.status).to eq(200)
       end
     end
+
+    context "when archiving a channel with replies in a deleted thread" do
+      fab!(:threading_channel) do
+        Fabricate(:category_channel, chatable: category, threading_enabled: true)
+      end
+      fab!(:original_message) do
+        Fabricate(:chat_message, chat_channel: threading_channel, message: "thread starter")
+      end
+      fab!(:thread) do
+        Fabricate(:chat_thread, channel: threading_channel, original_message: original_message)
+      end
+      fab!(:reply) do
+        Fabricate(
+          :chat_message,
+          chat_channel: threading_channel,
+          thread: thread,
+          message: "hidden thread reply secret",
+        )
+      end
+
+      before { threading_channel.add(user) }
+
+      it "does not republish replies of a trashed thread into the archive topic" do
+        original_message.trash!
+
+        sign_in(user)
+        get "/chat/api/channels/#{threading_channel.id}/threads/#{thread.id}/messages.json"
+        expect(response.status).to eq(404)
+
+        sign_in(admin)
+        post "/chat/api/channels/#{threading_channel.id}/archives", params: new_topic_params
+        expect(response.status).to eq(200)
+
+        archive = Chat::ChannelArchive.find_by!(chat_channel: threading_channel)
+        Jobs::Chat::ChannelArchive.new.execute(chat_channel_archive_id: archive.id)
+
+        archive.reload
+        topic = archive.destination_topic
+        expect(archive.complete?).to eq(true)
+        expect(archive.archived_messages).to eq(0)
+        expect(threading_channel.chat_messages.with_deleted_threads.count).to eq(0)
+        expect(topic.posts.count).to eq(1)
+
+        sign_out
+        get "/t/#{topic.slug}/#{topic.id}.json"
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include("hidden thread reply secret")
+      end
+
+      it "does not republish replies when the thread original is trashed after archiving begins" do
+        sign_in(admin)
+        post "/chat/api/channels/#{threading_channel.id}/archives", params: new_topic_params
+        expect(response.status).to eq(200)
+
+        original_message.trash!(admin)
+
+        archive = Chat::ChannelArchive.find_by!(chat_channel: threading_channel)
+        Jobs::Chat::ChannelArchive.new.execute(chat_channel_archive_id: archive.id)
+
+        archive.reload
+        topic = archive.destination_topic
+        expect(archive.complete?).to eq(true)
+        expect(archive.archived_messages).to eq(0)
+        expect(threading_channel.chat_messages.with_deleted_threads.count).to eq(0)
+        expect(topic.posts.count).to eq(1)
+
+        sign_out
+        get "/t/#{topic.slug}/#{topic.id}.json"
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include("hidden thread reply secret")
+      end
+    end
   end
 end

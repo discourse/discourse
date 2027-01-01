@@ -152,6 +152,15 @@ module Chat
       object.thread&.original_message.present? && !object.thread.original_message.trashed?
     end
 
+    def in_reply_to
+      return object.in_reply_to if object.association(:in_reply_to).loaded?
+      return object.in_reply_to if object.in_reply_to.present?
+      return if object.in_reply_to_id.blank?
+      return if !scope&.can_moderate_chat?(channel_object.chatable)
+
+      Chat::Message.with_deleted_threads.find_by(id: object.in_reply_to_id)
+    end
+
     def reviewable_id
       return @reviewable_id if defined?(@reviewable_id)
       return @reviewable_id = nil unless @options && @options[:reviewable_ids]

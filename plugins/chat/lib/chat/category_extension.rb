@@ -25,7 +25,7 @@ module Chat
 
     def deletable_for_chat?
       return true if !category_channel
-      category_channel.chat_messages_empty?
+      category_channel.chat_messages.with_deleted_threads.empty?
     end
   end
 end

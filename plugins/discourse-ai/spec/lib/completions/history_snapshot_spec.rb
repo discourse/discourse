@@ -154,10 +154,10 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     expect { DiscourseAi::Completions::Prompt.new("System", messages: messages) }.not_to raise_error
 
     original.trash!
-    messages = chat_messages(latest, channel)
-    expect(messages.to_s).to include(reply.message, latest.message)
-    expect(messages.to_s).not_to include(original.message)
-    expect { DiscourseAi::Completions::Prompt.new("System", messages: messages) }.not_to raise_error
+    expect { chat_messages(latest, channel) }.to raise_error(
+      DiscourseAi::Completions::ContextPreparation::Error,
+      /invalid_checkpoint/,
+    )
 
     channel.update!(threading_enabled: false)
     expect { chat_messages(latest, channel) }.to raise_error(

@@ -6,7 +6,7 @@ module Chat
 
     MAX_PINS_PER_CHANNEL = 20
 
-    belongs_to :chat_message, class_name: "Chat::Message"
+    belongs_to :chat_message, -> { with_deleted_threads }, class_name: "Chat::Message"
     belongs_to :chat_channel, class_name: "Chat::Channel"
     belongs_to :user, foreign_key: :pinned_by_id
 

@@ -39,8 +39,7 @@ class Chat::Action::SearchForMessages < Service::ActionBase
         },
       )
 
-    return messages if can_see_deleted_threads?
-    messages.excluding_deleted_threads
+    can_see_deleted_threads? ? messages.with_deleted_threads : messages
   end
 
   def can_see_deleted_threads?

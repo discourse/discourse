@@ -45,10 +45,10 @@ module Chat
     private
 
     def fetch_message(params:)
-      Chat::Message.includes(chat_channel: :chatable).find_by(
-        id: params.message_id,
-        chat_channel_id: params.channel_id,
-      )
+      Chat::Message
+        .with_deleted_threads
+        .includes(chat_channel: :chatable)
+        .find_by(id: params.message_id, chat_channel_id: params.channel_id)
     end
 
     def invalid_access(guardian:, message:)

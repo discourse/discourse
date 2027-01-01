@@ -1846,7 +1846,8 @@ class Plugin::Instance
     index_version:,
     search_data:,
     load_unindexed_record_ids:,
-    enabled: -> { true }
+    enabled: -> { true },
+    scope: nil
   )
     table_name = model_class.table_name.singularize
 
@@ -1858,6 +1859,7 @@ class Plugin::Instance
       search_data:,
       load_unindexed_record_ids: load_unindexed_record_ids,
       enabled:,
+      scope:,
     }
 
     DiscoursePluginRegistry.register_search_handler(handler, self)

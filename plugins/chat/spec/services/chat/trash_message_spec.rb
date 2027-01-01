@@ -229,6 +229,30 @@ RSpec.describe Chat::TrashMessage do
             expect(messages).to be_empty
           end
 
+          it "does not publish the thread preview when a regular author trashes the thread original message" do
+            thread.channel.update!(threading_enabled: true)
+            author = Fabricate(:user)
+            thread.original_message.update!(user: author)
+            params[:message_id] = thread.original_message.id
+
+            messages =
+              MessageBus.track_publish("/chat/#{thread.channel.id}") do
+                described_class.call(params:, guardian: Guardian.new(author))
+              end
+
+            expect(messages.map { |m| m.data["type"] }).not_to include(
+              "update_thread_original_message",
+            )
+          end
+
+          it "denies non-moderators from trashing a reply in a trashed thread" do
+            message.chat_channel.update!(threading_enabled: true)
+            thread.original_message.trash!
+
+            non_mod_result = described_class.call(params:, guardian: Guardian.new(message.user))
+            expect(non_mod_result).to fail_a_policy(:invalid_access)
+          end
+
           context "when there are no other messages left in the thread except the original message" do
             it "updates the thread last_message_id to the original message" do
               expect(thread.last_message).to eq(message)

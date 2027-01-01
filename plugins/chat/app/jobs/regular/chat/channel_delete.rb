@@ -29,7 +29,7 @@ module Jobs
           ::Rails.logger.debug(
             "Deleting chat messages, mentions, revisions, and uploads for channel #{chat_channel.id}",
           )
-          chat_messages = ::Chat::Message.where(chat_channel: chat_channel)
+          chat_messages = ::Chat::Message.with_deleted_threads.where(chat_channel: chat_channel)
           delete_messages_and_related_records(chat_channel, chat_messages) if chat_messages.any?
         end
       end

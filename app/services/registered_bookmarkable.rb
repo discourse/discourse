@@ -63,7 +63,7 @@ class RegisteredBookmarkable
   #                          array _not_ an ActiveRecord::Relation.
   # @return [void]
   def perform_preload(bookmarks, guardian)
-    bookmarks_of_type = Bookmark.select_type(bookmarks, bookmarkable_klass.model.to_s)
+    bookmarks_of_type = Bookmark.select_type(bookmarks, bookmarkable_klass.model.polymorphic_name)
     return if bookmarks_of_type.empty?
 
     if bookmarkable_klass.has_preloads?
@@ -94,6 +94,10 @@ class RegisteredBookmarkable
 
   def visible_scope(guardian)
     bookmarkable_klass.visible_scope(guardian)
+  end
+
+  def find_bookmarkable(bookmarkable_id, guardian)
+    bookmarkable_klass.find_bookmarkable(bookmarkable_id, guardian)
   end
 
   def bookmark_metadata(bookmark, user)
