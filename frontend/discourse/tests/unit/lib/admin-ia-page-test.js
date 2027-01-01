@@ -4,6 +4,7 @@ import {
   pageForRoute,
   resetReportTitles,
 } from "discourse/admin/lib/admin-ia-page";
+import PreloadStore from "discourse/lib/preload-store";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -94,6 +95,22 @@ module("Unit | Lib | admin IA page", function (hooks) {
     assert.strictEqual(
       await titleOf("adminPermalinkNew"),
       "Tracking & SEO › Permalinks"
+    );
+  });
+
+  test("the page that edits a setting is named after the setting", async function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "updates/experimental": { common: ["dsa_community_rules"] },
+    });
+
+    assert.strictEqual(
+      await titleOf(
+        "admin.schema",
+        { setting_name: "dsa_community_rules" },
+        null,
+        { setting: { humanized_name: "DSA community rules" } }
+      ),
+      "Updates › DSA community rules"
     );
   });
 

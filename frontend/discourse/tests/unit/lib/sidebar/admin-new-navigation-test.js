@@ -9,6 +9,7 @@ import {
   pinnedRootSection,
   pluginRootLinks,
 } from "discourse/admin/lib/sidebar/admin-new-navigation";
+import PreloadStore from "discourse/lib/preload-store";
 import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 import {
   addAdminFeature,
@@ -95,6 +96,18 @@ module("Unit | Lib | Sidebar | admin new navigation", function (hooks) {
       undefined,
       "anything else"
     );
+  });
+
+  test("the page that edits a setting is in the setting's feature", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "updates/experimental": { common: ["dsa_community_rules"] },
+    });
+    const schema = route("admin.schema", {
+      setting_name: "dsa_community_rules",
+    });
+
+    assert.strictEqual(activeItemId(schema), "updates");
+    assert.strictEqual(activeSectionId(schema), "site");
   });
 
   test("activeSectionId tells apart tabs that open a route for other models", function (assert) {

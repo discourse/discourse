@@ -1,7 +1,10 @@
 // Today's admin routes → the feature tab that owns them, for the admin
 // navigation, and the URLs of features and their tabs.
 import { get } from "@ember/object";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import {
+  adminIaSections,
+  tabSettings,
+} from "discourse/admin/lib/admin-ia-registry";
 import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 
 export function routeInfos(routeInfo) {
@@ -134,6 +137,26 @@ function pluginSettingsTab(route, sections) {
   return best.toSorted((a, b) => count(b.section) - count(a.section))[0];
 }
 
+// The page that edits a setting made of objects (/admin/schema/<setting>) is a
+// page under the tab with the setting.
+function objectsSettingTab(route, sections) {
+  const setting = route.name === "admin.schema" && route.params.setting_name;
+  return (
+    setting &&
+    eachTab(
+      sections,
+      (section, item, tab) =>
+        Object.values(tabSettings(item, tab)).flat().includes(setting) && {
+          section,
+          item,
+          tab,
+          route,
+          detail: true,
+        }
+    )
+  );
+}
+
 // The feature tab whose page (or one of its parents) is the given route. A
 // tab for the page's models (Sentiment's report, a component) beats the tab
 // the page is a detail of otherwise (Reports, Themes).
@@ -177,7 +200,10 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
       return found;
     }
   }
-  return pluginSettingsTab(routeInfo, sections);
+  return (
+    objectsSettingTab(routeInfo, sections) ||
+    pluginSettingsTab(routeInfo, sections)
+  );
 }
 
 /**

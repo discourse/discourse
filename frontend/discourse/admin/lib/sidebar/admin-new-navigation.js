@@ -1,6 +1,9 @@
 // The admin sidebar's entry to the new admin navigation's pages.
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
-import { featureRouteModels } from "discourse/admin/lib/admin-ia-feature-route";
+import {
+  featurePageOf,
+  featureRouteModels,
+} from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaGroups } from "discourse/admin/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/admin/lib/admin-ia-i18n";
 import {
@@ -65,11 +68,16 @@ function featurePageParam(routeInfo, param) {
   }
 }
 
-// The feature of All settings filtered to one of its tabs.
-const allSettingsItemId = (routeInfo) =>
-  routeInfo?.name === "adminAllSettings"
-    ? routeInfo.queryParams?.tab?.split("/")[0]
-    : undefined;
+// The feature of All settings filtered to one of its tabs, or of the page that
+// edits one of its settings.
+function settingsItemId(routeInfo) {
+  if (routeInfo?.name === "adminAllSettings") {
+    return routeInfo.queryParams?.tab?.split("/")[0];
+  }
+  if (routeInfo?.name === "admin.schema") {
+    return featurePageOf(routeInfo)?.itemId;
+  }
+}
 
 function pluginId(routeInfo) {
   for (let route = routeInfo; route; route = route.parent) {
@@ -88,7 +96,7 @@ export function activeItemId(routeInfo) {
     return; // Home
   }
   const featureItem =
-    featurePageParam(routeInfo, "item_id") ?? allSettingsItemId(routeInfo);
+    featurePageParam(routeInfo, "item_id") ?? settingsItemId(routeInfo);
   if (featureItem) {
     return featureItem;
   }
@@ -147,7 +155,7 @@ export function activeSectionId(routeInfo) {
   }
 
   const sections = adminIaNavSections();
-  const tabItem = allSettingsItemId(routeInfo);
+  const tabItem = settingsItemId(routeInfo);
   if (tabItem) {
     const section = sections.find((s) =>
       s.items.some((item) => item.id === tabItem)

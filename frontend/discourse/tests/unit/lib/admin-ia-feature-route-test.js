@@ -7,6 +7,7 @@ import {
 } from "discourse/admin/lib/admin-ia-feature-route";
 import { resetAdminFeatures } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import PreloadStore from "discourse/lib/preload-store";
 import {
   addAdminFeature,
   adminFeatureUrl,
@@ -175,6 +176,19 @@ module("Unit | Lib | admin IA feature route", function () {
       tabOf("adminCustomizeThemes.edit", { model: { component: true } }),
       "components"
     );
+  });
+
+  test("the page that edits a setting is a page under the setting's tab", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "updates/experimental": { common: ["dsa_community_rules"] },
+    });
+    const found = (setting_name) =>
+      featureTabForRoute(route("admin.schema", { setting_name }));
+    const { item, tab, detail } = found("dsa_community_rules");
+
+    assert.strictEqual(`${item.id}/${tab.id}`, "updates/experimental");
+    assert.true(detail);
+    assert.strictEqual(found("unplaced_setting"), undefined);
   });
 
   test("a tab with route models owns only those pages", function (assert) {
