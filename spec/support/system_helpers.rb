@@ -74,15 +74,8 @@ module SystemHelpers
         "/session/#{user.encoded_username}/become.json?redirect=false",
       )
 
-    if WarmSystemRuntime.enabled?
-      warm_result =
-        if WarmSystemRuntime.parked?(page)
-          WarmSystemRuntime.try_warm_sign_in(page, path)
-        else
-          WarmSystemRuntime.try_soft_sign_in(page, path)
-        end
-
-      if warm_result
+    if WarmSystemRuntime.enabled? && WarmSystemRuntime.parked?(page)
+      if (warm_result = WarmSystemRuntime.try_warm_sign_in(page, path))
         status, body = warm_result
         expect(body).to eq("Signed in to #{user.username} successfully")
         expect(status).to eq(200)

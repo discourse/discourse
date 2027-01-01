@@ -112,37 +112,6 @@ module WarmSystemRuntime
     origin && raw_page.reuse_origin == origin
   end
 
-  def self.try_soft_sign_in(session, url)
-    return nil unless soft_enabled? && !parked?(session)
-
-    full_url = resolve_same_origin_url(session, url)
-    return nil unless full_url
-
-    driver = session.driver
-    return nil unless soft_eligible?(session, driver)
-
-    session.server.wait_for_pending_requests
-    return nil if session.server.error
-
-    result =
-      eval_async(
-        driver,
-        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.softSignIn(#{full_url.to_json}) : { ok: false, reason: 'no_runtime' }",
-      )
-
-    if result.is_a?(Hash) && result["ok"] == true
-      session.instance_variable_set(:@touched, true)
-      mark_parked!(session)
-      TestTelemetry.count(:warm_sign_in_hits)
-      return result["status"], result["body"]
-    end
-
-    mark_unparked!(session)
-    return nil if result.is_a?(Hash) && result["reason"] == "no_runtime"
-    TestTelemetry.count(:warm_sign_in_misses)
-    nil
-  end
-
   def self.try_soft_visit(session, visit_uri)
     return nil unless soft_enabled? && !parked?(session)
     return nil if visit_uri.to_s.include?("/become.json")
@@ -368,7 +337,7 @@ module WarmSystemRuntime
           return result
         end
 
-        if @touched
+        if WarmSystemRuntime.soft_enabled? && @touched
           raise_server_error!
           status, final_url = WarmSystemRuntime.try_soft_visit(self, visit_uri)
           if status == :adopted

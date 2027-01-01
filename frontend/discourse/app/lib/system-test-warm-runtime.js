@@ -449,6 +449,7 @@ export function installWarmSystemRuntime({
     ["XMLHttpRequest.prototype.send", () => XMLHttpRequest.prototype.send],
     ["window.Date", () => window.Date],
     ["Date.now", () => Date.now],
+    ["performance.now", () => performance.now],
     ["window.setTimeout", () => window.setTimeout],
     ["window.setInterval", () => window.setInterval],
     ["window.requestAnimationFrame", () => window.requestAnimationFrame],
@@ -798,16 +799,6 @@ export function installWarmSystemRuntime({
     }
   }
 
-  async function softSignIn(url) {
-    if (!parked) {
-      const td = await teardown({ preserveStorage: true });
-      if (!td.ok) {
-        return { ok: false, reason: td.reason || "teardown_failed" };
-      }
-    }
-    return signIn(url);
-  }
-
   async function warmVisit(url, expectedCspKey, { pushHistory = false } = {}) {
     if (!parked) {
       return { adopted: false, reason: "not_parked" };
@@ -1087,7 +1078,6 @@ export function installWarmSystemRuntime({
     setShellCsp,
     teardown,
     signIn,
-    softSignIn,
     warmVisit,
     softVisit,
   };
