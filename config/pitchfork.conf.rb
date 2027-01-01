@@ -61,7 +61,7 @@ end
 
 after_mold_fork do |server, mold|
   if mold.generation.zero?
-    Discourse.preload_rails!
+    Discourse.preload_rails! if ENV["DISCOURSE_SKIP_PRELOAD_RAILS"] != "1"
 
     supervisor = ENV["UNICORN_SUPERVISOR_PID"].to_i
 
