@@ -152,7 +152,9 @@ module Plugin
       map_dir = "#{base_output_dir}/map/plugins"
 
       entrypoints = { "main" => "assets/javascripts", "admin" => "admin/assets/javascripts" }
-      entrypoints["test"] = "test/javascripts" if Rails.env.local? && !production_build?
+      include_tests =
+        Rails.env.local? && !production_build? && ENV["DISCOURSE_CI_SKIP_TEST_ASSETS"] != "1"
+      entrypoints["test"] = "test/javascripts" if include_tests
 
       tree = {}
       entrypoints_config = {}
@@ -201,6 +203,7 @@ module Plugin
             AssetProcessor.digest,
             AssetProcessor.ember_version,
             production_build?.to_s,
+            *entrypoints_config.keys,
             plugin.name,
             frontend_config.to_json,
           ].join,
