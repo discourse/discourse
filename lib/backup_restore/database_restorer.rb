@@ -37,6 +37,7 @@ module BackupRestore
       if @db_was_changed && BackupRestore.can_rollback?
         log "Rolling back..."
         BackupRestore.move_tables_between_schemas(BACKUP_SCHEMA, MAIN_SCHEMA)
+        BackupRestore.clear_validation_caches
       else
         log "There was no need to rollback"
       end

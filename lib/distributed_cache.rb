@@ -3,6 +3,10 @@
 require "message_bus/distributed_cache"
 
 class DistributedCache < MessageBus::DistributedCache
+  BUCKET_KEY = "__local_bucket__"
+  MISSING = Object.new.freeze
+  private_constant :BUCKET_KEY, :MISSING
+
   def initialize(key, manager: nil, namespace: true)
     super(key, manager: manager, namespace: namespace, app_version: Discourse.git_version)
   end
@@ -40,12 +44,36 @@ class DistributedCache < MessageBus::DistributedCache
     end
   end
 
+  def fetch_local(key, ttl_seconds: nil)
+    key = key.to_s if Symbol === key
+
+    store = hash
+    bucket = (store[BUCKET_KEY] ||= {})
+    entry = bucket.fetch(key, MISSING)
+    if !entry.equal?(MISSING)
+      value, expires_at = entry
+      if expires_at.nil? || Process.clock_gettime(Process::CLOCK_MONOTONIC) < expires_at
+        return value
+      end
+    end
+
+    value = ActiveRecord::Base.uncached { yield }
+    expires_at = ttl_seconds ? Process.clock_gettime(Process::CLOCK_MONOTONIC) + ttl_seconds : nil
+    bucket[key] = [value, expires_at]
+    value
+  end
+
   def clear(after_commit: true)
     if after_commit && !GlobalSetting.skip_db?
       DB.after_commit { super() }
     else
       super()
     end
+  end
+
+  def clear_local!
+    @data.values.each(&:clear)
+    @data.clear
   end
 
   def clear_regex(regex)

@@ -26,4 +26,70 @@ RSpec.describe DistributedCache do
     expect(messages.size).to eq(1)
     expect(cache["key"]).to eq(nil)
   end
+
+  it "expires fetch_local entries after the monotonic TTL" do
+    now = 100.0
+    Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(now)
+
+    calls = 0
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { calls += 1 }).to eq(1)
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { calls += 1 }).to eq(1)
+
+    Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(now + 61.0)
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { calls += 1 }).to eq(2)
+  end
+
+  it "coerces symbol keys to strings in fetch_local" do
+    calls = 0
+    expect(cache.fetch_local(:k, ttl_seconds: 60.0) { calls += 1 }).to eq(1)
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { calls += 1 }).to eq(1)
+  end
+
+  it "does not overwrite a newer build when a clear happens mid-build" do
+    stale =
+      cache.fetch_local("k", ttl_seconds: 60.0) do
+        cache.clear(after_commit: false)
+        expect(cache.fetch_local("k", ttl_seconds: 60.0) { "fresh" }).to eq("fresh")
+        "stale"
+      end
+
+    expect(stale).to eq("stale")
+    expect(cache.fetch_local("k", ttl_seconds: 60.0) { "rebuilt" }).to eq("fresh")
+  end
+
+  it "clears non-namespaced caches safely via clear_local!" do
+    global_cache = described_class.new("mytest_global", namespace: false)
+    global_cache["flag"] = true
+    global_cache.fetch_local("k", ttl_seconds: 60.0) { "cached" }
+
+    global_cache.clear_local!
+
+    expect(global_cache["flag"]).to eq(nil)
+    expect(global_cache.fetch_local("k", ttl_seconds: 60.0) { "rebuilt" }).to eq("rebuilt")
+  end
+
+  it "bypasses ActiveRecord query cache when filling fetch_local" do
+    email = "cached@example.com"
+
+    ActiveRecord::Base.cache do
+      expect(ScreenedEmail.exists?(email:)).to eq(false)
+      DB.exec(
+        "INSERT INTO screened_emails (email, action_type, created_at, updated_at) VALUES (:email, :action, NOW(), NOW())",
+        email:,
+        action: ScreenedEmail.actions[:block],
+      )
+
+      result = cache.fetch_local("exists", ttl_seconds: 60.0) { ScreenedEmail.exists?(email:) }
+      expect(result).to eq(true)
+    end
+  end
+
+  it "returns plain values when mixing ttl_seconds and non-ttl fetch_local reads on the same key" do
+    expect(cache.fetch_local("mixed", ttl_seconds: 60.0) { "cached" }).to eq("cached")
+    expect(cache.fetch_local("mixed") { "rebuilt" }).to eq("cached")
+
+    cache.clear_local!
+    expect(cache.fetch_local("mixed") { "permanent" }).to eq("permanent")
+    expect(cache.fetch_local("mixed", ttl_seconds: 60.0) { "rebuilt" }).to eq("permanent")
+  end
 end

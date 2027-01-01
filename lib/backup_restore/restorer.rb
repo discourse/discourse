@@ -62,6 +62,7 @@ module BackupRestore
 
       reload_site_settings
       run_seed_fu
+      clear_validation_caches
 
       @system.disable_readonly_mode
 
@@ -151,6 +152,11 @@ module BackupRestore
       log "Clearing category cache..."
       Category.reset_topic_ids_cache
       Category.clear_subcategory_ids
+    end
+
+    def clear_validation_caches
+      log "Clearing validation caches..."
+      BackupRestore.clear_validation_caches
     end
 
     def clear_emoji_cache

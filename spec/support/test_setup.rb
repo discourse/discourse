@@ -15,9 +15,12 @@ module TestSetup
     UserActionManager.disable
     NotificationEmailer.disable
     SiteIconManager.disable
-    WordWatcher.disable_cache
+    WordWatcher.enable_cache
+    WordWatcher.clear_local_cache!
     UpcomingChanges.clear_caches!
     EmbeddableHost.clear_cache!
+    ScreenedIpAddress.clear_local_cache!
+    ScreenedEmail.clear_local_cache!
 
     previous_default_theme_id = SiteSetting.default_theme_id
     previous_hostname = SiteSetting.force_hostname

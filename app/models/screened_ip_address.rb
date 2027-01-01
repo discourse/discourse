@@ -9,8 +9,14 @@ class ScreenedIpAddress < ActiveRecord::Base
 
   default_action :block
 
+  ENTRIES_CACHE_KEY = "action_types"
+  ENTRIES_CACHE_TTL_SECONDS = 60.0
+  private_constant :ENTRIES_CACHE_KEY, :ENTRIES_CACHE_TTL_SECONDS
+
   validates :ip_address, ip_address_format: true, presence: true
   after_validation :check_for_match, if: :will_save_change_to_ip_address?
+  after_destroy :clear_cache
+  after_save :clear_cache, if: -> { previously_new_record? || saved_change_to_action_type? }
 
   ROLLED_UP_BLOCKS = [
     # IPv4
@@ -71,7 +77,34 @@ class ScreenedIpAddress < ActiveRecord::Base
     ip_address.try(:to_cidr_s)
   end
 
+  def self.entries_cache
+    @entries_cache ||= DistributedCache.new("screened_ip_addresses")
+  end
+  private_class_method :entries_cache
+
+  def self.present_action_types
+    entries_cache.fetch_local(ENTRIES_CACHE_KEY, ttl_seconds: ENTRIES_CACHE_TTL_SECONDS) do
+      distinct.pluck(:action_type).to_set.freeze
+    end
+  end
+  private_class_method :present_action_types
+
+  def self.has_action_type?(action_type)
+    present_action_types.include?(action_type)
+  end
+  private_class_method :has_action_type?
+
+  def self.clear_cache!
+    entries_cache.clear
+  end
+
+  def self.clear_local_cache!
+    @entries_cache&.clear_local!
+  end
+
   def self.match_for_ip_address(ip_address)
+    return nil if present_action_types.empty?
+
     # The <<= operator on inet columns means "is contained within or equal to".
     #
     # Read more about PostgreSQL's inet data type here:
@@ -91,6 +124,8 @@ class ScreenedIpAddress < ActiveRecord::Base
   end
 
   def self.exists_for_ip_address_and_action?(ip_address, action_type, opts = {})
+    return false if !has_action_type?(action_type)
+
     b = match_for_ip_address(ip_address)
     found = !!b && b.action_type == action_type
     b.record_match! if found && opts[:record_match] != false
@@ -103,7 +138,7 @@ class ScreenedIpAddress < ActiveRecord::Base
     # `log_on_user` promotes accounts with a configured developer email to admin,
     # so they must pass the allowlist before that promotion happens.
     return false if !user.admin? && !Developer.configured_email?(user.email)
-    return false if ScreenedIpAddress.where(action_type: actions[:allow_admin]).count == 0
+    return false if !has_action_type?(actions[:allow_admin])
     return true if ip_address.nil?
     !exists_for_ip_address_and_action?(ip_address, actions[:allow_admin], record_match: false)
   end
@@ -160,8 +195,15 @@ class ScreenedIpAddress < ActiveRecord::Base
 
           StaffActionLogger.new(current_user).log_roll_up(subnet, old_ips.map(&:ip_address))
           old_ips.delete_all
+          clear_cache!
         end
     end
+  end
+
+  private
+
+  def clear_cache
+    self.class.clear_cache!
   end
 end
 
