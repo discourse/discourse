@@ -14,6 +14,7 @@ class QunitRunner
   DEFAULT_BROWSER_INACTIVITY_TIMEOUT = 30
   # the filter ends up in the test page URL; the dev server rejects query strings over 10KB
   MAX_FILE_PATH_FILTER_LENGTH = 8 * 1024
+  PLUGIN_PARTITION_MAX_FILES = 70
   TEST_FILE_GLOB = "*-test.{js,gjs,ts,gts}"
 
   def initialize(args)
@@ -33,6 +34,7 @@ class QunitRunner
     @qunit_path = nil
     @rails_env = ENV["QUNIT_RAILS_ENV"] || "test"
     @plugin_targets = []
+    @plugin_test_file_counts = {}
 
     @headless = true
     @browser_watchdog = boolean_env("QUNIT_BROWSER_WATCHDOG", default: true)
@@ -191,12 +193,14 @@ class QunitRunner
       @plugin_targets = resolved_target.split(",").map(&:strip)
       puts "Running tests for #{@plugin_targets.join(", ")}" if @verbose
     elsif resolved_target == "plugins"
-      @plugin_targets = find_all_plugins_with_tests
+      plugins_with_counts = find_all_plugins_with_test_counts
+      @plugin_test_file_counts = plugins_with_counts.to_h
+      @plugin_targets = plugins_with_counts.map(&:first)
       puts "Discovered #{@plugin_targets.length} plugins with tests" if @verbose
     end
   end
 
-  def find_all_plugins_with_tests
+  def find_all_plugins_with_test_counts
     plugins_dir = File.expand_path("../plugins", __dir__)
     return [] unless Dir.exist?(plugins_dir)
 
@@ -214,7 +218,7 @@ class QunitRunner
         [plugin_dir_name, test_file_count] if test_file_count.positive?
       end
       .sort_by { |plugin, test_file_count| [-test_file_count, plugin] }
-      .map { |plugin, _| resolve_plugin_namespace(plugin) }
+      .map { |plugin, test_file_count| [resolve_plugin_namespace(plugin), test_file_count] }
   end
 
   def expand_directory_paths!
@@ -288,7 +292,12 @@ class QunitRunner
     env["LOAD_PLUGINS"] = should_load_plugins? ? "1" : "0"
     env["UNICORN_PORT"] = @rails_port.to_s
     env["TESTEM_DEFAULT_BROWSER"] = browser
-    env["PLUGIN_TARGETS"] = @plugin_targets.join(",") if @plugin_targets.any?
+    if @plugin_targets.any?
+      env["PLUGIN_TARGETS"] = plugin_targets_env
+      env["QUNIT_PARALLEL"] = @parallel.to_s if present_string(@parallel)
+    elsif ENV.key?("PLUGIN_TARGETS")
+      env["PLUGIN_TARGETS"] = nil
+    end
     env["QUNIT_HEADLESS"] = "0" if !@headless
     env["QUNIT_BROWSER_WATCHDOG"] = @browser_watchdog ? "1" : "0"
     env["QUNIT_BROWSER_START_TIMEOUT"] = @browser_start_timeout.to_s
@@ -643,6 +652,37 @@ class QunitRunner
 
   def should_load_plugins?
     resolved_target != "core"
+  end
+
+  def parallel_workers
+    @parallel.to_i
+  end
+
+  def should_partition_plugins?
+    resolved_target == "plugins" && parallel_workers > 1 && @filter.nil? && @module.nil? &&
+      @paths.empty?
+  end
+
+  def plugin_targets_env
+    return @plugin_targets.join(",") unless should_partition_plugins?
+
+    @plugin_targets
+      .map do |plugin|
+        file_count = @plugin_test_file_counts[plugin].to_i
+        partitions =
+          if file_count > PLUGIN_PARTITION_MAX_FILES
+            [(file_count / PLUGIN_PARTITION_MAX_FILES.to_f).ceil, parallel_workers].min
+          else
+            1
+          end
+
+        [plugin, partitions, file_count.to_f / partitions, file_count]
+      end
+      .sort_by do |plugin, _, files_per_partition, file_count|
+        [-files_per_partition, -file_count, plugin]
+      end
+      .map { |plugin, partitions, _, _| partitions > 1 ? "#{plugin}:#{partitions}" : plugin }
+      .join(",")
   end
 
   def target_from_paths(paths)
