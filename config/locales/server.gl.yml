@@ -1353,13 +1353,11 @@ gl:
     enable_escaped_fragments: "Ir á API Ajax-Crawling de Google se non se detecta ningún rastrexador web. Véxase <a href='https://developers.google.com/webmasters/ajax-crawling/docs/learn-more' target='_blank'>https://developers.google.com/webmasters/ajax-crawling/docs/learn-more</a>"
     cors_origins: "Orixes permitidas para as solicitudes de orixe cruzada (CORS). Cada orixe debe incluír http:// ou https://. A variábel env DISCOURSE_ENABLE_CORS débese estabelecer como verdadeira para activar CORS."
     blocked_ip_blocks: "Unha listaxe de bloques IP privados que Discourse nunca debería rastrexar"
-    allowed_internal_hosts: "Unha listaxe de servidores internos que Discourse pode rastrexar de forma segura para as oneboxing e outros fins"
     allowed_onebox_iframes: "Unha listase de dominios iframe src que se permiten a través de incorporación Onebox. \"*\" permitirá todos os motores Onebox predeterminados."
     allowed_crawler_user_agents: "Axentes de usuario de rastreadores web aos que se lles debería permitir o acceso ao sitio. AVISO! AO CONFIGURAR ISTO, VETARÁ TODOS OS RASTREXADORES NON LISTADOS AQUÍ!"
     blocked_crawler_user_agents: "Palabra única insensíbel a maiúsculas e minúsculas na cadea de axente de usuario que identifica rastrexadores web que non deberían ter permitido o acceso ao sitio. Non se lle aplica se está definida a listaxe de permitidos."
     content_security_policy_frame_ancestors: "Restrinxir quen pode incorporar este sitio en iframes mediante CSP. O control de servidores permitidos en <a href='%{base_path}/admin/customize/embedding'>Incorporación</a>"
     invalidate_inactive_admin_email_after_days: "As contas administrativas que non visiten o sitio neste número de días terán que volver validar o seu enderezo electrónico antes de iniciar sesión. Estabelecer en 0 para desactivalo."
-    share_links: "Determinar que elementos aparecen no cadro de compartir e en que orde."
     site_contact_username: "Nome de usuario do membro do equipo desde onde se enviarán todas as mensaxes automáticas. Se se deixa en branco, utilizarase a conta predeterminada do sistema."
     send_welcome_message: "Enviarlles aos usuarios novos unha mensaxe de benvida cunha guía de comezo rápido."
     send_tl1_welcome_message: "Enviarlles aos usuarios novos con nivel de confianza 1 unha mensaxe de benvida."
@@ -1720,8 +1718,6 @@ gl:
     push_notifications_icon: "A icona da insignia aparece na esquina da notificación. Recoméndase un PNG monocromático de 96x96 con transparencia."
     base_font: "Tipo de letra base para empregar na maioría dos textos do sitio. Os temas poden sobrescribilo a través da propiedade personalizada CSS «--font-family»."
     heading_font: "Tipo de letra para usar nos títulos do sitio. Os temas poden sobrescribilo a través da propiedade personalizada CSS «--heading-font-family»."
-    share_quote_buttons: "Determinar que elementos aparecen no trebello de compartir cota e a súa orde."
-    share_quote_visibility: "Determine cando amosar os botóns de compartir cota: nunca, só para usuarios anónimos ou para todos os usuarios. "
     errors:
       invalid_email: "Enderezo electrónico non válido."
       invalid_username: "Non hai un usuario con este nome."
@@ -2251,10 +2247,6 @@ gl:
     email_reject_screened_email:
       title: "Correo electrónico de rexeitamento. Correo bloqueado"
       subject_template: "[%{email_prefix}] Problema de correo electrónico -- Correo electrónico bloqueado"
-      text_body_template: |
-        Sentímolo, mais o seu correo electrónico enviado a %{destination} (co título %{former_title}) non funcionou.
-
-        A súa resposta foi enviada desde un enderezo electrónico que está bloqueado. Probe a facer o envío desde outro enderezo ou [contacte cun membro do equipo](%{base_url}/about).
     email_reject_not_allowed_email:
       title: "Correo electrónico de rexeitamento por ser un correo non permitido"
       text_body_template: |
@@ -3343,6 +3335,9 @@ gl:
         one: "A etiqueta que seleccionou non pode ser utilizada"
         other: "Ningunha das etiquetas que seleccionou pode ser utilizada"
       has_synonyms: '"%{tag_name}" non se pode utilizar porque ten sinónimos.'
+    required_tags_from_group_without_names:
+      one: "Debe incluír polo menos %{count} etiqueta en %{tag_group_name}."
+      other: "Debe incluír polo menos %{count} etiquetas en %{tag_group_name}."
     invalid_target_tag: "non pode ser o sinónimo dun sinónimo"
     synonyms_exist: "non está permitido mentres existan sinónimos"
   rss_by_tag: "Temas etiquetados %{tag}"

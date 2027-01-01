@@ -50,7 +50,13 @@ fr:
         add_all: "Ajouter tous les sujets"
         later: "Organiser plus tard"
       simple_mode:
-        label: "Simplifier la liste des sujets, utiliser des avatars plus petits dans les publications et réduire les commentaires par défaut."
+        label: "Simplifier la liste des sujets, masquer l'avatar de la première publication et réduire les commentaires par défaut."
+        created_by: "%{editor} a créé ceci"
+        edited_by: "%{editor} a modifié ceci"
+        more_editors: "+%{count} autres"
+        more_editors_aria:
+          one: "Afficher %{count} autre éditeur"
+          other: "Afficher %{count} autres éditeurs"
         show_comments:
           one: "Afficher %{count} commentaire"
           other: "Afficher %{count} commentaires"
@@ -185,6 +191,8 @@ fr:
               other: "%{count} sujets ajoutés à « %{section} »."
             dismiss: "Rejeter"
       sidebar:
+        index: "Index"
+        index_label: "Index de la documentation"
         empty: "Pas encore de liens dans la barre latérale"
         filter:
           no_results:

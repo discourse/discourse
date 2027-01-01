@@ -286,6 +286,12 @@ et:
           participant_posts:
             one: "%{count} postitus"
             other: "%{count} postitust"
+          summary_posts:
+            one: "%{formatted_number} postitus"
+            other: "%{formatted_number} postitust"
+          summary_topics:
+            one: "%{formatted_number} teema"
+            other: "%{formatted_number} teemat"
         hierarchy:
           topics_count:
             one: "%{count} teema"

@@ -241,3 +241,10 @@ sq:
   category:
     cannot_delete:
       has_chat_channels: "Kjo kategori nuk mund të fshihet sepse ka kanale bisede."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Dërgoi një kanal mesazhi."
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Dërgoi një kanal mesazhi."

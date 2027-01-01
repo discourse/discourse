@@ -11,6 +11,8 @@ te:
       group_everyone: "అందరూ"
       reassign:
         title: "సవరించండి"
+      command_center:
+        group_subtitle: "సమూహం"
       assign_modal:
         optional_label: "(ఐచ్ఛికం)"
         status_label: స్థితి

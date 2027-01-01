@@ -18,6 +18,7 @@ vi:
         destination: "Điểm đến"
         position: "Vị trí"
       simple_mode:
+        more_editors: "+%{count} khác"
         updated: "Cập nhật"
       category_settings:
         sidebar_structure_editor:

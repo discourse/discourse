@@ -26,6 +26,7 @@ gl:
           custom: Personalizado
         themes: Temas
         theme_name: Nome do tema
+        theme_description: Descrición
         edit: Editar
         preview: Visualizar
         import: Importar

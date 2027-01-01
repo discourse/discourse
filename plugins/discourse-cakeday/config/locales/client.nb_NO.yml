@@ -11,6 +11,8 @@ nb_NO:
         user_title: "I dag er det din geburtsdag!"
         title: "I dag er det min geburtsdag!"
         label: "Fødselsdato"
+        month: "Den siste måneden"
+        day: "Dag"
       anniversary:
         user_title: "I dag er det jubileum for når du tok del i gemenskapen!"
         title: "I dag er det jubileum for når du tok del i denne gemenskapen!"

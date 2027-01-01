@@ -295,3 +295,10 @@ hu:
   category:
     cannot_delete:
       has_chat_channels: "Ezt a kategóriát nem lehet törölni, mert csevegőcsatornái vannak."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Csevegőüzenet küldése"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Csevegőüzenet küldése"

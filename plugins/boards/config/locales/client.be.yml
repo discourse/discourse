@@ -15,6 +15,9 @@ be:
         name: "Імя"
         tag_names: "Цэтлікі"
         category_ids: "катэгорыі"
+      move_card_to_column:
+        source_type_topic: "Тэма"
+        topic_id: "Ідэнтыфікатар тэмы"
     boards:
       status:
         all: "Усе"

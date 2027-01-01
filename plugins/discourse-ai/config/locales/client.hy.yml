@@ -288,6 +288,12 @@ hy:
           participant_posts:
             one: "%{count} գրառում"
             other: "%{count} գրառում"
+          summary_posts:
+            one: "%{formatted_number} գրառում"
+            other: "%{formatted_number} գրառում"
+          summary_topics:
+            one: "%{formatted_number} թեմա"
+            other: "%{formatted_number} թեմա"
         hierarchy:
           topics_count:
             one: "%{count} թեմա"

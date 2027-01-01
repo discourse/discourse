@@ -364,6 +364,12 @@ ug:
           participant_posts:
             one: "%{count} يازما"
             other: "%{count} يازما"
+          summary_posts:
+            one: "%{formatted_number} يازما"
+            other: "%{formatted_number} يازما"
+          summary_topics:
+            one: "%{formatted_number} تېما"
+            other: "%{formatted_number} تېما"
         hierarchy:
           topics_count:
             one: "%{count} تېما"

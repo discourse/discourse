@@ -17,6 +17,9 @@ hu:
         slug: "URL slug"
         tag_names: "Címkék"
         category_ids: "Kategóriák"
+      move_card_to_column:
+        source_type_topic: "Téma"
+        topic_id: "Témaazonosító"
     boards:
       status:
         all: "Összes"
@@ -26,6 +29,10 @@ hu:
         remove_card: "Eltávolítás"
         new_topic: "Új téma..."
         title: "Cím"
+        attachments:
+          title: "Mellékletek"
+          browse: "Fájlok kiválasztása"
+          remove: "%{filename} eltávolítás"
         tags: "Címkék"
         assigned_to: "Hozzárendelve"
         view_topic: "Téma megtekintése"

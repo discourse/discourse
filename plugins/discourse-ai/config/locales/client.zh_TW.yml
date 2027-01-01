@@ -1098,6 +1098,11 @@ zh_TW:
             other: "%{count} 篇貼文"
           participant_reactions:
             other: "%{count} 個反應"
+          sentiment: "情緒"
+          summary_posts:
+            other: "%{formatted_number} 篇貼文"
+          summary_topics:
+            other: "%{formatted_number} 個主題"
         hierarchy:
           topics_count:
             other: "%{count} 個話題"
@@ -1682,6 +1687,8 @@ zh_TW:
           related_discussions: "相關主題"
       user_preferences:
         empty: "目前沒有相關設置"
+      command_center:
+        group: "AI"
     review:
       statuses:
         approved_tool_action:

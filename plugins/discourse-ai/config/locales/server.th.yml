@@ -9,6 +9,9 @@ th:
     overall_sentiment:
       yaxis: "วันที่"
   discourse_ai:
+    tools:
+      catalog_names:
+        search: "ค้นหา"
     ai_bot:
       navigation:
         users:
@@ -31,6 +34,9 @@ th:
           closed: "ปิด"
           active: "ใช้งานอยู่"
           deleted: "ลบ"
+        pin_states:
+          unpinned: "เลิกปักหมุดแล้ว"
+          pinned: "ปักหมุดแล้ว"
         solution_post: "โพสต์ #%{number}"
         duration_label: "ช่วงเวลา:"
         user_duration:

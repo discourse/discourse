@@ -261,7 +261,10 @@ ar:
         create_category: "إنشاء فئة"
         delete_category: "احذف الفئة"
         edit_category: "حدِّث الفئة"
+        upload_file: "تحميل ملف"
         list_categories: "إدراج الفئات"
+        read: "قراءة الموضوع"
+        search: "البحث"
         list_tags: "إدراج الوسوم"
       presets:
         browse_web_jina:
@@ -412,6 +415,10 @@ ar:
           closed: "مغلق"
           active: "نشط"
           deleted: "تم الحذف"
+        pin_states:
+          unpinned: "غير مثبَّت"
+          pinned: "مثبَّت"
+          pinned_globally: "مثبَّت بشكلٍ عام"
         solution_post: "المنشور #%{number}"
         duration_label: "المدة:"
         user_duration:
@@ -633,6 +640,7 @@ ar:
         categories: "إدراج الفئات"
         flag_post: "الإبلاغ عن المنشور"
         close_topic: "إغلاق الموضوع"
+        discourse_create_topic: "إنشاء موضوع"
         suspend_user: "تعليق المستخدم"
         silence_user: "كتم المستخدم"
         unlist_topic: "إزالة الموضوع من القائمة"
@@ -651,6 +659,7 @@ ar:
         perform_reviewable_action: "إجراءات قائمة انتظار المراجعة"
         add_reviewable_note: "إضافة ملاحظة إلى قائمة انتظار المراجعة"
         assign: "تعيين موضوع"
+        discourse_upload_file: "تحميل ملف"
         mark_as_solved: "وضع علامة \"تم الحل\""
         search: "البحث"
         tags: "إدراج الوسوم"
@@ -664,6 +673,7 @@ ar:
         schema: "البحث عن مخطط قاعدة البيانات"
         search_settings: "جارٍ البحث في إعدادات الموقع"
         read_site_setting: "قراءة إعداد الموقع"
+        discourse_create_user: "إنشاء مستخدم"
         change_site_setting: "تغيير إعداد الموقع"
         dall_e: "إنشاء صورة"
         search_meta_discourse: "البحث في Meta Discourse"

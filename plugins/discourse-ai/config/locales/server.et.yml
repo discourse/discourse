@@ -12,6 +12,8 @@ et:
       title: "😐 Neutraalne"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Otsi"
       presets:
         image_generation_custom:
           name: "Individuaalne"
@@ -36,6 +38,9 @@ et:
           open: "Ava"
           closed: "Suletud"
           active: "Aktiivne"
+        pin_states:
+          unpinned: "Esiletõstmine eemaldatud"
+          pinned: "Esiletõstetud"
         solution_post: "Post nr%{number}"
         user_duration:
           one: "%{count} päev"

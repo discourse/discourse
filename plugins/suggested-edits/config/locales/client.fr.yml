@@ -1,0 +1,151 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fr:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            suggested_edits:
+              suggest_edits: "Suggérer des modifications sur les publications (lister, afficher, créer, mettre à jour, retirer)."
+      site_settings:
+        categories:
+          suggested_edits: "Modifications suggérées"
+  js:
+    suggested_edits:
+      suggest_edit_title: "Suggérer une modification de cette publication"
+      composer:
+        action_title: "Suggestion d'une modification"
+        save_label: "Envoyer la suggestion"
+        no_changes: "Aucune modification n'a été apportée à la publication."
+        add_reason: "Ajouter une raison"
+        edit_reason: "Modifier la raison"
+        done_editing_reason: "Terminer la modification de la raison"
+        reason_placeholder: "Pourquoi suggérez-vous cette modification ?"
+      modal:
+        review_title: "Examiner la modification suggérée"
+      review:
+        change_label: "Modification %{number}"
+        previous: "Suggestion précédente"
+        next: "Suggestion suivante"
+        view_mode: "Affichage des modifications"
+        view_full_post: "Publication complète"
+        view_inline: "En ligne"
+        view_side_by_side: "Côte à côte"
+        view_source: "Source"
+        full_post:
+          added: "Ajouté"
+          added_excerpt: "Ajouté : %{excerpt}"
+          changed: "Modifié"
+          changed_excerpt: "Modifié : %{excerpt}"
+          removed: "Supprimé"
+          removed_excerpt: "Supprimé : %{excerpt}"
+          changes_label: "Modifications dans cette publication"
+          post_label: "Publication avec les modifications suggérées"
+          stepper_label: "Modification sélectionnée"
+          position: "Modification %{number} sur %{total}"
+          item_name: "Modification %{number} sur %{total} : %{label} (%{status})"
+          status:
+            accepted: "Acceptée"
+            edited: "Modifiée et acceptée"
+            mixed: "Partiellement acceptée"
+            rejected: "Rejeté"
+            undecided: "Non décidée"
+          previous: "Modification précédente"
+          next: "Modification suivante"
+          show_item: "Afficher cette modification dans la publication"
+          return_to_item: "Revenir à la modification %{number}"
+          decided:
+            accepted: "Modification %{number} acceptée."
+            rejected: "Modification %{number} refusée."
+            undecided: "La modification %{number} est de nouveau en attente de décision."
+            all_accepted:
+              one: "%{count} modification acceptée."
+              other: "%{count} modifications acceptées."
+          back_to_change: "Retour à la modification %{number}."
+          now_on: "Modification %{number} sur %{total} : %{label}"
+          undo: "Annuler"
+          undone: "Annulé."
+          complete: "Examen terminé"
+          complete_counts: "%{accepted} accepté · %{rejected} refusé"
+          nothing_to_apply: "Rien ne sera appliqué. Ignorez la suggestion pour la fermer."
+          look_through: "Parcourir les modifications"
+          back_to_finished: "Retour à la publication finalisée"
+          editing: "Modification du changement %{number}"
+          edit_part: "Nouveau texte, partie %{part} sur %{total}"
+          save_edit: "Enregistrer et accepter"
+          leave_edit_confirm: "Quitter cette modification ? Ce que vous avez saisi sera perdu."
+          keep_editing: "Continuer à rédiger"
+          discard_edit: "Abandonner ma modification"
+        preview:
+          source_fallback: "Aperçu du rendu indisponible. Source affichée."
+          no_visible_change: "Aucune différence visible. Source affichée."
+          retry: "Réessayer"
+          unavailable:
+            post_changed: "L'aperçu du rendu n'est pas disponible, car la publication a été modifiée après la création de cette suggestion. Examinez les modifications de la source ci-dessous."
+            unsupported_post: "Les suggestions ne peuvent pas être appliquées aux publications dans ce format, celle-ci peut donc uniquement être ignorée."
+            too_complex: "Cette suggestion modifie une trop grande partie de la publication pour afficher un aperçu. Examinez les modifications de la source ci-dessous."
+            not_pending: "L'aperçu du rendu n'est pas disponible, car cette suggestion n'est plus en attente."
+            rate_limited: "Trop d'aperçus ont été chargés récemment. Patientez une minute avant de réessayer, ou examinez les modifications de la source ci-dessous."
+            error: "Impossible de charger l'aperçu. Examinez les modifications de la source ci-dessous."
+        revised: "Cette suggestion a été révisée : ses modifications ont donc été rechargées et toutes les décisions ont été effacées."
+        resolved:
+          applied: "Cette suggestion a déjà été appliquée, elle ne peut donc plus être examinée."
+          dismissed: "Cette suggestion a été ignorée, elle ne peut donc plus être examinée."
+          withdrawn: "Cette suggestion a été retirée par son auteur, elle ne peut donc plus être examinée."
+        reason: "Motif d'attribution"
+        accept: "Accepter"
+        reject: "Rejeter"
+        edit: "Modifier"
+        edit_label: "Nouveau texte pour la modification %{number}"
+        save_edit: "Enregistrer"
+        cancel_edit: "Annuler"
+        edited: "Modifié"
+        apply: "Appliquer les modifications"
+        apply_changes:
+          one: "Appliquer %{count} modification"
+          other: "Appliquer %{count} modifications"
+        apply_undecided_MF: "{applied, plural, one {Appliquer # modification} other {Appliquer # modifications}} et ignorer {undecided, plural, one {celle} other {les #}} sur lesquelles vous n'avez pas encore décidé ?"
+        remaining:
+          one: "%{count} restant"
+          other: "%{count} restants"
+        next_undecided: "Aller à la prochaine modification non décidée"
+        more_actions: "Plus d'actions"
+        accept_all: "Tout accepter"
+        accept_remaining: "Accepter le reste"
+        discard: "Rejeter la suggestion"
+        discard_confirm: "Rejeter cette suggestion ? Aucune de ses modifications ne sera appliquée."
+        keep_reviewing: "Continuer l'examen"
+        leave: "Quitter l'examen"
+        leave_confirm: "Vos décisions n'ont pas encore été appliquées. Si vous quittez maintenant, elles seront perdues."
+        expand_context: "Développer"
+        collapse_context: "Réduire"
+        expand_above: "Développer au-dessus"
+        expand_below: "Développer en dessous"
+        no_suggestions: "Il n'y a aucune modification suggérée à examiner."
+        needs_other_reviewer: "Vous ne pouvez plus modifier cette publication : quelqu'un d'autre doit donc approuver votre propre suggestion."
+        read_only: "Vous ne pouvez pas modifier cette publication pour le moment : vous pouvez seulement rejeter cette suggestion. La publication est peut-être verrouillée, ou son sujet archivé."
+        stale_warning: "Cette publication a été modifiée depuis que cette suggestion a été faite. Les modifications risquent de ne plus s'appliquer correctement."
+        applied_success: "Modification suggérée appliquée."
+        discarded_success: "Modification suggérée rejetée."
+      banner:
+        pending_review:
+          one: "%{count} modification suggérée"
+          other: "%{count} modifications suggérées"
+        review: "À examiner"
+        own_pending: "Vous avez une modification suggérée en attente"
+        edit: "Modifier"
+        withdraw: "Retirer"
+        withdraw_confirm: "Voulez-vous vraiment retirer votre suggestion de modification ?"
+      toast:
+        created: "Modification suggérée !"
+        updated: "Suggestion mise à jour !"
+        withdrawn: "Suggestion retirée."
+      badge:
+        title:
+          one: "%{count} modification suggérée"
+          other: "%{count} modifications suggérées"

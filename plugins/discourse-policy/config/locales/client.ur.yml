@@ -14,6 +14,9 @@ ur:
           label: گروپس
         version:
           label: ورژن
+        reminder:
+          daily: روزانہ
+          weekly: ہفتہ وار
         accept:
           label: منظور
         revoke:

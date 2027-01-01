@@ -122,6 +122,7 @@ bs_BA:
       search:
         short_title: Pretraži
         no_results: "No results found"
+        sort_label: "Sortiraj po"
         sort:
           relevance: "Bitnost"
           latest: "Zadnje"

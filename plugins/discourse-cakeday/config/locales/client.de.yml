@@ -11,6 +11,8 @@ de:
         user_title: "Heute ist dein Geburtstag!"
         title: "Heute ist mein Geburtstag!"
         label: "Geburtstag"
+        month: "Monat"
+        day: "Tag"
       anniversary:
         user_title: "Heute ist der Jahrestag deiner Registrierung!"
         title: "Heute ist der Jahrestag meiner Registrierung!"

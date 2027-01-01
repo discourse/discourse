@@ -136,6 +136,7 @@ pl_PL:
       accepted_answer_post_number: "wpis %{post_number}"
       accepted_notification: "<p><span>%{username}</span> %{description}</p>"
       topic_status_filter:
+        label: "Filtruj według statusu rozwiązania"
         all: "wszystkie"
         solved: "rozwiązano"
         unsolved: "nierozwiązano"

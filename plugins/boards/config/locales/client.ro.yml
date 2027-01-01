@@ -16,6 +16,10 @@ ro:
         name: "Nume"
         tag_names: "Etichete"
         category_ids: "Categorii"
+      move_card_to_column:
+        column_id: "Coloana"
+        source_type_topic: "Subiect"
+        topic_id: "ID subiect"
     boards:
       status:
         all: "Toate"
@@ -24,6 +28,9 @@ ro:
         remove_card: "Elimină"
         new_topic: "Subiect nou..."
         title: "Titlu"
+        attachments:
+          browse: "Alege fișiere"
+          remove: "Înlătură %{filename}"
         tags: "Etichete"
         assigned_to: "Atribuit la"
         topic_reply_count:

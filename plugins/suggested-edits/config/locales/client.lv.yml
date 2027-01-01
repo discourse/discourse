@@ -1,0 +1,31 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+lv:
+  js:
+    suggested_edits:
+      review:
+        full_post:
+          added: "Pievienots"
+          removed: "Noņemts"
+          status:
+            rejected: "Noraidīts"
+          undo: "Atsaukt"
+        reason: "Iemesls"
+        accept: "Apstiprināt"
+        reject: "Noraidīt"
+        edit: "Labot"
+        save_edit: "Saglabāt"
+        cancel_edit: "Atcelt"
+        remaining:
+          zero: "palikuši %{count}"
+          one: "palicis %{count}"
+          other: "palicis %{count}"
+        expand_context: "Paplašināt"
+        collapse_context: "Sakļaut"
+      banner:
+        review: "Pārskats"
+        edit: "Labot"

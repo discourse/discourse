@@ -174,7 +174,10 @@ fi:
     tools:
       custom_name: "%{name} (mukautettu)"
       catalog_names:
+        upload_file: "Lataa tiedosto"
         list_categories: "Listaa alueet"
+        read: "Lue ketju"
+        search: "Haku"
         list_tags: "Listaa tunnisteet"
       presets:
         browse_web_jina:
@@ -249,6 +252,10 @@ fi:
           closed: "Suljettu"
           active: "Aktiivinen"
           deleted: "Poistettu"
+        pin_states:
+          unpinned: "Kiinnitys poistettu"
+          pinned: "Kiinnitetty"
+          pinned_globally: "Kiinnitetty yleisesti"
         solution_post: "%{number}. Viesti"
         duration_label: "Kesto:"
         user_duration:
@@ -411,6 +418,7 @@ fi:
         flag_post: "Liputa viesti"
         suspend_user: "Jäädytä käyttäjä"
         silence_user: "Hiljennä käyttäjä"
+        discourse_upload_file: "Lataa tiedosto"
         search: "Hae"
         tags: "Listaa tunnisteet"
         time: "Aika"
@@ -421,6 +429,7 @@ fi:
         setting_context: "Etsi sivustoasetuksen konteksti"
         schema: "Etsi tietokantaskeema"
         search_settings: "Haetaan sivustoasetuksia"
+        discourse_create_user: "Luo käyttäjä"
         dall_e: "Luo kuva"
         search_meta_discourse: "Haku Metasta Discoursessa"
         javascript_evaluator: "Arvioi JavaScript"

@@ -51,6 +51,8 @@ pl_PL:
       few: "%{count} głosy nie mogły zostać przeniesione, ponieważ użytkownicy zagłosowali już w innym temacie."
       many: "%{count} głosów nie mogło zostać przeniesionych, ponieważ użytkownicy zagłosowali już w innym temacie."
       other: "%{count} głosów nie mogło zostać przeniesionych, ponieważ użytkownicy zagłosowali już w innym temacie."
+    errors:
+      unable_to_change_vote: "Nie można zmienić głosu"
     filter:
       description:
         topic_votes_min: "Minimalna liczba głosów w temacie"
@@ -78,3 +80,14 @@ pl_PL:
     oauth:
       scopes:
         discourse_topic_voting_write: "Głosuj na tematy"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_topic_vote: "Ustaw głosowanie na temat"
+    ai_bot:
+      tool_summary:
+        discourse_topic_voting_vote_set: "Ustaw głosowanie na temat"
+      tool_help:
+        discourse_topic_voting_vote_set: "Oddaj lub usuń swój głos w temacie podlegającym głosowaniu"
+      tool_description:
+        discourse_topic_voting_vote_set: "Zaktualizowany głos w temacie %{topic_id} (głosy: %{voted})"

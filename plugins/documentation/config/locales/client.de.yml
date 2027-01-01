@@ -50,7 +50,13 @@ de:
         add_all: "Alle Themen hinzufügen"
         later: "Später organisieren"
       simple_mode:
-        label: "Vereinfache die Themenliste, verwende kleinere Avatare in Beiträgen und klappe Kommentare standardmäßig zu."
+        label: "Vereinfache die Themenliste, blende den Avatar des ersten Beitrags aus und klappe Kommentare standardmäßig zu."
+        created_by: "%{editor} hat dies erstellt"
+        edited_by: "%{editor} hat dies bearbeitet"
+        more_editors: "+%{count} weitere"
+        more_editors_aria:
+          one: "%{count} weiteren Bearbeiter anzeigen"
+          other: "%{count} weitere Bearbeiter anzeigen"
         show_comments:
           one: "%{count} Kommentar anzeigen"
           other: "%{count} Kommentare anzeigen"
@@ -185,6 +191,8 @@ de:
               other: "%{count} Themen zum Abschnitt „%{section}“ hinzugefügt."
             dismiss: "Schließen"
       sidebar:
+        index: "Index"
+        index_label: "Dokumentationsindex"
         empty: "Noch keine Links in der Seitenleiste"
         filter:
           no_results:

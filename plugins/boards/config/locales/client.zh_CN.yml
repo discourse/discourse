@@ -38,12 +38,21 @@ zh_CN:
         actor_username: "由用户执行"
         acl: "看板权限"
         acl_description: "选择谁可以查看、编辑和管理看板。"
+      move_card_to_column:
+        board_id: "看板"
+        source_type_card: "卡片"
+        source_type_topic: "话题"
+        topic_id: "话题 ID"
+        actor_username: "由用户执行"
       card_moved:
         board_id: "看板"
         board_id_description: "选择一个看板来限制此触发条件，或者留空以限制所有看板。"
         board_id_placeholder: "所有看板"
     boards:
       filter_boards: "过滤看板"
+      command_center:
+        group: "看板"
+        board_subtitle: "看板"
       filter_boards_no_results: "没有符合您搜索条件的看板"
       status:
         all: "所有"
@@ -108,6 +117,9 @@ zh_CN:
         title_placeholder: "卡片标题……"
         notes: "备注"
         notes_placeholder: "添加备注……"
+        attachments:
+          browse: "选择文件"
+          remove: "移除 %{filename}"
         tags: "标签"
         assigned_to: "已指定给"
         view_topic: "查看话题"

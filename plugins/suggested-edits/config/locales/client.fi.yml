@@ -1,0 +1,40 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fi:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Ehdotetut muokkaukset"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Lähde"
+        full_post:
+          added: "Lisättiin"
+          removed: "Poistettu"
+          status:
+            rejected: "Hylätty"
+          undo: "Kumoa"
+          keep_editing: "Jatka muokkaamista"
+        preview:
+          retry: "Yritä uudelleen"
+        reason: "Syy"
+        accept: "Hyväksy"
+        reject: "Hylkää"
+        edit: "Muokkaa"
+        save_edit: "Tallenna"
+        cancel_edit: "Peruuta"
+        edited: "Muokattu"
+        remaining:
+          one: "%{count} jäljellä"
+          other: "%{count} jäljellä"
+        expand_context: "Laajenna"
+        collapse_context: "Kutista"
+      banner:
+        review: "Käsittele"
+        edit: "Muokkaa"

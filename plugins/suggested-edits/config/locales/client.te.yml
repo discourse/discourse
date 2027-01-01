@@ -1,0 +1,32 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+te:
+  js:
+    suggested_edits:
+      review:
+        view_source: "మూలం URL"
+        full_post:
+          added: "చేర్చబడింది"
+          removed: "తీసివేయబడింది"
+          status:
+            rejected: "తిరస్కరించబడినవి"
+          undo: "రద్దు చేయండి"
+          keep_editing: "సవరించడం కొనసాగించండి"
+        reason: "కారణం"
+        accept: "అంగీకరించండి"
+        reject: "తిరస్కరించు"
+        edit: "సవరించండి"
+        save_edit: "సేవ్ చేయండి"
+        cancel_edit: "రద్దుచేయండి"
+        remaining:
+          one: "%{count} మిగిలి ఉన్నాయి"
+          other: "%{count} మిగిలి ఉన్నాయి"
+        expand_context: "విస్తరించండి"
+        collapse_context: "కుదించండి"
+      banner:
+        review: "సమీక్ష"
+        edit: "సవరించండి"

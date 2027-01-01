@@ -17,6 +17,10 @@ cs:
         slug: "URL"
         tag_names: "Tagy"
         category_ids: "Kategorie"
+      move_card_to_column:
+        column_id: "Sloupec"
+        source_type_topic: "Témata"
+        topic_id: "ID tématu"
     boards:
       status:
         all: "Vše"
@@ -26,6 +30,10 @@ cs:
         remove_card: "Smazat"
         new_topic: "Nové téma..."
         title: "Název"
+        attachments:
+          title: "Přílohy"
+          browse: "Vyberte soubory"
+          remove: "Odstranit %{filename}"
         tags: "Tagy"
         assigned_to: "Přiřazeno"
         view_topic: "Zobrazit téma"

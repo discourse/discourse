@@ -302,6 +302,12 @@ nb_NO:
           participant_posts:
             one: "%{count} innlegg"
             other: "%{count} innlegg"
+          summary_posts:
+            one: "%{formatted_number} innlegg"
+            other: "%{formatted_number} innlegg"
+          summary_topics:
+            one: "%{formatted_number} emne"
+            other: "%{formatted_number} emner"
         hierarchy:
           topics_count:
             one: "%{count} emne"

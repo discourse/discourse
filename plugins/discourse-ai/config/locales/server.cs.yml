@@ -16,7 +16,9 @@ cs:
       catalog_names:
         create_category: "Vytvořit kategorii"
         delete_category: "Smazat kategorii"
+        upload_file: "Nahrát soubor"
         list_categories: "Přehled kategorií"
+        search: "Vyhledat"
         list_tags: "Seznam značek"
       presets:
         image_generation_custom:
@@ -61,6 +63,9 @@ cs:
           closed: "Zavřeno"
           active: "Aktivní"
           deleted: "Smazáno"
+        pin_states:
+          unpinned: "Nepřipnuto"
+          pinned: "Připnuto"
         solution_post: "Příspěvek #%{number}"
         duration_label: "Doba trvání:"
         user_duration:
@@ -93,6 +98,7 @@ cs:
         create_category: "Vytvořit kategorii"
         delete_category: "Smazat kategorii"
         move_posts: "Přesunout příspěvky"
+        discourse_upload_file: "Nahrát soubor"
         search: "Vyhledávání"
         tags: "Seznam značek"
         time: "Čas"

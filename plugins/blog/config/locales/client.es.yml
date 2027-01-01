@@ -150,6 +150,8 @@ es:
         themes: Tema
         themes_description: Mantén varios diseños e itera sin cambiar el blog publicado. Los lectores ven la última instantánea activada, no las ediciones de tu borrador ni las actualizaciones de Git.
         theme_name: Nombre del tema
+        theme_description: Descripción
+        theme_description_hint: Se muestra debajo del nombre del tema en la lista de temas.
         edit: Editar
         activate: Activar
         preview: Vista previa
@@ -204,7 +206,6 @@ es:
           draft: Aún no está en el blog
           live: Publicado en el blog
           changes_pending: El artículo publicado está desactualizado
-          scheduled: "Se publicará el %{date}"
           unpublished: Eliminado del blog
         last_updated: "Actualizado por última vez %{age}"
         published_as: "Publicado el %{date}"
@@ -212,27 +213,30 @@ es:
         edits_since:
           one: "%{count} edición desde entonces"
           other: "%{count} ediciones desde entonces"
-        scheduled_revision: "Aprobado por %{user}"
+        scheduled_date: "D MMM, HH:mm"
+        scheduled_date_with_year: "D MMM YYYY, HH:mm"
+        scheduled_by: "Programado por %{user}"
+        scheduled_by_you: Programado por ti
         scheduled_notice: Los cambios que hagas ahora no se incluirán a menos que vuelvas a programarla
         last_published: "Última publicación: %{date}"
         unpublished_notice: La discusión pública sigue abierta
         preview: Vista previa
+        preview_options: Opciones del enlace de vista previa
         share_for_review: Crear enlace de vista previa
-        share_for_review_hint: Recopilar comentarios privados sobre el borrador
+        manage_preview_links: Gestionar enlaces de vista previa
         publish_changes: Publicar cambios
         publish_now: Publicar ahora
         more_options: Más opciones de publicación
         schedule: Programar…
-        schedule_hint: Selecciona una fecha y una hora
+        reschedule: Reprogramar…
         schedule_title: Programación de la publicación
         schedule_notice: Programa el artículo tal como está ahora. Los cambios posteriores no se incluirán a menos que vuelvas a programarlo.
         schedule_time: Fecha de publicación
         schedule_time_hint: Se usa tu zona horaria local. Elige una hora que sea, como mínimo, dentro de un minuto.
         schedule_submit: Programar
         submit: Enviar para aprobación
-        submit_hint: Pedir antes la aprobación de otro editor
+        ask_for_approval: Solicitar aprobación
         needs_approval: Necesita aprobación
-        unpublish_hint: Eliminar del blog; la discusión sigue siendo pública
         cancel_schedule: Cancelar programación
         published: 'Publicado: el artículo ya está disponible en el blog.'
         published_closed_links:
@@ -269,7 +273,6 @@ es:
             other: Mostrar %{count} respuestas anteriores
           hide_older: Ocultar respuestas anteriores
           no_new: No hay comentarios nuevos desde la última publicación.
-          manage_links: Enlaces de revisión
         discussion:
           live: Publicado en el blog
           not_live: No está en el blog

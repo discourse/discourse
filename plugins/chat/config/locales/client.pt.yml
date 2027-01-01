@@ -192,6 +192,7 @@ pt:
       search:
         short_title: Procurar
         no_results: "Não foi encontrado nenhum resultado"
+        sort_label: "Ordenar por"
         sort:
           relevance: "Relevância"
           latest: "Mais Recente"
@@ -248,6 +249,8 @@ pt:
       draft_channel_screen:
         header: "Nova Mensagem"
         cancel: "Cancelar"
+      command_center:
+        channel_settings: "Configurações do canal"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
     discourse_automation:

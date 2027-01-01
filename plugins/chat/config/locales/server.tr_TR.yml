@@ -316,3 +316,10 @@ tr_TR:
   category:
     cannot_delete:
       has_chat_channels: "Sohbet kanalları olduğu için bu kategori silinemiyor."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Sohbet mesajı gönder"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Sohbet mesajı gönder"

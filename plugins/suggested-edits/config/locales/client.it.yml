@@ -1,0 +1,40 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+it:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Modifiche suggerite"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Fonte"
+        full_post:
+          added: "Aggiunta"
+          removed: "Rimosso"
+          status:
+            rejected: "Rifiutata"
+          undo: "Annulla"
+          keep_editing: "Continua modifica"
+        preview:
+          retry: "Riprova"
+        reason: "Motivo"
+        accept: "Accetta"
+        reject: "Rifiuta"
+        edit: "Modifica"
+        save_edit: "Salva"
+        cancel_edit: "Annulla"
+        edited: "Modificato"
+        remaining:
+          one: "%{count} rimanente"
+          other: "%{count} rimanente"
+        expand_context: "Espandi"
+        collapse_context: "Comprimi"
+      banner:
+        review: "Revisiona"
+        edit: "Modifica"

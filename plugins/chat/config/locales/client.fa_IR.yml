@@ -306,6 +306,7 @@ fa_IR:
       search:
         short_title: جستجو
         no_results: "چیزی یافت نشد"
+        sort_label: "مرتب‌سازی بر اساس"
         sort:
           relevance: "ارتباطات"
           latest: "آخرین"
@@ -376,6 +377,7 @@ fa_IR:
         cancel: "انصراف"
       command_center:
         group: "گفتگو"
+        messages_group: "پیام‌های چت"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
       popup:

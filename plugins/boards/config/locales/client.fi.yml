@@ -18,6 +18,11 @@ fi:
         slug: "Polkutunnus"
         tag_names: "Tunnisteet"
         category_ids: "Kategoriat"
+      move_card_to_column:
+        column_id: "Sarake"
+        source_type_card: "Kortti"
+        source_type_topic: "Ketju"
+        topic_id: "Ketjun tunnus"
     boards:
       status:
         all: "Kaikki"
@@ -27,6 +32,9 @@ fi:
         remove_card: "Poista"
         new_topic: "Uusi ketju..."
         title: "Otsikko"
+        attachments:
+          title: "Liitteet"
+          browse: "Valitse tiedostot"
         tags: "Tunnisteet"
         assigned_to: "Osoitettu käyttäjälle"
         topic_reply_count:

@@ -49,6 +49,8 @@ pt_BR:
           label: Lembrete
           description: Frequência com que a notificação de lembrete para aceitar a política deve ser enviada
           no_reminder: (Sem lembrete)
+          daily: A cada dia
+          weekly: A cada semana
         accept:
           label: Aceitar
           description: Texto usado no botão de aceitar

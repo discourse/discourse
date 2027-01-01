@@ -350,6 +350,14 @@ ro:
             one: "o postare"
             few: "%{count} postări"
             other: "%{count} de postări"
+          summary_posts:
+            one: "o postare"
+            few: "%{formatted_number} postări"
+            other: "%{formatted_number} de postări"
+          summary_topics:
+            one: "un subiect"
+            few: "%{formatted_number} subiecte"
+            other: "%{formatted_number} de subiecte"
         hierarchy:
           topics_count:
             one: "Un subiect"

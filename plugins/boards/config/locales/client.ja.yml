@@ -18,6 +18,11 @@ ja:
         slug: "スラッグ"
         tag_names: "タグ"
         category_ids: "カテゴリ"
+      move_card_to_column:
+        column_id: "列"
+        source_type_card: "カード"
+        source_type_topic: "トピック"
+        topic_id: "トピック ID"
     boards:
       status:
         all: "すべて"
@@ -27,6 +32,10 @@ ja:
         remove_card: "削除"
         new_topic: "新規トピック..."
         title: "タイトル"
+        attachments:
+          title: "添付ファイル"
+          browse: "ファイルを選択"
+          remove: "%{filename} を削除"
         tags: "タグ"
         assigned_to: "割り当て先"
         view_topic: "トピックを見る"

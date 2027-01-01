@@ -13,6 +13,9 @@ bs_BA:
           label: Grupa
         version:
           label: Verzija
+        reminder:
+          daily: Dnevno
+          weekly: Sedmično
         accept:
           label: Prihvati
         revoke:

@@ -18,6 +18,7 @@ ko:
         destination: "목적지"
         position: "위치"
       simple_mode:
+        more_editors: "+%{count}개 더보기"
         updated: "업데이트"
       category_settings:
         sidebar_structure_editor:

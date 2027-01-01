@@ -115,6 +115,7 @@ th:
         members_label: "สมาชิก"
       search:
         short_title: ค้นหา
+        sort_label: "เรียงโดย"
         sort:
           relevance: "เกี่ยวข้อง"
           latest: "ล่าสุด"

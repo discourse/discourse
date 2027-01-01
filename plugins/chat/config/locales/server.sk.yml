@@ -311,3 +311,10 @@ sk:
   category:
     cannot_delete:
       has_chat_channels: "Túto kategóriu nie je možné odstrániť, pretože obsahuje kanály rozhovoru."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Odoslať chatovú správu"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Odoslať chatovú správu"

@@ -8,4 +8,6 @@ ro:
   js:
     user_notes:
       title: "Note utilizator"
+      command_center:
+        view_notes: "Note utilizator"
       delete_confirm: "Sigur vrei să ștergi acea notă de utilizator?"

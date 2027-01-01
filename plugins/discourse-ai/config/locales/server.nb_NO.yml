@@ -10,6 +10,8 @@ nb_NO:
       yaxis: "Dato"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Søk"
       presets:
         image_generation_custom:
           name: "Egendefinert"
@@ -37,6 +39,9 @@ nb_NO:
           closed: "Lukket"
           active: "Aktiv"
           deleted: "Slettet"
+        pin_states:
+          unpinned: "Feste fjernet"
+          pinned: "Fastsatt"
         solution_post: "Innlegg #%{number}"
         duration_label: "Varighet:"
         user_duration:

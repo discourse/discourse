@@ -17,6 +17,7 @@ pt:
       move_selection:
         position: "Posição"
       simple_mode:
+        more_editors: "+%{count} mais"
         updated: "Atualizado"
       category_settings:
         sidebar_structure_editor:

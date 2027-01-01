@@ -72,6 +72,67 @@ sv:
           footer_scroll_title: "Sidfot med många träffar"
           footer_scroll_description: "Resultatlistan rullar separat från knappen i sidfoten."
           footer_scroll_try_this: "Öppna menyn och rulla i resultatlistan. Sidfoten ligger kvar."
+        select_comparison:
+          value: "Värde:"
+          empty: "tomt"
+          actions: "Åtgärder"
+          families:
+            all: "Alla"
+            tags: "taggar"
+            categories: "kategorier"
+            content: "Innehåll"
+            notifications: "Aviseringar"
+            time: "Tid"
+            appearance: "Utseende"
+          fruits:
+            apple: "Apple"
+            banana: "Banan"
+            cherry: "Körsbär"
+        select:
+          title: "markera"
+          recipes:
+            domains:
+              all: "Alla"
+              categories: "kategorier"
+              tags: "taggar"
+              content: "Innehåll"
+              notifications: "Aviseringar"
+              time: "Tid"
+              access: "Tillgång"
+          groups:
+            start:
+              title: "Börja här"
+            appearance:
+              title: "Utseende"
+          none_label: "Ingen"
+          icon_only_align_left: "Vänsterjustera"
+          icon_only_align_center: "Centrerat"
+          icon_only_align_right: "Högerjustera"
+          disabled_example: "Inaktiverad"
+          pick_events_nothing: "inget ännu"
+          form_kit_locale: "Språk"
+          open_behaviour_button: "Knapp"
+          list_clear: "Avmarkera alla"
+          fleet:
+            retired: "Inaktivt"
+          topic_visibility:
+            public: "Publikt"
+            unlisted: "Ej listad"
+            private: "Privat"
+          sort_orders:
+            latest: "Senaste"
+            top: "Topp"
+            likes: "Flest gilla-markeringar"
+          content:
+            error_retry: "Försök igen"
+            picker_selected:
+              one: "%{count} har valts"
+              other: "%{count} har valts"
+          showcases:
+            equipment:
+              retired_code: "Inaktivt"
+            trails:
+              closed: "Stängd"
         reorderable_list:
           title: "Lista som går att ordna om"
           groups:
@@ -126,6 +187,10 @@ sv:
           title: "Teckensnittssystem"
         colors:
           title: "Färger"
+          state_colors:
+            save: "Spara"
+            delete: "Radera"
+            danger_box_title: "Säkerhetskopiering misslyckades"
         design_variables:
           title: "Designvariabler"
           description: "Designvariablerna som definieras i Discourse-kärnan hämtas från dess kompilerade CSS. Här visas också vilka variabler som kan ändras av temastilar med typkontroll, till exempel stilarna för Admin Assistant."
@@ -310,6 +375,12 @@ sv:
           full_list: "Se hela listan över Font Awesome-ikoner"
         forms:
           title: "Formulär"
+          inputs:
+            types:
+              all: "Alla"
+              text: "Text"
+              choice: "Svarsalternativ"
+              color: "Färger"
         buttons:
           title: "Knappar"
         dropdowns:

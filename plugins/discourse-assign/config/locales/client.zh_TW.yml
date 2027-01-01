@@ -68,6 +68,8 @@ zh_TW:
         to_self: "重新指派給我"
         to_self_help: "將主題重新指派給我"
         help: "編輯指派詳細資料"
+      command_center:
+        group_subtitle: "群組"
       reassign_modal:
         title: "重新指派主題"
       topic_level_menu:
@@ -192,6 +194,7 @@ zh_TW:
         body:
           assigns:
             other: "確定嗎？你有 %{count} 則未讀的指派通知。"
+          assigns_capped: "確定嗎？你有 %{count} 則未讀的指派通知。"
     user_menu:
       view_all_assigned: "查看所有已指派項目"
       tabs:

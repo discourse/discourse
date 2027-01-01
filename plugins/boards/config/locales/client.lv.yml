@@ -15,6 +15,9 @@ lv:
         name: "Vārds"
         tag_names: "Birkas"
         category_ids: "Sadaļas"
+      move_card_to_column:
+        source_type_topic: "Tēmas"
+        topic_id: "Tēmas ID"
     boards:
       status:
         all: "Visi"

@@ -12,6 +12,9 @@ bg:
           label: Групи
         version:
           label: Версия
+        reminder:
+          daily: Дневно
+          weekly: Седмично
         accept:
           label: Приемам
         revoke:

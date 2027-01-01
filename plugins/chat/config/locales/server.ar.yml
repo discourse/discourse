@@ -430,3 +430,12 @@ ar:
   category:
     cannot_delete:
       has_chat_channels: "لا يمكن حذف هذه الفئة لأنها تحتوي قنوات دردشة."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "إرسال رسالة دردشة"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "إرسال رسالة دردشة"
+      tool_help:
+        chat_message_create: "أرسل رسالة إلى قناة دردشة"

@@ -8,4 +8,6 @@ sl:
   js:
     user_notes:
       title: "Opombe k uporabniku"
+      command_center:
+        view_notes: "Opombe k uporabniku"
       delete_confirm: "Ali želite odstraniti opombo k uporabniku?"

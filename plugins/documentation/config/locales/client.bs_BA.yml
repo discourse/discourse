@@ -17,6 +17,7 @@ bs_BA:
       move_selection:
         position: "Pozicija"
       simple_mode:
+        more_editors: "+još %{count}"
         updated: "Ažurirano"
       category_settings:
         sidebar_structure_editor:

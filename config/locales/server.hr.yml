@@ -132,7 +132,6 @@ hr:
         out_of_sequence: "Migracija '%{name}' nije u nizu. Zadnja migracija za ovu temu imala je broj verzije %{current} koji je viši od nove migracije"
         syntax_error: "Nije uspjelo pokretanje migracije '%{name}' jer ima sintaksnu pogrešku: %{error}"
         exceeded_memory_limit: "Migracija '%{name}' nije uspjela jer je premašila ograničenje memorije"
-        timed_out: "Vrijeme za migraciju '%{name}' je isteklo"
         no_exported_function: "Migracija '%{name}' ne izvozi funkciju za izvođenje migracije"
     errors:
       component_no_user_selectable: "Komponente teme ne može birati korisnik"
@@ -1231,7 +1230,6 @@ hr:
     disabled: "onemogućen"
     support_mixed_text_direction: "Podržava mješoviti smjer teksta slijeva nadesno i zdesna nalijevo"
     prevent_uploads_only_posts: "Ne uračunavaj kod za markdown prilikom provjere minimalne duljine objave"
-    min_personal_message_post_length: "Minimalna dopuštena duljina objave u znakovima za poruke (i prvu objavu i odgovore)"
     max_post_length: "Najveća dopuštena duljina posta u znakovima"
     show_topic_featured_link_in_digest: "Pokažite istaknutu vezu na temu u sažetku e-pošte."
     min_topic_views_for_delete_confirm: "Minimalni broj prikaza koje tema mora imati da bi se pojavio skočni prozor za potvrdu kada se izbriše"
@@ -1306,7 +1304,6 @@ hr:
     moderators_change_post_ownership: "Dopusti moderatorima promjenu vlasništva posta"
     cors_origins: "Dopušteni izvori za zahtjeve s različitim izvorima (CORS). Svako podrijetlo mora sadržavati http:// ili https://. Varijabla env DISCOURSE_ENABLE_CORS mora biti postavljena na true da bi se omogućio CORS."
     blocked_ip_blocks: "Popis privatnih IP blokova koje Discourse nikada ne bi trebao indeksirati"
-    allowed_internal_hosts: "Popis internih hostova koje diskurs može sigurno indeksirati za oneboxing i druge svrhe"
     site_contact_group_name: "Grupa koja je pozvana na sve automatski poslane osobne poruke."
     version_checks: "Pingaj Discourse Hub za dostupna ažuriranja i prikaži obavijesti o novim verzijama na <a href='%{base_path}/admin' target='_blank'>/admin</a> nadzornoj ploči"
     min_username_length: "Minimalna duljina korisničkog imena u znakovima. UPOZORENJE: ako bilo koji postojeći korisnik ili grupa ima imena kraća od ovoga, vaša stranica će se pokvariti!"
@@ -1504,8 +1501,6 @@ hr:
     heading_font: "Font koji se koristi za naslove na stranici. Teme se mogu nadjačati putem CSS prilagođenog svojstva `--heading-font-family`."
     enable_sitemap: "Generirajte kartu web stranice za svoju web stranicu i uključite je u datoteku robots.txt."
     sitemap_page_size: "Broj URL-ova koje treba uključiti u svaku stranicu karte web-lokacije. Najviše 50.000"
-    share_quote_buttons: "Odredite koje se stavke pojavljuju u widgetu za dijeljenje ponuda i kojim redoslijedom."
-    share_quote_visibility: "Odredite kada prikazati gumbe za dijeljenje ponuda: nikada, samo anonimnim korisnicima ili svim korisnicima. "
     allow_changing_staged_user_tracking: "Dopustite korisniku administratoru da promijeni postavke obavijesti o kategorijama i oznakama postupnog korisnika."
     errors:
       invalid_css_color: "Nevažeća boja. Unesite naziv boje ili hex vrijednost."

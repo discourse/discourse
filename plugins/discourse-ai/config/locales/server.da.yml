@@ -12,6 +12,9 @@ da:
       title: "😐 Neutral"
   discourse_ai:
     tools:
+      catalog_names:
+        upload_file: "Overfør en fil"
+        search: "Søg"
       presets:
         image_generation_custom:
           name: "Tilpasset"
@@ -37,6 +40,9 @@ da:
           closed: "Lukket"
           active: "Aktiv"
           deleted: "Slettet"
+        pin_states:
+          unpinned: "Ikke fastgjort"
+          pinned: "Fastgjort"
         solution_post: "Indlæg #%{number}"
         duration_label: "Varighed:"
         user_duration:
@@ -53,6 +59,7 @@ da:
         reject_label: "Nej"
         empty_value: "Tom"
       tool_summary:
+        discourse_upload_file: "Overfør en fil"
         search: "Søg"
         time: "Tidspunkt"
         summarize: "Opsummer"

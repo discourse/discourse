@@ -1,0 +1,31 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ro:
+  js:
+    suggested_edits:
+      review:
+        full_post:
+          added: "Adăugat"
+          status:
+            rejected: "Respins"
+          undo: "Anulează"
+          keep_editing: "Continuă editarea"
+        reason: "Motiv"
+        accept: "Acceptă"
+        reject: "Respingere"
+        edit: "Editează"
+        save_edit: "Salvează"
+        cancel_edit: "Anulează"
+        remaining:
+          one: "%{count} rămase"
+          few: "%{count} rămase"
+          other: "%{count} rămase"
+        expand_context: "Extinde"
+        collapse_context: "Colaps"
+      banner:
+        review: "Revizuire"
+        edit: "Editează"

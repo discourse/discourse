@@ -286,6 +286,14 @@ lv:
             zero: "%{count} raksti"
             one: "%{count} raksts"
             other: "%{count} raksti"
+          summary_posts:
+            zero: "%{formatted_number} raksti"
+            one: "%{formatted_number} raksts"
+            other: "%{formatted_number} raksti"
+          summary_topics:
+            zero: "%{formatted_number} tēmas"
+            one: "%{formatted_number} tēma"
+            other: "%{formatted_number} tēmas"
         hierarchy:
           topics_count:
             zero: "%{count} tēmas"

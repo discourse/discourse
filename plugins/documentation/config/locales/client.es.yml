@@ -50,7 +50,13 @@ es:
         add_all: "Añadir todos los temas"
         later: "Organizar más tarde"
       simple_mode:
-        label: "Simplificar la lista de temas, usar avatares más pequeños en las publicaciones y contraer los comentarios por defecto."
+        label: "Simplificar la lista de temas, ocultar el avatar de la primera publicación y contraer los comentarios por defecto."
+        created_by: "%{editor} lo creó"
+        edited_by: "%{editor} editó esto"
+        more_editors: "+%{count} más"
+        more_editors_aria:
+          one: "Mostrar %{count} editor más"
+          other: "Mostrar %{count} editores más"
         show_comments:
           one: "Mostrar %{count} comentario"
           other: "Mostrar %{count} comentarios"
@@ -185,6 +191,8 @@ es:
               other: "Se han añadido %{count} temas a «%{section}»."
             dismiss: "Descartar"
       sidebar:
+        index: "Índice"
+        index_label: "Índice de la documentación"
         empty: "Aún no hay enlaces en la barra lateral"
         filter:
           no_results:

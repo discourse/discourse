@@ -1,0 +1,34 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fr:
+  site_settings:
+    suggested_edits_enabled: "Permettre aux membres de suggérer des modifications de la première publication d'un sujet, que les examinateurs ou l'auteur pourront appliquer. Vous devez définir au moins l'un des paramètres {{setting:suggested_edits_included_categories}} ou {{setting:suggested_edits_included_tags}} pour que cette fonctionnalité soit disponible."
+    suggested_edits_suggest_groups: "Groupes dont les membres peuvent suggérer des modifications"
+    suggested_edits_review_groups: "Groupes dont les membres peuvent examiner et appliquer les modifications suggérées. Les administrateurs peuvent toujours les examiner, tout comme l'auteur de la publication."
+    suggested_edits_included_categories: "Catégories dans lesquelles les membres peuvent suggérer des modifications. Les sous-catégories ne sont pas incluses : ajoutez donc chacune de celles que vous souhaitez. Un sujet est éligible par sa catégorie ou par ses étiquettes."
+    suggested_edits_included_tags: "Étiquettes qui permettent aux membres de suggérer des modifications d'un sujet, quelle que soit sa catégorie."
+    suggested_edits_max_creates_per_minute: "Nombre maximal de suggestions de modification créées par utilisateur et par minute"
+    suggested_edits_max_revisions_per_minute: "Nombre maximal de révisions de suggestions de modification par utilisateur et par minute"
+    suggested_edits_silent_accept: "Ne pas remonter les sujets lorsque des modifications suggérées sont acceptées"
+  suggested_edits:
+    filter:
+      description: "Sujets avec des modifications suggérées en attente"
+    applied_reason: "Modification approuvée par @%{username}"
+    applied_reworded_reason: "Reformulé à partir d'une modification suggérée par @%{username}"
+    full_post:
+      no_visible_change: "Cette modification n'entraîne aucune différence visible dans la publication. Sa source est affichée ici."
+      too_complex: "Cette modification ne peut pas être affichée à son emplacement dans la publication. Sa source est affichée ici."
+    errors:
+      no_changes: "La suggestion doit être différente de la publication d'origine."
+      no_selected_changes: "Sélectionnez au moins une modification valide à appliquer."
+      cannot_apply_as_written: "Cette suggestion ne peut plus être appliquée telle quelle."
+      invalid_selected_changes: "Une ou plusieurs des modifications sélectionnées ne sont pas valides."
+      not_pending: "Cette suggestion de modification n'est plus en attente."
+      already_pending: "Vous avez déjà une suggestion de modification en attente pour cette publication."
+      post_changed: "Cette publication a été modifiée pendant que vous rédigiez votre suggestion. Copiez vos modifications, puis créez une nouvelle suggestion à partir de la version actuelle."
+      suggestion_changed: "Cette suggestion ou sa publication a été modifiée pendant que vous l'examiniez. Rechargez la page et réessayez."
+      stale: "Cette suggestion est obsolète, car la publication a été modifiée depuis sa création."

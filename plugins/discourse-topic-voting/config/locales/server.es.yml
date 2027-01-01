@@ -47,6 +47,8 @@ es:
     duplicated_votes:
       one: "No se pudo mover un voto porque el usuario ya votó en el otro tema."
       other: "No se pudieron mover %{count} votos porque los usuarios ya votaron en el otro tema."
+    errors:
+      unable_to_change_vote: "Error al cambiar el voto"
     filter:
       description:
         topic_votes_min: "Número mínimo de votos del tema"
@@ -74,3 +76,14 @@ es:
     oauth:
       scopes:
         discourse_topic_voting_write: "Votar en temas"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_topic_vote: "Establecer voto en tema"
+    ai_bot:
+      tool_summary:
+        discourse_topic_voting_vote_set: "Establecer voto en tema"
+      tool_help:
+        discourse_topic_voting_vote_set: "Emitir o eliminar tu voto en un tema que admite votos"
+      tool_description:
+        discourse_topic_voting_vote_set: "Voto actualizado en el tema %{topic_id} (votado: %{voted})"

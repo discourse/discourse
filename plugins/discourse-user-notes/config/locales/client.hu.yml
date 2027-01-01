@@ -8,6 +8,8 @@ hu:
   js:
     user_notes:
       title: "Felhasználói megjegyzések"
+      command_center:
+        view_notes: "Felhasználói megjegyzések"
       attach: "Felhasználói megjegyzés hozzáadása"
       remove: "Felhasználói megjegyzés eltávolítása"
       show: "%{count} megjegyzés"

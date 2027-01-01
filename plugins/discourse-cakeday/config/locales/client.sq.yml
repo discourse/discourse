@@ -6,6 +6,10 @@
 
 sq:
   js:
+    user:
+      date_of_birth:
+        month: "Këtë muaj"
+        day: "Day"
     cakeday:
       today: "Sot"
       tomorrow: "Nesër"

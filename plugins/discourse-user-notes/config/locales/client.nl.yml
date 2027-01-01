@@ -8,6 +8,8 @@ nl:
   js:
     user_notes:
       title: "Gebruikersnotities"
+      command_center:
+        view_notes: "Gebruikersnotities"
       attach: "Gebruikersnotitie toevoegen"
       attach_note_description: "een notitie over deze gebruiker toevoegen die alleen medewerkers kunnen zien"
       remove: "Gebruikersnotitie verwijderen"

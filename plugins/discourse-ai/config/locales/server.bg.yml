@@ -10,6 +10,8 @@ bg:
       yaxis: "Дата"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Търсене"
       presets:
         image_generation_custom:
           name: "По избор"
@@ -33,6 +35,9 @@ bg:
           closed: "Затворена"
           active: "Активни"
           deleted: "Изтрита"
+        pin_states:
+          unpinned: "Откована"
+          pinned: "Закована"
         solution_post: "Публикации #%{number}"
         duration_label: "Продължителност:"
         user_duration:
@@ -48,6 +53,7 @@ bg:
         approve_label: "Да"
         reject_label: "Не"
       tool_summary:
+        discourse_create_topic: "Създаване на тема"
         suspend_user: "Спиране на потребителя"
         silence_user: "Заглушаване на потребителя"
         search: "Търсене"

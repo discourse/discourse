@@ -47,6 +47,8 @@ de:
     duplicated_votes:
       one: "Eine Stimme konnte nicht verschoben werden, weil der Benutzer bereits in einem anderen Thema abgestimmt hat."
       other: "%{count} Stimmen konnten nicht verschoben werden, weil die Benutzer bereits in einem anderen Thema abgestimmt haben."
+    errors:
+      unable_to_change_vote: "Stimme konnte nicht geändert werden"
     filter:
       description:
         topic_votes_min: "Minimale Anzahl von Stimmen für ein Thema"
@@ -74,3 +76,14 @@ de:
     oauth:
       scopes:
         discourse_topic_voting_write: "Über Themen abstimmen"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_topic_vote: "Themenstimme festlegen"
+    ai_bot:
+      tool_summary:
+        discourse_topic_voting_vote_set: "Themenstimme festlegen"
+      tool_help:
+        discourse_topic_voting_vote_set: "Deine Stimme für ein Thema mit Abstimmung abgeben oder entfernen"
+      tool_description:
+        discourse_topic_voting_vote_set: "Stimme für Thema %{topic_id} aktualisiert (abgestimmt: %{voted})"

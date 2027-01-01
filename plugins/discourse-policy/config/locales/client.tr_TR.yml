@@ -40,6 +40,8 @@ tr_TR:
           label: Hatırlatma
           description: Politikayı kabul etmek için hatırlatma bildiriminin ne sıklıkla gönderilmesi gerektiği
           no_reminder: (Anımsatıcı yok)
+          daily: Günlük
+          weekly: Haftalık
         accept:
           label: Kabul et
           description: Kabul et düğmesinde kullanılan metin

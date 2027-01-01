@@ -163,6 +163,7 @@ bg:
         title: "Чат"
       search:
         short_title: Търсене
+        sort_label: "Подреждане по"
         sort:
           relevance: "Приложимост"
           latest: "Последни"

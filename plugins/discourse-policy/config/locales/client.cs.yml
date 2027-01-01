@@ -15,6 +15,9 @@ cs:
           label: Skupiny
         version:
           label: Verze
+        reminder:
+          daily: Denně
+          weekly: Týdně
         accept:
           label: Přijmout
         revoke:

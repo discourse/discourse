@@ -300,6 +300,12 @@ ca:
           participant_posts:
             one: "%{count} publicació"
             other: "%{count} publicacions"
+          summary_posts:
+            one: "%{formatted_number} publicació"
+            other: "%{formatted_number} publicacions"
+          summary_topics:
+            one: "%{formatted_number} tema"
+            other: "%{formatted_number} temes"
         hierarchy:
           topics_count:
             one: "%{count} tema"

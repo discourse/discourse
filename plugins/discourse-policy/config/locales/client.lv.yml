@@ -13,6 +13,9 @@ lv:
           label: Grupas
         version:
           label: Versij
+        reminder:
+          daily: Dienas
+          weekly: Nedēļas
         accept:
           label: Apstiprināt
         revoke:

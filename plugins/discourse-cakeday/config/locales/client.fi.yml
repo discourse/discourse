@@ -11,6 +11,8 @@ fi:
         user_title: "Tänään on syntymäpäiväsi!"
         title: "Tänään on syntymäpäiväni!"
         label: "Syntymäpäivä"
+        month: "Kuukausi"
+        day: "Päivä"
       anniversary:
         user_title: "Tänään on yhteisöön liittymisesi vuosipäivä!"
         title: "Tänään on yhteisöön liittymiseni vuosipäivä!"

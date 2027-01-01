@@ -363,6 +363,12 @@ fa_IR:
           participant_posts:
             one: "%{count} فرسته"
             other: "%{count} نوشته"
+          summary_posts:
+            one: "%{formatted_number} فرسته"
+            other: "%{formatted_number} نوشته"
+          summary_topics:
+            one: "%{formatted_number} موضوع"
+            other: "%{formatted_number} موضوعات"
         hierarchy:
           topics_count:
             one: "%{count} موضوع"
@@ -541,3 +547,5 @@ fa_IR:
         search_all_topics: "همه موضوعات"
         search_messages: "پیام‌ها"
         ask_ai: "هوش مصنوعی"
+      command_center:
+        group: "هوش مصنوعی"

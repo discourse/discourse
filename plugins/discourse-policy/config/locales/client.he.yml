@@ -39,6 +39,8 @@ he:
           label: תזכורת
           description: באיזו תדירות לשלוח הודעת תזכורת לקבלת המדיניות
           no_reminder: (ללא תזכורת)
+          daily: יומי
+          weekly: שבועי
         accept:
           label: קבלה
           description: טקסט המשמש לכפתור הקבלה

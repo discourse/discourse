@@ -150,7 +150,6 @@ zh_TW:
         out_of_sequence: "遷移「%{name}」的順序不正確。此佈景主題上一次遷移的版本號為 %{current}，高於新遷移的版本號"
         syntax_error: "遷移「%{name}」有語法錯誤，因而無法執行：%{error}"
         exceeded_memory_limit: "遷移「%{name}」因超過記憶體限制而失敗"
-        timed_out: "遷移「%{name}」逾時"
         no_exported_function: "遷移「%{name}」未匯出用來執行遷移的函式"
         default_export_not_a_function: "遷移「%{name}」的預設匯出不是函式。預設匯出必須是執行遷移的函式"
         no_returned_value: "遷移「%{name}」未傳回任何值（或傳回 null 或 undefined）。它必須傳回 Map 物件"
@@ -1737,10 +1736,7 @@ zh_TW:
     set_locale_from_cookie: "允許透過「locale」瀏覽器 Cookie 設定匿名使用者的語言區域"
     set_locale_from_param: "允許透過「tl」URL 參數設定匿名使用者的語言區域，例如 ?tl=es"
     support_mixed_text_direction: "支援混合由左至右與由右至左的文字方向"
-    min_post_length: "允許的貼文最短字元數（不含私人訊息）"
-    min_first_post_length: "允許的第一篇貼文（主題內文）最短長度（不含私人訊息）"
     prevent_uploads_only_posts: "檢查貼文最短長度時，不計入上傳項目的 Markdown 程式碼"
-    min_personal_message_post_length: "訊息允許的貼文最短字元數（包括第一篇貼文與回覆）"
     max_post_length: "允許的最大貼文長度（以字符為單位）"
     topic_featured_link_enabled: "允許使用者將精選連結與其主題建立關聯。啟用後，主題可附加公開顯示的醒目連結；若使用者具備足夠權限，還可編輯該連結。精選連結可提供相關的補充內容，協助讀者更容易理解主題。"
     show_topic_featured_link_in_digest: "在摘要電子郵件中顯示主題精選連結。"
@@ -1900,7 +1896,6 @@ zh_TW:
     cors_origins: "允許跨源請求（CORS）。每個來源必須包括 http:// 或 https://。環境變量 DISCOURSE_ENABLE_CORS 必須設置為 true 才能啟用 CORS。"
     use_admin_ip_allowlist: "管理員只有在其 IP 位址列於<a href='%{base_path}/admin/logs/screened_ip_addresses'>已篩選 IP 清單</a>時才能登入。"
     blocked_ip_blocks: "Discourse 不應抓取的私有 IP 地址段列表"
-    allowed_internal_hosts: "Discourse 可以安全抓取用于 Onebox 處理和其他目的的內部主機列表"
     allowed_onebox_iframes: "透過 Onebox 嵌入允許的 iframe src 網域清單。`*` 將允許所有預設 Onebox 引擎。"
     allowed_iframes: "Discourse 可安全允許在貼文中使用的 iframe src URL 前綴清單。* 可用來比對任意數量的非 / 字元。"
     allowed_crawler_user_agents: "應被允許訪問網站的網絡抓取工具的使用者代理。警告！設置此項將禁止此處未列出的所有抓取工具！"
@@ -1925,7 +1920,6 @@ zh_TW:
     custom_homepage_crawler_route: "啟用自訂首頁時向網路爬蟲顯示的路由。"
     post_menu: "設定預設貼文選單項目的可見性與順序。外掛程式或佈景主題新增的其他項目會分開管理，不會顯示在此清單中。"
     post_menu_hidden_items: "貼文選單中預設隱藏的選單項目，除非按一下展開省略號。外掛程式或佈景主題新增的其他項目會分開管理，不會顯示在此清單中。"
-    share_links: "確定分享對話框中顯示的條目以及顯示順序。"
     allow_username_in_share_links: "允許分享連結包含使用者名稱。這有助於依不重複訪客獎勵徽章。"
     site_contact_username: "用于發送所有自動消息的有效管理人員使用者名。如果留空，將使用默認系統帳號。"
     site_contact_group_name: "受邀接收所有自動發送的私人訊息的群組。"
@@ -2354,7 +2348,6 @@ zh_TW:
     anonymous_posting_allowed_groups: "允許啟用匿名發布的群組。此設定需要啟用 {{setting:allow_anonymous_mode}}。"
     anonymous_account_duration_minutes: "為了保護匿名性，每 N 分鐘為每個使用者創建一個新的匿名帳號。示例：如果設置為 600，則在距離上次發帖 600 分鐘且使用者切換到匿名時，將創建一個新的匿名帳號。"
     hide_user_profiles_from_public: "對匿名使用者停用使用者資訊卡與個人檔案。使用者目錄仍會提供彙總統計資料。"
-    hide_new_user_profiles: "在信任等級 1 以下使用者首次發布內容前，對公眾與信任等級 1 使用者隱藏其個人檔案。若網站啟用 {{setting:must_approve_users}} 或 {{setting:invite_only}}，此功能會無條件停用。"
     allow_users_to_hide_profile: "允許使用者隱藏其個人檔案與上線狀態"
     hide_user_activity_tab: "除管理員與本人外，隱藏使用者個人檔案上的活動分頁。"
     delete_associated_accounts_on_password_reset: "使用者變更密碼時，刪除其關聯帳號。"
@@ -2562,8 +2555,6 @@ zh_TW:
     gravatar_name: "指定 Gravatar 服務提供者的名稱。此名稱通常用於識別向網站提供 Gravatar 大頭貼的來源。"
     gravatar_base_url: "指定存取 Gravatar 提供者 API 的 URL。此設定對將電子郵件地址轉換成儲存大頭貼圖片的 Gravatar URL 十分重要。"
     gravatar_login_url: "相對於 {{setting:gravatar_base_url}} 的 URL，提供使用者登入 Gravatar 服務的入口。"
-    share_quote_buttons: "決定引文分享小工具中顯示哪些項目及其順序。"
-    share_quote_visibility: "決定何時顯示引文分享按鈕：永不顯示、只向匿名使用者顯示，或向所有使用者顯示。"
     allow_changing_staged_user_tracking: "允許管理員變更暫存使用者的分類與標籤通知偏好設定。"
     use_email_for_username_and_name_suggestions: "使用電子郵件地址的第一部分建議使用者名稱與姓名。警告：這可能讓惡意人士更容易推測成員的電子郵件地址（因為許多人使用 `gmail.com` 等常見電子郵件提供者）。"
     use_name_for_username_suggestions: "在 SSO 與 OAuth 註冊流程中建議使用者名稱時，使用使用者的全名。"
@@ -3624,10 +3615,6 @@ zh_TW:
       title: "電子郵件被拒：被屏蔽的電子郵件"
       subject_template: "[%{email_prefix}] 電子郵件問題 - 被禁止的電子郵件"
       subject_template_improved: "%{email_prefix}：電子郵件問題——遭封鎖的電子郵件"
-      text_body_template: |
-        很抱歉，您寄送至 %{destination} 的電子郵件（標題為「%{former_title}」）未能成功處理。
-
-        您的回覆是從遭封鎖的電子郵件地址寄出。請嘗試使用其他電子郵件地址寄送，或[聯絡工作人員](%{base_url}/about)。
     email_reject_not_allowed_email:
       title: "電子郵件被拒：不允許的電子郵件"
       subject_template: "[%{email_prefix}] 電子郵件問題——遭封鎖的電子郵件"

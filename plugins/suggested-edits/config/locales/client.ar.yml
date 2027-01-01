@@ -1,0 +1,44 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ar:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "التعديلات المقترحة"
+  js:
+    suggested_edits:
+      review:
+        view_source: "المصدر"
+        full_post:
+          added: "تمت الإضافة"
+          removed: "تمت إزالتها"
+          status:
+            rejected: "المرفوضة"
+          undo: "تراجع"
+          keep_editing: "الاستمرار في التعديل"
+        preview:
+          retry: "إعادة المحاولة"
+        reason: "السبب"
+        accept: "قبول"
+        reject: "رفض"
+        edit: "تعديل"
+        save_edit: "حفظ"
+        cancel_edit: "ألغِ"
+        edited: "تاريخ التحرير"
+        remaining:
+          zero: "بقي %{count}..."
+          one: "بقي %{count}..."
+          two: "بقي %{count}..."
+          few: "بقي %{count}..."
+          many: "بقي %{count}..."
+          other: "بقي %{count}..."
+        expand_context: "وسّع"
+        collapse_context: "طي"
+      banner:
+        review: "المراجعة"
+        edit: "تعديل"

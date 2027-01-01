@@ -175,7 +175,10 @@ sk:
     tools:
       custom_name: "%{name} (vlastné)"
       catalog_names:
+        upload_file: "Nahrať súbor"
         list_categories: "Zoznam kategórií"
+        read: "Prečítať tému"
+        search: "Hľadať"
         list_tags: "Zoznam značiek"
       presets:
         browse_web_jina:
@@ -249,6 +252,10 @@ sk:
           open: "Zahájiť"
           closed: "Hlasovanie ukončené"
           active: "Aktívny"
+        pin_states:
+          unpinned: "Odopnuté"
+          pinned: "Pripnutý"
+          pinned_globally: "Pripnuté globálne"
         solution_post: "Príspevok #%{number}"
         duration_label: "Trvanie:"
         user_duration:
@@ -413,6 +420,7 @@ sk:
         flag_post: "Príspevok s vlajkou"
         suspend_user: "Pozastavenie používateľa"
         silence_user: "Umlčať používateľa"
+        discourse_upload_file: "Nahrať súbor"
         search: "Hľadať"
         tags: "Zoznam značiek"
         time: "Čas"
@@ -423,6 +431,7 @@ sk:
         setting_context: "Vyhľadanie kontextu nastavenia lokality"
         schema: "Vyhľadať schému databázy"
         search_settings: "Vyhľadávanie nastavení stránky"
+        discourse_create_user: "Vytvoriť používateľa"
         dall_e: "Generovať obrázok"
         search_meta_discourse: "Vyhľadávanie Meta Discourse"
         javascript_evaluator: "Vyhodnotenie JavaScriptu"

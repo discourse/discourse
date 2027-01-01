@@ -19,6 +19,8 @@ pt:
       yaxis: "Data"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Procurar"
       presets:
         image_generation_custom:
           name: "Personalizar"
@@ -47,6 +49,9 @@ pt:
           closed: "Fechado"
           active: "Ativo"
           deleted: "Eliminado"
+        pin_states:
+          unpinned: "Desafixado"
+          pinned: "Fixado"
         solution_post: "Publicação #%{number}"
         duration_label: "Duração:"
         user_duration:

@@ -1,0 +1,39 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+zh_TW:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "建議的編輯"
+  js:
+    suggested_edits:
+      review:
+        view_source: "來源："
+        full_post:
+          added: "已新增"
+          removed: "已移除"
+          status:
+            rejected: "已拒絕"
+          undo: "復原"
+          keep_editing: "繼續編輯"
+        preview:
+          retry: "重試"
+        reason: "原因"
+        accept: "接受"
+        reject: "拒絕"
+        edit: "編輯"
+        save_edit: "儲存"
+        cancel_edit: "取消"
+        edited: "已編輯"
+        remaining:
+          other: "剩餘 %{count}"
+        expand_context: "展開"
+        collapse_context: "收起"
+      banner:
+        review: "審核"
+        edit: "編輯"

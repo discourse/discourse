@@ -8,6 +8,8 @@ zh_TW:
   js:
     user_notes:
       title: "使用者備註"
+      command_center:
+        view_notes: "使用者備註"
       attach: "新增使用者備註"
       attach_note_description: "新增僅供工作人員查看的此使用者備註"
       remove: "移除使用者備註"

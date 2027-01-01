@@ -213,3 +213,10 @@ id:
   category:
     cannot_delete:
       has_chat_channels: "Tidak dapat menghapus kategori ini karena memiliki kanal obrolan."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "Kirim pesan obrolan"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "Kirim pesan obrolan"

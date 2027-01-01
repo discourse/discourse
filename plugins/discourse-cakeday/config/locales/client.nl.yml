@@ -11,6 +11,8 @@ nl:
         user_title: "Vandaag is je verjaardag!"
         title: "Vandaag is mijn verjaardag!"
         label: "Geboortedatum"
+        month: "Maand"
+        day: "Dag"
       anniversary:
         user_title: "Vandaag is het jubileum van de dag dat je bij onze community bent gekomen!"
         title: "Vandaag is het jubileum van de dag dat ik bij deze community ben gekomen!"

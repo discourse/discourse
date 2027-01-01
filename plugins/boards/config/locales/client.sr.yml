@@ -15,6 +15,9 @@ sr:
         name: "Ime foruma"
         tag_names: "Tagovi"
         category_ids: "Kategorije"
+      move_card_to_column:
+        source_type_topic: "Tema"
+        topic_id: "ID Teme"
     boards:
       status:
         all: "Sve"

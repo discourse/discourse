@@ -174,7 +174,10 @@ it:
     tools:
       custom_name: "%{name} (personalizzato)"
       catalog_names:
+        upload_file: "Carica file"
         list_categories: "Elenca le categorie"
+        read: "Leggi l'argomento"
+        search: "Cerca"
         list_tags: "Elenca le etichette"
       presets:
         browse_web_jina:
@@ -249,6 +252,10 @@ it:
           closed: "Chiuso"
           active: "Attivo"
           deleted: "Eliminato"
+        pin_states:
+          unpinned: "Spuntato"
+          pinned: "Appuntato"
+          pinned_globally: "Appuntato globalmente"
         solution_post: "Messaggio #%{number}"
         duration_label: "Durata:"
         user_duration:
@@ -411,6 +418,7 @@ it:
         flag_post: "Segnala messaggio"
         suspend_user: "Sospendi utente"
         silence_user: "Silenzia utente"
+        discourse_upload_file: "Carica file"
         search: "Cerca"
         tags: "Elenca le etichette"
         time: "Ora"
@@ -421,6 +429,7 @@ it:
         setting_context: "Cerca il contesto delle impostazioni del sito"
         schema: "Cerca lo schema del database"
         search_settings: "Ricerca nelle impostazioni del sito"
+        discourse_create_user: "Crea utente"
         dall_e: "Genera immagine"
         search_meta_discourse: "Cerca Meta Discourse"
         javascript_evaluator: "Valuta JavaScript"

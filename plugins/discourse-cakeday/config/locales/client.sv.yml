@@ -11,6 +11,8 @@ sv:
         user_title: "Idag är det din födelsedag!"
         title: "Idag är det min födelsedag!"
         label: "Födelsedatum"
+        month: "Månad"
+        day: "Dag"
       anniversary:
         user_title: "Idag är det årsdagen för när du gick med i vårt forum!"
         title: "Idag är det årsdagen för när jag gick med i det här forumet!"

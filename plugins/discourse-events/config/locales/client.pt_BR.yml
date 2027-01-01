@@ -18,6 +18,10 @@ pt_BR:
           calendar_event_updated: "Evento do calendário atualizado"
           calendar_event_destroyed: "Evento do calendário excluído"
   js:
+    filter:
+      token_label:
+        event_after_date: "Eventos a partir de %{date}"
+        event_before_date: "Eventos antes de %{date}"
     notifications:
       titles:
         event_reminder: "lembrete de evento"
@@ -404,7 +408,7 @@ pt_BR:
       topic_title:
         starts_at: "O evento terá início: %{date}"
         ended_at: "O evento terminou: %{date}"
-        ends_in_duration: "Termina em %{duration}"
+        ends_in_duration: "Termina %{duration}"
       show_all: "Exibir tudo"
       show_participants: "Mostrar participantes"
       participants:

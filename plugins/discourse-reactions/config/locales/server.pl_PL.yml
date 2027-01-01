@@ -38,3 +38,14 @@ pl_PL:
     oauth:
       scopes:
         discourse_reactions_write: "Reaguj na wpisy"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_post_reaction: "Ustaw reakcję na wpis"
+    ai_bot:
+      tool_summary:
+        discourse_reactions_post_reaction_set: "Ustaw reakcję na wpis"
+      tool_help:
+        discourse_reactions_post_reaction_set: "Dodaj, zmień lub usuń swoją reakcję na wpis"
+      tool_description:
+        discourse_reactions_post_reaction_set: "Zaktualizowana reakcja %{reaction} na wpis %{post_id}"

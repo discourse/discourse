@@ -38,3 +38,14 @@ ru:
     oauth:
       scopes:
         discourse_reactions_write: "Добавлять реакции к сообщениям"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_post_reaction: "Установить реакцию на сообщение"
+    ai_bot:
+      tool_summary:
+        discourse_reactions_post_reaction_set: "Установить реакцию на сообщение"
+      tool_help:
+        discourse_reactions_post_reaction_set: "Добавить, изменить или удалить свою реакцию на сообщение"
+      tool_description:
+        discourse_reactions_post_reaction_set: "Обновлена реакция %{reaction} на сообщение %{post_id}"

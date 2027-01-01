@@ -389,6 +389,12 @@ ur:
           participant_posts:
             one: "%{count} دھاگہ"
             other: "%{count} دھاگے"
+          summary_posts:
+            one: "%{formatted_number} دھاگہ"
+            other: "%{formatted_number} دھاگے"
+          summary_topics:
+            one: "%{formatted_number} موضوع"
+            other: "%{formatted_number} موضوعات"
         hierarchy:
           topics_count:
             one: "%{count} موضوع"
@@ -561,3 +567,5 @@ ur:
         ask_ai: "مصنوعی ذہانت"
         sources:
           related_discussions: "متعلقہ موضوعات"
+      command_center:
+        group: "مصنوعی ذہانت"

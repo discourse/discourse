@@ -1182,7 +1182,6 @@ vi:
     invalidate_inactive_admin_email_after_days: "Các tài khoản quản trị viên chưa truy cập trang web trong số ngày này sẽ cần xác thực lại địa chỉ email của họ trước khi đăng nhập. Đặt thành 0 để tắt."
     default_homepage: "Trang đích người dùng sẽ thấy đầu tiên khi truy cập diễn đàn. Nếu không thiết lập, hệ thống sẽ dùng mục đầu tiên trong {{setting:top_menu}}. Mỗi cá nhân có thể thay đổi lại trong phần cài đặt cá nhân."
     top_menu: "Xác định các mục điều hướng xuất hiện trên trang khám phá và thứ tự hiển thị của chúng."
-    share_links: "Xác định các mục nào hiển thị trên hộp thoại chia sẻ, và theo thứ tự nào."
     site_contact_username: "Tên tài khoản quản trị viên hợp lệ để gửi tất cả các thông báo tự động. Nếu để trống, tài khoản mặc định của hệ thống sẽ được sử dụng."
     site_contact_group_name: "Nhóm người được mời tham gia sẽ tự động nhận được tin nhắn cá nhân."
     send_welcome_message: "Gửi tất cả các thành viên mới một thông điệp chào mừng kèm theo hướng dẫn nhanh."

@@ -59,6 +59,8 @@ he:
         to_self: "הקצאה מחדש אלי"
         to_self_help: "הקצאת נושא אלי מחדש"
         help: "עריכת פרטי משימה"
+      command_center:
+        group_subtitle: "קבוצה"
       reassign_modal:
         title: "הקצאת נושא מחדש"
       topic_level_menu:
@@ -172,6 +174,7 @@ he:
             one: "בוודאות? יש לך התראת הקצאה %{count}."
             two: "בוודאות? יש לך %{count} התראות הקצאה."
             other: "בוודאות? יש לך %{count} התראות הקצאה."
+          assigns_capped: "בוודאות? יש לך %{count} התראות הקצאה."
     user_menu:
       view_all_assigned: "הצגת כל ההקצאות"
       tabs:

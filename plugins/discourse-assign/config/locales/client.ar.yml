@@ -63,6 +63,8 @@ ar:
         to_self: "إعادة التعيين إليَّ"
         to_self_help: "إعادة تعيين الموضوع إليَّ"
         help: "تعديل تفاصيل التعيين"
+      command_center:
+        group_subtitle: "المجموعة"
       reassign_modal:
         title: "إعادة تعيين الموضوع"
       topic_level_menu:
@@ -202,6 +204,7 @@ ar:
             few: "هل أنت متأكد؟ لديك %{count} إشعارات تعيين غير مقروءة."
             many: "هل أنت متأكد؟ لديك %{count} إشعار تعيين غير مقروء."
             other: "هل أنت متأكد؟ لديك %{count} إشعار تعيين غير مقروء."
+          assigns_capped: "هل أنت متأكد؟ لديك %{count} إشعار تعيين غير مقروء."
     user_menu:
       view_all_assigned: "عرض كل المعيَّنة"
       tabs:

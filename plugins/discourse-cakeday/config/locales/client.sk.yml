@@ -11,6 +11,8 @@ sk:
         user_title: "Dnes máte narodeniny!"
         title: "Dnes mám narodeniny!"
         label: "Dátum narodenia"
+        month: "Mesiac"
+        day: "Deň"
     cakeday:
       today: "Dnes"
       tomorrow: "Zajtra"

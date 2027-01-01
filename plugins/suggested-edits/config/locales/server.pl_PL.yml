@@ -1,0 +1,34 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pl_PL:
+  site_settings:
+    suggested_edits_enabled: "Pozwól członkom sugerować zmiany w pierwszym wpisie w temacie, aby recenzenci lub autorzy mogli je zastosować. Aby ta funkcja była dostępna, musisz ustawić co najmniej jedną z wartości: {{setting:suggested_edits_included_categories}} lub {{setting:suggested_edits_included_tags}}."
+    suggested_edits_suggest_groups: "Grupy, których członkowie mogą sugerować edycje"
+    suggested_edits_review_groups: "Grupy, których członkowie mogą przeglądać i stosować sugerowane zmiany. Administratorzy i autorzy wpisów zawsze mogą je przeglądać."
+    suggested_edits_included_categories: "Kategorie, w których członkowie mogą proponować zmiany. Podkategorie nie są uwzględnione, więc dodaj dowolną, którą chcesz. Temat kwalifikuje się poprzez swoją kategorię lub tagi."
+    suggested_edits_included_tags: "Tagi umożliwiające członkom proponowanie zmian w temacie, bez względu na jego kategorię."
+    suggested_edits_max_creates_per_minute: "Maksymalna sugerowana liczba utworzonych edycji na użytkownika na minutę"
+    suggested_edits_max_revisions_per_minute: "Maksymalna sugerowana liczba poprawek edycji na użytkownika na minutę"
+    suggested_edits_silent_accept: "Nie przesuwaj tematów, jeśli sugerowane edycje zostały zaakceptowane"
+  suggested_edits:
+    filter:
+      description: "Tematy z oczekującymi sugerowanymi edycjami"
+    applied_reason: "Edycja zatwierdzona przez @%{username}"
+    applied_reworded_reason: "Przeformułowano na podstawie edycji zasugerowanej przez @%{username}"
+    full_post:
+      no_visible_change: "Ta zmiana nie ma żadnego widocznego wpływu na treść wpisu. Źródło wpisu znajdziesz tutaj."
+      too_complex: "Tej zmiany nie można wyświetlić w odpowiednim miejscu we wpisie. Jej źródło jest widoczne tutaj."
+    errors:
+      no_changes: "Propozycja musi różnić się od oryginalnego wpisu."
+      no_selected_changes: "Wybierz co najmniej jedną prawidłową zmianę, aby ją zastosować."
+      cannot_apply_as_written: "Ta sugestia nie może być już stosowana w formie, w jakiej została napisana."
+      invalid_selected_changes: "Jedna lub więcej wybranych zmian jest nieprawidłowych."
+      not_pending: "Ta sugerowana edycja nie jest już oczekująca."
+      already_pending: "Masz już oczekującą sugerowaną edycję tego wpisu."
+      post_changed: "Ten wpis edytowano podczas pracy nad Twoją sugestią. Skopiuj zmiany, a następnie utwórz nową sugestię od bieżącej wersji."
+      suggestion_changed: "Ta sugestia lub jej wpis uległy zmianie podczas przeglądania. Odśwież stronę i spróbuj ponownie."
+      stale: "Ta sugestia jest nieaktualna, ponieważ wpis był edytowany od momentu jego utworzenia."

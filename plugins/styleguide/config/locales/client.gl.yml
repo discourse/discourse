@@ -25,6 +25,41 @@ gl:
         context_menu:
           actions:
             delete: "Eliminar"
+        select_comparison:
+          value: "Valor:"
+          actions: "Accións"
+          families:
+            all: "Todas"
+            tags: "etiquetas"
+            categories: "categorías"
+            notifications: "Notificacións"
+            time: "Hora"
+            appearance: "Aparencia"
+        select:
+          title: "seleccionar"
+          recipes:
+            domains:
+              all: "Todas"
+              categories: "categorías"
+              tags: "etiquetas"
+              notifications: "Notificacións"
+              time: "Hora"
+              access: "Acceso"
+          groups:
+            appearance:
+              title: "Aparencia"
+          none_label: "Ningunha"
+          disabled_example: "Desactivado"
+          form_kit_locale: "Idioma"
+          topic_visibility:
+            public: "Pública"
+            private: "Privada"
+          sort_orders:
+            latest: "Últimos"
+            top: "Destacados"
+          showcases:
+            trails:
+              closed: "Pechado"
         reorderable_list:
           policies_pinned: "Fixado"
           policies_required: "Obrigatorio"
@@ -34,12 +69,22 @@ gl:
           title: "Sistema de tipos de letra"
         colors:
           title: "Cores"
+          state_colors:
+            save: "Gardar"
+            delete: "Eliminar"
+            danger_box_title: "Erro na copia de seguranza"
         design_variables:
           type: "Tipo"
           default: "Predeterminado"
         icons:
           title: "Iconas"
           full_list: "Vexa a listaxe completa das iconas dos tipos de letra"
+        forms:
+          inputs:
+            types:
+              all: "Todas"
+              text: "Texto"
+              color: "Cores"
         buttons:
           title: "Botóns"
         dropdowns:

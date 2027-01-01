@@ -1,0 +1,28 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+th:
+  js:
+    suggested_edits:
+      review:
+        full_post:
+          added: "เพิ่ม"
+          status:
+            rejected: "ถูกปฏิเสธ"
+          undo: "เลิกทำ"
+        reason: "เหตุผล"
+        accept: "ยอมรับ"
+        reject: "ละทิ้ง"
+        edit: "แก้ไข"
+        save_edit: "บันทึก"
+        cancel_edit: "ยกเลิก"
+        remaining:
+          other: "เหลืออีก %{count}"
+        expand_context: "ขยาย"
+        collapse_context: "ย่อ"
+      banner:
+        review: "รีวิว"
+        edit: "แก้ไข"

@@ -14,7 +14,9 @@ fa_IR:
     tools:
       catalog_names:
         delete_category: "حذف دسته‌بندی"
+        upload_file: "بارگذاری پرونده"
         list_categories: "فهرست دسته‌بندی‌ها"
+        search: "جستجو"
         list_tags: "فهرست برچسب‌ها"
       presets:
         image_generation_custom:
@@ -51,6 +53,9 @@ fa_IR:
           closed: "بسته شده"
           active: "فعال"
           deleted: "حذف شده"
+        pin_states:
+          unpinned: "سنجاق نشده"
+          pinned: "سنجاق شده"
         solution_post: "نوشته #%{number}"
         duration_label: "مدت زمان"
         user_duration:
@@ -70,8 +75,10 @@ fa_IR:
       tool_summary:
         categories: "فهرست دسته‌بندی‌ها"
         users: "فهرست کاربران"
+        discourse_create_topic: "ایجاد موضوع"
         suspend_user: "کاربر تعلیق شده"
         delete_category: "حذف دسته‌بندی"
+        discourse_upload_file: "بارگذاری پرونده"
         search: "جستجو"
         tags: "فهرست برچسب‌ها"
         time: "زمان"

@@ -265,6 +265,9 @@ pt_BR:
     transcript:
       default_thread_title: "Linha de discussão"
       split_thread_range: "mensagens de %{start} a %{end}, de %{total}"
+      more_replies:
+        one: "Mais %{count} resposta está na [linha de discussão do chat](%{url})."
+        other: "Mais %{count} respostas estão na [linha de discussão do chat](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:
@@ -411,3 +414,22 @@ pt_BR:
       scopes:
         chat_read: "Ler mensagens de chat nos canais que você pode ver"
         chat_write: "Enviar mensagens de chat"
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_chat_channels: "Listar canais de chat"
+        get_chat_messages: "Obter mensagens de chat"
+        send_chat_message: "Enviar mensagem de chat"
+    ai_bot:
+      tool_summary:
+        chat_channel_list: "Listar canais de chat"
+        discourse_get_chat_messages: "Obter mensagens de chat"
+        chat_message_create: "Enviar mensagem de chat"
+      tool_help:
+        chat_channel_list: "Listar canais de chat que você segue"
+        discourse_get_chat_messages: "Ler mensagens de um canal de chat"
+        chat_message_create: "Enviar uma mensagem para um canal de chat"
+      tool_description:
+        chat_channel_list: "Canais de chat listados"
+        discourse_get_chat_messages: "Mensagens de chat lidas"
+        chat_message_create: "Enviou uma mensagem de chat"

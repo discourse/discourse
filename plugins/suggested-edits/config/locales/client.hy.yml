@@ -1,0 +1,32 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+hy:
+  js:
+    suggested_edits:
+      review:
+        view_source: "Աղբյուր"
+        full_post:
+          added: "Ավելացված"
+          removed: "Հեռացվել է"
+          status:
+            rejected: "Մերժված է"
+          undo: "Ետարկել"
+          keep_editing: "Շարունակել խմբագրումը"
+        reason: "Պատճառ"
+        accept: "Ընդունել"
+        reject: "Մերժել"
+        edit: "Խմբագրել"
+        save_edit: "Պահպանել"
+        cancel_edit: "Չեղարկել"
+        remaining:
+          one: "%{count}-ը մնում է"
+          other: "%{count} հատ է մնացել"
+        expand_context: "Ընդլայնել"
+        collapse_context: "Կրճատել"
+      banner:
+        review: "Վերանայում"
+        edit: "Խմբագրել"

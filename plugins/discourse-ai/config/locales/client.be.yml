@@ -258,6 +258,16 @@ be:
             few: "%{count} допісы"
             many: "%{count} допісаў"
             other: "%{count} допісу"
+          summary_posts:
+            one: "%{formatted_number} допіс"
+            few: "%{formatted_number} допісы"
+            many: "%{formatted_number} допісаў"
+            other: "%{formatted_number} допісаў"
+          summary_topics:
+            one: "%{formatted_number} тэма"
+            few: "%{formatted_number} тэмы"
+            many: "%{formatted_number} тэм"
+            other: "%{formatted_number} тэма"
         hierarchy:
           topics_count:
             one: "%{count} тэма"

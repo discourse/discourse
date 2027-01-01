@@ -17,6 +17,10 @@ vi:
         slug: "tên đường dẫn"
         tag_names: "Thẻ"
         category_ids: "Danh mục"
+      move_card_to_column:
+        column_id: "Cột"
+        source_type_topic: "Chủ đề"
+        topic_id: "ID Chủ đề"
     boards:
       status:
         all: "Tất cả"
@@ -26,6 +30,9 @@ vi:
         remove_card: "Bỏ"
         new_topic: "Chủ đề mới..."
         title: "Tiêu đề"
+        attachments:
+          browse: "Chọn tệp"
+          remove: "Xóa %{filename}"
         tags: "Thẻ"
         assigned_to: "Được chỉ định cho"
         topic_reply_count:

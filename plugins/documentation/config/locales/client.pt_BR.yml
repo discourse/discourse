@@ -50,7 +50,13 @@ pt_BR:
         add_all: "Adicionar todos os tópicos"
         later: "Organizar depois"
       simple_mode:
-        label: "Simplificar a lista de tópicos, usar avatares menores nas postagens e recolher os comentários por padrão."
+        label: "Simplificar a lista de tópicos, ocultar o avatar da primeira postagem e recolher os comentários por padrão."
+        created_by: "%{editor} criou isto"
+        edited_by: "%{editor} editou isto"
+        more_editors: "mais %{count}"
+        more_editors_aria:
+          one: "Mostrar mais %{count} pessoa que edita"
+          other: "Mostrar mais %{count} pessoas que editam"
         show_comments:
           one: "Mostrar %{count} comentário"
           other: "Mostrar %{count} comentários"
@@ -185,6 +191,8 @@ pt_BR:
               other: "%{count} tópicos adicionados a \"%{section}\"."
             dismiss: "Descartar"
       sidebar:
+        index: "Índice"
+        index_label: "Índice da documentação"
         empty: "Nenhum link na barra lateral ainda"
         filter:
           no_results:

@@ -136,6 +136,7 @@ ru:
       accepted_answer_post_number: "публикация %{post_number}"
       accepted_notification: "<p><span>%{username}</span> %{description}</p>"
       topic_status_filter:
+        label: "Фильтр по статусу решения"
         all: "все"
         solved: "Решённые"
         unsolved: "Нерешённые"

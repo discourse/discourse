@@ -14,6 +14,9 @@ ug:
           label: گۇرۇپپا
         version:
           label: نەشرى
+        reminder:
+          daily: كۈندىلىك
+          weekly: ھەپتىلىك
         accept:
           label: قوشۇل
         revoke:

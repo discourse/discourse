@@ -12,6 +12,8 @@ hy:
       title: "😐 Նեյտրալ"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Որոնում"
       presets:
         image_generation_custom:
           name: "Մասնավոր"
@@ -37,6 +39,9 @@ hy:
           closed: "Փակված է"
           active: "Ակտիվ"
           deleted: "Ջնջված է"
+        pin_states:
+          unpinned: "Ապակցված"
+          pinned: "Ամրակցված"
         solution_post: "Գրառում #%{number}"
         duration_label: "Տևողությունը."
         user_duration:

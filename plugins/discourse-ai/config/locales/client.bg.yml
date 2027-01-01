@@ -311,6 +311,12 @@ bg:
           participant_posts:
             one: "%{count} публикация"
             other: "%{count} публикации"
+          summary_posts:
+            one: "%{formatted_number} публикация"
+            other: "%{formatted_number} публикации"
+          summary_topics:
+            one: "%{formatted_number} тема"
+            other: "%{formatted_number} теми"
         hierarchy:
           topics_count:
             one: "%{count} тема"
@@ -469,3 +475,5 @@ bg:
         ask_ai: "ИИ"
         sources:
           related_discussions: "Свързани теми"
+      command_center:
+        group: "ИИ"

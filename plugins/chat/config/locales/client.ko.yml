@@ -280,6 +280,7 @@ ko:
         title: 채팅 검색
         aria_label: "채팅 검색으로 전환"
         no_results: "검색된 결과가 없습니다"
+        sort_label: "정렬 기준"
         sort:
           relevance: "관련성"
           latest: "최신"
@@ -295,6 +296,8 @@ ko:
         filter:
           all: "모든 채널"
           mentions: "언급"
+      channel_select:
+        placeholder: "채널 선택"
       incoming_webhooks:
         back: "뒤로"
         channel_placeholder: "채널 선택"
@@ -355,7 +358,9 @@ ko:
         cancel: "취소"
       command_center:
         group: "채팅"
+        message_subtitle: "채팅 메시지"
         new_message: "새 채팅 메시지"
+        channel_settings: "채널 설정"
         chat_with_group: "%{group}과 채팅"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description} "

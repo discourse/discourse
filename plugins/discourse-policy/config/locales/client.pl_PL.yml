@@ -51,6 +51,8 @@ pl_PL:
           label: Przypomnienie
           description: Jak często należy wysyłać przypomnienie o konieczności akceptacji zasad
           no_reminder: (Brak przypomnienia)
+          daily: Dziennie
+          weekly: Tygodniowo
         accept:
           label: Zaakceptuj
           description: Tekst używany na przycisku akceptowania

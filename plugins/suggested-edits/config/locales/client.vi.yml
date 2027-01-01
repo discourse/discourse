@@ -1,0 +1,38 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+vi:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Đề xuất chỉnh sửa"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Nguồn"
+        full_post:
+          added: "Tham gia"
+          removed: "Đã xóa"
+          status:
+            rejected: "Từ chối"
+          undo: "Hoàn tác"
+          keep_editing: "Tiếp tục chỉnh sửa"
+        preview:
+          retry: "Thử lại"
+        reason: "Lý do"
+        accept: "Đồng ý"
+        reject: "Từ chối"
+        edit: "Sửa"
+        save_edit: "Lưu lại"
+        cancel_edit: "Hủy"
+        remaining:
+          other: "%{count} còn lại"
+        expand_context: "Mở"
+        collapse_context: "Thu gọn"
+      banner:
+        review: "Review"
+        edit: "Sửa"

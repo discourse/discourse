@@ -702,6 +702,13 @@ it:
           participant_posts:
             one: "%{count} messaggio"
             other: "%{count} messaggi"
+          sentiment: "Sentimento"
+          summary_posts:
+            one: "%{formatted_number} messaggio"
+            other: "%{formatted_number} messaggi"
+          summary_topics:
+            one: "%{formatted_number} argomento"
+            other: "%{formatted_number} argomenti"
         hierarchy:
           topics_count:
             one: "%{count} argomento"
@@ -1118,6 +1125,8 @@ it:
           related_discussions: "Argomenti correlati"
       user_preferences:
         empty: "Al momento non sono disponibili impostazioni rilevanti"
+      command_center:
+        group: "IA"
     review:
       types:
         reviewable_ai_post:

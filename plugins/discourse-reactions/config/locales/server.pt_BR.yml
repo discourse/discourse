@@ -38,3 +38,14 @@ pt_BR:
     oauth:
       scopes:
         discourse_reactions_write: "Reagir às postagens"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_post_reaction: "Definir reação à postagem"
+    ai_bot:
+      tool_summary:
+        discourse_reactions_post_reaction_set: "Definir reação à postagem"
+      tool_help:
+        discourse_reactions_post_reaction_set: "Adicionar, alterar ou remover sua reação em uma postagem"
+      tool_description:
+        discourse_reactions_post_reaction_set: "Reação %{reaction} atualizada na postagem %{post_id}"

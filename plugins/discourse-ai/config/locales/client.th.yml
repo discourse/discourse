@@ -257,6 +257,10 @@ th:
           topics: "หัวข้อ"
           participant_posts:
             other: "%{count} โพส"
+          summary_posts:
+            other: "%{formatted_number} โพส"
+          summary_topics:
+            other: "%{formatted_number} กระทู้"
         hierarchy:
           topics_count:
             other: "%{count}กระทู้"

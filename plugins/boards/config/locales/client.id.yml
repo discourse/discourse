@@ -13,6 +13,9 @@ id:
         name: "Nama"
         tag_names: "Label"
         category_ids: "Kategori"
+      move_card_to_column:
+        source_type_topic: "Topik"
+        topic_id: "ID Topik"
     boards:
       status:
         all: "Semua"

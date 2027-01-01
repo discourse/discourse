@@ -10,6 +10,8 @@ sl:
       yaxis: "Datum"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Išči"
       presets:
         image_generation_custom:
           name: "Po meri"
@@ -35,6 +37,9 @@ sl:
           closed: "Zaprta"
           active: "Aktivni"
           deleted: "Izbrisano"
+        pin_states:
+          unpinned: "Odpeta"
+          pinned: "Pripeto"
         solution_post: "Prispevek #%{number}"
         duration_label: "Trajanje:"
         user_duration:

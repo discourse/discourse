@@ -134,6 +134,7 @@ es:
       accepted_answer_post_number: "publicación %{post_number}"
       accepted_notification: "<p><span>%{username}</span> %{description}</p>"
       topic_status_filter:
+        label: "Filtrar por estado de resolución"
         all: "todos"
         solved: "solucionado"
         unsolved: "sin solución"

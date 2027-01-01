@@ -393,6 +393,17 @@ cs:
             few: "%{count} příspěvků"
             many: "%{count} příspěvky"
             other: "%{count} příspěvky"
+          sentiment: "Sentiment"
+          summary_posts:
+            one: "%{formatted_number} příspěvek"
+            few: "%{formatted_number} příspěvků"
+            many: "%{formatted_number} příspěvky"
+            other: "%{formatted_number} příspěvky"
+          summary_topics:
+            one: "%{formatted_number} téma"
+            few: "%{formatted_number} témat"
+            many: "%{formatted_number} témat"
+            other: "%{formatted_number} témat"
         hierarchy:
           topics_count:
             one: "%{count} téma"

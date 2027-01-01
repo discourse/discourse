@@ -17,6 +17,9 @@ ko:
         slug: "강타"
         tag_names: "태그"
         category_ids: "카테고리"
+      move_card_to_column:
+        source_type_topic: "글"
+        topic_id: "글 ID"
     boards:
       status:
         all: "모두"

@@ -1,0 +1,35 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ug:
+  js:
+    suggested_edits:
+      review:
+        view_source: "مەنبە"
+        full_post:
+          added: "قوشۇلدى"
+          removed: "چىقىرىۋېتىلدى"
+          status:
+            rejected: "رەت قىلىندى"
+          undo: "يېنىۋال"
+          keep_editing: "تەھرىرلەشنى داۋاملاشتۇر"
+        preview:
+          retry: "قايتا سىنا"
+        reason: "سەۋەبى"
+        accept: "قوشۇل"
+        reject: "رەت قىل"
+        edit: "تەھرىر"
+        save_edit: "ساقلا"
+        cancel_edit: "ۋاز كەچ"
+        edited: "تەھرىرلەندى"
+        remaining:
+          one: "%{count} قالدى"
+          other: "%{count} قالدى"
+        expand_context: "ياي"
+        collapse_context: "يىغ"
+      banner:
+        review: "تەستىقلا"
+        edit: "تەھرىر"

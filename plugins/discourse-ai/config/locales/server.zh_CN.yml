@@ -389,7 +389,14 @@ zh_CN:
         create_tag: "创建标签"
         delete_category: "删除类别"
         edit_category: "更新类别"
+        get_current_user: "获取当前用户"
+        save_draft: "保存草稿"
+        upload_file: "上传文件"
+        delete_theme: "删除主题"
         list_categories: "列出类别"
+        read: "阅读话题"
+        read_post: "阅读帖子"
+        search: "搜索"
         list_tags: "列出标签"
       presets:
         browse_web_jina:
@@ -678,6 +685,10 @@ zh_CN:
           deleted: "已删除"
           listed: "已列出"
           unlisted: "未列出"
+        pin_states:
+          unpinned: "已取消置顶"
+          pinned: "已置顶"
+          pinned_globally: "全局置顶"
         no_solution: "没有解决方案"
         solution_post: "帖子 #%{number}"
         mark_solution_question: "您是否要将 %{post} 标记为解决方案？"
@@ -924,12 +935,27 @@ zh_CN:
         read:
           read_private:
             name: "阅读不公开话题"
+        discourse_read_topic_posts:
+          read_private:
+            name: "阅读私信"
         read_post:
           read_private:
             name: "阅读私信"
           max_invocations:
             name: "最大调用次数"
             description: "此工具在一次代理回合中可运行的最大次数；留空则无限制。"
+        discourse_list_groups:
+          read_private:
+            name: "阅读私信"
+        discourse_get_group:
+          read_private:
+            name: "阅读私信"
+        discourse_list_group_members:
+          read_private:
+            name: "阅读私信"
+        discourse_list_group_posts:
+          read_private:
+            name: "阅读私信"
         discourse_get_post_replies:
           read_private:
             name: "阅读私信"
@@ -942,13 +968,28 @@ zh_CN:
         discourse_list_user_posts:
           read_private:
             name: "阅读私信"
+        discourse_list_user_actions:
+          read_private:
+            name: "阅读私信"
+        discourse_list_directory_items:
+          read_private:
+            name: "阅读私信"
         discourse_get_topic_view_stats:
+          read_private:
+            name: "阅读私信"
+        discourse_search_tag_groups:
           read_private:
             name: "阅读私信"
         discourse_list_latest_posts:
           read_private:
             name: "阅读私信"
         discourse_topic_list:
+          read_private:
+            name: "阅读私信"
+        discourse_filter_topics:
+          read_private:
+            name: "阅读私信"
+        discourse_search_posts:
           read_private:
             name: "阅读私信"
         search:
@@ -988,6 +1029,7 @@ zh_CN:
           help: "当代理被迫使用受支持的 Gemini LLM 时，允许模型在提供商的沙箱中编写和运行 Python 代码。"
       tool_summary:
         theme_app_handoff: "了解如何使用 AI 应用构建主题"
+        discourse_delete_theme: "删除主题"
         enable_mcp_theme_access: "让AI应用构建主题"
         load_discourse_website_page: "加载 Discourse 网站页面"
         read_artifact: "阅读 Web 工件"
@@ -1005,6 +1047,7 @@ zh_CN:
         users: "列出用户"
         flag_post: "标记帖子"
         close_topic: "关闭话题"
+        discourse_create_topic: "创建话题"
         suspend_user: "封禁用户"
         silence_user: "禁言用户"
         unlist_topic: "取消公开话题"
@@ -1022,10 +1065,13 @@ zh_CN:
         set_slow_mode: "设置慢速模式"
         move_posts: "移动帖子"
         grant_badge: "授予徽章"
+        discourse_current_user_get: "获取当前用户"
         list_reviewables: "列出审核队列"
         perform_reviewable_action: "审核队列操作"
         add_reviewable_note: "添加审核队列备注"
         assign: "指定话题"
+        discourse_save_draft: "保存草稿"
+        discourse_upload_file: "上传文件"
         mark_as_solved: "标记为已解决"
         search: "搜索"
         tags: "列出标签"
@@ -1042,6 +1088,7 @@ zh_CN:
         search_discourse_navigation: "网站导航搜索"
         read_site_setting: "阅读站点设置"
         list_upcoming_changes: "列出即将发生的变更"
+        discourse_create_user: "创建用户"
         change_site_setting: "更改站点设置"
         generate_appearance_change: "构建调色板"
         save_appearance_change: "保存外观更改"
@@ -1089,6 +1136,7 @@ zh_CN:
         set_topic_timer: "为某个话题设置关闭、打开、删除或顶帖的定时器"
         move_posts: "将帖子移动到新话题或现有话题"
         grant_badge: "向用户授予徽章"
+        discourse_current_user_get: "识别 AI 智能体正在协助的用户"
         list_reviewables: "列出待审核队列条目，可选择筛选"
         perform_reviewable_action: "对审核队列条目执行操作"
         add_reviewable_note: "向审核队列条目添加备注"
@@ -1153,6 +1201,7 @@ zh_CN:
         set_slow_mode: "在话题 %{topic_id} 上设置慢速模式（%{slow_mode_seconds}s）"
         move_posts: "将帖子 %{post_ids} 从话题 %{topic_id} 中移出"
         grant_badge: "向 %{username} 授予徽章 '%{badge_name}'"
+        discourse_current_user_get: "已识别 AI 智能体正在协助的用户"
         list_reviewables: "列出审核队列条目（类型：%{type}）"
         perform_reviewable_action: "对可审核的 %{reviewable_id} 执行%{action}"
         add_reviewable_note: "正在向可审核 %{reviewable_id} 添加备注"
@@ -1408,6 +1457,9 @@ zh_CN:
           invalid_value: "无效值：%{error}"
           failed: "无法更改站点设置。"
         success: "站点设置 %{setting_name} 已更改为 '%{value}'。"
+      get_current_user:
+        errors:
+          not_allowed: "当前没有已登录的用户可供识别。"
       list_upcoming_changes:
         errors:
           not_allowed: "只有管理员才能查看即将发生的变更。"

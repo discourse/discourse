@@ -306,3 +306,12 @@ zh_TW:
   category:
     cannot_delete:
       has_chat_channels: "無法刪除此分類，因為它有關聯的聊天頻道。"
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "發送聊天消息"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "發送聊天消息"
+      tool_help:
+        chat_message_create: "向聊天頻道發送消息"

@@ -11,6 +11,8 @@ ko:
         user_title: "오늘은 너의 생일이야!"
         title: "오늘은 내 생일!"
         label: "생년월일"
+        month: "월"
+        day: "일"
       anniversary:
         user_title: "오늘은 커뮤니티에 가입 한 기념일입니다."
         title: "오늘은이 커뮤니티에 가입 한 기념일입니다."

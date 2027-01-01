@@ -446,6 +446,12 @@ el:
           participant_posts:
             one: "%{count} ανάρτηση"
             other: "%{count} αναρτήσεις"
+          summary_posts:
+            one: "%{formatted_number} ανάρτηση"
+            other: "%{formatted_number} αναρτήσεις"
+          summary_topics:
+            one: "%{formatted_number} θέμα"
+            other: "%{formatted_number} θέματα"
         hierarchy:
           topics_count:
             one: "%{count} θέμα"

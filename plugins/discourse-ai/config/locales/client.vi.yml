@@ -452,6 +452,10 @@ vi:
           top_topics: "Top chủ đề"
           participant_posts:
             other: "%{count} tút"
+          summary_posts:
+            other: "%{formatted_number} tút"
+          summary_topics:
+            other: "%{formatted_number} chủ đề"
         hierarchy:
           topics_count:
             other: "%{count} chủ đề"

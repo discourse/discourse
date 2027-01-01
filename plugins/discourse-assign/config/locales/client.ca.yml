@@ -30,6 +30,8 @@ ca:
         help: "Assigna el tema a l'usuari"
       reassign:
         title: "Edita"
+      command_center:
+        group_subtitle: "Grup"
       topic_level_menu:
         unassign_with_ellipsis: "Desassigna..."
       assign_modal:

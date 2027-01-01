@@ -13,6 +13,9 @@ th:
           label: กลุ่ม
         version:
           label: เวอร์ชัน
+        reminder:
+          daily: วัน
+          weekly: รายสัปดาห์
         accept:
           label: ยอมรับ
         revoke:

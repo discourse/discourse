@@ -1,0 +1,41 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+cs:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Navrhované úpravy"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Zdroj"
+        full_post:
+          added: "Přidáno"
+          removed: "Odstraněno"
+          status:
+            rejected: "Odmítnuto"
+          undo: "Zpět"
+          keep_editing: "Pokračovat v úpravách"
+        preview:
+          retry: "Zkuste znovu"
+        reason: "Reason"
+        accept: "Přijmout"
+        reject: "Odmítnout"
+        edit: "Upravit"
+        save_edit: "Uložit"
+        cancel_edit: "Zrušit"
+        remaining:
+          one: "%{count} zbývá"
+          few: "%{count} zbývají"
+          many: "%{count} zbývá"
+          other: "%{count} zbývá"
+        expand_context: "Rozbalit"
+        collapse_context: "Sbalit"
+      banner:
+        review: "Revize"
+        edit: "Upravit"

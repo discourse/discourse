@@ -5,3 +5,9 @@
 # https://translate.discourse.org/
 
 bg:
+  site_settings:
+    discourse_rewind_enabled: "Активиране на Ретроспекция в Discourse за забавно годишно обобщение на дейността на членовете в общността."
+  discourse_rewind:
+    invalid_year: "Ретроспекция може да се генерира само през януари или декември."
+    user_not_found: "Потребителят не е намерен или не може да бъде прегледан."
+    cannot_share_when_profile_hidden: "За да споделиш ретроспекция, трябва да позволиш на другите да виждат публичния ти профил."

@@ -12,6 +12,8 @@ gl:
       title: "😐 Neutro"
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Buscar"
       presets:
         image_generation_custom:
           name: "Personalizado"
@@ -37,6 +39,9 @@ gl:
           closed: "Pechado"
           active: "Activo"
           deleted: "Eliminado"
+        pin_states:
+          unpinned: "Desprendido"
+          pinned: "Fixado"
         solution_post: "Publicación #%{number}"
         duration_label: "Duración:"
         user_duration:

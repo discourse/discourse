@@ -8,6 +8,8 @@ cs:
   js:
     user_notes:
       title: "Poznámky k uživateli"
+      command_center:
+        view_notes: "Poznámky k uživateli"
       attach: "Přidat uživatelskou poznámku"
       remove: "Odebrat uživatelskou poznámku"
       show: "Poznámky uživatele (%{count})"

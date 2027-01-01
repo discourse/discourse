@@ -18,6 +18,10 @@ zh_TW:
         slug: "縮寫"
         tag_names: "標簽"
         category_ids: "分類"
+      move_card_to_column:
+        source_type_card: "卡片"
+        source_type_topic: "主題"
+        topic_id: "主題 ID"
     boards:
       status:
         all: "所有"
@@ -27,6 +31,9 @@ zh_TW:
         remove_card: "移除"
         new_topic: "新主題..."
         title: "標題"
+        attachments:
+          browse: "選擇檔案"
+          remove: "移除 %{filename}"
         tags: "標簽"
         assigned_to: "指派給"
         view_topic: "查看主題"

@@ -271,3 +271,10 @@ ug:
   category:
     cannot_delete:
       has_chat_channels: "بۇ سەھىپىنى ئۆچۈرگىلى بولمايدۇ، چۈنكى ئۇنىڭ سۆھبەت قانىلى بار."
+  discourse_ai:
+    tools:
+      catalog_names:
+        send_chat_message: "سۆھبەت ئۇچۇرى يوللا"
+    ai_bot:
+      tool_summary:
+        chat_message_create: "سۆھبەت ئۇچۇرى يوللا"

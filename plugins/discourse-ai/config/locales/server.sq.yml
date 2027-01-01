@@ -7,6 +7,8 @@
 sq:
   discourse_ai:
     tools:
+      catalog_names:
+        search: "Kërko"
       presets:
         image_generation_custom:
           name: "Grupet e krijuara"
@@ -31,6 +33,9 @@ sq:
           open: "Fillo"
           closed: "Mbyllur"
           active: "Aktiv"
+        pin_states:
+          unpinned: "Jo e përzgjedhur"
+          pinned: "E përzgjedhur"
         solution_post: "Postim #%{number}"
         duration_label: "Kohëzgjatja:"
         user_duration:

@@ -7,6 +7,10 @@
 fr:
   discourse_workflows:
     errors:
+      move_card_to_column:
+        invalid_source_type: "Choisissez Carte ou Sujet comme source de ce déplacement."
+        forbidden: "L'utilisateur d'exécution du workflow n'a pas l'autorisation de déplacer cette carte."
+        not_found: "Impossible de trouver le tableau, la colonne, la carte ou le sujet, ou l'utilisateur d'exécution du workflow n'a pas l'autorisation d'y accéder."
       create_board_column:
         board_not_found: "Impossible de trouver le tableau de cette colonne."
         forbidden: "L'utilisateur d'exécution du workflow n'a pas la permission de gérer ce tableau."
@@ -41,6 +45,8 @@ fr:
       column_not_found: "Colonne introuvable"
       column_move_out_of_bounds: "Impossible de déplacer la colonne plus loin dans cette direction"
       card_not_found: "Carte introuvable"
+      attachments_require_floater: "Les pièces jointes ne peuvent être ajoutées qu'aux cartes flottantes."
+      invalid_card_attachments: "Une ou plusieurs pièces jointes ne sont pas disponibles. Supprimez-les et téléversez-les à nouveau."
       notes_too_long:
         one: "Les notes ne peuvent pas comporter plus de %{count} caractère."
         other: "Les notes ne peuvent pas comporter plus de %{count} caractères."
@@ -51,6 +57,10 @@ fr:
       topic_covered_by_filter: "Il s'agit de la seule carte de ce sujet sur le tableau et elle correspond aux filtres du tableau : elle ne peut donc pas être supprimée."
       category_definition_topic: "Les sujets de définition de catégorie ne peuvent pas être ajoutés à un tableau."
       topic_already_in_column: "Ce sujet a déjà une carte dans cette colonne."
+      move_card_source_required: "Indiquez un ID de carte ou un ID de sujet."
+      ambiguous_topic_card: "Ce sujet a plusieurs cartes sur le tableau. Indiquez un ID de carte."
+      unlisted_topic_in_tagged_column: "Les sujets non répertoriés ne peuvent pas être déplacés vers des colonnes ayant une étiquette."
+      move_card_failed: "Impossible de déplacer la carte vers cette colonne."
       invalid_assignee: "Impossible de trouver un utilisateur ou un groupe nommé « %{name} »."
       topic_does_not_match_constraints: "Ce sujet ne respecte pas les contraintes de catégorie et d'étiquette du tableau."
       column_tags_not_applied: "Impossible d'appliquer les étiquettes de la colonne à ce sujet."

@@ -15,6 +15,9 @@ hy:
         name: "Անուն"
         tag_names: "Պիտակներ"
         category_ids: "Կատեգորիաներ"
+      move_card_to_column:
+        source_type_topic: "Թեմա"
+        topic_id: "Թեմայի ID"
     boards:
       status:
         all: "Բոլոր"

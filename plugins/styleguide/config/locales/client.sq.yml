@@ -17,6 +17,40 @@ sq:
         context_menu:
           actions:
             delete: "Fshij"
+        select_comparison:
+          value: "Vlera:"
+          actions: "Veprimet"
+          families:
+            all: "Të gjitha"
+            tags: "etiketat"
+            categories: "categories"
+            notifications: "Njoftimet"
+            time: "Koha"
+        select:
+          title: "zgjidh"
+          recipes:
+            domains:
+              all: "Të gjitha"
+              categories: "categories"
+              tags: "etiketat"
+              notifications: "Njoftimet"
+              time: "Koha"
+              access: "Lejimi"
+          none_label: "Asnjë"
+          disabled_example: "E çaktivizuar"
+          topic_visibility:
+            public: "Publike"
+            private: "Private"
+          sort_orders:
+            latest: "Më të fundit"
+            top: "Popullore"
+          content:
+            picker_selected:
+              one: "%{count} zgjedhur"
+              other: "%{count} zgjedhur"
+          showcases:
+            trails:
+              closed: "Mbyllur"
         reorderable_list:
           policies_pinned: "E përzgjedhur"
           policies_required: "E nevojshme"
@@ -24,9 +58,19 @@ sq:
           cross_list_primary: "Kryesor"
         colors:
           title: "Ngjyrat"
+          state_colors:
+            save: "Ruani"
+            delete: "Fshij"
+            danger_box_title: "Backup failed"
         design_variables:
           type: "Lloji"
           default: "Paracaktuar"
+        forms:
+          inputs:
+            types:
+              all: "Të gjitha"
+              text: "Tekst"
+              color: "Ngjyrat"
         dropdowns:
           title: "Lista e hapësirave"
         categories:

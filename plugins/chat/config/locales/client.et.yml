@@ -147,6 +147,7 @@ et:
       search:
         short_title: Otsi
         no_results: "Ei leidnud midagi"
+        sort_label: "Järjesta"
         sort:
           relevance: "Asjakohasus"
           latest: "Värskeimad"

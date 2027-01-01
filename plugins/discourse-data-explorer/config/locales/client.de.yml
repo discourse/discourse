@@ -35,6 +35,10 @@ de:
         description: "Schreibe eine benutzerdefinierte SQL-Abfrage, um etwas Spezifisches für deine Community zu finden."
     explorer:
       resize_editor: "Größe des Abfrage-Editors ändern"
+      command_center:
+        new_query: "Neue Daten-Explorer-Abfrage"
+        query_subtitle: "Daten-Explorer-Abfrage"
+        view_group_reports: "Gruppenberichte anzeigen"
       default_query_notice: "Dies ist eine Standardabfrage, deren SQL-Code nicht bearbeitet werden kann. Erstelle eine neue Abfrage, um den SQL-Code zu bearbeiten."
       view_query: "Ansehen"
       queries: "Anfragen"
@@ -135,6 +139,7 @@ de:
         query_json: "Abfragedefinition (JSON)"
       run_time: "Anfrage in %{value} ms abgeschlossen."
       cached_result_notice: "Zeigt zwischengespeicherte Ergebnisse von %{relative_time}."
+      unsaved_result_notice: "Vorschau nicht gespeicherter Änderungen. Speichere die Abfrage, um sie zu behalten."
       result_count:
         one: "%{count} Ergebnis."
         other: "%{count} Ergebnisse."

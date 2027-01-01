@@ -18,7 +18,9 @@ hu:
       catalog_names:
         create_category: "Kategória létrehozása"
         delete_category: "Kategória törlése"
+        upload_file: "Fájl feltöltése"
         list_categories: "Kategóriák felsorolása"
+        search: "Keresés"
         list_tags: "Címkék felsorolása"
       presets:
         image_generation_custom:
@@ -53,6 +55,9 @@ hu:
           closed: "Lezárva"
           active: "Aktív"
           deleted: "Törölve"
+        pin_states:
+          unpinned: "Nincs kiemelve"
+          pinned: "Kiemelt"
         solution_post: "Bejegyzés #%{number}"
         duration_label: "Időtartam:"
         user_duration:
@@ -78,6 +83,7 @@ hu:
         create_category: "Kategória létrehozása"
         delete_category: "Kategória törlése"
         move_posts: "Bejegyzések áthelyezése"
+        discourse_upload_file: "Fájl feltöltése"
         search: "Keresés"
         tags: "Címkék felsorolása"
         time: "Idő"

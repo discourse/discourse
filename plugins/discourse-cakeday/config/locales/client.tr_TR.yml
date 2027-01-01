@@ -11,6 +11,8 @@ tr_TR:
         user_title: "Bugün doğum gününüz!"
         title: "Bugün benim doğum günüm!"
         label: "Doğum Tarihi"
+        month: "Ay"
+        day: "Gün"
       anniversary:
         user_title: "Bugün, topluluğumuza katılmanızın yıl dönümü!"
         title: "Bugün bu topluluğa katılmamın yıl dönümü!"

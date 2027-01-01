@@ -233,6 +233,7 @@ pl_PL:
         many: "%{count} żądanych uprawnień nie zostanie przyznanych"
         other: "%{count} żądanych uprawnień nie zostanie przyznanych"
       withheld_explanation: "Twoje konto nie może przyznać tych uprawnień, dlatego niektóre funkcje aplikacji mogą nie działać."
+      missing_required_scope: "Ta aplikacja musi poprosić o pozwolenie na odczyt Twojego profilu (%{scope_id}), aby się połączyć."
       acts_as_you: "Aplikacja działa jak Ty, więc może wykonywać tylko te same czynności, które obsługuje Twoje konto. Wszystko, co odczyta przez to połączenie, jest do niej wysyłane."
       redirect_html: "Autoryzacja przekieruje Cię do %{host}."
       redirect_local_html: "Autoryzacja przekieruje Cię do aplikacji na tym urządzeniu (%{host})."
@@ -376,6 +377,8 @@ pl_PL:
     removed: "Usunięto %{removed}"
   topics_bulk_action:
     too_many_topic_ids: "Można wykonać akcję zbiorczą maksymalnie dla %{limit} tematów naraz."
+  topic_timings:
+    too_many_timings: "Nie można zarejestrować więcej niż %{count} czasów publikacji w jednym żądaniu."
   inline_oneboxer:
     topic_page_title_post_number: "#%{post_number}"
     topic_page_title_post_number_by_user: "#%{post_number} przez %{username}"
@@ -431,7 +434,7 @@ pl_PL:
         out_of_sequence: "Migracja '%{name}' jest poza kolejnością. Ostatnia migracja dla tego motywu miała numer wersji %{current}, który jest wyższy niż nowa migracja"
         syntax_error: "Nie udało się uruchomić migracji '%{name}', ponieważ wystąpił błąd składni: %{error}"
         exceeded_memory_limit: "Migracja '%{name}' nie powiodła się, ponieważ przekroczyła limit pamięci."
-        timed_out: "Upłynął limit czasu migracji '%{name}'."
+        out_of_fuel: "Migracja '%{name}' zużyła całe swoje paliwo"
         no_exported_function: "Migracja '%{name}' nie eksportuje funkcji umożliwiającej wykonanie migracji"
         default_export_not_a_function: "Migracja '%{name}' ma domyślny eksport, który nie jest funkcją. Domyślnym eksportem musi być funkcja, która wykonuje migrację"
         no_returned_value: "Migracja '%{name}' nie zwróciła żadnej wartości (lub zwróciła wartość null lub niezdefiniowaną). Musi zwrócić obiekt Map"
@@ -965,9 +968,16 @@ pl_PL:
   removed_direct_reply_full_quotes: "Automatycznie usunięto cytowanie całości poprzedzającego wpisu."
   watched_words_auto_tag: "Automatycznie otagowany wątek"
   create_pm_on_existing_topic: "Przepraszamy, nie możesz utworzyć PM na istniejący temat."
+  slow_mode_enabled: "Ten temat jest w trybie spowolnionym. Możesz ponownie opublikować wpis w %{time}."
   slow_mode:
+    invalid_groups: "Nie znaleziono jednej lub więcej wybranych grup."
+    staff_only_groups: "Tryb powolny w tym temacie jest ograniczony do grup, których nie widzisz. Poproś administratora o zmianę."
     restricted_groups: "Tylko członkowie %{groups} mogą odpowiadać, gdy włączony jest tryb powolny."
     restricted_certain_groups: "Tylko niektóre grupy mogą odpowiadać, gdy włączony jest tryb powolny."
+    groups_list:
+      words_connector: ", "
+      two_words_connector: " lub "
+      last_word_connector: " lub "
   just_posted_that: "jest zbyt podobne do tego co umieściłeś/łaś niedawno"
   invalid_characters: "zawiera niepoprawne znaki"
   is_invalid: "wygląda niejasno, czy to cała wypowiedź?"
@@ -1168,6 +1178,7 @@ pl_PL:
               unable_to_update: "Wystąpił błąd przy aktualizacji tego tematu."
               unable_to_tag: "Wystąpił błąd podczas tagowania tematu."
               unable_to_unlist: "Przepraszamy, nie możesz utworzyć zastrzeżonego tematu."
+              featured_links_disabled: "Polecane linki są na tej stronie wyłączone."
             featured_link:
               invalid: "Link jest nieprawidłowy, powinien zawierać http:// lub https://."
               not_allowed: "nie jest dozwolony w tej kategorii."
@@ -2360,10 +2371,10 @@ pl_PL:
     set_locale_from_cookie: "Umożliwia ustawienie ustawień regionalnych anonimowego użytkownika poprzez ciasteczko przeglądarki \"locale\"."
     set_locale_from_param: "Umożliwia ustawienie ustawień regionalnych anonimowego użytkownika za pomocą parametru adresu URL „tl”, np. ?tl=es"
     support_mixed_text_direction: "Wspieraj mieszane kierunki tekstu od lewej do prawej i od prawej do lewej strony"
-    min_post_length: "Minimalna dozwolona długość postu w znakach (z wyłączeniem wiadomości osobistych)"
-    min_first_post_length: "Minimalna dozwolona długość pierwszego postu (treści tematu) (z wyłączeniem prywatnych wiadomości)"
+    min_post_length: "Minimalna dozwolona długość wpisu w znakach (z wyłączeniem wiadomości prywatnych). Szepty i administratorzy są zwolnieni z tego ograniczenia."
+    min_first_post_length: "Minimalna dozwolona długość pierwszego wpisu (treści tematu) (z wyłączeniem wiadomości prywatnych). Administratorzy są zwolnieni z tego wymogu."
     prevent_uploads_only_posts: "Nie licz przesłanego kodu markdown podczas sprawdzania minimalnej długości posta"
-    min_personal_message_post_length: "Minimalna dozwolona długość postu w znakach dla wiadomości (zarówno pierwszego posta, jak i odpowiedzi)"
+    min_personal_message_post_length: "Minimalna dozwolona długość wpisu w znakach dla wiadomości (zarówno pierwszego posta, jak i odpowiedzi). Szepty i administratorzy są zwolnieni z tego ograniczenia."
     max_post_length: "Maksymalna długość wpisu, w znakach"
     topic_featured_link_enabled: "Umożliwia użytkownikom powiązanie linku do funkcji z ich tematami. Po włączeniu do tematów może być dołączony podświetlony link, który jest publicznie widoczny i można go edytować, jeśli użytkownik ma wystarczające uprawnienia. Link do funkcji może zwiększyć zrozumiałość tematu poprzez udostępnienie powiązanej dodatkowej treści."
     show_topic_featured_link_in_digest: "Pokazuj polecany link tematu w podsumowaniu e-mailowym."
@@ -2529,7 +2540,6 @@ pl_PL:
     cors_origins: "Dozwolone źródła dla zapytać cross-origin (CORS). Każde źródło musi zawierać http:// lub https://. Zmienna środowiskowa DISCOURSE_ENABLE_CORS musi być ustawiona na true żeby włączyć CORS."
     use_admin_ip_allowlist: "Administratorzy mogą się logować tylko wtedy, gdy znajdują się pod adresem IP zdefiniowanym na liście sprawdzonych adresów IP <a href='%{base_path}/admin/logs/screened_ip_addresses'></a>."
     blocked_ip_blocks: "Lista prywatnych bloków IP, które nigdy nie powinny być indeksowane przez Discourse"
-    allowed_internal_hosts: "Lista wewnętrznych hostów, które Discourse mogą bezpiecznie indeksować do oneboxingu i innych celów"
     allowed_onebox_iframes: "Lista domen iframe src, które są dozwolone do osadzania w Onebox. `*` pozwoli na wszystkie domyślne silniki Onebox."
     allowed_iframes: "Lista prefiksów adresów URL iframe, które Discourse może bezpiecznie dopuszczać w postach. Znak * można użyć w celu dopasowania dowolnej liczby znaków innych niż /."
     allowed_crawler_user_agents: "Agenci użytkowników dla robotów indeksujących, które powinny mieć dostęp do strony. OSTRZEŻENIE! USTAWIENIE TEGO SPOWODUJE BLOKADE ROBOTÓW, KTÓRE NIE SĄ NA LIŚCIE!"
@@ -2555,7 +2565,7 @@ pl_PL:
     custom_homepage_crawler_route: "Trasa pokazywana robotom sieciowym, gdy włączona jest niestandardowa strona główna."
     post_menu: "Skonfiguruj widoczność i kolejność domyślnych elementów menu postów. Dodatkowe elementy dodane przez wtyczki lub motywy są zarządzane osobno i nie pojawią się na tej liście."
     post_menu_hidden_items: "Elementy menu, które mają być domyślnie ukrywane w menu posta, chyba że zostanie kliknięty wielokropek. Dodatkowe elementy dodane przez wtyczki lub motywy są zarządzane osobno i nie pojawią się na tej liście."
-    share_links: "Określ które elementy menu udostępniania powinny być widoczne i w jakiej kolejności. "
+    share_links: "Określ, które elementy będą wyświetlane w oknie dialogowym udostępniania i w jakiej kolejności. Linki do mediów społecznościowych są dostępne tylko w tematach publicznych w społecznościach publicznych."
     allow_username_in_share_links: "Zezwalaj na umieszczanie nazw użytkowników w linkach do udostępniania. Jest to przydatne, aby nagradzać odznaki na podstawie unikalnych odwiedzających."
     site_contact_username: "Nazwa użytkownika, spod której wysyłane będą automatyczne wiadomości. Jeśli pusta, użyte będzie domyślne konto System."
     site_contact_group_name: "Grupa, która zostanie zaproszona do wszystkich automatycznie wysyłanych prywatnych wiadomości."
@@ -2992,7 +3002,7 @@ pl_PL:
     anonymous_posting_allowed_groups: "Grupy, które mogą zezwalać na anonimowe publikowanie. To ustawienie wymaga włączenia ustawienia {{setting:allow_anonymous_mode}}."
     anonymous_account_duration_minutes: "Aby chronić anonimowość twórz nowe anonimowe konto co N minut dla każdego użytkownika. Przykład: jeśli ustawione na 600, dopóki nie minie 600 minut od ostatniego wpisu i użytkownik przełącza się na anon, zostanie utworzone nowe anonimowe konto."
     hide_user_profiles_from_public: "Wyłącz karty i profile użytkowników dla użytkowników anonimowych. Zagregowane statystyki będą nadal dostępne w katalogu użytkowników."
-    hide_new_user_profiles: "Ukryj profile użytkowników o poziomie zaufania 1 lub niższym przed użytkownikami publicznymi i użytkownikami o poziomie zaufania 1 do momentu pierwszego wpisu. Ta funkcja jest bezwarunkowo wyłączona w witrynach {{setting:must_approve_users}} i {{setting:invite_only}}."
+    hide_new_user_profiles: "Ukryj profile użytkowników o poziomie zaufania 0 i 1 przed osobami o poziomie zaufania poniżej 2, dopóki nie utworzą pierwszego tematu lub nie odpowiedzą. Po tym czasie profile o poziomie zaufania 1 będą widoczne dla wszystkich, a profile o poziomie zaufania 0 będą widoczne dla użytkowników o poziomie zaufania 1 i wyższych. To ustawienie nie działa, gdy włączona jest opcja {{setting:must_approve_users}} lub {{setting:invite_only}}."
     allow_users_to_hide_profile: "Zezwalaj użytkownikom na ukrywanie swojego profilu i statusu dostępności."
     hide_user_activity_tab: "Ukryj kartę aktywności na profilach użytkowników z wyjątkiem administratora i siebie."
     delete_associated_accounts_on_password_reset: "Usuń konto powiązane z użytkownikiem, gdy użytkownik zmieni hasło."
@@ -3217,8 +3227,8 @@ pl_PL:
     gravatar_name: "Podaj nazwę dostawcy usługi Gravatar. Ta nazwa jest zwykle używana do identyfikacji źródła dostarczającego awatary Gravatar do witryny."
     gravatar_base_url: "Podaj adres URL umożliwiający dostęp do API serwisu Gravatar. To ustawienie jest niezbędne do konwersji adresów e-mail na adresy URL Gravatar, gdzie przechowywane są obrazy awatarów."
     gravatar_login_url: "Adres URL odnoszący się do {{setting:gravatar_base_url}}, który zapewnia użytkownikowi dane logowania do usługi Gravatar."
-    share_quote_buttons: "Określ, które elementy pojawiają się w widżecie udostępniania cytatów i w jakiej kolejności."
-    share_quote_visibility: "Określ, kiedy wyświetlać przyciski udostępniania cytatów: nigdy, tylko anonimowym użytkownikom lub wszystkim użytkownikom. "
+    share_quote_buttons: "Określ, które elementy będą wyświetlane w widżecie udostępniania cytatów i w jakiej kolejności. Udostępnianie cytatów jest dostępne tylko w publicznych tematach w społecznościach publicznych."
+    share_quote_visibility: "Określ, kiedy wyświetlać przyciski udostępniania cytatów: nigdy, tylko dla użytkowników anonimowych czy dla wszystkich użytkowników. Udostępnianie cytatów jest dostępne tylko w publicznych tematach w społecznościach publicznych."
     allow_changing_staged_user_tracking: "Zezwalaj na zmianę preferencji powiadomień o kategoriach i tagach użytkownika etapowego przez administratora."
     use_email_for_username_and_name_suggestions: "Użyj pierwszej części adresów e-mail do sugestii nazw użytkowników i nazw. Ostrzeżenie: Może to ułatwić złośliwym użytkownikom odkrycie adresów e-mail twoich członków (ponieważ wiele osób korzysta z popularnych dostawców poczty, takich jak `gmail.com`)."
     use_name_for_username_suggestions: "Podczas sugerowania nazw użytkowników podczas rejestracji SSO i OAuth należy używać imienia i nazwiska użytkownika."
@@ -3243,10 +3253,13 @@ pl_PL:
     enable_auto_grid_images: "Automatycznie zawija obrazy w tagi [grid], gdy w kompozytorze zostanie przesłane 3 lub więcej obrazów."
     enable_composer_redesign: "Włącz przeprojektowany kompozytor."
     enable_new_reordering_controls: "Użyj współdzielonych elementów sterujących kolejnością ustawień listy, list administracyjnych, kolumn katalogu użytkowników i łączy paska bocznego, zapewniając każdemu z nich ten sam uchwyt przeciągania, menu przenoszenia i obsługę klawiatury."
+    enable_new_select_controls: "Zastąp listy rozwijane nowymi elementami sterującymi wyborem, gdy każdy rodzaj listy rozwijanej zostanie przekonwertowany."
     enable_main_outlet_grid_layout_change: "Umieść kompozytora wewnątrz głównej siatki układu, aby motywy mogły go umieścić w kolumnie siatki, i użyj węższego paska bocznego."
+    refresh_state_colors: "W przypadku stanów powodzenia i zagrożenia użyj spokojniejszych, bardziej czytelnych kolorów domyślnych, a usunięty tekst w historii edycji oznacz przekreśleniem."
     flaggable_user_profiles: "Po włączeniu anonimowego zgłaszania użytkownicy mogą zgłaszać profile do moderatora, a odwiedzający mogą zgłaszać nielegalne treści w publicznych profilach."
     review_queue_consistent_answers: 'Użyj opcji „Zatwierdź” i „Odrzuć” w przypadku rejestracji, postów w kolejce i recenzji opublikowanych postów. Flagi i historia recenzji pokazują, czy wykryto problem.'
     enable_composer_toolbar_customization: "Umożliw członkom wybór, które przyciski będą wyświetlane na pasku narzędzi kompozytora, w preferencjach interfejsu."
+    easy_filter_builder: "Umożliw użytkownikom dodawanie i edytowanie filtrów na stronie /filter poprzez wybór kategorii, tagów, dat i innych kryteriów z menu. Użytkownicy mogą w dowolnym momencie przejść do edytora tekstu."
     prioritize_recently_used_tags: "Podczas dodawania tagów podczas tworzenia lub edytowania tematu, na górze listy, przed najpopularniejszymi tagami na forum, wyświetlane są tagi, których dany członek ostatnio użył we własnych tematach."
     experimental_impersonation_time_limit_minutes: "Jak długo musi upłynąć, zanim sesja podszywania się zostanie automatycznie zakończona."
     page_loading_indicator: "Skonfiguruj wskaźnik ładowania, który pojawia się podczas nawigacji po stronie w Discourse. \"Spinner\" to wskaźnik na pełnym ekranie. \"Slider\" wyświetla wąski pasek u góry ekranu."
@@ -3640,6 +3653,7 @@ pl_PL:
       different_users: "Nie można połączyć wpisów różnych użytkowników."
       max_post_length: "Nie można scalić postów, ponieważ łączna długość postów jest większa niż dozwolona."
   move_posts:
+    first_post_is_whisper: "Szept nie może być pierwszym wpisem w temacie."
     new_topic_moderator_post:
       one: "Post został podzielony na nowy temat: %{topic_link}"
       few: "%{count} posty zostały podzielonye na nowy temat: %{topic_link}"
@@ -4553,9 +4567,9 @@ pl_PL:
       subject_template: "[%{email_prefix}] Problem z pocztą elektroniczną - zablokowany email"
       subject_template_improved: "%{email_prefix}: Problem z pocztą e-mail – zablokowana poczta e-mail"
       text_body_template: |
-        Przepraszamy, ale twoja wiadomość email do %{destination}(zatytułowana %{former_title}) nie została wysłana.
+        Przepraszamy, ale Twoja wiadomość e-mail na adres %{destination} (zatytułowana %{former_title}) nie zadziałała.
 
-        Twoja odpowiedź została wysłana z zablokowanego adresu email. Spróbuj ją wysłać z innego adresu email, lub [skontaktuj się z obsługą](%{base_url}/about).
+        Twoja odpowiedź została wysłana z zablokowanego adresu e-mail. Jeśli uważasz, że jest to błąd, [skontaktuj się z członkiem personelu] (%{base_url}/about).
     email_reject_not_allowed_email:
       title: "E-mail odrzucony: niedozwolony e-mail"
       subject_template: "[%{email_prefix}] Problem z pocztą e-mail – zablokowana poczta e-mail"
@@ -6143,7 +6157,13 @@ pl_PL:
       few: "Musisz dołączyć co najmniej %{count} %{tag_group_name} tagi. Tagi w tej grupie to: %{tags}."
       many: "Musisz dołączyć co najmniej %{count} %{tag_group_name} tagów. Tagi w tej grupie to: %{tags}."
       other: "Musisz dołączyć co najmniej %{count} %{tag_group_name} tagów. Tagi w tej grupie to: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Musisz dołączyć co najmniej %{count} %{tag_group_name} tag."
+      few: "Musisz dołączyć co najmniej %{count} %{tag_group_name} tagi."
+      many: "Musisz dołączyć co najmniej %{count} %{tag_group_name} tagów."
+      other: "Musisz dołączyć co najmniej %{count} %{tag_group_name} tagów."
     limited_to_one_tag_from_group: "Tagi %{tags} nie mogą być używane jednocześnie. Prosimy o uwzględnienie tylko jednego z nich."
+    limited_to_one_tag_from_group_without_names: "Niektóre tagi w tym temacie nie mogą być używane jednocześnie."
     invalid_target_tag: "nie może być synonimem synonimu"
     synonyms_exist: "nie jest dozwolone, gdy istnieją synonimy"
     user_not_permitted: "Nie masz uprawnień do tagowania tematów"

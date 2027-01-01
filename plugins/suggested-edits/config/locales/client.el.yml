@@ -1,0 +1,35 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+el:
+  js:
+    suggested_edits:
+      review:
+        view_source: "Πηγή"
+        full_post:
+          added: "Προστέθηκε"
+          removed: "Αφαιρέθηκε"
+          status:
+            rejected: "Απορρίφθηκε"
+          undo: "Αναίρεση"
+          keep_editing: "Συνέχιση επεξεργασίας"
+        preview:
+          retry: "Επανάληψη"
+        reason: "Αιτία"
+        accept: "Αποδέχομαι"
+        reject: "Απόρριψη"
+        edit: "Επεξεργασία"
+        save_edit: "Αποθήκευση"
+        cancel_edit: "Άκυρο"
+        edited: "Επεξεργάστηκε"
+        remaining:
+          one: "%{count} απομένει"
+          other: "%{count} απομένουν"
+        expand_context: "Επέκταση"
+        collapse_context: "Σύμπτυξη"
+      banner:
+        review: "Έλεγχος"
+        edit: "Επεξεργασία"

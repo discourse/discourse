@@ -11,6 +11,18 @@ pl_PL:
         categories:
           discourse_topic_voting: "Głosowanie na tematy Discourse"
   js:
+    filter:
+      token_label:
+        votes_min:
+          one: "%{count}+ głos"
+          few: "%{count}+ głosy"
+          many: "%{count}+ głosów"
+          other: "%{count}+ głosów"
+        votes_max:
+          one: "Do %{count} głosu"
+          few: "Do %{count} głosów"
+          many: "Do %{count} głosów"
+          other: "Do %{count} głosów"
     category:
       sort_options:
         votes: "Głosy"

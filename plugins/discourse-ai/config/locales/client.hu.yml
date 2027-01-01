@@ -360,6 +360,12 @@ hu:
           participant_posts:
             one: "%{count} bejegyzés"
             other: "%{count} bejegyzés"
+          summary_posts:
+            one: "%{formatted_number} bejegyzés"
+            other: "%{formatted_number} bejegyzés"
+          summary_topics:
+            one: "%{formatted_number} téma"
+            other: "%{formatted_number} téma"
         hierarchy:
           topics_count:
             one: "%{count} téma"

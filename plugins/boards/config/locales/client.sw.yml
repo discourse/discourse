@@ -15,6 +15,9 @@ sw:
         name: "Jina"
         tag_names: "Lebo"
         category_ids: "Kategoria"
+      move_card_to_column:
+        source_type_topic: "Mada"
+        topic_id: "Utambulisho wa Mada"
     boards:
       status:
         all: "Yote"

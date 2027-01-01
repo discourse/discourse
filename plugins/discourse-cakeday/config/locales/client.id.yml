@@ -11,6 +11,7 @@ id:
         user_title: "Hari ini adalah ulang tahunmu!"
         title: "Hari ini hari ulang tahunku!"
         label: "Tanggal Lahir"
+        day: "Hari"
     cakeday:
       title: Cakeday
       today: "Hari ini"

@@ -18,6 +18,10 @@ fr:
           calendar_event_updated: "Événement du calendrier mis à jour"
           calendar_event_destroyed: "Événement du calendrier supprimé"
   js:
+    filter:
+      token_label:
+        event_after_date: "Événements à partir du %{date}"
+        event_before_date: "Événements avant le %{date}"
     notifications:
       titles:
         event_reminder: "rappel d'événement"

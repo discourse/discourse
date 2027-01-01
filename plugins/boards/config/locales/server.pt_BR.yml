@@ -7,6 +7,10 @@
 pt_BR:
   discourse_workflows:
     errors:
+      move_card_to_column:
+        invalid_source_type: "Escolha Cartão ou Tópico como origem desta movimentação."
+        forbidden: "O usuário de execução do fluxo de trabalho não tem permissão para mover este cartão."
+        not_found: "Não foi possível encontrar o quadro, a coluna, o cartão ou o tópico, ou o usuário de execução do fluxo de trabalho não tem permissão para acessá-lo."
       create_board_column:
         board_not_found: "Não foi possível encontrar o quadro desta coluna."
         forbidden: "O usuário de execução do fluxo de trabalho não tem permissão para gerenciar este quadro."
@@ -41,6 +45,8 @@ pt_BR:
       column_not_found: "Coluna não encontrada"
       column_move_out_of_bounds: "A coluna não pode ser movida mais nessa direção"
       card_not_found: "Cartão não encontrado"
+      attachments_require_floater: "Anexos só podem ser adicionados a cartões flutuantes."
+      invalid_card_attachments: "Um ou mais anexos estão indisponíveis. Remova-os e envie-os novamente."
       notes_too_long:
         one: "As notas não podem ter mais do que %{count} caractere."
         other: "As notas não podem ter mais do que %{count} caracteres."
@@ -51,6 +57,10 @@ pt_BR:
       topic_covered_by_filter: "Este é o único cartão deste tópico no quadro e ele corresponde aos filtros do quadro, portanto não pode ser removido."
       category_definition_topic: "Tópicos de definição de categoria não podem ser adicionados a um quadro."
       topic_already_in_column: "Este tópico já tem um cartão nessa coluna."
+      move_card_source_required: "Informe um ID de cartão ou um ID de tópico."
+      ambiguous_topic_card: "Este tópico tem vários cartões no quadro. Informe um ID de cartão."
+      unlisted_topic_in_tagged_column: "Tópicos não listados não podem ser movidos para colunas com uma tag."
+      move_card_failed: "Não foi possível mover o cartão para esta coluna."
       invalid_assignee: "Não foi possível encontrar um usuário ou grupo chamado \"%{name}\"."
       topic_does_not_match_constraints: "Este tópico não corresponde às restrições de categoria e tag do quadro."
       column_tags_not_applied: "Não foi possível aplicar as tags da coluna a este tópico."

@@ -1,0 +1,32 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+gl:
+  js:
+    suggested_edits:
+      review:
+        view_source: "Fonte"
+        full_post:
+          added: "Engadido"
+          removed: "Retirado"
+          status:
+            rejected: "Rexeitada"
+          undo: "Desfacer"
+          keep_editing: "Seguir editando"
+        reason: "Motivo"
+        accept: "Aceptar"
+        reject: "Rexeitar"
+        edit: "Editar"
+        save_edit: "Gardar"
+        cancel_edit: "Cancelar"
+        remaining:
+          one: "Quedan %{count}"
+          other: "Quedan %{count}"
+        expand_context: "Despregar"
+        collapse_context: "Pregar"
+      banner:
+        review: "Revisar"
+        edit: "Editar"

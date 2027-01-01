@@ -47,6 +47,8 @@ fr:
     duplicated_votes:
       one: "Un vote n'a pas pu être déplacé, car l'utilisateur a déjà voté dans l'autre sujet."
       other: "%{count} votes n'ont pas pu être déplacés, car leurs utilisateurs ont déjà voté dans l'autre sujet."
+    errors:
+      unable_to_change_vote: "Impossible de modifier le vote"
     filter:
       description:
         topic_votes_min: "Nombre minimal de votes par sujet"
@@ -74,3 +76,14 @@ fr:
     oauth:
       scopes:
         discourse_topic_voting_write: "Voter pour des sujets"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_topic_vote: "Définir le vote du sujet"
+    ai_bot:
+      tool_summary:
+        discourse_topic_voting_vote_set: "Définir le vote du sujet"
+      tool_help:
+        discourse_topic_voting_vote_set: "Voter ou retirer votre vote sur un sujet ouvert au vote"
+      tool_description:
+        discourse_topic_voting_vote_set: "Vote mis à jour sur le sujet %{topic_id} (vote : %{voted})"

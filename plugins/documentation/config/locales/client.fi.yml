@@ -18,6 +18,7 @@ fi:
         destination: "Kohde"
         position: "Sijoitus"
       simple_mode:
+        more_editors: "+%{count} muuta"
         updated: "Päivitetty"
       category_settings:
         sidebar_structure_editor:

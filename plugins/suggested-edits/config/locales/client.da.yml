@@ -1,0 +1,32 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+da:
+  js:
+    suggested_edits:
+      review:
+        view_source: "Kilde"
+        full_post:
+          added: "Tilføjet"
+          removed: "Fjernet"
+          status:
+            rejected: "Afvist"
+          undo: "Fortryd"
+          keep_editing: "Fortsæt redigering"
+        reason: "Begrundelse"
+        accept: "Acceptér"
+        reject: "Afvis"
+        edit: "Rediger"
+        save_edit: "Gem"
+        cancel_edit: "Annuller"
+        remaining:
+          one: "%{count} tilbage"
+          other: "%{count} tilbage"
+        expand_context: "Udvid"
+        collapse_context: "Fold sammen"
+      banner:
+        review: "Anmeldelse"
+        edit: "Rediger"

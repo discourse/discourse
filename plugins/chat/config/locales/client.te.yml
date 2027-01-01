@@ -123,6 +123,7 @@ te:
         members_label: "సభ్యులు"
       search:
         short_title: వెతుకు
+        sort_label: "క్రమబద్ధీకరించండి"
         sort:
           relevance: "ఔచిత్యం"
           latest: "తాజా"

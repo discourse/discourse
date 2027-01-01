@@ -321,6 +321,10 @@ id:
           top_topics: "Topik unggulan"
           participant_posts:
             other: "%{count} post"
+          summary_posts:
+            other: "%{formatted_number} post"
+          summary_topics:
+            other: "%{formatted_number} topik"
         hierarchy:
           topics_count:
             other: "%{count} topik"
@@ -488,3 +492,5 @@ id:
         search_all_topics: "Semua topik"
         search_messages: "Pesan"
         ask_ai: "AI"
+      command_center:
+        group: "AI"

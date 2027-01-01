@@ -47,6 +47,8 @@ pt_BR:
     duplicated_votes:
       one: "Um voto não pôde ser movido porque o(a) usuário(a) já votou no outro tópico."
       other: "%{count} votos não puderam ser movidos porque o(a) usuário(a) já votou no outro tópico."
+    errors:
+      unable_to_change_vote: "Não foi possível alterar o voto"
     filter:
       description:
         topic_votes_min: "Número mínimo de votos de um tópico"
@@ -74,3 +76,14 @@ pt_BR:
     oauth:
       scopes:
         discourse_topic_voting_write: "Votar em tópicos"
+  discourse_ai:
+    tools:
+      catalog_names:
+        set_topic_vote: "Definir voto no tópico"
+    ai_bot:
+      tool_summary:
+        discourse_topic_voting_vote_set: "Definir voto no tópico"
+      tool_help:
+        discourse_topic_voting_vote_set: "Registrar ou remover seu voto em um tópico com votação"
+      tool_description:
+        discourse_topic_voting_vote_set: "Voto atualizado no tópico %{topic_id} (votado: %{voted})"

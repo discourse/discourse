@@ -68,6 +68,13 @@ pt_BR:
         to_self: "Reatribuir a mim"
         to_self_help: "Reatribuir tópico a mim"
         help: "Editar detalhes da atribuição"
+      command_center:
+        assign_to: "Atribuir tópico a…"
+        assign_to_placeholder: "Pesquisar usuário(a) ou grupo…"
+        assign_to_me: "Atribuir tópico a mim"
+        unassign: "Remover atribuição do tópico"
+        view_assigned: "Visualizar tópicos atribuídos"
+        group_subtitle: "Grupo"
       reassign_modal:
         title: "Reatribuir tópico"
       topic_level_menu:
@@ -198,6 +205,7 @@ pt_BR:
           assigns:
             one: "Tem certeza? Você tem %{count} notificação atribuída não lida."
             other: "Tem certeza? Você tem %{count} notificações atribuídas não lidas."
+          assigns_capped: "Tem certeza? Você tem %{count} notificações atribuídas não lidas."
     user_menu:
       view_all_assigned: "ver todos os atribuídos"
       tabs:

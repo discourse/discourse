@@ -61,6 +61,8 @@ tr_TR:
         to_self: "Bana geri ata"
         to_self_help: "Konuyu bana geri ata"
         help: "Atama bilgilerini düzenle"
+      command_center:
+        group_subtitle: "Grup"
       reassign_modal:
         title: "Konuyu yeniden ata"
       topic_level_menu:
@@ -188,6 +190,7 @@ tr_TR:
           assigns:
             one: "Emin misiniz? %{count} okunmamış atama bildiriminiz var."
             other: "Emin misiniz? %{count} okunmamış atama bildiriminiz var."
+          assigns_capped: "Emin misiniz? %{count} okunmamış atama bildiriminiz var."
     user_menu:
       view_all_assigned: "tüm atananları görüntüle"
       tabs:

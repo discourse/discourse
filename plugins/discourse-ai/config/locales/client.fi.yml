@@ -702,6 +702,13 @@ fi:
           participant_posts:
             one: "ensimmäisen %{count} viestin"
             other: "ensimmäisen %{count} viestin"
+          sentiment: "Sävy"
+          summary_posts:
+            one: "ensimmäisen %{formatted_number} viestin"
+            other: "ensimmäisen %{formatted_number} viestin"
+          summary_topics:
+            one: "%{formatted_number} ketju"
+            other: "%{formatted_number} ketjut"
         hierarchy:
           topics_count:
             one: "%{count} ketju"
@@ -1118,6 +1125,8 @@ fi:
           related_discussions: "Liittyvät ketjut"
       user_preferences:
         empty: "Olennaisia asetuksia ei ole käytettävissä tällä hetkellä"
+      command_center:
+        group: "Tekoäly"
     review:
       types:
         reviewable_ai_post:

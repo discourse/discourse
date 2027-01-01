@@ -17,6 +17,10 @@ te:
         slug: "స్లగ్"
         tag_names: "ట్యాగులు"
         category_ids: "వర్గాలు"
+      move_card_to_column:
+        column_id: "నిలువు వరుస"
+        source_type_topic: "విషయం"
+        topic_id: "విషయపు ఐడీ"
     boards:
       status:
         all: "అన్నీ"

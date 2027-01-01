@@ -18,6 +18,10 @@ de:
           calendar_event_updated: "Kalenderereignis wurde aktualisiert"
           calendar_event_destroyed: "Kalenderereignis wurde zerstört"
   js:
+    filter:
+      token_label:
+        event_after_date: "Ereignisse ab %{date}"
+        event_before_date: "Ereignisse vor %{date}"
     notifications:
       titles:
         event_reminder: "Ereigniserinnerung"

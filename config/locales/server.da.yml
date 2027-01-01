@@ -1393,12 +1393,10 @@ da:
     ga_universal_tracking_code: "Google Universal Analytics tracking code ID, fx: UA-12345678-9; se <a href='https://google.com/analytics' target='_blank'>https://google.com/analytics</a>"
     moderators_change_post_ownership: "Tillad moderatorer at ændre ejerskab af indlæg"
     blocked_ip_blocks: "En liste over private IP-blokke, der aldrig bør gennemsøges af Discourse"
-    allowed_internal_hosts: "En liste over interne værter, som discourse sikkert kan gennemsøge til brug for oneboxing og andre formål"
     allowed_onebox_iframes: "En liste over iframe src-domæner som er tilladt via Onebox-integrering. `*` tillader alle standard Onebox moduler."
     allowed_crawler_user_agents: "Brugeragenter for webcrawlere, der skal have adgang til webstedet. ADVARSEL! INDSTILLES DETTE VIL ALLE CRAWLERE, DER IKKE ER ANGIVET HER BLIVE NÆGTET!"
     blocked_crawler_user_agents: "Entydigt store og små bogstaver i brugeragentstrengen, der identificerer webcrawlere, der ikke skal have adgang til webstedet. Gælder ikke, hvis tilladelsesliste er defineret."
     invalidate_inactive_admin_email_after_days: "Administratorkonti, der ikke har besøgt webstedet i dette antal dage, skal validere deres e-mailadresse igen, før de logger ind. Indstil til til 0 for at deaktivere."
-    share_links: "Angiv hvilke elementer der skal vises i “del“-dialogboksen og i hvilken rækkefølge."
     site_contact_username: "Et gyldigt personale-brugernavn, som alle automatiske meddelelser skal sendes fra. Hvis den er tom, bruges standard systemkontoen."
     send_welcome_message: "Send alle nye brugere en velkomstbesked, med en hurtig start guide."
     send_tl1_welcome_message: "Send nye tillidsniveau 1 brugere en velkomst meddelelse."
@@ -2057,10 +2055,6 @@ da:
     email_reject_screened_email:
       title: "E-mail afvist screenet e-mail"
       subject_template: "[%{email_prefix}] E-mail problem -- Blokeret e-mail"
-      text_body_template: |
-        Vi beklager, men din e-mail til %{destination} (med titlen %{former_title}) fungerede ikke.
-
-        Dit svar blev sendt fra en blokeret e-mail-adresse. Prøv at sende fra en anden e-mail-adresse, eller [kontakt en medarbejder](%{base_url}/about).
     email_reject_not_allowed_email:
       title: "E-Mail Afvist Ikke Tilladt E-Mail"
       text_body_template: |
@@ -3075,6 +3069,9 @@ da:
         one: "Det mærke, du valgte, kan ikke bruges"
         other: "Ingen af de tags, du har valgt, kan bruges"
       has_synonyms: '"%{tag_name}" kan ikke bruges, fordi den har synonymer.'
+    required_tags_from_group_without_names:
+      one: "Du skal inkludere mindst %{count} %{tag_group_name} mærke."
+      other: "Du skal inkludere mindst %{count} %{tag_group_name} mærker."
     invalid_target_tag: "kan ikke være synonym for et synonym"
     synonyms_exist: "er ikke tilladt, mens synonymer eksisterer"
   rss_by_tag: "Emner tagget %{tag}"

@@ -1,0 +1,34 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pt_BR:
+  site_settings:
+    suggested_edits_enabled: "Permitir que membros sugiram edições na primeira postagem de um tópico, para que revisores(as) ou o(a) autor(a) as apliquem. É necessário definir pelo menos uma das configurações {{setting:suggested_edits_included_categories}} ou {{setting:suggested_edits_included_tags}} para que esta funcionalidade esteja disponível."
+    suggested_edits_suggest_groups: "Grupos cujos membros podem sugerir edições"
+    suggested_edits_review_groups: "Grupos cujos membros podem revisar e aplicar edições sugeridas. Administradores(as) sempre podem revisar, assim como o(a) autor(a) da postagem."
+    suggested_edits_included_categories: "Categorias em que membros podem sugerir edições. Subcategorias não são incluídas, então adicione cada uma que desejar. Um tópico se qualifica pela categoria ou pelas tags."
+    suggested_edits_included_tags: "Tags que permitem que membros sugiram edições em um tópico, seja qual for a categoria dele."
+    suggested_edits_max_creates_per_minute: "Máximo de criações de edições sugeridas por usuário(a) por minuto"
+    suggested_edits_max_revisions_per_minute: "Máximo de revisões de edições sugeridas por usuário(a) por minuto"
+    suggested_edits_silent_accept: "Não promover tópicos quando edições sugeridas forem aceitas"
+  suggested_edits:
+    filter:
+      description: "Tópicos com edições sugeridas pendentes"
+    applied_reason: "Edição aprovada por @%{username}"
+    applied_reworded_reason: "Reescrito a partir de uma edição sugerida por @%{username}"
+    full_post:
+      no_visible_change: "Esta alteração não faz nenhuma diferença visível na postagem. O código-fonte dela é exibido aqui."
+      too_complex: "Não é possível exibir esta alteração no lugar dela na postagem. O código-fonte dela é exibido aqui."
+    errors:
+      no_changes: "A sugestão deve ser diferente da postagem original."
+      no_selected_changes: "Selecione pelo menos uma alteração válida para aplicar."
+      cannot_apply_as_written: "Esta sugestão não pode mais ser aplicada como foi escrita."
+      invalid_selected_changes: "Uma ou mais alterações selecionadas são inválidas."
+      not_pending: "Esta sugestão de edição não está mais pendente."
+      already_pending: "Você já tem uma sugestão de edição pendente para esta postagem."
+      post_changed: "Esta postagem foi editada enquanto você trabalhava na sua sugestão. Copie suas alterações e, em seguida, inicie uma nova sugestão a partir da versão atual."
+      suggestion_changed: "Esta sugestão ou a postagem correspondente foi alterada enquanto você a revisava. Recarregue a página e tente novamente."
+      stale: "Esta sugestão está desatualizada porque a postagem foi editada depois que ela foi feita."

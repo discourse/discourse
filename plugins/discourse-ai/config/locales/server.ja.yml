@@ -203,7 +203,10 @@ ja:
       custom_name: "%{name} (カスタム)"
       catalog_names:
         delete_category: "カテゴリを削除する"
+        upload_file: "ファイルのアップロード"
         list_categories: "カテゴリをリスト表示"
+        read: "トピックを読み取る"
+        search: "検索"
         list_tags: "タグをリスト"
       presets:
         browse_web_jina:
@@ -286,6 +289,10 @@ ja:
           closed: "終了"
           active: "アクティブ"
           deleted: "削除済み"
+        pin_states:
+          unpinned: "固定解除"
+          pinned: "固定"
+          pinned_globally: "グローバルに固定"
         solution_post: "投稿 #%{number}"
         duration_label: "期間:"
         user_duration:
@@ -460,6 +467,7 @@ ja:
         silence_user: "ユーザーを投稿禁止にする"
         edit_post: "投稿を編集する"
         delete_category: "カテゴリを削除する"
+        discourse_upload_file: "ファイルのアップロード"
         search: "検索"
         tags: "タグをリスト"
         time: "時刻"
@@ -470,6 +478,7 @@ ja:
         setting_context: "サイト設定のコンテキストを検索"
         schema: "データベーススキーマを検索"
         search_settings: "サイト設定を検索中"
+        discourse_create_user: "ユーザーを作成"
         dall_e: "画像を生成"
         search_meta_discourse: "Discourse Meta を検索"
         javascript_evaluator: "JavaScript を評価"

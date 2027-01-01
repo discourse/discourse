@@ -219,7 +219,10 @@ nl:
         create_category: "Categorie maken"
         delete_category: "Categorie verwijderen"
         edit_category: "Categorie bijwerken"
+        upload_file: "Bestand uploaden"
         list_categories: "Categorieën weergeven"
+        read: "Topic lezen"
+        search: "Zoeken"
         list_tags: "Tags weergeven"
       presets:
         browse_web_jina:
@@ -352,6 +355,10 @@ nl:
           closed: "Gesloten"
           active: "Actief"
           deleted: "Verwijderd"
+        pin_states:
+          unpinned: "Losgemaakt"
+          pinned: "Vastgemaakt"
+          pinned_globally: "Globaal vastgemaakt"
         solution_post: "Bericht %{number}"
         duration_label: "Duur:"
         user_duration:
@@ -562,6 +569,7 @@ nl:
         list_reviewables: "Beoordelingswachtrij zichtbaar maken"
         perform_reviewable_action: "Beoordelingswachtrijactie"
         assign: "Topic toewijzen"
+        discourse_upload_file: "Bestand uploaden"
         mark_as_solved: "Markeren als opgelost"
         search: "Zoeken"
         tags: "Tags weergeven"
@@ -573,6 +581,7 @@ nl:
         setting_context: "Site-instellingscontext opzoeken"
         schema: "Zoek een databaseschema op"
         search_settings: "Zoeken in site-instellingen"
+        discourse_create_user: "Gebruiker maken"
         dall_e: "Afbeelding genereren"
         search_meta_discourse: "Zoeken in Meta Discourse"
         javascript_evaluator: "JavaScript evalueren"

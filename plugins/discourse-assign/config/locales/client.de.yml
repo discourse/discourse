@@ -68,6 +68,13 @@ de:
         to_self: "Mir neu zuordnen"
         to_self_help: "Thema mir neu zuordnen"
         help: "Zuordnungsdetails bearbeiten"
+      command_center:
+        assign_to: "Thema zuordnen zu …"
+        assign_to_placeholder: "Benutzer oder Gruppe suchen …"
+        assign_to_me: "Thema mir zuordnen"
+        unassign: "Zuordnung des Themas aufheben"
+        view_assigned: "Zugeordnete Themen anzeigen"
+        group_subtitle: "Gruppe"
       reassign_modal:
         title: "Thema neu zuordnen"
       topic_level_menu:
@@ -198,6 +205,7 @@ de:
           assigns:
             one: "Bist du sicher? Du hast %{count} ungelesene Zuordnungsbenachrichtigung."
             other: "Bist du sicher? Du hast %{count} ungelesene Zuordnungsbenachrichtigungen."
+          assigns_capped: "Bist du sicher? Du hast %{count} ungelesene Zuordnungsbenachrichtigungen."
     user_menu:
       view_all_assigned: "alle zugeordneten anzeigen"
       tabs:

@@ -11,6 +11,37 @@ bg:
         context_menu:
           actions:
             delete: "Изтрий"
+        select_comparison:
+          value: "Стойност:"
+          actions: "Действия"
+          families:
+            all: "Всички"
+            tags: "тагове"
+            categories: "категории"
+            notifications: "Известия"
+            time: "Време"
+        select:
+          title: "избери"
+          recipes:
+            domains:
+              all: "Всички"
+              categories: "категории"
+              tags: "тагове"
+              notifications: "Известия"
+              time: "Време"
+              access: "Достъп"
+          none_label: "Без"
+          disabled_example: "Деактивирани"
+          topic_visibility:
+            public: "Публични"
+            private: "Затворени"
+          sort_orders:
+            latest: "Последни"
+            top: "Най-добри"
+            likes: "Най-харесвани"
+          showcases:
+            trails:
+              closed: "Затворена"
         reorderable_list:
           policies_pinned: "Закована"
           policies_required: "Задъжителни"
@@ -18,11 +49,21 @@ bg:
           cross_list_primary: "Основен"
         colors:
           title: "Цветове"
+          state_colors:
+            save: "Запазване"
+            delete: "Изтриване"
+            danger_box_title: "Бекъпа се провали"
         design_variables:
           type: "Тип"
           default: "По подразбиране"
         icons:
           title: "Икони"
+        forms:
+          inputs:
+            types:
+              all: "Всички"
+              text: "Текст"
+              color: "Цветове"
         categories:
           title: "Категории"
         navigation:

@@ -26,6 +26,9 @@ el:
         renew-start:
           label: Έναρξη ανανέωσης
           description: Πότε πρέπει να ανανεώνεται η πολιτική
+        reminder:
+          daily: Ημερήσια
+          weekly: Εβδομαδιαία
         accept:
           label: Αποδέχομαι
         revoke:

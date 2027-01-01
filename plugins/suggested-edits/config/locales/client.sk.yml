@@ -1,0 +1,42 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sk:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          suggested_edits: "Navrhované úpravy"
+  js:
+    suggested_edits:
+      review:
+        view_source: "Zdroj"
+        full_post:
+          added: "Pridané"
+          removed: "Odstránené"
+          status:
+            rejected: "Zamietnuté"
+          undo: "Späť"
+          keep_editing: "Pokračujte v úpravách"
+        preview:
+          retry: "Skúsiť znova"
+        reason: "Dôvod"
+        accept: "Prijať"
+        reject: "Zamietnuť"
+        edit: "Upraviť"
+        save_edit: "Uložiť"
+        cancel_edit: "Zrušiť"
+        edited: "Upravené"
+        remaining:
+          one: "%{count} zostáva"
+          few: "%{count} zostávajú"
+          many: "%{count} zostáva"
+          other: "%{count} zostáva"
+        expand_context: "Rozbaľ"
+        collapse_context: "Zbaliť"
+      banner:
+        review: "Recenzia"
+        edit: "Upraviť"
