@@ -129,18 +129,25 @@ module Plugin
     private_class_method :url_glob_pattern
 
     def compile!
-      log "Compiling #{Discourse.plugins.count} plugins..."
+      plugins = Discourse.plugins
+      log "Compiling #{plugins.count} plugins..."
       start = Time.now
 
       if !GlobalSetting.mini_racer_single_threaded && AssetProcessor.booted?
         raise "Cannot fork Plugin::JsManager for parallel compilation because AssetProcessor is already booted."
       end
 
-      parallel_count = [Etc.nprocessors, 4].min
       AssetProcessor.timeout = 120_000
 
-      Parallel.each(Discourse.plugins, in_processes: parallel_count) do |plugin|
-        compile_js_bundle(plugin)
+      if plugins.any?
+        AssetProcessor.load_or_build_processor_source
+
+        parallel_count = [Etc.nprocessors, plugins.size, 8].min
+        sorted_plugins = plugins.sort_by { |plugin| -plugin_source_size_bytes(plugin) }
+
+        Parallel.each(sorted_plugins, in_processes: parallel_count) do |plugin|
+          compile_js_bundle(plugin)
+        end
       end
 
       log "Finished initial compilation of plugins in #{(Time.now - start).round(2)}s"
@@ -329,6 +336,21 @@ module Plugin
 
     def production_build?
       Rails.env.production? || ENV["EMBER_ENV"] == "production"
+    end
+
+    def plugin_source_size_bytes(plugin)
+      dirs = %w[assets/javascripts admin/assets/javascripts]
+      dirs << "test/javascripts" if Rails.env.local? && !production_build?
+
+      dirs.sum do |dir|
+        js_base = "#{plugin.directory}/#{dir}"
+        Dir
+          .glob("**/*", base: js_base)
+          .sum do |file|
+            full_path = File.join(js_base, file)
+            File.file?(full_path) ? File.size(full_path) : 0
+          end
+      end
     end
 
     def compress_to_brotli(path)

@@ -133,4 +133,93 @@ RSpec.describe Plugin::JsManager do
       expect(watched?("assets/javascripts/discourse/components/foo.gjs")).to eq(true)
     end
   end
+
+  describe "#compile!" do
+    let(:manager) { described_class.new }
+
+    before do
+      allow(manager).to receive(:log)
+      allow(manager).to receive(:compile_js_bundle)
+      allow(AssetProcessor).to receive(:booted?).and_return(false)
+      allow(AssetProcessor).to receive(:timeout=)
+    end
+
+    def create_plugin_dir(root, name, files)
+      dir = File.join(root, name)
+      files.each do |relative_path, content|
+        full_path = File.join(dir, relative_path)
+        FileUtils.mkdir_p(File.dirname(full_path))
+        File.write(full_path, content)
+      end
+      stub(directory: dir)
+    end
+
+    it "preloads the processor bundle and compiles plugins largest first" do
+      Dir.mktmpdir do |tmpdir|
+        small = create_plugin_dir(tmpdir, "small", "assets/javascripts/a.js" => "x" * 10)
+        medium =
+          create_plugin_dir(
+            tmpdir,
+            "medium",
+            "assets/javascripts/a.js" => "x" * 50,
+            "admin/assets/javascripts/b.js" => "x" * 50,
+          )
+        large = create_plugin_dir(tmpdir, "large", "test/javascripts/a.js" => "x" * 300)
+
+        allow(Discourse).to receive(:plugins).and_return([small, large, medium])
+        allow(Etc).to receive(:nprocessors).and_return(12)
+
+        events = []
+        captured_processes = nil
+        allow(AssetProcessor).to receive(:load_or_build_processor_source) { events << :preload }
+        allow(Parallel).to receive(:each) do |items, in_processes:, &block|
+          events << :parallel
+          captured_processes = in_processes
+          items.each(&block)
+        end
+
+        compiled = []
+        allow(manager).to receive(:compile_js_bundle) { |plugin| compiled << plugin }
+
+        manager.compile!
+
+        expect(events).to eq(%i[preload parallel])
+        expect(captured_processes).to eq(3)
+        expect(compiled).to eq([large, medium, small])
+      end
+    end
+
+    it "caps parallel processes at 8 when more plugins and processors are available" do
+      Dir.mktmpdir do |tmpdir|
+        plugins =
+          10.times.map do |index|
+            create_plugin_dir(tmpdir, "plugin-#{index}", "assets/javascripts/a.js" => "x")
+          end
+
+        allow(Discourse).to receive(:plugins).and_return(plugins)
+        allow(Etc).to receive(:nprocessors).and_return(16)
+        allow(AssetProcessor).to receive(:load_or_build_processor_source)
+
+        captured_processes = nil
+        allow(Parallel).to receive(:each) do |_items, in_processes:|
+          captured_processes = in_processes
+        end
+
+        manager.compile!
+
+        expect(captured_processes).to eq(8)
+      end
+    end
+
+    it "skips bundle preloading and parallel compilation when no plugins are loaded" do
+      allow(Discourse).to receive(:plugins).and_return([])
+      allow(AssetProcessor).to receive(:load_or_build_processor_source)
+      allow(Parallel).to receive(:each)
+
+      manager.compile!
+
+      expect(AssetProcessor).not_to have_received(:load_or_build_processor_source)
+      expect(Parallel).not_to have_received(:each)
+    end
+  end
 end
