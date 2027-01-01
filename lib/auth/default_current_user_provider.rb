@@ -501,15 +501,10 @@ class Auth::DefaultCurrentUserProvider
   end
 
   def should_update_last_seen?
-    return false unless can_write?
-
     api = !!@env[API_KEY_ENV] || !!@env[USER_API_KEY_ENV]
+    return false if (@request.xhr? || api) && @env["HTTP_DISCOURSE_PRESENT"] != "true"
 
-    if @request.xhr? || api
-      @env["HTTP_DISCOURSE_PRESENT"] == "true"
-    else
-      true
-    end
+    can_write?
   end
 
   protected
