@@ -416,6 +416,7 @@ class QunitRunner
     begin
       if @dry_run
         puts "[dry-run] skipping server startup"
+        puts "Server env: #{JSON.pretty_generate(server_env)}"
       else
         server_pid =
           Process.spawn(
@@ -498,6 +499,9 @@ class QunitRunner
       "LOGSTASH_UNICORN_URI" => nil,
       "UNICORN_WORKERS" => "1",
       "UNICORN_TIMEOUT" => "90",
+      "DISCOURSE_SKIP_EAGER_LOAD" => "1",
+      "DISCOURSE_SKIP_PRELOAD_RAILS" => "1",
+      "APP_SERVER_FORK_THROTTLE" => "0",
     }
 
     env["LOAD_PLUGINS"] = "1" if should_load_plugins?
