@@ -353,6 +353,14 @@ describe "bin/qunit" do
     expect(result.launched_server).to eq(true)
   end
 
+  it "preserves theme page order from THEME_IDS" do
+    result = run("--qunit-path", "/theme-qunit", env: { "THEME_IDS" => "10|20|30" })
+    expect(result.status).to eq(0)
+
+    pages = result.env["THEME_TEST_PAGES"].split(",")
+    expect(pages.map { |page| page[/id=(\d+)/, 1] }).to eq(%w[10 20 30])
+  end
+
   it "enables the browser watchdog with default settings" do
     result = run
 

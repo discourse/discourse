@@ -38,5 +38,25 @@ RSpec.describe QunitController do
       get "/tests", params: { target: "missing-plugin" }
       expect(response.status).to eq(404)
     end
+
+    it "omits the live reload iframe when running under testem" do
+      EmberAssets.stubs(:has_tests?).returns(true)
+      EmberAssets.stubs(:import_map).returns({})
+      EmberAssets.stubs(:script_chunks).returns(
+        {
+          "test-support" => ["test-support"],
+          "test-entrypoint" => ["test-entrypoint"],
+          "qunit-live-reload" => ["qunit-live-reload"],
+        },
+      )
+
+      get "/tests"
+      expect(response.status).to eq(200)
+      expect(response.body).to include("qunit-live-reload")
+
+      get "/tests", params: { testem: "1" }
+      expect(response.status).to eq(200)
+      expect(response.body).not_to include("qunit-live-reload")
+    end
   end
 end
