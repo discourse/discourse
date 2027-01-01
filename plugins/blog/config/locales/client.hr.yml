@@ -28,6 +28,7 @@ hr:
         new_theme_short: Nova tema
         themes: Teme
         theme_name: Naziv teme
+        theme_description: Opis
         edit: Uredi
         activate: Aktivirajte
         preview: Pregled

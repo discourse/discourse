@@ -150,6 +150,8 @@ pt_BR:
         themes: Temas
         themes_description: Mantenha vários designs e faça iterações sem alterar o blog publicado. Os leitores veem o último snapshot ativado, não as edições do seu rascunho nem as atualizações do Git.
         theme_name: Nome do tema
+        theme_description: Descrição
+        theme_description_hint: Exibida abaixo do nome do tema na lista de temas.
         edit: Editar
         activate: Ativar
         preview: Pré-visualizar
@@ -204,7 +206,6 @@ pt_BR:
           draft: Ainda não está no blog
           live: No ar no blog
           changes_pending: O artigo publicado está desatualizado
-          scheduled: "Será publicado em %{date}"
           unpublished: Removido do blog
         last_updated: "Atualizado pela última vez %{age}"
         published_as: "Publicado em %{date}"
@@ -212,27 +213,30 @@ pt_BR:
         edits_since:
           one: "%{count} edição desde a publicação"
           other: "%{count} edições desde a publicação"
-        scheduled_revision: "Aprovado por %{user}"
+        scheduled_date: "D MMM, HH:mm"
+        scheduled_date_with_year: "D MMM YYYY, HH:mm"
+        scheduled_by: "Agendado por %{user}"
+        scheduled_by_you: Agendado por você
         scheduled_notice: As edições feitas agora não serão incluídas, a menos que você reagende
         last_published: "Última publicação em %{date}"
         unpublished_notice: A discussão pública continua aberta
         preview: Pré-visualizar
+        preview_options: Opções do link de pré-visualização
         share_for_review: Criar link de pré-visualização
-        share_for_review_hint: Coletar feedback privado sobre o rascunho
+        manage_preview_links: Gerenciar links de pré-visualização
         publish_changes: Publicar alterações
         publish_now: Publicar agora
         more_options: Mais opções de publicação
         schedule: Agendar…
-        schedule_hint: Escolher data e hora
+        reschedule: Reagendar…
         schedule_title: Agendamento de publicação
         schedule_notice: Agenda o artigo como está agora. Edições posteriores não serão incluídas, a menos que você reagende.
         schedule_time: Publicar em
         schedule_time_hint: Usa seu fuso horário local. Escolha um horário com pelo menos um minuto de antecedência.
         schedule_submit: Agendar
         submit: Enviar para aprovação
-        submit_hint: Peça a outro(a) editor(a) para aprovar primeiro
+        ask_for_approval: Solicitar aprovação
         needs_approval: Aprovação necessária
-        unpublish_hint: Remover do blog; a discussão continua pública
         cancel_schedule: Cancelar agendamento
         published: 'Publicado: o artigo está no ar no blog.'
         published_closed_links:
@@ -269,7 +273,6 @@ pt_BR:
             other: Mostrar %{count} respostas anteriores
           hide_older: Ocultar respostas anteriores
           no_new: Nenhum feedback novo desde a última publicação.
-          manage_links: Links de revisão
         discussion:
           live: Publicado no blog
           not_live: Fora do blog

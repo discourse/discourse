@@ -24,6 +24,7 @@ sl:
           custom: Po meri
         themes: Videzi
         theme_name: Ime videza
+        theme_description: Opis
         edit: Uredi
         preview: Predogled
         import: Uvozi

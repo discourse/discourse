@@ -3145,6 +3145,31 @@ ur:
       favorites: "پسندیدہ"
       selected_icon: "منتخب آئیکن: %{iconName}"
       clear: "آئیکن ہٹائیں"
+    d_select:
+      placeholder: "منتخب۔۔۔"
+      add_placeholder: "شامل کریں۔۔۔"
+      search_placeholder: "تلاش۔۔۔"
+      no_results: "کوئی نتائج نہیں ملے"
+      aria_label: "اختیارات"
+      footer_label: "عمل"
+      clear_all: "سبھی ہٹائیں"
+      minimum:
+        one: "کم از کم %{count} چیز منتخب کریں۔"
+        other: "کم از کم %{count} اشیاء منتخب کریں۔"
+      remove_selected: "%{item} ہٹائیں"
+      selected_count:
+        one: "%{count} کا انتخاب"
+        other: "%{count} کا انتخاب"
+      option_added: "%{item} شامل کیا گیا"
+      option_removed: "%{item} ہٹا دیا گیا"
+      retry: "دوبارہ کوشش"
+      results_count:
+        one: "%{count} نتیجہ"
+        other: "%{count} نتائیج"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "کوئی نہیں"
+      loading_label: "لوڈ ہورہا۔۔۔"
     shared_drafts:
       title: "مشترکہ مسودات"
       notice: "یہ عنوان صرف ان لوگوں کے لئے مرئی ہے جو مشترکہ مسودے شائع کرسکتے ہیں۔"
@@ -3458,19 +3483,6 @@ ur:
       reviewable_items: "نظرثانی کے متقاضی"
       watching_first_post_label: "نیا موضوع"
       user_moved_post: "%{username} منتقل"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} اور %{count} دیگر</span> %{description}"
-        other: "<span class='multi-user'>%{username} اور %{count} دیگر</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} اور %{count} دیگر"
@@ -3484,27 +3496,15 @@ ur:
       liked_consolidated_description:
         one: "آپ کے %{count} دھاگوں کو پسند کیا"
         other: "آپ کے %{count} دھاگوں کو پسند کیا"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "آپ کے دھاگوں سے %{count} منسلک"
         other: "آپ کے دھاگوں سے %{count} منسلک"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span>نے آپ کی دعوت قبول کرلی"
       invitee_accepted_your_invitation: "آپ کی دعوت قبول ہو گئی"
-      moved_post: "<span>%{username}</span>نے %{description} منتقل کر دیا"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "'%{description}' حاصل کیا"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>نیا موضوع</span> %{description}"
       membership_request_accepted: "'%{group_name}' میں رکنیت قبول کر لی گئی"
       membership_request_consolidated:
         one: "%{group_name}' کے %{count} رکنیت کی کھلی درخواست"
         other: "%{group_name}' کے %{count} کھلی رکنیت کی درخواستیں"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "نئی خصوصیات دستیاب ہیں!"
       admin_problems: "آپ کی سائٹ ڈَیش بورڈ پر نیا مشورہ"
       upcoming_changes:
@@ -5629,7 +5629,6 @@ ur:
     mobile_tab_bar:
       new_topic: "نیا موضوع"
       create: "بنائیں"
-      more: "مزید "
       back: "واپس"
       topics: "موضوعات"
       drafts:

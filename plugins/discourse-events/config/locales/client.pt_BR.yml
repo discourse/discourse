@@ -404,7 +404,7 @@ pt_BR:
       topic_title:
         starts_at: "O evento terá início: %{date}"
         ended_at: "O evento terminou: %{date}"
-        ends_in_duration: "Termina em %{duration}"
+        ends_in_duration: "Termina %{duration}"
       show_all: "Exibir tudo"
       show_participants: "Mostrar participantes"
       participants:

@@ -2919,6 +2919,31 @@ hu:
       reset: "Alaphelyzetbe állítás"
       toggle: "Legördülő szűrők be- és kikapcsolása"
       sort_label: "Rendezés"
+    d_select:
+      placeholder: "Kiválasztás…"
+      add_placeholder: "Hozzáadás…"
+      search_placeholder: "Keresés…"
+      no_results: "Nincs találat"
+      aria_label: "Beállítások"
+      footer_label: "Műveletek"
+      clear_all: "Összes törlése"
+      minimum:
+        one: "Válasszon legalább %{count} elemet."
+        other: "Válasszon legalább %{count} elemet."
+      remove_selected: "%{item} eltávolítás"
+      selected_count:
+        one: "%{count} kiválasztva"
+        other: "%{count} kiválasztva"
+      option_added: "Hozzáadva %{item}"
+      option_removed: "Eltávolítva %{item}"
+      retry: "Újra"
+      results_count:
+        one: "%{count} találat"
+        other: "%{count} találat"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Egyik sem"
+      loading_label: "Betöltés…"
     shared_drafts:
       title: "Megosztott vázlatok"
       notice: "Ez a téma csak azok számára látható, akik megosztott vázlatokat tehetnek közzé."
@@ -3197,19 +3222,6 @@ hu:
       reviewable_items: "felülvizsgálatot igénylő elemek"
       watching_first_post_label: "Új téma"
       user_moved_post: "%{username} áthelyezve"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} és még %{count} felhasználó</span>%{description}"
-        other: "<span class='multi-user'>%{username} és még %{count} felhasználó</span>%{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} és még %{count} felhasználó"
@@ -3217,27 +3229,15 @@ hu:
       liked_consolidated_description:
         one: "kedvelte %{count} bejegyzését"
         other: "kedvelte %{count} bejegyzését"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "%{count} bejegyzése hivatkozva"
         other: "%{count} bejegyzése hivatkozva"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> elfogadta a meghívását"
       invitee_accepted_your_invitation: "elfogadta a meghívását"
-      moved_post: "<span>%{username}</span> áthelyezte: %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Új jelvény: „%{description}”"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Új téma</span> %{description}"
       membership_request_accepted: "Tagság elfogadva itt: „%{group_name}”"
       membership_request_consolidated:
         one: "%{count} nyitott tagsági kérés ennél: „%{group_name}”"
         other: "%{count} nyitott tagsági kérés ennél: „%{group_name}”"
-      reaction: "<span>%{username}</span>%{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Új funkciók érhetők el!"
       admin_problems: "Új tanácsok a webhely irányítópultján"
       upcoming_changes:
@@ -5178,7 +5178,6 @@ hu:
     mobile_tab_bar:
       new_topic: "Új téma"
       create: "Létrehozás"
-      more: "Több"
       back: "Vissza"
       topics: "Témák"
       drafts:

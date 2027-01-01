@@ -49,12 +49,33 @@ pl_PL:
       index_patch_conflict: "Indeks dokumentacji uległ zmianie podczas edycji. Przeczytaj go ponownie przed ponowną próbą."
       index_patch_failed: "Nie udało się zaktualizować indeksu dokumentacji."
       unindexed_topics_unavailable: "Nieindeksowane tematy nie mogły zostać wyświetlone."
+      unindexed_topics_private_conversation_required: "Nieindeksowane tematy można umieścić jedynie w prywatnej konwersacji z asystentem."
   site_settings:
     documentation_enabled: "Włącz wtyczkę Dokumentacja."
     documentation_simple_mode: "Włącz tryb prosty dla kategorii dokumentacji. Uprości listy tematów i schowa komentarze za przełącznikiem na stronach tematów."
     documentation_index_editor: "Włącz wizualny edytor indeksów dla kategorii dokumentacji. Umożliwia bezpośrednie tworzenie indeksów w pasku bocznym, zamiast używania tematu."
     documentation_docs_legacy_enabled: "Włącz przekierowania dla starych adresów URL wtyczki Dokumentów. To ustawienie nie działa, jeśli wtyczka Dokumentów jest zainstalowana i włączona."
     documentation_homepage: "Po włączeniu opcji {{setting:documentation_docs_legacy_enabled}} stara strona główna Dokumentów przekierowuje na ten adres."
+  discourse_ai:
+    tools:
+      catalog_names:
+        read_documentation_index: "Przeczytaj indeks dokumentacji"
+        list_unindexed_documentation_topics: "Wyświetlanie listy nieindeksowanych tematów dokumentacji"
+    ai_bot:
+      tool_options:
+        discourse_documentation_index_read:
+          read_private:
+            name: "Odczytaj prywatne"
+            description: "Odczytaj paski boczne i linki do tematów widoczne dla osoby wnioskującej. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+      tool_summary:
+        discourse_documentation_index_read: "Odczytaj indeks dokumentacji"
+        discourse_documentation_index_list_unindexed_topics: "Wyświetlanie listy nieindeksowanych tematów dokumentacji"
+      tool_help:
+        discourse_documentation_index_read: "Odczytaj pasek boczny dokumentacji kategorii"
+        discourse_documentation_index_list_unindexed_topics: "Wyświetl listę tematów kategorii, których brakuje na pasku bocznym dokumentacji"
+      tool_description:
+        discourse_documentation_index_read: "Odczytaj boczny pasek dokumentacji kategorii %{category_id}"
+        discourse_documentation_index_list_unindexed_topics: "Wyświetlono nieindeksowane tematy w kategorii %{category_id}"
   mcp_tools:
     index_page_structured: "Strona indeksu dokumentacji znajduje się w ustrukturyzowanym wyniku."
     errors:

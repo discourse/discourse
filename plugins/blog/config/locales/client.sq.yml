@@ -20,6 +20,7 @@ sq:
         column_status: Status
         path_formats:
           custom: Grupet e krijuara
+        theme_description: Përshkrimi
         edit: Redaktoni
         activate: Aktivizoni
         preview: Parashikimi

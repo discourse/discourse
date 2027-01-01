@@ -147,7 +147,6 @@ tr_TR:
         out_of_sequence: "Geçiş '%{name}' sıra dışında. Bu tema için son geçiş, yeni geçişten daha yüksek olan %{current} sürüm numarasına sahipti"
         syntax_error: "'%{name}' geçişi çalıştırılamadı çünkü bir sözdizimi hatası var: %{error}"
         exceeded_memory_limit: "'%{name}' geçişi bellek limitini aştığı için başarısız oldu"
-        timed_out: "Geçiş '%{name}' zaman aşımına uğradı"
         no_exported_function: "Geçiş '%{name}', geçiş gerçekleştirmek için bir işlev dışa aktarmaz"
         default_export_not_a_function: "Migration '%{name}' bir işlev olmayan varsayılan bir dışa aktarıma sahip. Varsayılan dışa aktarma, geçişi gerçekleştiren işlev olmalı"
         no_returned_value: "Migration '%{name}' herhangi bir değer döndürmedi (ya da boş veya tanımsız döndürdü). Bir Harita nesnesi döndürmeli"
@@ -1848,7 +1847,6 @@ tr_TR:
     change_post_ownership_allowed_groups: "Bu gruplardaki kullanıcıların gönderi sahipliğini değiştirmesine izin ver"
     cors_origins: "Kökenler arası talepler (CORS) için izin verilen kökenler. Her köken http:// veya https:// içermelidir. CORS'u etkinleştirmek için DISCOURSE_ENABLE_CORS env değişkeni true olarak ayarlanmalıdır."
     blocked_ip_blocks: "Discourse tarafından asla taranmaması gereken özel IP bloklarının bir listesi"
-    allowed_internal_hosts: "Discourse'un oneboxing ve diğer amaçlar için güvenle tarayabileceği dahili sunucularının bir listesi"
     allowed_onebox_iframes: "Onebox yerleştirmeleri aracılığıyla izin verilen iframe src alan adlarının bir listesi. *` tüm varsayılan Onebox motorlarına izin verir."
     allowed_iframes: "Discourse'un gönderilerde güvenli bir şekilde izin verebileceği iframe src URL ön eklerinin bir listesi. * herhangi bir sayıda / olmayan karakterle eşleştirmek için kullanılabilir."
     allowed_crawler_user_agents: "Siteye erişmesine izin verilmesi gereken web veri gezginlerinin kullanıcı aracıları. UYARI! BUNU AYARLAMAK BURADA LİSTELENMEYEN HİÇBİR VERİ GEZGİNİNE İZİN VERMEZ!"
@@ -4772,6 +4770,9 @@ tr_TR:
     required_tags_from_group:
       one: "En az %{count} %{tag_group_name} etiketi eklemelisiniz. Bu gruptaki etiketler şunlardır: %{tags}."
       other: "En az %{count} %{tag_group_name} etiketi eklemelisiniz. Bu gruptaki etiketler şunlardır: %{tags}."
+    required_tags_from_group_without_names:
+      one: "En az %{count} %{tag_group_name} etiketi eklemelisiniz."
+      other: "En az %{count} %{tag_group_name} etiketi eklemelisiniz."
     limited_to_one_tag_from_group: "%{tags} etiketleri aynı anda kullanılamaz. Lütfen bunlardan yalnızca birini ekleyin."
     invalid_target_tag: "bir eş anlamlının eş anlamlısı olamaz"
     synonyms_exist: "eş anlamlılar mevcutken izin verilmez"

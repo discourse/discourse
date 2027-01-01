@@ -33,6 +33,7 @@ lt:
         delete_category: "Ištrinti kategoriją"
         edit_category: "Atnaujinti kategoriją"
         list_categories: "Kategorijų sąrašas"
+        list_tags: "Sąrašo žymos"
       presets:
         image_generation_custom:
           name: "Išskirtinės"

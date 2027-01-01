@@ -19,6 +19,7 @@ sr:
         select_theme: Izaberi temu
         path_formats:
           custom: Posebna
+        theme_description: Opis
         edit: Izmeni
         export: Izvoz
         active: Aktivni

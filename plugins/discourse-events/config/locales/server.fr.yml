@@ -104,6 +104,22 @@ fr:
     livestream_zoom_sdk_secret: "Secret client du SDK Zoom Meeting."
     livestream_embeddable_chat_allowed_paths: "Chemins autorisés pour l'intégration du chat des diffusions en direct."
     livestream_enable_modal_chat_on_mobile: "Affiche le chat de diffusion en direct dans une fenêtre modale sur mobile."
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_events: "Lister les événements"
+    ai_bot:
+      tool_options:
+        discourse_calendar_event_list:
+          read_private:
+            name: "Lire en privé"
+            description: "Inclure les événements que le demandeur peut voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
+      tool_summary:
+        discourse_calendar_event_list: "Lister les événements"
+      tool_help:
+        discourse_calendar_event_list: "Lister les événements à venir et en cours"
+      tool_description:
+        discourse_calendar_event_list: "Événements à venir répertoriés"
   discourse_events:
     reminder:
       subjects:

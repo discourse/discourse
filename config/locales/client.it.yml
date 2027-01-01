@@ -2759,6 +2759,30 @@ it:
     filter_controls:
       reset: "Reimposta"
       sort_label: "Ordina per"
+    d_select:
+      placeholder: "Seleziona…"
+      add_placeholder: "Aggiungi…"
+      search_placeholder: "Cerca…"
+      no_results: "Nessun risultato trovato"
+      aria_label: "Opzioni"
+      footer_label: "Azioni"
+      clear_all: "Deseleziona tutto"
+      minimum:
+        one: "Seleziona almeno %{count} elemento."
+        other: "Seleziona almeno %{count} elementi."
+      selected_count:
+        one: "%{count} selezionato"
+        other: "%{count} selezionato"
+      option_added: "Aggiunto %{item}"
+      option_removed: "Rimosso %{item}"
+      retry: "Riprova"
+      results_count:
+        one: "%{count} risultato"
+        other: "%{count} risultati"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nessuna"
+      loading_label: "Caricamento…"
     shared_drafts:
       title: "Bozze condivise"
       notice: "Questo argomento è visibile solo a coloro che possono pubblicare bozze condivise."
@@ -2999,19 +3023,6 @@ it:
       reviewable_items: "elementi in attesa di revisione"
       watching_first_post_label: "Nuovo Argomento"
       user_moved_post: "Utente %{username} spostato"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} e %{count} altro</span> %{description}"
-        other: "<span class='multi-user'>%{username} e altri %{count}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} e %{count} altro"
@@ -3019,27 +3030,15 @@ it:
       liked_consolidated_description:
         one: "ha messo \"mi piace\" a %{count} dei tuoi messaggi"
         other: "ha messo \"mi piace\" a %{count} dei tuoi messaggi"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "ha creato un collegamento a %{count} dei tuoi messaggi"
         other: "ha creato un collegamento a %{count} dei tuoi messaggi"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> ha accettato il tuo invito"
       invitee_accepted_your_invitation: "ha accettato il tuo invito"
-      moved_post: "<span>%{username}</span> ha spostato %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ha guadagnato '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Nuovo Argomento</span> %{description}"
       membership_request_accepted: "Iscrizione accettata in '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} richiesta di iscrizione aperta per '%{group_name}'"
         other: "%{count} richieste di iscrizione aperte per '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Nuove funzionalità disponibili!"
       admin_problems: "Nuovo avviso sul dashboard del tuo sito"
       dismiss_confirmation:
@@ -4817,7 +4816,6 @@ it:
     mobile_tab_bar:
       new_topic: "Nuovo argomento"
       create: "Crea"
-      more: "Altro"
       back: "Indietro"
       topics: "Argomenti"
       drafts:

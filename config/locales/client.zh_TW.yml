@@ -3024,6 +3024,28 @@ zh_TW:
       favorites: "收藏"
       selected_icon: "已選取圖示：%{iconName}"
       clear: "清除圖示"
+    d_select:
+      placeholder: "選取…"
+      add_placeholder: "新增…"
+      search_placeholder: "搜尋…"
+      no_results: "找不到結果"
+      aria_label: "選項"
+      footer_label: "動作"
+      clear_all: "全部清除"
+      minimum:
+        other: "至少要選擇%{count}個項目"
+      remove_selected: "移除 %{item}"
+      selected_count:
+        other: "已選取 %{count} 個"
+      option_added: "%{item}添加"
+      option_removed: "%{item}移除"
+      retry: "重試"
+      results_count:
+        other: "%{count} 個結果"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "無"
+      loading_label: "正在載入…"
     shared_drafts:
       title: "共享草稿"
       notice: "此話題只對可以發布共享草稿的使用者可見。"
@@ -3382,18 +3404,6 @@ zh_TW:
       reviewable_items: "需要審查的項目"
       watching_first_post_label: "新增話題"
       user_moved_post: "%{username} 移動了貼文"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}、%{username2}</span> %{description}"
-      liked_many:
-        other: "<span class='multi-user'>%{username} 和其他 %{count} 人</span>%{description}"
       liked_by_2_users: "%{username}、%{username2}"
       liked_by_multiple_users:
         other: "%{username} 和其他 %{count} 人"
@@ -3403,25 +3413,13 @@ zh_TW:
         other: "你的貼文有 %{count} 則新回覆"
       liked_consolidated_description:
         other: "說你的%{count}則貼文讚"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         other: "按讚了您的 %{count} 個貼文"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> 接受了您的邀請"
       invitee_accepted_your_invitation: "接受您的邀請"
-      moved_post: "<span>%{username}</span> 移動 %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "得到 '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>新話題</span> %{description}"
       membership_request_accepted: "加入「%{group_name}」的成員資格請求已被接受"
       membership_request_consolidated:
         other: "%{count} 個未處理的加入「%{group_name}」的成員資格請求"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}、%{username2}</span> %{description}"
       new_features: "有新功能可用！"
       admin_problems: "有新的建議出現在後台儀表板"
       upcoming_changes:
@@ -5566,7 +5564,6 @@ zh_TW:
     mobile_tab_bar:
       new_topic: "新主題"
       create: "創建"
-      more: "更多"
       back: "上一步"
       topics: "主題"
       drafts:

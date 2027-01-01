@@ -104,6 +104,22 @@ pl_PL:
     livestream_zoom_sdk_secret: "Tajny klucz klienta Zoom Meeting SDK."
     livestream_embeddable_chat_allowed_paths: "Dozwolone ścieżki dla osadzanego czatu na żywo."
     livestream_enable_modal_chat_on_mobile: "Pokaż czat na żywo w oknie modalnym na urządzeniu mobilnym."
+  discourse_ai:
+    tools:
+      catalog_names:
+        list_events: "Wyświetl wydarzenia"
+    ai_bot:
+      tool_options:
+        discourse_calendar_event_list:
+          read_private:
+            name: "Odczytaj prywatne"
+            description: "Uwzględnij zdarzenia widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+      tool_summary:
+        discourse_calendar_event_list: "Wyświetl wydarzenia"
+      tool_help:
+        discourse_calendar_event_list: "Wyświetl nadchodzące i trwające wydarzenia"
+      tool_description:
+        discourse_calendar_event_list: "Wyświetlone nadchodzące wydarzenia"
   discourse_events:
     reminder:
       subjects:

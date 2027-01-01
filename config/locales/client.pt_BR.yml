@@ -3073,6 +3073,8 @@ pt_BR:
       confirm_title: Continuar para %{site_name}
       logging_in_as: Entrando como %{email}
       confirm_button: Terminar de entrar
+      password_removal_explanation: "Um cadastro anterior com seu endereço de e-mail incluía uma senha, mas nunca foi ativado. Para proteger sua conta, ao continuar, essa senha será removida para que ninguém mais possa usá-la. Você pode continuar entrando por e-mail."
+      confirm_password_removal: "Continuar sem esta senha"
     code_login:
       login_title: "Entrar com um código"
       email_label: "E-mail"
@@ -3407,6 +3409,86 @@ pt_BR:
       favorites: "Favoritos"
       selected_icon: "Ícone selecionado: %{iconName}"
       clear: "Remover ícone"
+    d_select:
+      create_option: "Adicionar \"%{label}\""
+      type_to_add: "Digite para adicionar uma nova opção"
+      search_or_add: "Pesquisar ou adicionar um novo"
+      placeholder: "Selecionar…"
+      add_placeholder: "Adicionar…"
+      search_placeholder: "Pesquisar…"
+      no_results: "Nenhum resultado encontrado"
+      no_results_for: "Nenhum resultado para “%{query}”"
+      aria_label: "Opções"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, %{count} selecionado"
+        other: "%{label}, %{count} selecionados"
+      footer_label: "Ações"
+      clear: "Limpar seleção"
+      selection_cleared: "Seleção limpa"
+      clear_all: "Limpar tudo"
+      min_chars:
+        one: "Digite mais %{count} caractere…"
+        other: "Digite mais %{count} caracteres…"
+      maximum:
+        one: "Você só pode selecionar %{count} item. Remova um para adicionar outro."
+        other: "Você só pode selecionar %{count} itens. Remova um para adicionar outro."
+      minimum:
+        one: "Selecione pelo menos %{count} item."
+        other: "Selecione pelo menos %{count} itens."
+      remove_hint: "Pressione Backspace ou Delete para remover"
+      locked_hint: "Não pode ser removido"
+      chips_label: "Itens selecionados"
+      strip_label: "Itens selecionados"
+      remove_selected: "Remover %{item}"
+      chips_hint: "Pressione a seta para a esquerda para acessar os itens selecionados."
+      chips_hint_rtl: "Pressione a seta para a direita para acessar os itens selecionados."
+      selected_options_hint: "Os itens selecionados são listados quando você abre a lista."
+      selected_count:
+        one: "Selecionou %{count}"
+        other: "Selecionou %{count}"
+      updating_selection: "Atualizando seleção…"
+      paste_cancelled: "Colagem cancelada"
+      option_selected: "%{item} selecionado"
+      option_added: "Adicionou %{item}"
+      options_added:
+        one: "%{count} adicionado"
+        other: "%{count} adicionados"
+      options_not_added_held:
+        one: "%{count} não adicionado: já selecionado"
+        other: "%{count} não adicionados: já selecionados"
+      options_not_added_limit:
+        one: "%{count} não adicionado: acima do limite"
+        other: "%{count} não adicionados: acima do limite"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "Todos já selecionados"
+      option_removed: "Removeu %{item}"
+      options_removed:
+        one: "%{count} removido"
+        other: "%{count} removidos"
+      load_error: "Não foi possível carregar os resultados."
+      retry: "Tentar novamente"
+      unresolved_value: "Item desconhecido (%{value})"
+      results_count:
+        one: "%{count} resultado"
+        other: "%{count} resultados"
+      results_loaded:
+        one: "%{count} resultado carregado"
+        other: "%{count} resultados carregados"
+      filtered_results: "%{results} para “%{query}”, %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "%{count} deles selecionado"
+        other: "%{count} deles selecionados"
+      none_of_results_selected: "nenhum deles selecionado"
+      max_loaded: "Exibindo apenas os primeiros resultados. Continue digitando para refinar a busca."
+      still_loading: "Ainda carregando…"
+      loading_more: "Carregando mais resultados…"
+      loading_complete: "Mais resultados carregados"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nenhum"
+      loading_label: "Carregando…"
     shared_drafts:
       title: "Rascunhos compartilhados"
       notice: "Este tópico está visível apenas para quem puder publicar rascunhos compartilhados."
@@ -3809,19 +3891,6 @@ pt_BR:
       reviewable_items: "itens que exigem revisão"
       watching_first_post_label: "Novo tópico"
       user_moved_post: "%{username} movido(a)"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} e mais %{count}</span> %{description}"
-        other: "<span class='multi-user'>%{username} e mais %{count}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} e mais %{count}"
@@ -3835,27 +3904,15 @@ pt_BR:
       liked_consolidated_description:
         one: "curtiu %{count} de suas postagens"
         other: "curtiu %{count} de suas postagens"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "vinculou %{count} de suas postagens"
         other: "vinculou %{count} de suas postagens"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> aceitou o seu convite"
       invitee_accepted_your_invitation: "aceitou seu convite"
-      moved_post: "<span>%{username}</span> moveu %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ganhou \"%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Novo tópico</span> %{description}"
       membership_request_accepted: "Associação aceita em '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} solicitação de associação aberta para \"%{group_name}\""
         other: "%{count} pedidos de associação abertas para \"%{group_name}\""
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Novos recursos disponíveis!"
       admin_problems: "Nova recomendação no painel de controle do seu site"
       upcoming_changes:
@@ -3950,7 +4007,7 @@ pt_BR:
       request_failed: "Houve um problema ao carregar os resultados da sua pesquisa. Tente novamente."
       open_advanced: "Abrir pesquisa avançada"
       clear_search: "Limpar pesquisa"
-      sort_or_bulk_actions: "Ordenar ou selecionar vários resultados"
+      sort_or_bulk_actions: "Classifique ou selecione em massa os resultados"
       result_count:
         one: "<span>%{count} resultado para</span><span class='term'>%{term}</span>"
         other: "<span>%{count}%{plus} resultados para</span><span class='term'>%{term}</span>"
@@ -3963,7 +4020,7 @@ pt_BR:
         other: "%{count} resultados encontrados."
       no_more_results: "Nenhum outro resultado encontrado."
       post_format: "#%{post_number} de %{username}"
-      results_page: "Resultados da pesquisa por “%{term}”"
+      results_page: "Pesquisar resultados para \"%{term}\""
       more_results: "Existem mais resultados. Restrinja os seus critérios de pesquisa."
       cant_find: "Não consegue encontrar o que está procurando?"
       start_new_topic: "Que tal começar um novo tópico?"
@@ -6263,7 +6320,6 @@ pt_BR:
       new_personal_message: "Nova mensagem pessoal"
       create: "Criar"
       menu: "Menu"
-      more: "Mais"
       menu_with_reviewables:
         one: "Menu, %{count} item para revisar"
         other: "Menu, %{count} itens para revisar"
@@ -9768,8 +9824,8 @@ pt_BR:
         title: "Modelos de formulário"
         back: "Voltar aos modelos de formulário"
         translation_removal_confirm:
-          one: "Esta alteração remove %{count} tradução (%{languages}). Não é possível manter as traduções de campos removidos, opções removidas e opções renomeadas. Salvar mesmo assim?"
-          other: "Esta alteração remove %{count} traduções (%{languages}). Não é possível manter as traduções de campos removidos, opções removidas e opções renomeadas. Salvar mesmo assim?"
+          one: "Esta alteração remove %{count} tradução (%{languages}). Não é possível manter as traduções de campos e opções removidos. Salvar mesmo assim?"
+          other: "Esta alteração remove %{count} traduções (%{languages}). Não é possível manter as traduções de campos e opções removidos. Salvar mesmo assim?"
         help: "Crie uma estrutura de modelo de formulário que pode ser usada para criar novos tópicos."
         new_template: "Novo modelo"
         list_table:

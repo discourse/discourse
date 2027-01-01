@@ -25,6 +25,7 @@ hy:
           custom: Մասնավոր
         themes: Թեմաներ
         theme_name: Թեմայի անվանում
+        theme_description: Նկարագրություն
         edit: Խմբագրել
         activate: Ակտիվացնել
         preview: Նախադիտում

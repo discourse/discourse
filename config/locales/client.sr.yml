@@ -1826,6 +1826,20 @@ sr:
     filter_controls:
       reset: "Reset"
       sort_label: "Sortiraj po"
+    d_select:
+      placeholder: "Odaberite…"
+      search_placeholder: "Pretraži"
+      no_results: "Nema pronađenih rezultata"
+      aria_label: "Opcije"
+      footer_label: "Akcije"
+      selected_count:
+        one: "%{count} selektovano"
+        few: "%{count} selektovane"
+        other: "%{count} selektovano"
+      option_removed: "Уклања групу %{item}"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Ništa"
     composer:
       emoji: "Emotikoni :)"
       options: "Opcije"
@@ -2721,7 +2735,6 @@ sr:
     mobile_tab_bar:
       new_topic: "Nova Tema"
       create: "Kreiraj"
-      more: "Više"
       back: "Nazad"
       topics: "Teme"
       drafts:

@@ -138,7 +138,6 @@ it:
         out_of_sequence: "La migrazione \"%{name}\" non è in sequenza. L'ultima migrazione per questo tema aveva la versione numero %{current} che è successiva alla nuova migrazione"
         syntax_error: "Impossibile eseguire la migrazione \"%{name}\" perché contiene un errore di sintassi: %{error}"
         exceeded_memory_limit: "La migrazione \"%{name}\" non è riuscita perché ha superato il limite di memoria"
-        timed_out: "La migrazione \"%{name}\" è scaduta"
         no_exported_function: "La migrazione \"%{name}\" non esporta una funzione per eseguire la migrazione"
         default_export_not_a_function: "La migrazione \"%{name}\" ha un'esportazione predefinita che non è una funzione. L'esportazione predefinita deve essere la funzione che esegue la migrazione"
         no_returned_value: "La migrazione \"%{name}\" non ha restituito alcun valore (o ha restituito null o non definito). Deve restituire un oggetto Map"
@@ -1778,7 +1777,6 @@ it:
     moderators_change_post_ownership: "Consenti ai moderatori di modificare la proprietà del messaggio"
     cors_origins: "Origini permesse per richieste cross-origin (CORS). Ogni origine deve includere http:// o https://. La variabile d'ambiente DISCOURSE_ENABLE_CORS deve essere impostata come true per abilitare CORS."
     blocked_ip_blocks: "Un elenco di blocchi di indirizzi IP privati che non dovrebbero mai essere sottoposti a indicizzazione per ricerche da Discourse"
-    allowed_internal_hosts: "Un elenco di host interni che Discourse può indicizzare in modo sicuro per la scansione onebox e altri scopi"
     allowed_onebox_iframes: "Un elenco dei domini iframe src permessi tramite gli incorporamenti di Onebox. `*` permetterà tutti i motori Onebox predefiniti."
     allowed_iframes: "Un elenco di prefissi URL iframe src che Discourse può consentire in sicurezza nei post. * può essere utilizzato per trovare la corrispondenza con qualsiasi numero di caratteri diversi da /."
     allowed_crawler_user_agents: "User Agent dei crawler Web che dovrebbero poter accedere al sito. ATTENZIONE! IMPOSTANDO TALE OPZIONE SARANNO BLOCCATI TUTTI I CRAWLER NON ELENCATI QUI!"
@@ -4317,6 +4315,9 @@ it:
     required_tags_from_group:
       one: "Devi includere almeno %{count} etichetta %{tag_group_name}. Le etichette in questo gruppo sono: %{tags}."
       other: "Devi includere almeno %{count} etichette %{tag_group_name}. Le etichette in questo gruppo sono: %{tags}."
+    required_tags_from_group_without_names:
+      one: "Devi includere almeno %{count} %{tag_group_name} etichetta."
+      other: "Devi includere almeno %{count} %{tag_group_name} etichette."
     limited_to_one_tag_from_group: "Le etichette %{tags} non possono essere utilizzate contemporaneamente. Includine solo una."
     invalid_target_tag: "non può essere sinonimo di un sinonimo"
     synonyms_exist: "non è consentito finché esistono sinonimi"

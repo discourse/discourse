@@ -32,6 +32,7 @@ ar:
         new_theme_short: سمة جديدة
         themes: السمتان
         theme_name: اسم السمة
+        theme_description: الوصف
         edit: تعديل
         activate: التنشيط
         preview: معاينة

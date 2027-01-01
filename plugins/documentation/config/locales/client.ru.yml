@@ -203,6 +203,8 @@ ru:
               other: "Добавлено %{count} темы в раздел «%{section}»."
             dismiss: "Закрыть"
       sidebar:
+        index: "Оглавление"
+        index_label: "Оглавление документации"
         empty: "Ссылок на боковой панели пока нет"
         filter:
           no_results:

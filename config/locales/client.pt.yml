@@ -2759,6 +2759,31 @@ pt:
     filter_controls:
       reset: "Repor"
       sort_label: "Ordenar por"
+    d_select:
+      placeholder: "Selecionar…"
+      add_placeholder: "Adicionar…"
+      search_placeholder: "Pesquisar…"
+      no_results: "Não foi encontrado nenhum resultado"
+      aria_label: "Opções"
+      footer_label: "Ações"
+      clear_all: "Limpar tudo"
+      minimum:
+        one: "Selecione pelo menos %{count} item."
+        other: "Selecione pelo menos %{count} itens."
+      remove_selected: "Remover %{item}"
+      selected_count:
+        one: "%{count} selecionado"
+        other: "%{count} selecionados"
+      option_added: "Adicionado em %{item}"
+      option_removed: "Removeu %{item}"
+      retry: "Tentar novamente"
+      results_count:
+        one: "%{count} resultado"
+        other: "%{count} resultados"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Nenhuma"
+      loading_label: "A carregar..."
     shared_drafts:
       title: "Rascunhos Partilhados"
       notice: "Este tópico é visível apenas para quem pode publicar rascunhos partilhados."
@@ -2977,16 +3002,6 @@ pt:
       reviewable_items: "itens que requerem revisão"
       watching_first_post_label: "Novo Tópico"
       user_moved_post: "%{username} movido"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span>%{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} e %{count} outro"
@@ -2994,27 +3009,15 @@ pt:
       liked_consolidated_description:
         one: "gostou de %{count} das suas publicações"
         other: "gostou de %{count} das suas publicações"
-      liked_consolidated: "<span>%{username}</span>%{description}"
       linked_consolidated_description:
         one: "associou %{count} das suas publicações"
         other: "associou %{count} das suas publicações"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> aceitou o seu convite"
       invitee_accepted_your_invitation: "aceitou o seu convite"
-      moved_post: "<span>%{username}</span> movido %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Ganhou '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>Novo Tópico</span> %{description}"
       membership_request_accepted: "Adesão aceite em '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} solicitação de adesão aberta para '%{group_name}'"
         other: "%{count} solicitações de adesão abertas para '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "Disponíveis novas funcionalidades!"
       admin_problems: "Novo conselho no seu painel do ''site''"
       dismiss_confirmation:
@@ -3532,7 +3535,6 @@ pt:
         pin: "Afixar Tópico"
         unpin: "Desafixar Tópico"
         pin_globally: "Afixar Tópico Globalmente"
-        make_banner: "Criar Tópico da Faixa"
         remove_banner: "Remover Tópico da Faixa"
       reply:
         title: "Responder"
@@ -3575,9 +3577,9 @@ pt:
         already_pinned_globally:
           one: "Tópicos atualmente afixados globalmente: <strong class='badge badge-notification unread'>%{count}</strong>"
           other: "Tópicos atualmente afixados globalmente: <strong class='badge badge-notification unread'>%{count}</strong>"
-        make_banner: "Colocar este tópico numa faixa que aparece no topo de todas as páginas."
+        make_banner: "Colocar este tópico numa faixa que apareça no topo de todas as páginas."
         remove_banner: "Remover a faixa que aparece no topo de todas as páginas."
-        banner_note: "Os utilizadores podem ignorar a faixa, fechando-a. Apenas um tópico pode ser colocado na faixa em qualquer momento."
+        banner_note: "Os utilizadores podem ignorar a faixa, fechando-a. Apenas um tópico pode ser colocado como faixa em qualquer momento."
         no_banner_exists: "Não existe tópico de faixa."
         banner_exists: "<strong class='badge badge-notification unread'>Existe</strong> atualmente um tópico de faixa."
       inviting: "Convidando…"
@@ -4479,7 +4481,6 @@ pt:
     mobile_tab_bar:
       new_topic: "Novo tópico"
       create: "Criar"
-      more: "Mais"
       back: "Anterior"
       topics: "Tópicos"
       drafts:
@@ -5164,7 +5165,7 @@ pt:
             topics:
               read: Ler um tópico ou uma publicação específica nele. RSS também é suportado.
               write: Criar um novo tópico ou publique num já existente.
-              update: Atualize um tópico. Altere o título, a categoria, as etiquetas, o estado, o arquétipo, a hiperligação em destaque, etc.
+              update: Atualize um tópico. Altere o título, categoria, etiquetas, estado, arquétipo, hiperligação em destaque, etc.
             users:
               suspend: Suspender contas de utilizador.
             invites:

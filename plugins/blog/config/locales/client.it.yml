@@ -29,6 +29,7 @@ it:
         new_theme_short: Nuovo tema
         themes: Temi
         theme_name: Nome del Tema
+        theme_description: Descrizione
         edit: Modifica
         activate: Attiva
         preview: Anteprima

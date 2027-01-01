@@ -265,6 +265,9 @@ es:
     transcript:
       default_thread_title: "Hilo"
       split_thread_range: "mensajes %{start} a %{end} de %{total}"
+      more_replies:
+        one: "Hay %{count} respuesta más en el [hilo del chat](%{url})."
+        other: "Hay %{count} respuestas más en el [hilo del chat](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:

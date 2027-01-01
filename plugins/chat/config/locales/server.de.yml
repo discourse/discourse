@@ -265,6 +265,9 @@ de:
     transcript:
       default_thread_title: "Thread"
       split_thread_range: "Nachrichten %{start} bis %{end} von %{total}"
+      more_replies:
+        one: "%{count} weitere Antwort befindet sich im [Chat-Thread](%{url})."
+        other: "%{count} weitere Antworten befinden sich im [Chat-Thread](%{url})."
   discourse_push_notifications:
     popup:
       chat_mention:

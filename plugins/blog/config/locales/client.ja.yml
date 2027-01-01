@@ -30,6 +30,7 @@ ja:
         new_theme_short: 新しいテーマ
         themes: テーマ
         theme_name: テーマ名
+        theme_description: 説明
         edit: 編集
         activate: アクティベーション
         preview: プレビュー

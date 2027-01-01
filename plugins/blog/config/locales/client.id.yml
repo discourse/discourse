@@ -17,6 +17,7 @@ id:
         column_name: Nama
         column_category: Kategori
         column_status: Status
+        theme_description: Deskripsi
         edit: Ubah
         export: Ekspor
         active: Aktif

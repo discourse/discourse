@@ -26,6 +26,7 @@ pt:
           custom: Personalizar
         themes: Temas
         theme_name: Nome do tema
+        theme_description: Descrição
         edit: Editar
         activate: Ativar
         preview: Pré-visualização

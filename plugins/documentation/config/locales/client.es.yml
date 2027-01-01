@@ -185,6 +185,8 @@ es:
               other: "Se han añadido %{count} temas a «%{section}»."
             dismiss: "Descartar"
       sidebar:
+        index: "Índice"
+        index_label: "Índice de la documentación"
         empty: "Aún no hay enlaces en la barra lateral"
         filter:
           no_results:

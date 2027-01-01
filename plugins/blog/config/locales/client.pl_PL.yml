@@ -150,6 +150,8 @@ pl_PL:
         themes: Motywy
         themes_description: Zachowaj wiele projektów i iteruj bez wprowadzania zmian w aktywnym blogu. Czytelnicy widzą ostatnią aktywowaną migawkę, a nie Twoje zmiany robocze ani aktualizacje Git.
         theme_name: Nazwa motywu
+        theme_description: Opis
+        theme_description_hint: Wyświetlane pod nazwą motywu na liście motywów.
         edit: Edytuj
         activate: Aktywuj
         preview: Podgląd
@@ -204,7 +206,6 @@ pl_PL:
           draft: Jeszcze nie na blogu
           live: Na żywo na blogu
           changes_pending: Artykuł na żywo jest nieaktualny
-          scheduled: "Publikuje %{date}"
           unpublished: Usunięto z bloga
         last_updated: "Ostatnia aktualizacja %{age}"
         published_as: "Opublikowano dnia %{date}"
@@ -214,27 +215,30 @@ pl_PL:
           few: "%{count} edycje od tego czasu"
           many: "%{count} edycji od tego czasu"
           other: "%{count} edycji od tego czasu"
-        scheduled_revision: "Zatwierdzono przez %{user}"
+        scheduled_date: "MMM D, h:mm"
+        scheduled_date_with_year: "MMM D YYYY, h:mm"
+        scheduled_by: "Zaplanowano przez %{user}"
+        scheduled_by_you: Zaplanowane przez Ciebie
         scheduled_notice: Zmiany, które teraz wprowadzisz, nie zostaną uwzględnione, chyba że zmienisz harmonogram
         last_published: "Ostatnio opublikowano %{date}"
         unpublished_notice: Dyskusja publiczna pozostaje otwarta
         preview: Podgląd
+        preview_options: Opcje łącza podglądu
         share_for_review: Utwórz link do podglądu
-        share_for_review_hint: Zbierz prywatne opinie na temat projektu
+        manage_preview_links: Zarządzaj linkami podglądu
         publish_changes: Opublikuj zmiany
         publish_now: Opublikuj teraz
         more_options: Więcej opcji publikacji
         schedule: Harmonogram…
-        schedule_hint: Wybierz datę i godzinę
+        reschedule: Zmień harmonogram…
         schedule_title: Harmonogram publikacji
         schedule_notice: Zaplanuj artykuł w jego obecnej formie. Późniejsze zmiany nie zostaną uwzględnione, chyba że zmienisz harmonogram.
         schedule_time: Opublikuj dnia
         schedule_time_hint: Używa lokalnej strefy czasowej. Wybierz godzinę co najmniej o minutę późniejszą.
         schedule_submit: Harmonogram
         submit: Prześlij do zatwierdzenia
-        submit_hint: Poproś najpierw innego wydawcę o podpisanie umowy
+        ask_for_approval: Poproś o zatwierdzenie
         needs_approval: Wymaga zatwierdzenia
-        unpublish_hint: Usuń z bloga; dyskusja pozostaje publiczna
         cancel_schedule: Anuluj harmonogram
         published: Opublikowano — artykuł jest już dostępny na blogu.
         published_closed_links:
@@ -275,7 +279,6 @@ pl_PL:
             other: Pokaż %{count} wcześniejszych odpowiedzi
           hide_older: Ukryj wcześniejsze odpowiedzi
           no_new: Brak nowych opinii od czasu ostatniej publikacji.
-          manage_links: Linki do recenzji
         discussion:
           live: Na żywo na blogu
           not_live: Nie na blogu

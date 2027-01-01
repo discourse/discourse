@@ -10,6 +10,7 @@ ar:
       title: "السياسة"
       accepted_tooltip: "المستخدمون الذين قبلوا هذه السياسة"
       not_accepted_tooltip: "المستخدمون الذين لم يقبلوا هذه السياسة"
+      accepted_count: "مقبول: %{count}"
       accept_policy: "قبول السياسة"
       revoke_policy: "إلغاء السياسة"
       edit_reason: "تم تعديل إعدادات السياسة"

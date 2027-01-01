@@ -30,6 +30,7 @@ zh_TW:
         new_theme_short: 新佈景主題
         themes: 佈景主題
         theme_name: 佈景主題名稱
+        theme_description: 描述
         edit: 編輯
         activate: 啟動
         preview: 預覽

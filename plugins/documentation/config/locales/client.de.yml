@@ -185,6 +185,8 @@ de:
               other: "%{count} Themen zum Abschnitt „%{section}“ hinzugefügt."
             dismiss: "Schließen"
       sidebar:
+        index: "Index"
+        index_label: "Dokumentationsindex"
         empty: "Noch keine Links in der Seitenleiste"
         filter:
           no_results:

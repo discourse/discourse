@@ -1389,6 +1389,14 @@ be:
     filter_controls:
       reset: "Скінуць"
       sort_label: "сартаваць па"
+    d_select:
+      placeholder: "Выбраць…"
+      no_results: "Няма вынікаў"
+      aria_label: "Параметры"
+      footer_label: "Дзеянні"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "Няма"
     composer:
       options: "Параметры"
       ai_content:
@@ -1998,7 +2006,6 @@ be:
     mobile_tab_bar:
       new_topic: "Новая тэма"
       create: "Ствараць"
-      more: "Яшчэ"
       back: "Назад"
       topics: "тэмы"
     trust_levels:

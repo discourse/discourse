@@ -31,6 +31,7 @@ nl:
         new_theme_short: Nieuw thema
         themes: Thema's
         theme_name: Themanaam
+        theme_description: Beschrijving
         edit: Bewerken
         activate: Activeren
         preview: Voorbeeld
