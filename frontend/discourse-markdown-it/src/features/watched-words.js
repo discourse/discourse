@@ -88,9 +88,9 @@ export function setup(helper) {
       return;
     }
 
-    const cache = new Map();
-
     md.core.ruler.push("watched-words", (state) => {
+      const cache = new Map();
+
       for (let j = 0, l = state.tokens.length; j < l; j++) {
         if (state.tokens[j].type !== "inline") {
           continue;

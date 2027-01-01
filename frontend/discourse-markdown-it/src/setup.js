@@ -1,6 +1,7 @@
 import { applyReplacements, textReplace } from "pretty-text/text-replace";
 import { cloneJSON } from "discourse/lib/object";
 import makeEngine, { cook } from "./engine.js";
+import { rebindDiscourseOptions } from "./options.js";
 
 // note, this will mutate options due to the way the API is designed
 // may need a refactor
@@ -232,11 +233,34 @@ class Setup {
       makeEngine(options, markdownItOptions, markdownItRules);
     }
 
+    const childHashtagCaches = new WeakMap();
+
     return function customCookFunction(raw) {
+      rebindDiscourseOptions(options.discourse, defaultOptions.discourse);
       if (!options.setup) {
         makeEngine(options, markdownItOptions, markdownItRules);
       }
-      return cook(raw, options);
+      const prevHashtagCache = options.discourse.hashtagLookupCache;
+      const parentCache = defaultOptions.discourse.hashtagLookupCache;
+      if (parentCache) {
+        let childCache = childHashtagCaches.get(parentCache);
+        if (!childCache) {
+          childCache = new Map();
+          childHashtagCaches.set(parentCache, childCache);
+        }
+        options.discourse.hashtagLookupCache = childCache;
+      } else {
+        delete options.discourse.hashtagLookupCache;
+      }
+      try {
+        return cook(raw, options);
+      } finally {
+        if (prevHashtagCache === undefined) {
+          delete options.discourse.hashtagLookupCache;
+        } else {
+          options.discourse.hashtagLookupCache = prevHashtagCache;
+        }
+      }
     };
   }
 

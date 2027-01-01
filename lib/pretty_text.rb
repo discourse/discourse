@@ -24,6 +24,8 @@ module PrettyText
   VIMEO_PLAYER_HOST = "player.vimeo.com"
   VIMEO_PLAYER_PATH = %r{\A/video/(?<id>\d+)/?\z}
   VIMEO_UNLISTED_HASH = /\A[a-zA-Z0-9]+\z/
+  MAX_CACHED_ENGINES = 4
+  private_constant :MAX_CACHED_ENGINES
 
   @mutex = Mutex.new
   @ctx_init = Mutex.new
@@ -144,9 +146,13 @@ module PrettyText
   end
 
   def self.reset_context
-    @ctx_init.synchronize do
-      @ctx&.dispose
-      @ctx = nil
+    @mutex.synchronize do
+      @ctx_init.synchronize do
+        @ctx&.dispose
+        @ctx = nil
+        @engine_cache = nil
+        @engine_cache_ctx = nil
+      end
     end
   end
 
@@ -172,65 +178,42 @@ module PrettyText
     # TODO: use the same extensions on both client and server (in particular the template for mentions)
     text = text || ""
 
-    opt_input = markdown_options(opts)
+    client_settings_json =
+      if opts[:sanitize] != false && DiscourseEvent.events[:markdown_context].empty?
+        SiteSetting.client_settings_json
+      end
 
-    protect do
-      DiscourseEvent.trigger(:markdown_context, v8)
-      v8.call("__PrettyText.cook", text, opt_input)
+    if client_settings_json.blank?
+      opt_input = markdown_options(opts)
+
+      protect do
+        DiscourseEvent.trigger(:markdown_context, v8)
+        v8.call("__PrettyText.cook", text, opt_input)
+      end
+    else
+      engine_opts = engine_options(opts)
+      engine_key = [client_settings_json, JSON.generate(engine_opts)]
+      cook_opts = cook_options(opts)
+
+      protect do
+        ctx = v8
+        DiscourseEvent.trigger(:markdown_context, ctx)
+        if DiscourseEvent.events[:markdown_context].any?
+          opt_input = engine_opts.merge(cook_opts, siteSettings: SiteSetting.client_settings_hash)
+          ctx.call("__PrettyText.cook", text, opt_input)
+        else
+          cook_with_cached_engine(ctx, text, cook_opts, engine_key)
+        end
+      end
     end
   end
 
   def self.markdown_options(opts = {})
-    custom_emoji = {}
-    Emoji.custom.map { |e| custom_emoji[e.name] = e.cdn_url }
-
-    allowed_iframes =
-      DiscoursePluginRegistry.apply_modifier(
-        :pretty_text_allowed_iframes,
-        SiteSetting.allowed_iframes.split("|"),
-      )
-
-    opts[:hashtag_context] ||= "topic-composer"
-
-    watched_words_replace = WordWatcher.regexps_for_action(:replace)
-    if opts[:sanitize] == false && watched_words_replace.present?
-      # HTML replacements are raw HTML, so they can only be used when the
-      # cooked output is sanitized
-      watched_words_replace = watched_words_replace.transform_values { |attrs| attrs.except(:html) }
-    end
-
     # Any addition here must also be added to buildOptions in discourse-markdown-it.
-    opt_input = {
-      siteSettings: SiteSetting.client_settings_hash,
-      allowedIframes: allowed_iframes,
-      paths: paths,
-      customEmoji: custom_emoji,
-      customEmojiTranslation: Plugin::CustomEmoji.translations,
-      emojiDenyList: Emoji.denied,
-      censoredRegexp: WordWatcher.serialized_regexps_for_action(:censor),
-      watchedWordsReplace: watched_words_replace,
-      watchedWordsLink: WordWatcher.regexps_for_action(:link),
-      additionalOptions: Site.markdown_additional_options,
-      avatar_sizes: SiteSetting.avatar_sizes,
-      hashtagTypesInPriorityOrder:
-        HashtagAutocompleteService.ordered_types_for_context(opts[:hashtag_context]),
-      hashtagLookupLimit: HashtagAutocompleteService::HASHTAGS_PER_REQUEST,
-      hashtagIcons: HashtagAutocompleteService.data_source_icon_map,
-    }
-
-    opt_input[:disableEmojis] = true if opts[:disable_emojis]
-    opt_input[:features] = opts[:features] if opts[:features]
-    opt_input[:featuresOverride] = opts[:features_override] if opts[:features_override]
-    opt_input[:markdownItRules] = opts[:markdown_it_rules] if opts[:markdown_it_rules]
-    opt_input[:topicId] = opts[:topic_id].to_i if opts[:topic_id]
-    opt_input[:postId] = opts[:post_id].to_i if opts[:post_id]
-    opt_input[:forceQuoteLink] = opts[:force_quote_link] if opts[:force_quote_link]
-    opt_input[:oneboxLimit] = opts[:onebox_limit] if opts[:onebox_limit]
-    opt_input[:userId] = opts[:user_id].to_i if opts[:user_id]
-    opt_input[:hashtagUserIds] = opts[:hashtag_user_ids] if opts[:hashtag_user_ids].present?
+    opt_input =
+      engine_options(opts).merge(cook_options(opts), siteSettings: SiteSetting.client_settings_hash)
     # keeps any HTML from the input, so only for input that is already safe
     opt_input[:disableSanitizer] = true if opts[:sanitize] == false
-
     opt_input
   end
 
@@ -798,6 +781,84 @@ module PrettyText
   end
 
   private
+
+  def self.engine_options(opts)
+    custom_emoji = {}
+    Emoji.custom.each { |e| custom_emoji[e.name] = e.cdn_url }
+
+    allowed_iframes =
+      DiscoursePluginRegistry.apply_modifier(
+        :pretty_text_allowed_iframes,
+        SiteSetting.allowed_iframes.split("|"),
+      )
+
+    watched_words_replace = WordWatcher.regexps_for_action(:replace)
+    if opts[:sanitize] == false && watched_words_replace.present?
+      # HTML replacements are raw HTML, so they can only be used when the
+      # cooked output is sanitized
+      watched_words_replace = watched_words_replace.transform_values { |attrs| attrs.except(:html) }
+    end
+
+    options = {
+      allowedIframes: allowed_iframes,
+      customEmoji: custom_emoji,
+      customEmojiTranslation: Plugin::CustomEmoji.translations,
+      emojiDenyList: Emoji.denied,
+      censoredRegexp: WordWatcher.serialized_regexps_for_action(:censor),
+      watchedWordsReplace: watched_words_replace,
+      watchedWordsLink: WordWatcher.regexps_for_action(:link),
+      additionalOptions: Site.markdown_additional_options,
+    }
+
+    options[:disableEmojis] = true if opts[:disable_emojis]
+    options[:features] = opts[:features] if opts[:features]
+    options[:featuresOverride] = opts[:features_override] if opts[:features_override]
+    options[:markdownItRules] = opts[:markdown_it_rules] if opts[:markdown_it_rules]
+    options[:oneboxLimit] = opts[:onebox_limit] if opts[:onebox_limit]
+    options
+  end
+
+  def self.cook_options(opts)
+    opts[:hashtag_context] ||= "topic-composer"
+
+    options = {
+      paths: paths,
+      avatar_sizes: SiteSetting.avatar_sizes,
+      hashtagTypesInPriorityOrder:
+        HashtagAutocompleteService.ordered_types_for_context(opts[:hashtag_context]),
+      hashtagLookupLimit: HashtagAutocompleteService::HASHTAGS_PER_REQUEST,
+      hashtagIcons: HashtagAutocompleteService.data_source_icon_map,
+    }
+
+    options[:topicId] = opts[:topic_id].to_i if opts[:topic_id]
+    options[:postId] = opts[:post_id].to_i if opts[:post_id]
+    options[:forceQuoteLink] = opts[:force_quote_link] if opts[:force_quote_link]
+    options[:userId] = opts[:user_id].to_i if opts[:user_id]
+    options[:hashtagUserIds] = opts[:hashtag_user_ids] if opts[:hashtag_user_ids].present?
+    options
+  end
+
+  def self.cook_with_cached_engine(ctx, text, cook_opts, engine_key)
+    if !@engine_cache_ctx.equal?(ctx)
+      @engine_cache = {}
+      @engine_cache_ctx = ctx
+      @next_engine_id = 0
+    end
+
+    if (engine_id = @engine_cache.delete(engine_key))
+      result = ctx.call("__PrettyText.cookWithEngine", engine_id, text, cook_opts, nil)
+      if !result.nil?
+        @engine_cache[engine_key] = engine_id
+        return result
+      end
+    end
+
+    engine_id = (@next_engine_id += 1)
+    @engine_cache.shift if @engine_cache.size >= MAX_CACHED_ENGINES
+    result = ctx.call("__PrettyText.cookWithEngine", engine_id, text, cook_opts, engine_key)
+    @engine_cache[engine_key] = engine_id
+    result
+  end
 
   USER_TYPE = "user"
   GROUP_TYPE = "group"

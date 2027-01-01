@@ -3300,4 +3300,248 @@ HTML
       HTML
     end
   end
+
+  describe "engine caching" do
+    it "reuses the compiled engine on consecutive cooks with identical engine options" do
+      calls = []
+      ctx = PrettyText.v8
+      allow(ctx).to receive(:call).and_wrap_original do |method, *args|
+        calls << args if args.first == "__PrettyText.cookWithEngine"
+        method.call(*args)
+      end
+
+      PrettyText.cook("# First", post_id: 1)
+      PrettyText.cook("# Second", post_id: 2)
+
+      expect(calls.length).to eq(2)
+      expect(calls[1][1]).to eq(calls[0][1])
+      expect(calls[1][4]).to be_nil
+    end
+
+    it "rebinds post_id across cached cooks without leaking heading anchors" do
+      cooked_42 = PrettyText.cook("# Hello", post_id: 42)
+      cooked_none = PrettyText.cook("# Hello")
+      cooked_43 = PrettyText.cook("# Hello", post_id: 43)
+
+      expect(cooked_42).to include('name="p-42-hello-1"')
+      expect(cooked_none).to include('name="hello-1"')
+      expect(cooked_none).not_to include("p-42-")
+      expect(cooked_43).to include('name="p-43-hello-1"')
+      expect(cooked_43).not_to include("p-42-")
+    end
+
+    it "does not leak restricted hashtag lookups across users or hashtag_user_ids" do
+      allowed_user = Fabricate(:user)
+      other_user = Fabricate(:user)
+      group = Fabricate(:group)
+      group.add(allowed_user)
+      private_category = Fabricate(:private_category, name: "Secret", slug: "secret", group:)
+
+      allowed_cooked = PrettyText.markdown("#secret", user_id: allowed_user.id)
+      other_cooked = PrettyText.markdown("#secret", user_id: other_user.id)
+      anon_cooked = PrettyText.markdown("#secret")
+      multi_allowed = PrettyText.markdown("#secret", hashtag_user_ids: [allowed_user.id])
+      multi_mixed =
+        PrettyText.markdown("#secret", hashtag_user_ids: [allowed_user.id, other_user.id])
+
+      expect(allowed_cooked).to have_tag(
+        "a",
+        with: {
+          class: "hashtag-cooked",
+          "data-id": private_category.id,
+        },
+      )
+      expect(other_cooked).to have_tag("span", text: "#secret", with: { class: "hashtag-raw" })
+      expect(anon_cooked).to have_tag("span", text: "#secret", with: { class: "hashtag-raw" })
+      expect(multi_allowed).to have_tag(
+        "a",
+        with: {
+          class: "hashtag-cooked",
+          "data-id": private_category.id,
+        },
+      )
+      expect(multi_mixed).to have_tag("span", text: "#secret", with: { class: "hashtag-raw" })
+    end
+
+    it "resets the hashtag lookup budget between consecutive cached cooks" do
+      stub_const(HashtagAutocompleteService, "HASHTAGS_PER_REQUEST", 1) do
+        Fabricate(:category, slug: "first-cat")
+        Fabricate(:category, slug: "second-cat")
+
+        first_cook = PrettyText.cook("#first-cat #second-cat")
+        second_cook = PrettyText.cook("#second-cat #first-cat")
+
+        expect(first_cook).to include('data-slug="first-cat"')
+        expect(first_cook).not_to include('data-slug="second-cat"')
+        expect(second_cook).to include('data-slug="second-cat"')
+        expect(second_cook).not_to include('data-slug="first-cat"')
+      end
+    end
+
+    it "rebinds topic_id and force_quote_link across cached cooks" do
+      topic = Fabricate(:topic, title: "Quoted topic title")
+      md = "[quote=\"EvilTrout, post:2, topic:#{topic.id}\"]\nhello\n[/quote]"
+
+      same_topic = PrettyText.cook(md, topic_id: topic.id)
+      other_topic = PrettyText.cook(md, topic_id: topic.id + 1)
+      forced = PrettyText.cook(md, topic_id: topic.id, force_quote_link: true)
+      unforced = PrettyText.cook(md, topic_id: topic.id)
+
+      expect(same_topic).not_to include(topic.title)
+      expect(other_topic).to include(topic.title)
+      expect(forced).to include(topic.title)
+      expect(unforced).not_to include(topic.title)
+    end
+
+    it "invalidates the cached engine when watched words are added, reordered, or removed" do
+      SiteSetting.watched_words_regular_expressions = true
+
+      expect(PrettyText.cook("foobar")).to eq("<p>foobar</p>")
+
+      first =
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:replace],
+          word: "foo",
+          replacement: "FIRST",
+        )
+      expect(PrettyText.cook("foobar")).to eq("<p>FIRSTbar</p>")
+
+      second =
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:replace],
+          word: "foobar",
+          replacement: "SECOND",
+        )
+      expect(PrettyText.cook("foobar")).to eq("<p>FIRSTbar</p>")
+
+      first.destroy!
+      recreated_first =
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:replace],
+          word: "foo",
+          replacement: "FIRST",
+        )
+      expect(PrettyText.cook("foobar")).to eq("<p>SECOND</p>")
+
+      second.destroy!
+      recreated_first.destroy!
+      expect(PrettyText.cook("foobar")).to eq("<p>foobar</p>")
+    end
+
+    it "invalidates the cached engine when custom emoji or translations change" do
+      SiteSetting.enable_emoji = true
+      SiteSetting.enable_emoji_shortcuts = true
+
+      expect(PrettyText.cook(":mycustom:")).to eq("<p>:mycustom:</p>")
+
+      emoji = CustomEmoji.create!(name: "mycustom", upload: Fabricate(:upload))
+      Emoji.clear_cache
+      expect(PrettyText.cook(":mycustom:")).to include("emoji-custom")
+
+      emoji.destroy!
+      Emoji.clear_cache
+      expect(PrettyText.cook(":mycustom:")).to eq("<p>:mycustom:</p>")
+
+      plugin = Plugin::Instance.new
+      plugin.translate_emoji "0:)", "otter"
+      PrettyText.reset_translations
+      expect(PrettyText.cook("hello 0:)")).to include("otter")
+    ensure
+      Emoji.clear_cache
+      Plugin::CustomEmoji.clear_cache
+      PrettyText.reset_translations
+    end
+
+    it "invalidates the cached engine when site settings change" do
+      SiteSetting.enable_emoji = true
+      expect(PrettyText.cook(":smile:")).to include("emoji")
+
+      SiteSetting.enable_emoji = false
+      expect(PrettyText.cook(":smile:")).to eq("<p>:smile:</p>")
+
+      SiteSetting.enable_emoji = true
+      expect(PrettyText.cook(":smile:")).to include("emoji")
+    end
+
+    it "keeps sanitized cooks safe after a sanitize: false cook" do
+      raw = "<script>alert(1)</script><p>hello</p>"
+
+      expect(PrettyText.markdown(raw, sanitize: false)).to include("<script>alert(1)</script>")
+      expect(PrettyText.markdown(raw)).to eq("<p>hello</p>")
+    end
+
+    it "evicts the cached engine after a Ruby callback error" do
+      topic = Fabricate(:topic, title: "Safe topic title for test")
+      md = "[quote=\"EvilTrout, post:2, topic:#{topic.id}\"]\nhello\n[/quote]"
+
+      calls = []
+      ctx = PrettyText.v8
+      allow(ctx).to receive(:call).and_wrap_original do |method, *args|
+        calls << args if args.first == "__PrettyText.cookWithEngine"
+        method.call(*args)
+      end
+
+      expect(PrettyText.cook(md, topic_id: topic.id + 1)).to include(topic.title)
+      first_engine_id = calls.last[1]
+
+      Topic.stubs(:find_by).raises(RuntimeError, "boom")
+      expect { PrettyText.cook(md, topic_id: topic.id + 1) }.to raise_error(StandardError, /boom/)
+
+      Topic.unstub(:find_by)
+      expect(PrettyText.cook(md, topic_id: topic.id + 1)).to include(topic.title)
+
+      recovery_call = calls.last
+      expect(recovery_call[1]).not_to eq(first_engine_id)
+      expect(recovery_call[4]).to be_an(Array)
+    end
+
+    it "rebuilds the engine cleanly after PrettyText.reset_context" do
+      expect(PrettyText.cook("**hello**")).to eq("<p><strong>hello</strong></p>")
+
+      PrettyText.reset_context
+
+      expect(PrettyText.cook("**hello**")).to eq("<p><strong>hello</strong></p>")
+    end
+
+    it "keeps features_override and markdown_it_rules isolated from normal cooks" do
+      md = "**bold** `code` :grin:"
+
+      normal = PrettyText.cook(md)
+      no_features = PrettyText.cook(md, features_override: [])
+      emphasis_only = PrettyText.cook(md, markdown_it_rules: ["emphasis"])
+      normal_again = PrettyText.cook(md)
+
+      expect(normal).to include("<strong>bold</strong>")
+      expect(normal).to include("<code>code</code>")
+      expect(normal).to include("emoji")
+      expect(no_features).to eq("<p><strong>bold</strong> <code>code</code> :grin:</p>")
+      expect(emphasis_only).to include("<strong>bold</strong> `code`")
+      expect(emphasis_only).not_to include("<code>")
+      expect(emphasis_only).to include("emoji")
+      expect(normal_again).to eq(normal)
+    end
+
+    it "falls back to the uncached path when markdown_context listeners are registered" do
+      called = false
+      handler = proc { |_ctx| called = true }
+      DiscourseEvent.on(:markdown_context, &handler)
+
+      called_methods = []
+      ctx = PrettyText.v8
+      allow(ctx).to receive(:call).and_wrap_original do |method, *args|
+        called_methods << args.first
+        method.call(*args)
+      end
+
+      expect(PrettyText.cook("**hello**")).to eq("<p><strong>hello</strong></p>")
+      expect(called).to eq(true)
+      expect(called_methods).to include("__PrettyText.cook")
+      expect(called_methods).not_to include("__PrettyText.cookWithEngine")
+    ensure
+      DiscourseEvent.off(:markdown_context, &handler)
+    end
+  end
 end
