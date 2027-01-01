@@ -17,6 +17,50 @@ RSpec.describe Guardian do
     end
   end
 
+  describe "#can_view_post_raw_revision?" do
+    fab!(:raw_post) { Fabricate(:post, raw: "Initial body") }
+    fab!(:target_revision) do
+      Fabricate(:post_revision, post: raw_post, number: 2, modifications: { "raw" => %w[a secret] })
+    end
+    fab!(:metadata_revision) do
+      Fabricate(:post_revision, post: raw_post, number: 3, modifications: { "title" => %w[t1 t2] })
+    end
+    fab!(:redaction_revision) do
+      Fabricate(
+        :post_revision,
+        post: raw_post,
+        number: 4,
+        hidden: true,
+        modifications: {
+          "raw" => %w[secret clean],
+        },
+      )
+    end
+
+    before { SiteSetting.edit_history_visible_to_public = true }
+
+    it "denies non-staff when a later hidden revision replaces raw across an intervening edit" do
+      expect(user.guardian.can_view_post_raw_revision?(target_revision)).to eq(false)
+      expect(Guardian.new.can_view_post_raw_revision?(target_revision)).to eq(false)
+    end
+
+    it "allows staff when a later hidden revision replaces raw" do
+      expect(moderator.guardian.can_view_post_raw_revision?(target_revision)).to eq(true)
+    end
+
+    it "allows non-staff when a visible raw revision replaces raw before a later hidden revision" do
+      metadata_revision.update!(modifications: { "raw" => %w[secret public] })
+
+      expect(user.guardian.can_view_post_raw_revision?(target_revision)).to eq(true)
+    end
+
+    it "allows non-staff when a later hidden revision leaves raw unchanged" do
+      redaction_revision.update!(modifications: { "tags" => [[], ["staff"]] })
+
+      expect(user.guardian.can_view_post_raw_revision?(target_revision)).to eq(true)
+    end
+  end
+
   describe "#can_navigate_unlisted_post_revisions?" do
     it "only allows staff" do
       expect(moderator.guardian.can_navigate_unlisted_post_revisions?).to eq(true)

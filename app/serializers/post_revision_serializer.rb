@@ -34,6 +34,8 @@ class PostRevisionSerializer < ApplicationSerializer
              :can_edit,
              :diff_error
 
+  BODY_FIELDS = %w[raw cooked].freeze
+
   # Creates a field called field_name_changes with previous and
   # current members if a field has changed in this revision
   def self.add_compared_field(field)
@@ -41,13 +43,13 @@ class PostRevisionSerializer < ApplicationSerializer
 
     attributes changes_name
     define_method(changes_name) do
-      return if suppress_hidden_diffs?
+      return if suppress_hidden_diffs?(field)
 
       { previous: previous[field], current: current[field] }
     end
 
     define_method("include_#{changes_name}?") do
-      !suppress_hidden_diffs? && previous[field] != current[field]
+      !suppress_hidden_diffs?(field) && previous[field] != current[field]
     end
   end
 
@@ -62,7 +64,9 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def current_hidden
-    !!(adjacent_current && adjacent_current["hidden"])
+    return adjacent_current_hidden? if scope.can_view_hidden_post_revisions?
+
+    current_side_hidden?
   end
 
   def unlisted_revision_count
@@ -134,15 +138,20 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def edit_reason
-    current["edit_reason"]
+    return if suppress_hidden_diffs?("edit_reason")
+
+    current&.dig("edit_reason")
   end
 
   def include_edit_reason?
-    scope.can_view_hidden_post_revisions? || current["revision"] == previous["revision"] + 1
+    return true if scope.can_view_hidden_post_revisions?
+
+    !suppress_hidden_diffs?("edit_reason") && current.present? &&
+      current["revision"] == previous["revision"] + 1
   end
 
   def body_changes
-    return if suppress_hidden_diffs?
+    return if suppress_hidden_diffs?(*BODY_FIELDS)
 
     cooked_diff = DiscourseDiff.new(previous["cooked"], current["cooked"])
     raw_diff = DiscourseDiff.new(previous["raw"], current["raw"])
@@ -159,7 +168,7 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def title_changes
-    return if suppress_hidden_diffs?
+    return if suppress_hidden_diffs?("title")
 
     prev = "<div>#{previous["title"] && CGI.escapeHTML(previous["title"])}</div>"
     cur = "<div>#{current["title"] && CGI.escapeHTML(current["title"])}</div>"
@@ -184,11 +193,11 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def include_title_changes?
-    object.post.post_number == 1 && !suppress_hidden_diffs?
+    object.post.post_number == 1 && !suppress_hidden_diffs?("title")
   end
 
   def user_changes
-    return if suppress_hidden_diffs?
+    return if suppress_hidden_diffs?("user_id")
 
     prev = previous["user_id"]
     cur = current["user_id"]
@@ -212,11 +221,11 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def include_user_changes?
-    !suppress_hidden_diffs? && previous["user_id"] != current["user_id"]
+    !suppress_hidden_diffs?("user_id") && previous["user_id"] != current["user_id"]
   end
 
   def reply_to_post_number_changes
-    return if suppress_hidden_diffs?
+    return if suppress_hidden_diffs?("reply_to_post_number")
 
     {
       previous: reply_to_info(previous["reply_to_post_number"]),
@@ -225,11 +234,12 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def include_reply_to_post_number_changes?
-    !suppress_hidden_diffs? && previous["reply_to_post_number"] != current["reply_to_post_number"]
+    !suppress_hidden_diffs?("reply_to_post_number") &&
+      previous["reply_to_post_number"] != current["reply_to_post_number"]
   end
 
   def tags_changes
-    return if suppress_hidden_diffs?
+    return if suppress_hidden_diffs?("tags")
 
     pre = filter_tags previous["tags"]
     cur = filter_tags current["tags"]
@@ -238,11 +248,12 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def include_tags_changes?
-    !suppress_hidden_diffs? && previous["tags"] != current["tags"] && scope.can_see_tags?(topic)
+    !suppress_hidden_diffs?("tags") && previous["tags"] != current["tags"] &&
+      scope.can_see_tags?(topic)
   end
 
   def category_id_changes
-    return if suppress_hidden_diffs?
+    return if suppress_hidden_diffs?("category_id")
 
     pre = filter_category_id previous["category_id"]
     cur = filter_category_id current["category_id"]
@@ -251,11 +262,11 @@ class PostRevisionSerializer < ApplicationSerializer
   end
 
   def include_category_id_changes?
-    !suppress_hidden_diffs? && previous["category_id"] != current["category_id"]
+    !suppress_hidden_diffs?("category_id") && previous["category_id"] != current["category_id"]
   end
 
   def locale_changes
-    return if suppress_hidden_diffs?
+    return if suppress_hidden_diffs?("locale")
 
     prev = previous["locale"].presence
     cur = current["locale"].presence
@@ -334,6 +345,7 @@ class PostRevisionSerializer < ApplicationSerializer
     )
 
     @all_revisions = []
+    @hidden_fields_by_snapshot = {}
 
     # backtrack
     post_revisions.each do |pr|
@@ -341,9 +353,15 @@ class PostRevisionSerializer < ApplicationSerializer
       revision[:revision] = pr.number
       revision[:hidden] = pr.hidden
       revision[:unlisted] = pr.unlisted
+      hidden_fields = Set.new
 
-      pr.modifications.each { |field, (value, _)| revision[field] = value }
+      pr.modifications.each do |field, (value, _)|
+        field_name = field.to_s
+        revision[field_name] = value
+        hidden_fields << field_name if pr.hidden
+      end
 
+      @hidden_fields_by_snapshot[revision.object_id] = hidden_fields
       @all_revisions << revision
     end
 
@@ -353,8 +371,15 @@ class PostRevisionSerializer < ApplicationSerializer
       .each do |r|
         cur = @all_revisions[r]
         prev = @all_revisions[r - 1]
+        cur_hidden_fields = @hidden_fields_by_snapshot[cur.object_id]
+        prev_hidden_fields = @hidden_fields_by_snapshot[prev.object_id]
 
-        cur.each_key { |field| prev[field] = prev.has_key?(field) ? prev[field] : cur[field] }
+        cur.each_key do |field|
+          next if prev.has_key?(field)
+
+          prev[field] = cur[field]
+          prev_hidden_fields << field if cur_hidden_fields.include?(field)
+        end
       end
 
     @all_revisions
@@ -370,18 +395,44 @@ class PostRevisionSerializer < ApplicationSerializer
       all_revisions.select { |revision| revision["revision"] > current_revision }.first
   end
 
+  def adjacent_current_hidden?
+    !!(adjacent_current && adjacent_current["hidden"])
+  end
+
   def previous_side_hidden?
     return @previous_side_hidden if defined?(@previous_side_hidden)
 
     @previous_side_hidden =
       !!(
-        previous["hidden"] || (adjacent_previous && adjacent_previous["hidden"]) ||
-          !scope.can_view_post_version?(post, current_revision)
+        previous&.dig("hidden") || (adjacent_previous && adjacent_previous["hidden"]) ||
+          !scope.can_view_post_version?(post, current_revision) || body_hidden_in?(previous)
       )
   end
 
-  def suppress_hidden_diffs?
-    !scope.can_view_hidden_post_revisions? && (previous_side_hidden? || current_hidden)
+  def current_side_hidden?
+    return @current_side_hidden if defined?(@current_side_hidden)
+
+    @current_side_hidden = adjacent_current_hidden? || body_hidden_in?(current)
+  end
+
+  def suppress_hidden_diffs?(*fields)
+    return false if scope.can_view_hidden_post_revisions?
+
+    previous_side_hidden? || current_side_hidden? || field_hidden_in?(previous, *fields) ||
+      field_hidden_in?(current, *fields)
+  end
+
+  def body_hidden_in?(snapshot)
+    field_hidden_in?(snapshot, *BODY_FIELDS)
+  end
+
+  def field_hidden_in?(snapshot, *fields)
+    return false if snapshot.nil? || scope.can_view_hidden_post_revisions?
+
+    hidden_fields = @hidden_fields_by_snapshot&.dig(snapshot.object_id)
+    return false if hidden_fields.blank?
+
+    fields.any? { |field| hidden_fields.include?(field.to_s) }
   end
 
   def previous
