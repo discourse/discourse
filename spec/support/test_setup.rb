@@ -21,7 +21,7 @@ module TestSetup
 
     previous_default_theme_id = SiteSetting.default_theme_id
     previous_hostname = SiteSetting.force_hostname
-    SiteSetting.provider.reset!
+    SiteSetting.provider.reset!(full: type == :multisite, capture_snapshots: true)
 
     if type == :system
       SiteSetting.force_hostname = Capybara.server_host

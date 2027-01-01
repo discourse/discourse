@@ -71,5 +71,8 @@ module SiteSettingsHelpers
     defaults = SiteSetting.defaults.instance_variable_get(:@defaults)
     defaults.each { |_, hash| hash.delete(:old_one) }
     defaults.each { |_, hash| hash.delete(:new_one) }
+    if SiteSetting.provider.respond_to?(:invalidate_snapshots!)
+      SiteSetting.provider.invalidate_snapshots!
+    end
   end
 end
