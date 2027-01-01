@@ -540,11 +540,11 @@ class Search
   end
 
   advanced_filter(/\Ain:posted\z/i) do |posts|
-    posts.where("posts.user_id = ?", @guardian.user.id) if @guardian.user
+    by_author(posts, @guardian.user.id) if @guardian.user
   end
 
   advanced_filter(/\Ain:(created|mine)\z/i) do |posts|
-    posts.where(user_id: @guardian.user.id, post_number: 1) if @guardian.user
+    by_author(posts, @guardian.user.id).where(post_number: 1) if @guardian.user
   end
 
   advanced_filter(/\Acreated:@(.*)\z/i) do |posts, match|
@@ -767,7 +767,7 @@ class Search
         .where("username_lower = ? OR id = ?", match.downcase, match.to_i)
         .pick(:id)
     if user_id
-      posts.where("posts.user_id = ?", user_id)
+      by_author(posts, user_id)
     else
       posts.where("1 = 0")
     end
@@ -781,7 +781,7 @@ class Search
     user_id = @guardian.user&.id if !user_id && username == "me"
 
     if user_id
-      posts.where("posts.user_id = ?", user_id)
+      by_author(posts, user_id)
     else
       posts.where("1 = 0")
     end
@@ -875,10 +875,8 @@ class Search
     if @order == :latest
       if @in_title
         posts = posts.order("topics.bumped_at DESC")
-      elsif aggregate_search
-        posts = posts.order("MAX(posts.created_at) DESC")
       else
-        posts = posts.reorder("posts.created_at DESC")
+        posts = order_by_latest(posts, aggregate_search:)
       end
     elsif @order == :oldest
       if @in_title
@@ -926,7 +924,8 @@ class Search
         posts = posts.reorder("tu.last_visited_at DESC")
       end
     elsif allow_relevance_search
-      posts = sort_by_relevance(posts, type_filter: type_filter, aggregate_search: aggregate_search)
+      posts = order_by_relevance(posts, aggregate_search:) if type_filter != "private_messages"
+      posts = posts.order("topics.bumped_at DESC")
     end
 
     if @order
@@ -1318,6 +1317,9 @@ class Search
     end
   end
 
+  DEFAULT_CATEGORY_SEARCH_PRIORITY = 2
+  LATEST_CANDIDATE_POSTS = 10_000
+
   PHRASE_MATCH_REGEXP_PATTERN = '"([^"]+)"'
 
   def posts_query(limit, type_filter: nil, aggregate_search: false)
@@ -1401,7 +1403,7 @@ class Search
               posts
             end
           else
-            posts.where("posts.user_id = #{@search_context.id}")
+            by_author(posts, @search_context.id)
           end
         elsif @search_context.is_a?(Category)
           category_ids =
@@ -1453,38 +1455,118 @@ class Search
     @in_title ? "A" : (SiteSetting.tagging_enabled ? "ABCD" : "ABD")
   end
 
-  def sort_by_relevance(posts, type_filter:, aggregate_search:)
-    exact_rank = nil
-
-    if SiteSetting.prioritize_exact_search_title_match
-      exact_rank = ts_rank_cd(weight_filter: "A", prefix_match: false)
+  def order_by_relevance(posts, aggregate_search:)
+    [category_search_priority, exact_title_ranking, text_ranking].compact.each do |ranking|
+      posts = posts.order(aggregate_search ? "MAX(#{ranking}) DESC" : "#{ranking} DESC")
     end
+    posts
+  end
 
-    rank = ts_rank_cd(weight_filter: weights)
+  def rank_title_matches(query)
+    return if !enough_title_matches?
 
-    if type_filter != "private_messages"
-      category_search_priority = <<~SQL
-        (
-          CASE categories.search_priority
-          WHEN #{Searchable::PRIORITIES[:very_high]}
-          THEN 3
-          WHEN #{Searchable::PRIORITIES[:very_low]}
-          THEN 1
-          ELSE 2
-          END
+    candidates = <<~SQL
+      #{title_match_topics_sql}
+      UNION ALL
+      SELECT prioritized_topics.id
+      FROM topics prioritized_topics
+      WHERE prioritized_topics.deleted_at IS NULL
+        AND prioritized_topics.archetype <> '#{Archetype.private_message}'
+        AND prioritized_topics.category_id IN (
+          SELECT id FROM categories WHERE search_priority = #{Searchable::PRIORITIES[:very_high]}
         )
-        SQL
+    SQL
 
-      rank_sort_priorities = [["topics.archived", 0.85], ["topics.closed", 0.9]]
+    rank_candidates(query, candidates:, outranks_others: <<~SQL)
+      MAX(#{category_search_priority}) > #{DEFAULT_CATEGORY_SEARCH_PRIORITY} OR (
+        MAX(#{category_search_priority}) = #{DEFAULT_CATEGORY_SEARCH_PRIORITY}
+        AND MAX(#{exact_title_ranking}) > 0
+      )
+    SQL
+  end
 
-      rank_sort_priorities =
-        DiscoursePluginRegistry.apply_modifier(
-          :search_rank_sort_priorities,
-          rank_sort_priorities,
-          self,
-        )
+  def order_by_latest(posts, aggregate_search:)
+    if aggregate_search
+      posts.order("MAX(posts.created_at) DESC")
+    else
+      posts.reorder("posts.created_at DESC")
+    end
+  end
 
-      category_priority_weights = <<~SQL
+  def rank_latest_posts(query)
+    since =
+      Post
+        .order(created_at: :desc)
+        .offset(LATEST_CANDIDATE_POSTS)
+        .limit(1)
+        .pluck(Arel.sql("posts.created_at::text"))
+        .first
+    return if !since
+
+    rank_candidates(query, candidates: <<~SQL, outranks_others: <<~SQL)
+      SELECT topic_id FROM posts WHERE deleted_at IS NULL AND created_at >= '#{since}'
+    SQL
+      MAX(posts.created_at) >= '#{since}'
+    SQL
+  end
+
+  def enough_title_matches?
+    return false if !rank_exact_titles?
+
+    needed = limit + offset
+    ActiveRecord::Base.connection.select_values("#{title_match_topics_sql} LIMIT #{needed}").size >=
+      needed
+  end
+
+  def title_match_topics_sql
+    <<~SQL
+      SELECT topic_search_data.topic_id
+      FROM topic_search_data
+      WHERE topic_search_data.search_data @@ #{ts_query(weight_filter: "A", prefix_match: false)}
+    SQL
+  end
+
+  def rank_exact_titles?
+    @term.present? && SiteSetting.prioritize_exact_search_title_match
+  end
+
+  def exact_title_ranking
+    return if !rank_exact_titles?
+
+    "(#{ts_rank_cd(weight_filter: "A", prefix_match: false)} * #{category_priority_weights})"
+  end
+
+  def text_ranking
+    return category_priority_weights if @term.blank?
+
+    "(#{ts_rank_cd(weight_filter: weights)} * #{category_priority_weights})"
+  end
+
+  def category_search_priority
+    <<~SQL
+      (
+        CASE categories.search_priority
+        WHEN #{Searchable::PRIORITIES[:very_high]}
+        THEN 3
+        WHEN #{Searchable::PRIORITIES[:very_low]}
+        THEN 1
+        ELSE #{DEFAULT_CATEGORY_SEARCH_PRIORITY}
+        END
+      )
+    SQL
+  end
+
+  def category_priority_weights
+    @category_priority_weights ||=
+      begin
+        rank_sort_priorities =
+          DiscoursePluginRegistry.apply_modifier(
+            :search_rank_sort_priorities,
+            [["topics.archived", 0.85], ["topics.closed", 0.9]],
+            self,
+          )
+
+        <<~SQL
           (
             CASE categories.search_priority
               WHEN #{Searchable::PRIORITIES[:low]}
@@ -1500,39 +1582,7 @@ class Search
             END
           )
         SQL
-
-      posts =
-        if aggregate_search
-          posts.order("MAX(#{category_search_priority}) DESC")
-        else
-          posts.order("#{category_search_priority} DESC")
-        end
-
-      if @term.present? && exact_rank
-        posts =
-          if aggregate_search
-            posts.order("MAX(#{exact_rank} * #{category_priority_weights}) DESC")
-          else
-            posts.order("#{exact_rank} * #{category_priority_weights} DESC")
-          end
       end
-
-      data_ranking =
-        if @term.blank?
-          "(#{category_priority_weights})"
-        else
-          "(#{rank} * #{category_priority_weights})"
-        end
-
-      posts =
-        if aggregate_search
-          posts.order("MAX(#{data_ranking}) DESC")
-        else
-          posts.order("#{data_ranking} DESC")
-        end
-    end
-
-    posts.order("topics.bumped_at DESC")
   end
 
   def ts_rank_cd(weight_filter:, prefix_match: true)
@@ -1540,10 +1590,15 @@ class Search
       TS_RANK_CD(
         #{SiteSetting.search_ranking_weights.present? ? "'#{SiteSetting.search_ranking_weights}'," : ""}
         post_search_data.search_data,
-        #{@term.blank? ? "" : ts_query(weight_filter: weight_filter, prefix_match: prefix_match)},
+        #{ts_query(weight_filter:, prefix_match:)},
         #{SiteSetting.search_ranking_normalization}|32
       )
-      SQL
+    SQL
+  end
+
+  def by_author(posts, user_id)
+    @limited_to_author = true
+    posts.where("posts.user_id = ?", user_id)
   end
 
   def validate_grouped_search_term!
@@ -1851,11 +1906,12 @@ class Search
     end
   end
 
+  # double wrapping so we get correct row numbers
   def wrap_rows(query)
     "SELECT *, row_number() over() row_number FROM (#{query.to_sql}) xxx"
   end
 
-  def aggregate_post_sql(opts)
+  def aggregate_post_queries(opts)
     min_id =
       if SiteSetting.search_recent_regular_posts_offset_post_id > 0
         if %w[all_topics private_message].include?(opts[:type_filter]) ||
@@ -1889,31 +1945,59 @@ class Search
       low_set = query.dup.where("post_search_data.post_id < ?", min_id)
       high_set = query.where("post_search_data.post_id >= ?", min_id)
 
-      return { default: wrap_rows(high_set), remaining: wrap_rows(low_set) }
+      [high_set, low_set]
+    else
+      [query]
     end
+  end
 
-    # double wrapping so we get correct row numbers
-    { default: wrap_rows(query) }
+  def leading_topics_sql(query, type_filter)
+    return if @limited_to_author
+
+    if @order == :latest && !@in_title
+      rank_latest_posts(query)
+    elsif !@order && type_filter != "private_messages"
+      rank_title_matches(query)
+    end
+  end
+
+  def rank_candidates(query, candidates:, outranks_others:)
+    rows =
+      ActiveRecord::Base.connection.select_rows(
+        query
+          .where("topics.id IN (#{candidates})")
+          .select("(#{outranks_others}) AS outranks_others")
+          .to_sql,
+      )
+
+    return if rows.size < limit || !rows.all? { |_, _, outranks| outranks }
+
+    values =
+      rows
+        .map
+        .with_index(1) do |(topic_id, post_number, _), index|
+          "(#{topic_id}, #{post_number}, #{index})"
+        end
+    "SELECT * FROM (VALUES #{values.join(", ")}) AS ranked(id, post_number, row_number)"
   end
 
   def aggregate_posts(post_sql)
-    return [] unless post_sql
-
     posts_scope(posts_eager_loads(Post)).joins(
       "JOIN (#{post_sql}) x ON x.id = posts.topic_id AND x.post_number = posts.post_number",
     ).order("row_number")
   end
 
   def aggregate_search(opts = {})
-    post_sql = aggregate_post_sql(opts)
     added = 0
 
-    aggregate_posts(post_sql[:default]).each do |p|
-      @results.add(p)
-      added += 1
-    end
+    aggregate_post_queries(opts).each do |query|
+      break if added >= limit
 
-    aggregate_posts(post_sql[:remaining]).each { |p| @results.add(p) } if added < limit
+      aggregate_posts(leading_topics_sql(query, opts[:type_filter]) || wrap_rows(query)).each do |p|
+        @results.add(p)
+        added += 1
+      end
+    end
   end
 
   def private_messages_search

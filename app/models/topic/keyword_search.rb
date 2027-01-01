@@ -13,7 +13,9 @@ class Topic
 
       ActiveRecord::Base.transaction(requires_new: true) do
         DB.exec(<<~SQL, timeout: STATEMENT_TIMEOUT_MS)
-          SELECT set_config('statement_timeout', LEAST(NULLIF(setting::int, 0), :timeout)::text, true)
+          SELECT
+            set_config('statement_timeout', LEAST(NULLIF(setting::int, 0), :timeout)::text, true),
+            set_config('jit', 'off', true)
           FROM pg_settings
           WHERE name = 'statement_timeout'
         SQL
