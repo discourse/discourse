@@ -23,6 +23,7 @@ module ThemeScreenshotMarker
       next unless ENV["TAKE_SCREENSHOTS"] == "1"
 
       SiteSetting.global_notice = ""
+      SiteSetting.external_system_avatars_url = ""
 
       if (theme_id = ENV["SCREENSHOTS_THEME_ID"].presence&.to_i) && theme_id != 0
         SiteSetting.default_theme_id = theme_id
