@@ -45,13 +45,57 @@ describe "Warm system runtime isolation" do
     expect(page.evaluate_script("typeof URL.parse")).to eq("undefined")
 
     if WarmSystemRuntime.enabled? && SystemDrivers.reuse_page?(RSpec.current_example)
+      allow(TestTelemetry).to receive(:value).and_call_original
       expect(WarmSystemRuntime.try_warm_teardown(page, RSpec.current_example)).to eq(false)
+      expect(TestTelemetry).to have_received(:value).with(
+        :warm_fallback_reason,
+        "execute_script_used",
+      )
     end
 
     Capybara.reset_session!
     visit "/about"
     expect(page).to have_css("#main.ember-application")
     expect(page.evaluate_script("typeof URL.parse")).to eq("function")
+  end
+
+  it "rejects parking via integrity check when URL.parse is deleted" do
+    visit "/about"
+    expect(page).to have_css("#main.ember-application")
+    WarmSystemRuntime.with_safe_script { page.execute_script("delete URL.parse") }
+    expect(page.evaluate_script("typeof URL.parse")).to eq("undefined")
+
+    if WarmSystemRuntime.enabled? && SystemDrivers.reuse_page?(RSpec.current_example)
+      allow(TestTelemetry).to receive(:value).and_call_original
+      expect(WarmSystemRuntime.try_warm_teardown(page, RSpec.current_example)).to eq(false)
+      expect(TestTelemetry).to have_received(:value).with(
+        :warm_fallback_reason,
+        "mutated_global:URL.parse",
+      )
+    end
+
+    Capybara.reset_session!
+    visit "/about"
+    expect(page).to have_css("#main.ember-application")
+    expect(page.evaluate_script("typeof URL.parse")).to eq("function")
+  end
+
+  it "preserves execute_script guard across same document fragment navigation" do
+    visit "/about"
+    expect(page).to have_css("#main.ember-application")
+    page.execute_script("window.__warmFragmentTest = true")
+
+    visit "/about#details"
+    expect(page).to have_css("#main.ember-application")
+
+    if WarmSystemRuntime.enabled? && SystemDrivers.reuse_page?(RSpec.current_example)
+      allow(TestTelemetry).to receive(:value).and_call_original
+      expect(WarmSystemRuntime.try_warm_teardown(page, RSpec.current_example)).to eq(false)
+      expect(TestTelemetry).to have_received(:value).with(
+        :warm_fallback_reason,
+        "execute_script_used",
+      )
+    end
   end
 
   it "falls back to a full reload when execute_script runs after sign_in on a parked shell" do

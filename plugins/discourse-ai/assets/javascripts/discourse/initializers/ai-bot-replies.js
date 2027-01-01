@@ -18,6 +18,7 @@ import {
 } from "../lib/ai-bot-helper.js";
 import {
   cleanupStreamingData,
+  resetProgressTimer,
   streamPostText,
 } from "../lib/ai-streamer/progress-handlers.js";
 
@@ -358,5 +359,6 @@ export default {
   teardown() {
     allowDebug = false;
     resetEnabledAgentMap();
+    resetProgressTimer();
   },
 };

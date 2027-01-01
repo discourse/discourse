@@ -79,6 +79,13 @@ module WarmSystemRuntime
     }
   end
 
+  def self.finish_cold_visit!(session, previous_shell_id)
+    record_shell_csp!(session)
+    if previous_shell_id.nil? || shell_info_for(session)[:shell_id] != previous_shell_id
+      clear_soft_visit_unsafe!(session)
+    end
+  end
+
   def self.shell_info_for(session)
     @shell_info_by_session[session.object_id] || { csp: "", shell_id: nil, fingerprint: nil }
   end
@@ -299,8 +306,6 @@ module WarmSystemRuntime
     return fallback(session, "exception") if example.exception
     return fallback(session, "execute_script_used") if soft_visit_unsafe?(session)
 
-    clear_soft_visit_unsafe!(session)
-
     if (
          reason =
            ineligible_reason(session, example:, require_touched: true, require_sole_page: true)
@@ -403,9 +408,9 @@ module WarmSystemRuntime
               visit_uri
             end
 
+          previous_shell_id = WarmSystemRuntime.shell_info_for(self)[:shell_id]
           result = super(target)
-          WarmSystemRuntime.clear_soft_visit_unsafe!(self)
-          WarmSystemRuntime.record_shell_csp!(self)
+          WarmSystemRuntime.finish_cold_visit!(self, previous_shell_id)
           return result
         end
 
@@ -423,16 +428,16 @@ module WarmSystemRuntime
                 BlockRequestsMiddleware.clear_warm_replay!
                 visit_uri
               end
+            previous_shell_id = WarmSystemRuntime.shell_info_for(self)[:shell_id]
             result = super(target)
-            WarmSystemRuntime.clear_soft_visit_unsafe!(self)
-            WarmSystemRuntime.record_shell_csp!(self)
+            WarmSystemRuntime.finish_cold_visit!(self, previous_shell_id)
             return result
           end
         end
 
+        previous_shell_id = WarmSystemRuntime.shell_info_for(self)[:shell_id]
         result = super(visit_uri)
-        WarmSystemRuntime.clear_soft_visit_unsafe!(self)
-        WarmSystemRuntime.record_shell_csp!(self)
+        WarmSystemRuntime.finish_cold_visit!(self, previous_shell_id)
         return result
       end
 
