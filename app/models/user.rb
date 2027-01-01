@@ -1807,7 +1807,9 @@ class User < ActiveRecord::Base
   end
 
   def create_user_profile
-    UserProfile.create!(user_id: id)
+    UserProfile.create!(user: self)
+  ensure
+    reset_user_profile
   end
 
   def set_random_avatar
@@ -2168,7 +2170,9 @@ class User < ActiveRecord::Base
   end
 
   def create_user_stat
-    UserStat.create!(new_since: Time.zone.now, user_id: id)
+    UserStat.create!(new_since: Time.zone.now, user: self)
+  ensure
+    reset_user_stat
   end
 
   def create_user_option
