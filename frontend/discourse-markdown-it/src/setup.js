@@ -1,6 +1,7 @@
 import { applyReplacements, textReplace } from "pretty-text/text-replace";
 import { cloneJSON } from "discourse/lib/object";
 import makeEngine, { cook } from "./engine.js";
+import { rebindDiscourseOptions } from "./options.js";
 
 // note, this will mutate options due to the way the API is designed
 // may need a refactor
@@ -236,6 +237,7 @@ class Setup {
       if (!options.setup) {
         makeEngine(options, markdownItOptions, markdownItRules);
       }
+      rebindDiscourseOptions(options.discourse, defaultOptions.discourse);
       return cook(raw, options);
     };
   }
