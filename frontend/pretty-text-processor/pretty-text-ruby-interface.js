@@ -65,7 +65,22 @@ const lookupPrimaryUserGroup = (username) =>
   ruby.lookup_primary_user_group(username);
 const getCurrentUser = (userId) => ruby.get_current_user(userId);
 
+const MAX_CACHED_ENGINES = 4;
+const engineCache = new Map();
+
+let cachedPluginFeatures = null;
+let cachedRequirejsEntriesCount = -1;
 let emojiUnicodeReplacer = null;
+
+function getPluginFeatures() {
+  const entriesCount = Object.keys(globalThis.requirejs.entries).length;
+  if (!cachedPluginFeatures || entriesCount !== cachedRequirejsEntriesCount) {
+    cachedPluginFeatures = loadPluginFeatures();
+    cachedRequirejsEntriesCount = entriesCount;
+    engineCache.clear();
+  }
+  return cachedPluginFeatures;
+}
 
 function buildEmojiUnicodeReplacer(replacements) {
   const regexp = new RegExp(emojiReplacementRegex, "g");
@@ -87,7 +102,50 @@ function buildEmojiUnicodeReplacer(replacements) {
 
 export class PrettyTextRubyInterface {
   static cook(text, optInput) {
-    return this.#processor(optInput).cook(text);
+    runtime.paths = optInput.paths || {};
+    runtime.avatarSizes = optInput.avatar_sizes;
+    cachedPluginFeatures = null;
+    cachedRequirejsEntriesCount = -1;
+    engineCache.clear();
+    return this.#buildEngine(optInput, loadPluginFeatures()).cook(text);
+  }
+
+  static cookWithEngine(engineId, text, cookOpts, engineOptionsJsonOrNull) {
+    runtime.paths = cookOpts.paths || {};
+    runtime.avatarSizes = cookOpts.avatar_sizes;
+    getPluginFeatures();
+
+    let engine;
+    if (engineOptionsJsonOrNull) {
+      const [clientSettingsJson, otherEngineOptionsJson] =
+        engineOptionsJsonOrNull;
+      const optInput = Object.assign(
+        {},
+        JSON.parse(otherEngineOptionsJson),
+        cookOpts,
+        { siteSettings: JSON.parse(clientSettingsJson) }
+      );
+      engine = this.#buildEngine(optInput);
+      engineCache.set(engineId, engine);
+      if (engineCache.size > MAX_CACHED_ENGINES) {
+        engineCache.delete(engineCache.keys().next().value);
+      }
+    } else {
+      engine = engineCache.get(engineId);
+      if (!engine) {
+        return null;
+      }
+      engineCache.delete(engineId);
+      engineCache.set(engineId, engine);
+      engine.rebindCookOptions(cookOpts);
+    }
+
+    try {
+      return engine.cook(text);
+    } catch (error) {
+      engineCache.delete(engineId);
+      throw error;
+    }
   }
 
   static scanBBCodeTags(raw, tag) {
@@ -114,6 +172,7 @@ export class PrettyTextRubyInterface {
 
   static setUnicode(replacements) {
     emojiUnicodeReplacer = buildEmojiUnicodeReplacer(replacements);
+    engineCache.clear();
   }
 
   static resetTranslations() {
@@ -138,10 +197,7 @@ export class PrettyTextRubyInterface {
     return spliceHashtags(raw, replacements);
   }
 
-  static #processor(optInput) {
-    runtime.paths = optInput.paths || {};
-    runtime.avatarSizes = optInput.avatar_sizes;
-
+  static #buildEngine(optInput, pluginFeatures = getPluginFeatures()) {
     optInput.getURL = getURL;
     optInput.getCurrentUser = getCurrentUser;
     optInput.lookupAvatar = lookupAvatar;
@@ -153,7 +209,7 @@ export class PrettyTextRubyInterface {
     optInput.emojiUnicodeReplacer = emojiUnicodeReplacer;
 
     const pt =
-      DiscourseMarkdownIt.withCustomFeatures(loadPluginFeatures()).withOptions(
+      DiscourseMarkdownIt.withCustomFeatures(pluginFeatures).withOptions(
         optInput
       );
 

@@ -1,5 +1,22 @@
 import { deepMerge } from "discourse/lib/object";
 
+const PER_COOK_OPTION_KEYS = [
+  "topicId",
+  "postId",
+  "userId",
+  "hashtagUserIds",
+  "forceQuoteLink",
+  "hashtagTypesInPriorityOrder",
+  "hashtagLookupLimit",
+  "hashtagIcons",
+];
+
+export function rebindDiscourseOptions(discourse, cookOpts) {
+  for (const key of PER_COOK_OPTION_KEYS) {
+    discourse[key] = cookOpts[key];
+  }
+}
+
 // the options are passed here and must be explicitly allowed with
 // the const options & state below
 export default function buildOptions(state) {

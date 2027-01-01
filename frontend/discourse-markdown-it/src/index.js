@@ -1,6 +1,6 @@
 import { cook as cookIt } from "./engine.js";
 import DEFAULT_FEATURES from "./features/index.js";
-import buildOptions from "./options.js";
+import buildOptions, { rebindDiscourseOptions } from "./options.js";
 import setup from "./setup.js";
 
 function NOOP(ident) {
@@ -65,6 +65,10 @@ export default class DiscourseMarkdownIt {
    */
   disableSanitizer() {
     this.options.sanitizer = this.options.discourse.sanitizer = NOOP;
+  }
+
+  rebindCookOptions(cookOpts = {}) {
+    rebindDiscourseOptions(this.options.discourse, cookOpts);
   }
 
   cook(raw) {

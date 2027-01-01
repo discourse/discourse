@@ -74,16 +74,25 @@ export function cook(raw, options) {
   // we still have to hoist html_raw nodes so they bypass the allowlister
   // this is the case for oneboxes and also certain plugins that require
   // raw HTML rendering within markdown bbcode rules
-  options.discourse.hoisted ??= {};
+  options.discourse.hoisted = {};
+  const ownsHashtagCache = !options.discourse.hashtagLookupCache;
+  if (ownsHashtagCache) {
+    options.discourse.hashtagLookupCache = new Map();
+  }
 
-  const rendered = options.engine.render(raw);
-  let cooked = options.discourse.sanitizer(rendered).trim();
+  try {
+    const rendered = options.engine.render(raw);
+    const cooked = options.discourse.sanitizer(rendered).trim();
 
-  // opts.discourse.hoisted guid keys will be deleted within here to
-  // keep the object empty
-  cooked = unhoistForCooked(options.discourse.hoisted, cooked);
-
-  return cooked;
+    // opts.discourse.hoisted guid keys will be deleted within here to
+    // keep the object empty
+    return unhoistForCooked(options.discourse.hoisted, cooked);
+  } finally {
+    options.discourse.hoisted = {};
+    if (ownsHashtagCache) {
+      delete options.discourse.hashtagLookupCache;
+    }
+  }
 }
 
 function makeMarkdownIt(markdownItOptions, markdownItRules) {
