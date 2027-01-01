@@ -24,7 +24,7 @@ RSpec.describe Onebox::Engine::GitlabBlobOnebox do
     end
 
     it "allocates as much for a long file as for a short one" do
-      allocations_rendering("x\n")
+      allocations_rendering("x\n" * 1_000)
       short_file = allocations_rendering("x\n" * 1_000)
       long_file = allocations_rendering("x\n" * 10_000)
 

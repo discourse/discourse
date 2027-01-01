@@ -13,11 +13,7 @@ summarization_agents = [
   DiscourseAi::Agents::ShortSummarizer,
   DiscourseAi::Agents::ChatSummarizer,
 ]
-builtin_agent_classes = DiscourseAi::Agents::Agent.builtin_agent_classes
-external_agent_ids =
-  DiscourseAi::Agents::Agent.system_agents.filter_map do |klass, id|
-    id if builtin_agent_classes.exclude?(klass)
-  end
+external_agent_ids = DiscourseAi::Agents::Agent.external_agent_ids
 
 def from_setting(setting_name)
   DB

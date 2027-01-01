@@ -184,38 +184,6 @@ if merger_dependencies_available
       end
     end
 
-    describe "#remap_upload_reference_target" do
-      let(:merger) { Class.new(described_class) { public :remap_upload_reference_target }.allocate }
-
-      before do
-        allow(merger).to receive(:user_id_from_imported_id).with("1").and_return(101)
-        allow(merger).to receive(:avatar_id_from_imported_id).with("1").and_return(201)
-        allow(merger).to receive(:post_id_from_imported_id).with("1").and_return(301)
-        allow(merger).to receive(:post_id_from_imported_id).with("2").and_return(nil)
-      end
-
-      def remap(target_type, target_id = "1")
-        merger.remap_upload_reference_target(
-          { "target_type" => target_type, "target_id" => target_id },
-        )
-      end
-
-      it "remaps each target type through its own mapping" do
-        expect(remap("UserProfile")).to eq("target_type" => "UserProfile", "target_id" => 101)
-        expect(remap("User")).to eq("target_type" => "User", "target_id" => 101)
-        expect(remap("UserAvatar")).to eq("target_type" => "UserAvatar", "target_id" => 201)
-        expect(remap("Post")).to eq("target_type" => "Post", "target_id" => 301)
-      end
-
-      it "skips references whose target was not copied" do
-        expect(remap("Post", "2")).to be_nil
-      end
-
-      it "skips unsupported target types" do
-        expect(remap("Category")).to be_nil
-      end
-    end
-
     def source_returning(rows)
       instance_double(PG::Connection, exec: rows)
     end
@@ -736,6 +704,47 @@ if merger_dependencies_available
         end
         allow(merger).to receive(:source_raw_connection).and_return(source)
         allow(merger).to receive(:puts)
+      end
+
+      it "copies only upload references with a mapped target" do
+        upload = Fabricate(:upload)
+        destination = instance_double(PG::Connection)
+        allow(destination).to receive(:copy_data).and_yield
+        copied = []
+        allow(destination).to receive(:put_copy_data) do |values|
+          copied << UploadReference
+            .column_names
+            .zip(values)
+            .to_h
+            .values_at("target_type", "target_id")
+        end
+        merger.instance_variable_set(:@raw_connection, destination)
+        allow(merger).to receive(:upload_id_from_imported_id).with("5").and_return(upload.id)
+        allow(merger).to receive(:user_id_from_imported_id).with("1").and_return(101)
+        allow(merger).to receive(:avatar_id_from_imported_id).with("1").and_return(201)
+        allow(merger).to receive(:post_id_from_imported_id).with("1").and_return(301)
+        allow(merger).to receive(:post_id_from_imported_id).with("2").and_return(nil)
+
+        %w[UserProfile User UserAvatar Post Category Post].each_with_index do |type, index|
+          add_source_row(
+            UploadReference,
+            id: index + 1,
+            upload_id: 5,
+            target_type: type,
+            target_id: index == 5 ? 2 : 1,
+            created_at: Time.now.utc.to_formatted_s(:db),
+            updated_at: Time.now.utc.to_formatted_s(:db),
+          )
+        end
+
+        merger.copy_upload_references
+
+        expect(copied).to contain_exactly(
+          ["UserProfile", 101],
+          ["User", 101],
+          ["UserAvatar", 201],
+          ["Post", 301],
+        )
       end
 
       it "registers mappings that the lookup helpers can resolve" do

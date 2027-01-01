@@ -395,7 +395,7 @@ RSpec.describe SiteSetting do
   it "doesn't corrupt site settings with special characters" do
     value = 'OX5y3Oljb+Qt9Bu809vsBQ==<>!%{}*&!@#$%..._-A'
     settings = new_settings(SiteSettings::LocalProcessProvider.new)
-    settings.setting(:test_setting, "", client: true)
+    load_test_setting(settings, :test_setting, "", client: true)
 
     settings.test_setting = value
 
@@ -618,7 +618,8 @@ RSpec.describe SiteSetting do
 
     it "hydrates object upload fields in client settings" do
       settings = new_settings(SiteSettings::LocalProcessProvider.new)
-      settings.setting(
+      load_test_setting(
+        settings,
         :ui_cards_setting,
         "[]",
         type: :objects,

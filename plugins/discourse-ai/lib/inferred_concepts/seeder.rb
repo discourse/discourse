@@ -82,21 +82,6 @@ module DiscourseAi
         state.present? && %w[queued running].include?(state["status"])
       end
 
-      def self.mark_missing_model!
-        now = Time.zone.now.iso8601
-        Discourse.redis.del(QUEUE_KEY)
-        write_state(
-          "status" => "failed",
-          "error" => I18n.t("discourse_ai.errors.no_default_llm"),
-          "started_at" => now,
-          "finished_at" => now,
-          "updated_at" => now,
-          "processed" => 0,
-          "total" => 0,
-          "concepts_created" => 0,
-        )
-      end
-
       def self.mark_queued!
         now = Time.zone.now.iso8601
         Discourse.redis.del(QUEUE_KEY)
@@ -216,14 +201,26 @@ module DiscourseAi
         true
       end
 
-      def self.write_state(state)
-        ttl =
-          %w[queued running].include?(state["status"]) ? STALE_AFTER.to_i : TERMINAL_STATE_TTL.to_i
-        Discourse.redis.set(STATE_KEY, state.to_json, ex: ttl)
-        publish_status(state)
-        state
+      module StateWriter
+        private
+
+        def write_state(state)
+          ttl =
+            (
+              if %w[queued running].include?(state["status"])
+                STALE_AFTER.to_i
+              else
+                TERMINAL_STATE_TTL.to_i
+              end
+            )
+          Discourse.redis.set(STATE_KEY, state.to_json, ex: ttl)
+          Seeder.publish_status(state)
+          state
+        end
       end
-      private_class_method :write_state
+      private_constant :StateWriter
+      extend StateWriter
+      include StateWriter
 
       def self.stale?(state)
         timestamp = state["updated_at"] || state["started_at"] || state["queued_at"]
@@ -284,7 +281,7 @@ module DiscourseAi
 
         agent_class = Classifier.resolve_agent(allow_new: true)&.class
         llm = agent_class ? Classifier.resolve_llm(allow_new: true, agent: agent_class.new) : nil
-        return self.class.mark_missing_model! if agent_class.nil? || llm.nil?
+        return mark_missing_model! if agent_class.nil? || llm.nil?
 
         result_state = { "status" => "skipped" }
         should_enqueue_next = false
@@ -310,6 +307,21 @@ module DiscourseAi
       end
 
       private
+
+      def mark_missing_model!
+        now = Time.zone.now.iso8601
+        Discourse.redis.del(QUEUE_KEY)
+        write_state(
+          "status" => "failed",
+          "error" => I18n.t("discourse_ai.errors.no_default_llm"),
+          "started_at" => now,
+          "finished_at" => now,
+          "updated_at" => now,
+          "processed" => 0,
+          "total" => 0,
+          "concepts_created" => 0,
+        )
+      end
 
       def can_seed?
         SiteSetting.inferred_concepts_enabled && DiscourseAi::Embeddings.enabled?

@@ -1589,7 +1589,7 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Anthropic do
     expect(tracker.response).to eq(50)
   end
 
-  it "defaults to never mode and does not cache when mode is tool_results without tool results" do
+  it "caches only prompts with tool results in tool_results mode" do
     body = {
       id: "msg_013Zva2CMHLNnXjNJJKqJ2EF",
       type: "message",
@@ -1624,40 +1624,25 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Anthropic do
 
     expect(result).to eq("Hello!")
 
-    # Verify system prompt does not have cache_control when no tool results
-    expect(parsed_body[:system]).to eq("You are hello bot")
-  end
+    expect(parsed_body.to_json).not_to include("cache_control")
 
-  it "detects tool results correctly in tool_results caching mode" do
-    model.update!(provider_params: { prompt_caching: "tool_results" })
-
-    test_endpoint = Class.new(described_class) { public :should_apply_prompt_caching? }.new(model)
-
-    # Create a mock prompt with tool results in messages (simulating what dialect produces)
-    mock_prompt = instance_double(DiscourseAi::Completions::Prompt)
-    allow(mock_prompt).to receive(:messages).and_return(
-      [
-        { role: "user", content: "use the echo tool" },
-        {
-          role: "assistant",
-          content: [{ type: "tool_use", id: "tool_1", name: "echo", input: { text: "hello" } }],
-        },
-        {
-          role: "user",
-          content: [{ type: "tool_result", tool_use_id: "tool_1", content: "hello" }],
-        },
-      ],
-    )
-
-    # Test that should_apply_prompt_caching? returns true when tool results are present
-    expect(test_endpoint.should_apply_prompt_caching?(mock_prompt)).to be(true)
-
-    # Test that it returns false when no tool results
-    mock_prompt_no_tools = instance_double(DiscourseAi::Completions::Prompt)
-    allow(mock_prompt_no_tools).to receive(:messages).and_return(
-      [{ role: "user", content: "hello" }],
-    )
-    expect(test_endpoint.should_apply_prompt_caching?(mock_prompt_no_tools)).to be(false)
+    tool_prompt =
+      DiscourseAi::Completions::Prompt.new(
+        "You are hello bot",
+        messages: [
+          { type: :user, id: "user1", content: "echo hello" },
+          {
+            type: :tool_call,
+            id: "call_1",
+            name: "echo",
+            content: { arguments: { text: "hello" } }.to_json,
+          },
+          { type: :tool, id: "call_1", name: "echo", content: "hello" },
+        ],
+        tools: [echo_tool],
+      )
+    proxy.generate(tool_prompt, user: Discourse.system_user)
+    expect(parsed_body[:messages].last[:content].last[:cache_control]).to eq(type: "ephemeral")
   end
 
   it "can send through thinking tokens via a completion prompt" do

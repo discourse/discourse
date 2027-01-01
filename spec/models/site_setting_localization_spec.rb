@@ -129,7 +129,8 @@ describe SiteSettingLocalization do
 
   it "removes metadata when a setting is reloaded without localizable options" do
     settings = new_settings(SiteSettings::LocalProcessProvider.new)
-    settings.setting(
+    load_test_setting(
+      settings,
       :temporary_localizable_setting,
       "default",
       type: :string,
@@ -144,7 +145,7 @@ describe SiteSettingLocalization do
       },
     )
 
-    settings.setting(:temporary_localizable_setting, "default", type: :string)
+    load_test_setting(settings, :temporary_localizable_setting, "default", type: :string)
 
     expect(settings.localizable_settings).not_to have_key("temporary_localizable_setting")
   end

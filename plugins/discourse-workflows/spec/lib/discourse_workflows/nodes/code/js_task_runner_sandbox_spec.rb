@@ -64,7 +64,12 @@ RSpec.describe DiscourseWorkflows::Nodes::Code::JsTaskRunnerSandbox do
     it "rejects all-items helpers in per-item mode" do
       expect {
         runner.run_code_for_each_item("return { count: $input.all().length };", input_items.length)
-      }.to raise_error(DiscourseWorkflows::NodeError, /Can't use \.all\(\) here/)
+      }.to raise_error(DiscourseWorkflows::NodeError) { |error|
+        expect(error.message).to include("Can't use .all() here [line 1, for item 0]")
+        expect(error.summary).to eq(
+          "Can't use .all() here: This is only available in 'Run Once for All Items' mode.",
+        )
+      }
     end
   end
 

@@ -1646,9 +1646,7 @@ RSpec.describe TopicView do
     end
   end
 
-  describe "#find_topic" do
-    let(:test_class) { Class.new(described_class) { public :find_topic } }
-
+  describe "loading a topic by ID" do
     it "loads the topic and its singular associations in one query" do
       SiteSetting.tagging_enabled = false
       SiteSetting.content_localization_enabled = false
@@ -1657,10 +1655,9 @@ RSpec.describe TopicView do
       nested = Fabricate(:nested_topic, topic: nested_record)
       shared_draft = Fabricate(:shared_draft, topic: nested_record)
 
-      tv = test_class.allocate
       queries =
         track_sql_queries do
-          found = tv.find_topic(nested_record.id.to_s)
+          found = described_class.new(nested_record.id.to_s, admin, skip_post_loading: true).topic
           expect(found).to eq(nested_record)
           expect(found.category).to eq(nested_record.category)
           expect(found.shared_draft).to eq(shared_draft)
@@ -1669,18 +1666,21 @@ RSpec.describe TopicView do
           expect(found.nested_topic).to eq(nested)
         end
 
-      expect(queries.size).to eq(1)
+      expect(queries.grep(/FROM "topics"/)).to contain_exactly(/JOIN/)
     end
 
     it "casts topic IDs like find_by and handles invalid ones without database errors" do
-      tv = test_class.allocate
-      expect(tv.find_topic("#{topic.id}-some-slug")).to eq(topic)
-      expect(tv.find_topic(nil)).to be_nil
-      expect(tv.find_topic("")).to be_nil
-      expect(tv.find_topic("not-an-id")).to be_nil
-      expect(
-        track_sql_queries { expect(tv.find_topic("999999999999999999999")).to be_nil },
-      ).to be_empty
+      expect(described_class.new("#{topic.id}-some-slug").topic).to eq(topic)
+      [nil, "", "not-an-id"].each do |id|
+        expect { described_class.new(id) }.to raise_error(Discourse::NotFound)
+      end
+      queries =
+        track_sql_queries do
+          expect { described_class.new("999999999999999999999") }.to raise_error(
+            Discourse::NotFound,
+          )
+        end
+      expect(queries.grep(/FROM "topics"/)).to be_empty
     end
   end
 

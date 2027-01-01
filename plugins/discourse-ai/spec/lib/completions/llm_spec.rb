@@ -1267,34 +1267,27 @@ RSpec.describe DiscourseAi::Completions::Llm do
     end
 
     context "when sleeping before retries" do
-      let(:endpoint_class) do
-        Class.new(DiscourseAi::Completions::Endpoints::Base) { public :sleep_before_retry }
+      it "waits before retrying a failed request" do
+        WebMock.stub_request(:post, model.url).to_return(
+          { status: 503, body: "unavailable" },
+          { status: 200, body: success_body(content: "ok").to_json },
+        )
+        DiscourseAi::Completions::Endpoints::Base
+          .any_instance
+          .expects(:sleep)
+          .with { |delay| delay.positive? }
+        expect(llm.generate("Hello", user:)).to eq("ok")
       end
 
-      it "sleeps normally without a cancel manager" do
-        endpoint = endpoint_class.new(model)
-        endpoint.expects(:sleep).with(3).once
-
-        endpoint.sleep_before_retry(3, nil)
-      end
-
-      it "stops when cancelled" do
+      it "stops retrying when cancelled during the delay" do
+        request = WebMock.stub_request(:post, model.url).to_return(status: 503, body: "unavailable")
         cancel_manager = DiscourseAi::Completions::CancelManager.new
-        endpoint = endpoint_class.new(model)
-        waiting = Queue.new
+        allow(cancel_manager).to receive(:wait_for_cancel) { cancel_manager.cancel! }
 
-        sleep_thread =
-          Thread.new do
-            waiting << true
-            endpoint.sleep_before_retry(60, cancel_manager)
-          end
+        llm.generate("Hello", user:, cancel_manager:)
 
-        waiting.pop
-        cancel_manager.cancel!
-
-        expect(sleep_thread.join(1)).to eq(sleep_thread)
-      ensure
-        sleep_thread&.kill
+        expect(cancel_manager).to have_received(:wait_for_cancel)
+        expect(request).to have_been_requested.once
       end
     end
 

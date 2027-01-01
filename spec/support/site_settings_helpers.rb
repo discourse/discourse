@@ -10,6 +10,10 @@ module SiteSettingsHelpers
     SiteSetting.dsa_reporting_enabled = true
   end
 
+  def load_test_setting(settings, name, default = nil, options = {})
+    settings.load_settings({ name => options.merge(default: default) }, plugin: options[:plugin])
+  end
+
   def new_settings(provider)
     Class.new do
       extend SiteSettingExtension

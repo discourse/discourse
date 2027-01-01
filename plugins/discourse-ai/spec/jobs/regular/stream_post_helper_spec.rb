@@ -205,9 +205,8 @@ RSpec.describe Jobs::StreamPostHelper do
     end
   end
 
-  describe "#publish_error" do
-    subject(:job) { Class.new(described_class) { public :publish_error }.new }
-
+  describe "credit errors during streaming" do
+    fab!(:post)
     fab!(:seeded_model)
     fab!(:allocation) { Fabricate(:llm_credit_allocation, llm_model: seeded_model) }
     fab!(:user)
@@ -216,7 +215,17 @@ RSpec.describe Jobs::StreamPostHelper do
       exception = LlmCreditAllocation::CreditLimitExceeded.new("Test error", allocation: allocation)
       channel = "/test/channel"
 
-      messages = MessageBus.track_publish(channel) { job.publish_error(channel, user, exception) }
+      DiscourseAi::AiHelper::Assistant.any_instance.stubs(:stream_prompt).raises(exception)
+      messages =
+        MessageBus.track_publish(channel) do
+          job.execute(
+            post_id: post.id,
+            user_id: user.id,
+            text: "pie",
+            progress_channel: channel,
+            client_id: "client",
+          )
+        end
 
       expect(messages.count).to eq(1)
       message_data = messages.first.data
@@ -233,7 +242,17 @@ RSpec.describe Jobs::StreamPostHelper do
       exception = LlmCreditAllocation::CreditLimitExceeded.new("Test error")
       channel = "/test/channel"
 
-      messages = MessageBus.track_publish(channel) { job.publish_error(channel, user, exception) }
+      DiscourseAi::AiHelper::Assistant.any_instance.stubs(:stream_prompt).raises(exception)
+      messages =
+        MessageBus.track_publish(channel) do
+          job.execute(
+            post_id: post.id,
+            user_id: user.id,
+            text: "pie",
+            progress_channel: channel,
+            client_id: "client",
+          )
+        end
 
       expect(messages.count).to eq(1)
       message_data = messages.first.data

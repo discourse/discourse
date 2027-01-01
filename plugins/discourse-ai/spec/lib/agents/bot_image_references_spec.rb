@@ -1,7 +1,28 @@
 # frozen_string_literal: true
 
+require_relative "../../support/tool_replies"
+
 RSpec.describe DiscourseAi::Agents::Bot do
-  subject(:bot) { Class.new(described_class) { public :register_tool_image_references }.allocate }
+  include_context "with scripted tool replies"
+
+  def images_in_reply(context)
+    model = Fabricate(:fake_model)
+    model.stubs(:delegated_vision?).returns(true)
+    agent = DiscourseAi::Agents::General.new
+    agent.stubs(:runtime_tools).returns(
+      [DiscourseAi::Agents::Tools::ListCategories, DiscourseAi::Agents::Tools::ViewImage],
+    )
+    bot = described_class.as(context.user, agent:, model:)
+    tool =
+      DiscourseAi::Agents::Tools::ListCategories.new(
+        {},
+        bot_user: context.user,
+        llm: bot.llm,
+        context:,
+      )
+    tool.stubs(:invoke).returns({ image: secure_upload.short_url })
+    reply_with_tool(bot, tool, context).fetch(:available_images, [])
+  end
 
   fab!(:invoking_user, :user)
   fab!(:upload_owner, :user)
@@ -27,38 +48,21 @@ RSpec.describe DiscourseAi::Agents::Bot do
   it "does not register tool-returned images hidden from the execution Guardian" do
     context = DiscourseAi::Agents::BotContext.new(user: invoking_user)
 
-    available_images =
-      bot.register_tool_image_references([secure_upload.short_url], context, invoking_user.guardian)
-
-    expect(available_images).to be_empty
+    expect(images_in_reply(context)).to be_empty
     expect(context.image_upload_authorized?(secure_upload.id)).to eq(false)
   end
 
   it "does not register unrelated secure images for the system user" do
     context = DiscourseAi::Agents::BotContext.new(user: Discourse.system_user)
 
-    available_images =
-      bot.register_tool_image_references(
-        [secure_upload.short_url],
-        context,
-        Discourse.system_user.guardian,
-      )
-
-    expect(available_images).to be_empty
+    expect(images_in_reply(context)).to be_empty
     expect(context.image_upload_authorized?(secure_upload.id)).to eq(false)
   end
 
   it "registers secure images belonging to the system user's current topic" do
     context = DiscourseAi::Agents::BotContext.new(user: Discourse.system_user, topic: private_topic)
 
-    available_images =
-      bot.register_tool_image_references(
-        [secure_upload.short_url],
-        context,
-        Discourse.system_user.guardian,
-      )
-
-    expect(available_images).to contain_exactly(secure_upload.short_url)
+    expect(images_in_reply(context)).to contain_exactly(secure_upload.short_url)
     expect(context.image_upload_authorized?(secure_upload.id)).to eq(true)
   end
 end

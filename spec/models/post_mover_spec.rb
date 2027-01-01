@@ -3744,22 +3744,19 @@ RSpec.describe PostMover do
       end
     end
 
-    describe "#enqueue_jobs" do
-      let(:mover_class) { Class.new(PostMover) { public :enqueue_jobs } }
-
+    describe "jobs after moving posts to a new topic" do
       fab!(:admin)
       fab!(:original_topic, :topic)
       fab!(:post_1) { Fabricate(:post, topic: original_topic) }
       fab!(:post_2) { Fabricate(:post, topic: original_topic) }
-      fab!(:destination_topic, :topic)
 
-      it "calls enqueue jobs for PostCreator when @post_creator is present" do
-        post_mover = mover_class.new(original_topic, admin, [post_1, post_2].map(&:id))
+      it "schedules alerts for the new opening post" do
+        post_mover = PostMover.new(original_topic, admin, [post_1.id])
 
-        PostCreator.any_instance.expects(:enqueue_jobs).once
-
-        post_mover.instance_variable_set(:@post_creator, PostCreator.new(admin, {}))
-        post_mover.enqueue_jobs(destination_topic)
+        destination = post_mover.to_new_topic("A new destination topic")
+        expect(Jobs::PostAlert.jobs.map { |job| job["args"].first["post_id"] }).to include(
+          destination.first_post.id,
+        )
       end
 
       context "with post_mover_enqueue_post_creator_jobs modifier" do
@@ -3769,12 +3766,12 @@ RSpec.describe PostMover do
           plugin_instance = Plugin::Instance.new
           plugin_instance.register_modifier(:post_mover_enqueue_post_creator_jobs, &modifier_block)
 
-          post_mover = mover_class.new(original_topic, admin, [post_1, post_2].map(&:id))
+          post_mover = PostMover.new(original_topic, admin, [post_1.id])
 
-          PostCreator.any_instance.expects(:enqueue_jobs).never
-
-          post_mover.instance_variable_set(:@post_creator, PostCreator.new(admin, {}))
-          post_mover.enqueue_jobs(destination_topic)
+          destination = post_mover.to_new_topic("A new destination topic")
+          expect(Jobs::PostAlert.jobs.map { |job| job["args"].first["post_id"] }).not_to include(
+            destination.first_post.id,
+          )
         ensure
           DiscoursePluginRegistry.unregister_modifier(
             plugin_instance,

@@ -379,6 +379,7 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
     end
 
     it "copies file from subdirectory to final location, deletes temp file, and creates optimized video record" do
+      upload.update!(original_filename: "video.original.mp4")
       optimized_video_instance = instance_double(OptimizedVideo)
       allow(OptimizedVideo).to receive(:create_for).and_return(optimized_video_instance)
       allow(s3_store).to receive(:update_file_access_control)
@@ -404,7 +405,7 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
         :create_for,
       ) do |upload_arg, filename, user_id, options|
         expect(upload_arg).to eq(upload)
-        expect(filename).to eq("video_converted.mp4")
+        expect(filename).to eq("video.original_converted.mp4")
         expect(user_id).to eq(upload.user_id)
         expect(options[:extension]).to eq("mp4")
         expect(options[:filesize]).to eq(1024)

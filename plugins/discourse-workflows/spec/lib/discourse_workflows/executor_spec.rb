@@ -141,30 +141,35 @@ RSpec.describe DiscourseWorkflows::Executor do
       end
 
       it "preloads dependencies from the active workflow snapshot" do
-        executor_class = Class.new(described_class) { public :preloaded_workflow_dependencies }
-        executor = executor_class.new(workflow, "trigger-1", trigger_data)
         snapshot =
           DiscourseWorkflows::WorkflowSnapshot.new(
-            "nodes" => [
-              {
-                "id" => "http-1",
-                "type" => "action:http_request",
-                "parameters" => {
-                  "authentication" => "basic_auth",
-                },
-                "credentials" => {
-                  "auth" => {
-                    "id" => "123",
-                    "credential_type" => "basic_auth",
+            "nodes" =>
+              workflow.published_nodes +
+                [
+                  {
+                    "id" => "http-1",
+                    "type" => "action:http_request",
+                    "parameters" => {
+                      "authentication" => "basic_auth",
+                    },
+                    "credentials" => {
+                      "auth" => {
+                        "id" => "123",
+                        "credential_type" => "basic_auth",
+                      },
+                    },
                   },
-                },
-              },
-            ],
-            "connections" => [],
+                ],
+            "connections" => workflow.published_connections,
           )
-        executor.instance_variable_set(:@snapshot, snapshot)
+        options = described_class::ExecutionOptions.new(workflow_snapshot: snapshot)
+        allow(described_class::NodeExecutionContext).to receive(:new).and_call_original
 
-        expect(executor.preloaded_workflow_dependencies["http-1"]).to include("credential_id:123")
+        described_class.new(workflow, "trigger-1", trigger_data, options).run
+
+        expect(described_class::NodeExecutionContext).to have_received(:new) do |**context_options|
+          expect(context_options[:workflow_dependencies]["http-1"]).to include("credential_id:123")
+        end
       end
     end
 

@@ -46,7 +46,7 @@ RSpec.describe SiteSettingExtension do
       Thread.new do
         5.times do
           settings = new_settings(SiteSettings::LocalProcessProvider.new)
-          settings.setting(:title, "test")
+          load_test_setting(settings, :title, "test")
           settings.title = "title1"
           expect(settings.title).to eq "title1"
         end
@@ -56,7 +56,7 @@ RSpec.describe SiteSettingExtension do
       Thread.new do
         5.times do
           settings = new_settings(SiteSettings::LocalProcessProvider.new)
-          settings.setting(:title, "test")
+          load_test_setting(settings, :title, "test")
           settings.title = "title2"
           expect(settings.title).to eq "title2"
         end
@@ -73,7 +73,7 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "resets to the default if the provider vanishes" do
-      settings.setting(:hello, 1)
+      load_test_setting(settings, :hello, 1)
       settings.hello = 100
       expect(settings.hello).to eq(100)
 
@@ -84,7 +84,7 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "uses the new value if the provider changes" do
-      settings.setting(:hello, 1)
+      load_test_setting(settings, :hello, 1)
       settings.hello = 100
       expect(settings.hello).to eq(100)
 
@@ -95,8 +95,8 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "picks up changes from provider on refresh across processes" do
-      settings.setting(:hello, 1)
-      settings2.setting(:hello, 1)
+      load_test_setting(settings, :hello, 1)
+      load_test_setting(settings2, :hello, 1)
 
       settings.hello = 100
 
@@ -110,7 +110,7 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "does not override types in the type supervisor" do
-      settings.setting(:foo, "bar")
+      load_test_setting(settings, :foo, "bar")
       settings.provider.save(:foo, "bar", SiteSetting.types[:enum])
       settings.refresh!
       expect(settings.foo).to eq("bar")
@@ -120,7 +120,7 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "clears the cache for site setting uploads" do
-      settings.setting(:upload_type, "", type: :upload)
+      load_test_setting(settings, :upload_type, "", type: :upload)
       upload = Fabricate(:upload)
       settings.upload_type = upload
 
@@ -134,8 +134,8 @@ RSpec.describe SiteSettingExtension do
 
     it "refreshes the client_settings_json cache" do
       upload = Fabricate(:upload)
-      settings.setting(:upload_type, upload.id.to_s, type: :upload, client: true)
-      settings.setting(:string_type, "haha", client: true)
+      load_test_setting(settings, :upload_type, upload.id.to_s, type: :upload, client: true)
+      load_test_setting(settings, :string_type, "haha", client: true)
       settings.refresh!
 
       expect(settings.client_settings_json).to eq(
@@ -153,7 +153,7 @@ RSpec.describe SiteSettingExtension do
 
     context "when the provider value equals the YAML default" do
       it "does not mark a normal setting as modified from default" do
-        settings.setting(:hello, 1)
+        load_test_setting(settings, :hello, 1)
         settings.provider.save(:hello, 1, SiteSetting.types[:integer])
         settings.refresh!
 
@@ -161,7 +161,8 @@ RSpec.describe SiteSettingExtension do
       end
 
       it "still marks an upcoming change setting as modified from default so admins can opt out" do
-        settings.setting(
+        load_test_setting(
+          settings,
           :upcoming_change_opt_out_flag,
           false,
           upcoming_change: {
@@ -181,7 +182,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "#client_settings_hash" do
     it "memoizes the hash until a setting changes" do
-      settings.setting(:string_type, "haha", client: true)
+      load_test_setting(settings, :string_type, "haha", client: true)
       settings.refresh!
 
       hash = settings.client_settings_hash
@@ -196,7 +197,7 @@ RSpec.describe SiteSettingExtension do
 
   describe ".after_fork" do
     it "refreshes the site settings" do
-      settings.setting(:hello, 1)
+      load_test_setting(settings, :hello, 1)
       settings.hello = 100
 
       settings.provider.save(:hello, 200, SiteSetting.types[:integer])
@@ -209,12 +210,12 @@ RSpec.describe SiteSettingExtension do
 
   describe "DiscourseEvent" do
     before do
-      settings.setting(:test_setting, 1)
+      load_test_setting(settings, :test_setting, 1)
       settings.refresh!
     end
 
     it "triggers events correctly" do
-      settings.setting(:test_setting, 1)
+      load_test_setting(settings, :test_setting, 1)
       settings.refresh!
 
       override_events = DiscourseEvent.track_events { settings.test_setting = 2 }
@@ -235,7 +236,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "int setting" do
     before do
-      settings.setting(:test_setting, 77)
+      load_test_setting(settings, :test_setting, 77)
       settings.refresh!
     end
 
@@ -286,7 +287,7 @@ RSpec.describe SiteSettingExtension do
 
       it "preserves the override when the setting is redefined" do
         settings.test_setting = 100
-        settings.setting(:test_setting, 77)
+        load_test_setting(settings, :test_setting, 77)
         settings.refresh!
         expect(settings.test_setting).not_to eq(77)
       end
@@ -297,8 +298,8 @@ RSpec.describe SiteSettingExtension do
       end
 
       it "publishes changes to clients" do
-        settings.setting("test_setting", 100)
-        settings.setting("test_setting", nil, client: true)
+        load_test_setting(settings, "test_setting", 100)
+        load_test_setting(settings, "test_setting", nil, client: true)
 
         message = MessageBus.track_publish("/client_settings") { settings.test_setting = 88 }.first
 
@@ -311,8 +312,8 @@ RSpec.describe SiteSettingExtension do
     fab!(:upload)
 
     before do
-      settings.setting(:test_override, "test")
-      settings.setting(:image_list_test, "", type: :uploaded_image_list)
+      load_test_setting(settings, :test_override, "test")
+      load_test_setting(settings, :image_list_test, "", type: :uploaded_image_list)
       settings.refresh!
     end
 
@@ -331,7 +332,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "string setting" do
     before do
-      settings.setting(:test_str, +"str")
+      load_test_setting(settings, :test_str, +"str")
       settings.refresh!
     end
 
@@ -360,7 +361,7 @@ RSpec.describe SiteSettingExtension do
     it "Supports custom validation errors" do
       I18n.backend.store_translations(:en, { oops: "oops" })
 
-      settings.setting(:test_str, "bob", regex: "hi", regex_error: "oops")
+      load_test_setting(settings, :test_str, "bob", regex: "hi", regex_error: "oops")
       settings.refresh!
 
       begin
@@ -375,7 +376,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "bool setting" do
     before do
-      settings.setting(:test_hello?, false)
+      load_test_setting(settings, :test_hello?, false)
       settings.refresh!
     end
 
@@ -403,7 +404,7 @@ RSpec.describe SiteSettingExtension do
 
       it "preserves the override when the setting is redefined" do
         settings.test_hello = true
-        settings.setting(:test_hello?, false)
+        load_test_setting(settings, :test_hello?, false)
         settings.refresh!
         expect(settings.test_hello?).not_to eq(false)
       end
@@ -427,7 +428,7 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "coerces an enum string to an integer" do
-      settings.setting(:test_int_enum, 1, enum: TestIntEnumClass)
+      load_test_setting(settings, :test_int_enum, 1, enum: TestIntEnumClass)
       settings.test_int_enum = "2"
       settings.refresh!
       expect(settings.defaults[:test_int_enum]).to eq(1)
@@ -453,7 +454,7 @@ RSpec.describe SiteSettingExtension do
     let(:test_enum_class) { TestEnumClass }
 
     before do
-      settings.setting(:test_enum, "en", enum: test_enum_class)
+      load_test_setting(settings, :test_enum, "en", enum: test_enum_class)
       settings.refresh!
     end
 
@@ -489,7 +490,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "a setting with a category" do
     before do
-      settings.setting(:test_setting, 88, category: :tests)
+      load_test_setting(settings, :test_setting, 88, category: :tests)
       settings.refresh!
     end
 
@@ -520,9 +521,9 @@ RSpec.describe SiteSettingExtension do
 
   describe "a setting with an area" do
     before do
-      settings.setting(:test_setting, 88, area: "flags")
-      settings.setting(:test_setting2, 89, area: "flags")
-      settings.setting(:test_setting4, 90)
+      load_test_setting(settings, :test_setting, 88, area: "flags")
+      load_test_setting(settings, :test_setting2, 89, area: "flags")
+      load_test_setting(settings, :test_setting4, 90)
       settings.refresh!
     end
 
@@ -534,7 +535,7 @@ RSpec.describe SiteSettingExtension do
 
     it "raised an error when area is invalid" do
       expect {
-        settings.setting(:test_setting, 89, area: "invalid")
+        load_test_setting(settings, :test_setting, 89, area: "invalid")
         settings.refresh!
       }.to raise_error(Discourse::InvalidParameters)
     end
@@ -542,7 +543,7 @@ RSpec.describe SiteSettingExtension do
     it "allows plugin to register valid areas" do
       plugin = Plugin::Instance.new nil, "/tmp/test.rb"
       plugin.register_site_setting_area("plugin_area")
-      settings.setting(:test_plugin_setting, 88, area: "plugin_area")
+      load_test_setting(settings, :test_plugin_setting, 88, area: "plugin_area")
       expect(
         settings
           .all_settings(filter_area: "plugin_area", include_locale_setting: false)
@@ -553,7 +554,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "setting with a validator" do
     before do
-      settings.setting(:validated_setting, "info@example.com", type: "email")
+      load_test_setting(settings, :validated_setting, "info@example.com", type: "email")
       settings.refresh!
     end
 
@@ -583,7 +584,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "datetime setting" do
     before do
-      settings.setting(:datetime_setting, "2024-01-01T00:00:00Z", type: "datetime")
+      load_test_setting(settings, :datetime_setting, "2024-01-01T00:00:00Z", type: "datetime")
       settings.refresh!
     end
 
@@ -635,7 +636,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "set for an invalid setting name" do
     it "raises an error" do
-      settings.setting(:test_setting, 77)
+      load_test_setting(settings, :test_setting, 77)
       settings.refresh!
       expect { settings.set("provider", "haxxed") }.to raise_error(Discourse::InvalidParameters)
     end
@@ -643,7 +644,7 @@ RSpec.describe SiteSettingExtension do
 
   describe ".get" do
     before do
-      settings.setting(:title, "Discourse v1")
+      load_test_setting(settings, :title, "Discourse v1")
       settings.refresh!
     end
 
@@ -657,8 +658,8 @@ RSpec.describe SiteSettingExtension do
 
   describe ".set_and_log" do
     before do
-      settings.setting(:s3_secret_access_key, "old_secret_key", secret: true)
-      settings.setting(:title, "Discourse v1")
+      load_test_setting(settings, :s3_secret_access_key, "old_secret_key", secret: true)
+      load_test_setting(settings, :title, "Discourse v1")
       settings.refresh!
     end
 
@@ -698,7 +699,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "filter domain name" do
     before do
-      settings.setting(:allowed_spam_host_domains, "www.example.com")
+      load_test_setting(settings, :allowed_spam_host_domains, "www.example.com")
       settings.refresh!
     end
 
@@ -716,7 +717,7 @@ RSpec.describe SiteSettingExtension do
   describe "dependent settings" do
     context "when a dependent setting depends_behavior is not set" do
       before do
-        settings.setting(:cool_thing_image, nil, depends_on: [:enable_cool_thing])
+        load_test_setting(settings, :cool_thing_image, nil, depends_on: [:enable_cool_thing])
         settings.refresh!
       end
 
@@ -727,7 +728,8 @@ RSpec.describe SiteSettingExtension do
 
     context "when a dependent setting depends_behavior is hidden" do
       before do
-        settings.setting(
+        load_test_setting(
+          settings,
           :cool_thing_image,
           nil,
           depends_on: [:enable_cool_thing],
@@ -739,7 +741,8 @@ RSpec.describe SiteSettingExtension do
       context "when the depends_on setting is an upcoming change" do
         context "when the upcoming change is enabled by an admin" do
           before do
-            settings.setting(
+            load_test_setting(
+              settings,
               :enable_cool_thing,
               true,
               upcoming_change: {
@@ -761,7 +764,8 @@ RSpec.describe SiteSettingExtension do
 
         context "when the upcoming change is automatically enabled because of the promotion status" do
           before do
-            settings.setting(
+            load_test_setting(
+              settings,
               :enable_cool_thing,
               true,
               upcoming_change: {
@@ -784,7 +788,7 @@ RSpec.describe SiteSettingExtension do
 
       context "when the depends_on setting is true" do
         before do
-          settings.setting(:enable_cool_thing, true)
+          load_test_setting(settings, :enable_cool_thing, true)
           settings.refresh!
         end
 
@@ -803,8 +807,9 @@ RSpec.describe SiteSettingExtension do
 
       context "when the dependent setting declares depends_on_values" do
         before do
-          settings.setting(:cool_thing_scope, "public")
-          settings.setting(
+          load_test_setting(settings, :cool_thing_scope, "public")
+          load_test_setting(
+            settings,
             :cool_thing_categories,
             "",
             depends_on: [:cool_thing_scope],
@@ -828,7 +833,7 @@ RSpec.describe SiteSettingExtension do
 
       context "when the depends_on setting is false" do
         before do
-          settings.setting(:enable_cool_thing, false)
+          load_test_setting(settings, :enable_cool_thing, false)
           settings.refresh!
         end
 
@@ -842,7 +847,8 @@ RSpec.describe SiteSettingExtension do
 
       context "when the depends_on setting does not exist" do
         before do
-          settings.setting(
+          load_test_setting(
+            settings,
             :orphan_setting,
             nil,
             depends_on: [:nonexistent_setting],
@@ -858,12 +864,13 @@ RSpec.describe SiteSettingExtension do
 
       context "when the setting is also explicitly hidden" do
         before do
-          settings.setting(:enable_cool_thing, true)
+          load_test_setting(settings, :enable_cool_thing, true)
           settings.refresh!
         end
 
         it "remains hidden even when depends_on settings are true" do
-          settings.setting(
+          load_test_setting(
+            settings,
             :hidden_cool_thing_image,
             nil,
             hidden: true,
@@ -883,8 +890,8 @@ RSpec.describe SiteSettingExtension do
 
   describe "hidden" do
     before do
-      settings.setting(:other_setting, "Blah")
-      settings.setting(:superman_identity, "Clark Kent", hidden: true)
+      load_test_setting(settings, :other_setting, "Blah")
+      load_test_setting(settings, :superman_identity, "Clark Kent", hidden: true)
       settings.refresh!
     end
 
@@ -974,7 +981,7 @@ RSpec.describe SiteSettingExtension do
 
     context "without global setting" do
       before do
-        settings.setting(:trout_api_key, "evil")
+        load_test_setting(settings, :trout_api_key, "evil")
         settings.refresh!
       end
 
@@ -996,7 +1003,7 @@ RSpec.describe SiteSettingExtension do
     context "with blank global setting" do
       before do
         GlobalSetting.stubs(:nada).returns("")
-        settings.setting(:nada, "nothing")
+        load_test_setting(settings, :nada, "nothing")
         settings.refresh!
       end
 
@@ -1008,7 +1015,7 @@ RSpec.describe SiteSettingExtension do
     context "with a false override" do
       before do
         GlobalSetting.stubs(:bool).returns(false)
-        settings.setting(:bool, true)
+        load_test_setting(settings, :bool, true)
         settings.refresh!
       end
 
@@ -1029,7 +1036,7 @@ RSpec.describe SiteSettingExtension do
     context "with global setting" do
       before do
         GlobalSetting.stubs(:trout_api_key).returns("purringcat")
-        settings.setting(:trout_api_key, "evil")
+        load_test_setting(settings, :trout_api_key, "evil")
         settings.refresh!
       end
 
@@ -1047,7 +1054,7 @@ RSpec.describe SiteSettingExtension do
 
         ["", nil].each_with_index do |setting, index|
           GlobalSetting.stubs(:"trout_api_key_#{index}").returns(setting)
-          settings.setting(:"trout_api_key_#{index}", "evil")
+          load_test_setting(settings, :"trout_api_key_#{index}", "evil")
           settings.refresh!
           expect(settings.hidden_settings.include?(:"trout_api_key_#{index}")).to eq(false)
         end
@@ -1061,7 +1068,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "secret" do
     before do
-      settings.setting(:superman_identity, "Clark Kent", secret: true)
+      load_test_setting(settings, :superman_identity, "Clark Kent", secret: true)
       settings.refresh!
     end
 
@@ -1093,7 +1100,7 @@ RSpec.describe SiteSettingExtension do
 
   describe "locale default overrides are respected" do
     before do
-      settings.setting(:test_override, "default", locale_default: { zh_CN: "cn" })
+      load_test_setting(settings, :test_override, "default", locale_default: { zh_CN: "cn" })
       settings.refresh!
     end
 
@@ -1236,7 +1243,7 @@ RSpec.describe SiteSettingExtension do
       it "returns upload URLs for the current and default values" do
         negative_upload_id = [(Upload.minimum(:id) || 0) - 1, -10].min
         system_upload = Fabricate(:upload, id: negative_upload_id)
-        settings.setting(:logo, system_upload.id, type: :upload)
+        load_test_setting(settings, :logo, system_upload.id, type: :upload)
         settings.refresh!
         setting = settings.all_settings.last
 
@@ -1282,7 +1289,13 @@ RSpec.describe SiteSettingExtension do
           },
         }
 
-        settings.setting(:test_objects_with_uploads, "[]", type: :objects, schema: schema)
+        load_test_setting(
+          settings,
+          :test_objects_with_uploads,
+          "[]",
+          type: :objects,
+          schema: schema,
+        )
         settings.test_objects_with_uploads = [
           {
             "title" => "Section 1",
@@ -1320,7 +1333,13 @@ RSpec.describe SiteSettingExtension do
           },
         }
 
-        settings.setting(:test_objects_with_uploads, "[]", type: :objects, schema: schema)
+        load_test_setting(
+          settings,
+          :test_objects_with_uploads,
+          "[]",
+          type: :objects,
+          schema: schema,
+        )
         settings.test_objects_with_uploads = [
           { "title" => "Section 1", "image" => upload1.id },
           { "title" => "Section 2", "image" => upload2.id },
@@ -1382,8 +1401,8 @@ RSpec.describe SiteSettingExtension do
   describe ".client_settings_json_uncached" do
     it "serializes client settings and upload URLs as JSON" do
       upload = Fabricate(:upload)
-      settings.setting(:upload_type, upload.id.to_s, type: :upload, client: true)
-      settings.setting(:string_type, "haha", client: true)
+      load_test_setting(settings, :upload_type, upload.id.to_s, type: :upload, client: true)
+      load_test_setting(settings, :string_type, "haha", client: true)
       settings.refresh!
 
       expect(settings.client_settings_json_uncached).to eq(
@@ -1392,7 +1411,7 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "settings with html type are not sanitized" do
-      settings.setting(:with_html, "<script></script>rest", type: :html, client: true)
+      load_test_setting(settings, :with_html, "<script></script>rest", type: :html, client: true)
 
       client_settings = JSON.parse settings.client_settings_json_uncached
 
@@ -1407,7 +1426,7 @@ RSpec.describe SiteSettingExtension do
 
     context "when error occurs" do
       it "re-raises the exception instead of returning nil" do
-        settings.setting(:test_setting, "value", client: true)
+        load_test_setting(settings, :test_setting, "value", client: true)
         settings.refresh!
 
         allow(settings).to receive(:public_send).with(:default_locale).and_return(
@@ -1428,7 +1447,7 @@ RSpec.describe SiteSettingExtension do
 
   describe ".client_settings_json" do
     it "returns valid JSON when successful" do
-      settings.setting(:test_setting, "value", client: true)
+      load_test_setting(settings, :test_setting, "value", client: true)
       settings.refresh!
 
       result = settings.client_settings_json
@@ -1439,7 +1458,7 @@ RSpec.describe SiteSettingExtension do
 
     context "when error occurs" do
       it "returns empty string without caching the error" do
-        settings.setting(:test_setting, "value", client: true)
+        load_test_setting(settings, :test_setting, "value", client: true)
         settings.refresh!
 
         allow(settings).to receive(:client_settings_json_uncached).and_raise(
@@ -1452,7 +1471,7 @@ RSpec.describe SiteSettingExtension do
       end
 
       it "does not cache the error and retries on next call" do
-        settings.setting(:test_setting, "value", client: true)
+        load_test_setting(settings, :test_setting, "value", client: true)
         settings.refresh!
 
         call_count = 0
@@ -1487,7 +1506,7 @@ RSpec.describe SiteSettingExtension do
       fab!(:upload2, :upload)
 
       it "returns the upload record" do
-        settings.setting(:some_upload, upload.id.to_s, type: :upload)
+        load_test_setting(settings, :some_upload, upload.id.to_s, type: :upload)
 
         expect(settings.some_upload).to eq(upload)
 
@@ -1546,18 +1565,18 @@ RSpec.describe SiteSettingExtension do
     fab!(:group)
 
     it "stores a valid group id as a string" do
-      settings.setting(:test_group_setting, "", type: :group)
+      load_test_setting(settings, :test_group_setting, "", type: :group)
       settings.test_group_setting = group.id.to_s
       expect(settings.test_group_setting).to eq(group.id.to_s)
     end
 
     it "rejects a value that does not match an existing group" do
-      settings.setting(:test_group_setting, "", type: :group)
+      load_test_setting(settings, :test_group_setting, "", type: :group)
       expect { settings.test_group_setting = "-9999" }.to raise_error(Discourse::InvalidParameters)
     end
 
     it "allows a blank value" do
-      settings.setting(:test_group_setting, "", type: :group)
+      load_test_setting(settings, :test_group_setting, "", type: :group)
       settings.test_group_setting = ""
       expect(settings.test_group_setting).to eq("")
     end
@@ -1628,7 +1647,7 @@ RSpec.describe SiteSettingExtension do
       end
 
       it "ignores stored groups in the generated getter when the change becomes permanent" do
-        settings.setting(setting_name, false)
+        load_test_setting(settings, setting_name, false)
         Fabricate(:site_setting_group, name: setting_name, group_ids: "10|11")
         expect(settings.enable_upload_debug_mode_groups_map).to eq([10, 11])
 
@@ -2009,9 +2028,9 @@ RSpec.describe SiteSettingExtension do
     end
 
     it "removes the configured unit when it matches the end of the label" do
-      settings.setting(:dm_retention_days, 90, unit: "days")
-      settings.setting(:dm_retention_weekdays, 90, unit: "days")
-      settings.setting(:dm_retention_days_minimum, 90, unit: "days")
+      load_test_setting(settings, :dm_retention_days, 90, unit: "days")
+      load_test_setting(settings, :dm_retention_weekdays, 90, unit: "days")
+      load_test_setting(settings, :dm_retention_days_minimum, 90, unit: "days")
 
       expect(settings.humanized_name(:dm_retention_days)).to eq("DM retention")
       expect(settings.humanized_name(:dm_retention_weekdays)).to eq("DM retention weekdays")
@@ -2188,7 +2207,7 @@ RSpec.describe SiteSettingExtension do
     end
 
     before do
-      settings.setting(:log_test, "initial")
+      load_test_setting(settings, :log_test, "initial")
       settings.refresh!
     end
 
@@ -2226,7 +2245,7 @@ RSpec.describe SiteSettingExtension do
 
     context "for secret settings" do
       before do
-        settings.setting(:secret_test, "old_secret", secret: true)
+        load_test_setting(settings, :secret_test, "old_secret", secret: true)
         settings.refresh!
       end
 
@@ -2247,7 +2266,7 @@ RSpec.describe SiteSettingExtension do
 
     context "for hidden settings" do
       before do
-        settings.setting(:hidden_test, "old_hidden", hidden: true)
+        load_test_setting(settings, :hidden_test, "old_hidden", hidden: true)
         settings.refresh!
       end
 
@@ -2263,7 +2282,7 @@ RSpec.describe SiteSettingExtension do
 
     context "with plugin modifiers for log details" do
       before do
-        settings.setting(:plugin_test, "initial")
+        load_test_setting(settings, :plugin_test, "initial")
         settings.refresh!
       end
 
@@ -2338,7 +2357,8 @@ RSpec.describe SiteSettingExtension do
 
   describe "upcoming_change_default_override" do
     before do
-      settings.setting(
+      load_test_setting(
+        settings,
         :increase_suggested_topics_max_days_old_default,
         false,
         upcoming_change: {
@@ -2346,7 +2366,8 @@ RSpec.describe SiteSettingExtension do
           impact: "site_setting_default,all_members",
         },
       )
-      settings.setting(
+      load_test_setting(
+        settings,
         :suggested_topics_max_days_old,
         365,
         upcoming_change_default_override: {
@@ -2354,7 +2375,7 @@ RSpec.describe SiteSettingExtension do
           new_default: 1000,
         },
       )
-      settings.setting(:promote_upcoming_changes_on_status, "stable")
+      load_test_setting(settings, :promote_upcoming_changes_on_status, "stable")
       UpcomingChanges.stubs(:settings_provider).returns(settings)
     end
 

@@ -9,73 +9,6 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
 
   before { enable_current_plugin }
 
-  let(:formatter_class) { Class.new(described_class) { public :truncate_if_needed, :format_post } }
-
-  describe "#truncate_if_needed" do
-    it "returns original content when under token limit" do
-      formatter =
-        formatter_class.new(
-          filter,
-          max_tokens_per_batch: 1000,
-          tokenizer: tokenizer,
-          max_tokens_per_post: 100,
-        )
-
-      short_text = "This is a short post"
-      expect(formatter.truncate_if_needed(short_text)).to eq(short_text)
-    end
-
-    it "truncates content when over token limit" do
-      # Create a post with content that will exceed our token limit
-      long_text = ("word " * 200).strip
-
-      formatter =
-        formatter_class.new(
-          filter,
-          max_tokens_per_batch: 1000,
-          tokenizer: tokenizer,
-          max_tokens_per_post: 50,
-        )
-
-      truncated = formatter.truncate_if_needed(long_text)
-
-      expect(truncated).to include("... elided 150 tokens ...")
-      expect(truncated).to_not eq(long_text)
-
-      # Should have roughly 25 words before and 25 after (half of max_tokens_per_post)
-      first_chunk = truncated.split("\n\n")[0]
-      expect(first_chunk.split(" ").length).to be_within(5).of(25)
-
-      last_chunk = truncated.split("\n\n")[2]
-      expect(last_chunk.split(" ").length).to be_within(5).of(25)
-    end
-  end
-
-  describe "#format_post" do
-    it "formats posts with truncation for long content" do
-      # Set up a post with long content
-      long_content = ("word " * 200).strip
-      long_post = Fabricate(:post, raw: long_content, topic: topic, user: user)
-
-      formatter =
-        formatter_class.new(
-          filter,
-          max_tokens_per_batch: 1000,
-          tokenizer: tokenizer,
-          max_tokens_per_post: 50,
-        )
-
-      formatted = formatter.format_post(long_post)
-
-      # Should have standard formatting elements
-      expect(formatted).to include("## Post by #{user.username}")
-      expect(formatted).to include("Post url: /t/-/#{long_post.topic_id}/#{long_post.post_number}")
-
-      # Should include truncation marker
-      expect(formatted).to include("... elided 150 tokens ...")
-    end
-  end
-
   describe "#each_chunk" do
     subject(:listed_tag_names) { research_text[/^Tags: (.*)$/, 1].to_s.split(", ") }
 
@@ -99,6 +32,18 @@ RSpec.describe DiscourseAi::Utils::Research::LlmFormatter do
     let(:research_text) { formatter.to_enum(:each_chunk).map { |chunk| chunk[:text] }.join }
 
     before { topic.tags = [public_tag, staff_tag] }
+
+    it "keeps short posts intact and elides the middle of long posts" do
+      long_post = Fabricate(:post, raw: ("word " * 200).strip, topic: topic, user: user)
+
+      expect(research_text).to include(
+        post.raw,
+        "## Post by #{user.username}",
+        "Post url: /t/-/#{topic.id}/#{long_post.post_number}",
+        "... elided 100 tokens ...",
+      )
+      expect(research_text.scan(/\bword\b/).size).to eq(100)
+    end
 
     it "lists the tags that an anonymous user can see" do
       expect(listed_tag_names).to contain_exactly(public_tag.name)

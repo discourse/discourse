@@ -19,9 +19,9 @@ RSpec.describe SiteSettings::DefaultsProvider do
 
   describe "expose default cache according to locale" do
     before do
-      settings.setting(:test_override, "default", locale_default: { zh_CN: "cn" })
-      settings.setting(:test_boolean_override, true, locale_default: { zh_CN: false })
-      settings.setting(:test_default, "test", regex: '^\S+$')
+      load_test_setting(settings, :test_override, "default", locale_default: { zh_CN: "cn" })
+      load_test_setting(settings, :test_boolean_override, true, locale_default: { zh_CN: false })
+      load_test_setting(settings, :test_default, "test", regex: '^\S+$')
       settings.refresh!
     end
 
@@ -132,8 +132,8 @@ RSpec.describe SiteSettings::DefaultsProvider do
 
   describe ".has_setting?" do
     before do
-      settings.setting(:r, 1)
-      settings.setting(:question?, 1)
+      load_test_setting(settings, :r, 1)
+      load_test_setting(settings, :question?, 1)
     end
 
     it "returns true when it's present in the cache" do
@@ -159,7 +159,7 @@ RSpec.describe SiteSettings::DefaultsProvider do
   end
 
   describe "plugin modifier" do
-    before { settings.setting(:my_setting, "defaultval") }
+    before { load_test_setting(settings, :my_setting, "defaultval") }
 
     class TestFilterPlugInstance < Plugin::Instance
     end
@@ -196,7 +196,7 @@ RSpec.describe SiteSettings::DefaultsProvider do
 
   describe "upcoming change default overrides" do
     before do
-      settings.setting(:suggested_topics_max_days_old, 365)
+      load_test_setting(settings, :suggested_topics_max_days_old, 365)
       settings.instance_variable_set(
         :@upcoming_change_default_overrides,
         {

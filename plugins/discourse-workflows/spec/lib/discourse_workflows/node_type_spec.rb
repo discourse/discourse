@@ -328,21 +328,12 @@ RSpec.describe DiscourseWorkflows::NodeType do
     end
   end
 
-  describe "#matches_topic_filters?" do
-    fab!(:topic)
+  describe "trigger filters" do
+    it "ignores topic IDs when the trigger does not declare a topic filter" do
+      topic = Fabricate(:topic)
+      node = DiscourseWorkflows::Nodes::TopicClosed::V1.new(topic, "closed", true)
 
-    let(:node_class) { Class.new(described_class) { public :matches_topic_filters? } }
-
-    def node_declaring(properties)
-      node_class.description(properties:)
-      node_class.new
-    end
-
-    it "ignores filters the node does not declare" do
-      node = node_declaring(described_class::TAG_FILTER_PROPERTIES)
-      stray_filters = { topic_ids: [topic.id + 1], category_ids: [topic.category_id + 1] }
-
-      expect(node.matches_topic_filters?(topic, trigger_context(stray_filters))).to eq(true)
+      expect(node.matches?(trigger_context(topic_ids: [topic.id + 1]))).to eq(true)
     end
 
     it "declares the topic filter only on triggers whose event repeats inside a topic",
@@ -377,53 +368,34 @@ RSpec.describe DiscourseWorkflows::NodeType do
     end
   end
 
-  describe "#matches_category_ids?" do
-    subject(:node) { Class.new(described_class) { public :matches_category_ids? }.new }
-
+  describe "category filters on topic closures" do
     fab!(:parent_category, :category)
     fab!(:subcategory) { Fabricate(:category, parent_category: parent_category) }
     fab!(:other_category, :category)
 
-    it "matches everything when no categories are configured", :aggregate_failures do
-      expect(node.matches_category_ids?(subcategory.id, [])).to eq(true)
-      expect(node.matches_category_ids?(nil, [])).to eq(true)
+    def matches_closure?(category, ids, **options)
+      topic = Fabricate.build(:topic, category:)
+      node = DiscourseWorkflows::Nodes::TopicClosed::V1.new(topic, "closed", true)
+      node.matches?(trigger_context(category_ids: ids, **options))
     end
 
-    it "expands subcategories by default", :aggregate_failures do
-      expect(node.matches_category_ids?(subcategory.id, [parent_category.id])).to eq(true)
-      expect(node.matches_category_ids?(subcategory.id, [other_category.id])).to eq(false)
+    it "matches every category when no categories are configured" do
+      expect(matches_closure?(subcategory, [])).to eq(true)
+      expect(matches_closure?(nil, [])).to eq(true)
     end
 
-    it "matches exactly when include_subcategories is false", :aggregate_failures do
+    it "includes descendants of every selected category unless explicitly disabled" do
+      expect(matches_closure?(subcategory, [parent_category.id])).to eq(true)
+      expect(matches_closure?(subcategory, [other_category.id])).to eq(false)
+      expect(matches_closure?(subcategory, [other_category.id, parent_category.id])).to eq(true)
+      expect(matches_closure?(subcategory, [parent_category.id], include_subcategories: nil)).to eq(
+        true,
+      )
       expect(
-        node.matches_category_ids?(
-          subcategory.id,
-          [parent_category.id],
-          include_subcategories: false,
-        ),
+        matches_closure?(subcategory, [parent_category.id], include_subcategories: false),
       ).to eq(false)
       expect(
-        node.matches_category_ids?(
-          parent_category.id,
-          [parent_category.id],
-          include_subcategories: false,
-        ),
-      ).to eq(true)
-    end
-
-    it "expands subcategories when include_subcategories is nil" do
-      expect(
-        node.matches_category_ids?(
-          subcategory.id,
-          [parent_category.id],
-          include_subcategories: nil,
-        ),
-      ).to eq(true)
-    end
-
-    it "matches against the union of all configured categories" do
-      expect(
-        node.matches_category_ids?(subcategory.id, [other_category.id, parent_category.id]),
+        matches_closure?(parent_category, [parent_category.id], include_subcategories: false),
       ).to eq(true)
     end
   end
@@ -440,12 +412,11 @@ RSpec.describe DiscourseWorkflows::NodeType do
     end
   end
 
-  describe "#with_paired_item" do
+  describe "paired item metadata" do
     it "adds normalized paired item metadata to an item" do
-      node = Class.new(described_class) { public :with_paired_item }.new
       item = { "json" => { "name" => "Ada" } }
 
-      expect(node.with_paired_item(item, { item: 1 })).to eq(
+      expect(DiscourseWorkflows::Item.with_paired_item(item, { item: 1 })).to eq(
         "json" => {
           "name" => "Ada",
         },

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../../support/tool_replies"
+
 RSpec.describe DiscourseAi::Agents::Bot do
   subject(:bot) { described_class.as(admin, agent: DiscourseAi::Agents::General.new, model: gpt_4) }
 
@@ -1547,8 +1549,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
     end
   end
 
-  describe "#invoke_tool with require_approval" do
-    let(:bot_class) { Class.new(described_class) { public :invoke_tool } }
+  describe "tool approval during a reply" do
+    include_context "with scripted tool replies"
 
     fab!(:topic)
 
@@ -1632,7 +1634,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       agent_class = DiscourseAi::Agents::Agent.find_by(user: admin, name: "ApprovalAgent")
       test_bot_user = admin
-      bot = bot_class.as(test_bot_user, agent: agent_class.new, model: fake)
+      bot = described_class.as(test_bot_user, agent: agent_class.new, model: fake)
 
       tool =
         DiscourseAi::Agents::Tools::CloseTopic.new(
@@ -1648,7 +1650,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
       started = []
       context.tool_started_callback = ->(started_tool) { started << started_tool.name }
 
-      result = bot.invoke_tool(tool, context) { |*args| }
+      result = reply_with_tool(bot, tool, context)
 
       expect(result[:status]).to eq("pending_approval")
       expect(started).to be_empty
@@ -1679,7 +1681,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       agent_class = approval_agent.class_instance
       test_bot_user = admin
-      bot = bot_class.as(test_bot_user, agent: agent_class.new, model: fake)
+      bot = described_class.as(test_bot_user, agent: agent_class.new, model: fake)
       tool =
         DiscourseAi::Agents::Tools::ChangeSiteSetting.new(
           { setting_name: "min_post_length", value: "42", reason: "Testing" },
@@ -1689,7 +1691,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
 
       result = nil
-      expect { result = bot.invoke_tool(tool, tool.context) { |*args| } }.not_to change {
+      expect { result = reply_with_tool(bot, tool, tool.context) }.not_to change {
         [AiToolAction.count, ReviewableAiToolAction.count]
       }
 
@@ -1716,7 +1718,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       agent_class = approval_agent.class_instance
       test_bot_user = admin
-      bot = bot_class.as(test_bot_user, agent: agent_class.new, model: fake)
+      bot = described_class.as(test_bot_user, agent: agent_class.new, model: fake)
       secret_value = "new-discourse-connect-secret"
       tool =
         DiscourseAi::Agents::Tools::ChangeSiteSetting.new(
@@ -1727,7 +1729,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
 
       result = nil
-      expect { result = bot.invoke_tool(tool, tool.context) { |*args| } }.not_to change {
+      expect { result = reply_with_tool(bot, tool, tool.context) }.not_to change {
         [AiToolAction.count, ReviewableAiToolAction.count]
       }
 
@@ -1755,7 +1757,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           tools: %w[SuspendUser SilenceUser ChangeSiteSetting],
         )
       agent_class = mandatory_approval_agent.class_instance
-      bot = bot_class.as(admin, agent: agent_class.new, model: fake)
+      bot = described_class.as(admin, agent: agent_class.new, model: fake)
       context = private_conversation_context(admin)
       tools = [
         DiscourseAi::Agents::Tools::SuspendUser.new(
@@ -1778,7 +1780,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         ),
       ]
 
-      results = tools.map { |tool| bot.invoke_tool(tool, context) { |*args| } }
+      results = tools.map { |tool| reply_with_tool(bot, tool, context) }
 
       expect(results).to all(include(status: "pending_approval"))
       expect(target_user.reload).not_to be_suspended
@@ -1800,7 +1802,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       agent_class = DiscourseAi::Agents::Agent.find_by(user: admin, name: "NoApprovalAgent")
       test_bot_user = admin
-      bot = bot_class.as(test_bot_user, agent: agent_class.new, model: fake)
+      bot = described_class.as(test_bot_user, agent: agent_class.new, model: fake)
 
       tool =
         DiscourseAi::Agents::Tools::CloseTopic.new(
@@ -1811,7 +1813,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       context = DiscourseAi::Agents::BotContext.new(messages: [])
 
-      result = bot.invoke_tool(tool, context) { |*args| }
+      result = reply_with_tool(bot, tool, context)
 
       expect(result[:status]).to eq("success")
       expect(topic.reload.closed).to eq(true)
@@ -1839,7 +1841,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       agent_class = DiscourseAi::Agents::Agent.find_by(user: admin, name: "PrecheckAgent")
       test_bot_user = admin
-      bot = bot_class.as(test_bot_user, agent: agent_class.new, model: fake)
+      bot = described_class.as(test_bot_user, agent: agent_class.new, model: fake)
 
       tool =
         failing_precheck_tool_class.new(
@@ -1850,7 +1852,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       context = DiscourseAi::Agents::BotContext.new(messages: [])
 
-      result = bot.invoke_tool(tool, context) { |*args| }
+      result = reply_with_tool(bot, tool, context)
 
       expect(result[:status]).to eq("error")
       expect(topic.reload.closed).to eq(false)

@@ -202,26 +202,28 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     before do
-      settings.setting(:type_null, nil)
-      settings.setting(:type_int, 1)
-      settings.setting(:type_true, true)
-      settings.setting(:type_false, false)
-      settings.setting(:type_float, 2.3232)
-      settings.setting(:type_string, "string")
-      settings.setting(:type_date, "2024-01-01", type: "date")
-      settings.setting(:type_enum_default_string, "2", type: "enum", choices: ["2"])
-      settings.setting(:type_enum_class, "en", enum: "TestEnumClass")
-      settings.setting(:type_validator, 5, validator: "TestSmallThanTenValidator")
-      settings.setting(:type_mock_validate_method, "no_value")
-      settings.setting(:type_custom, "custom", type: "list")
-      settings.setting(:type_upload, "", type: "upload")
-      settings.setting(:type_group, "", type: "group")
-      settings.setting(
+      load_test_setting(settings, :type_null, nil)
+      load_test_setting(settings, :type_int, 1)
+      load_test_setting(settings, :type_true, true)
+      load_test_setting(settings, :type_false, false)
+      load_test_setting(settings, :type_float, 2.3232)
+      load_test_setting(settings, :type_string, "string")
+      load_test_setting(settings, :type_date, "2024-01-01", type: "date")
+      load_test_setting(settings, :type_enum_default_string, "2", type: "enum", choices: ["2"])
+      load_test_setting(settings, :type_enum_class, "en", enum: "TestEnumClass")
+      load_test_setting(settings, :type_validator, 5, validator: "TestSmallThanTenValidator")
+      load_test_setting(settings, :type_mock_validate_method, "no_value")
+      load_test_setting(settings, :type_custom, "custom", type: "list")
+      load_test_setting(settings, :type_upload, "", type: "upload")
+      load_test_setting(settings, :type_group, "", type: "group")
+      load_test_setting(
+        settings,
         :type_json_schema,
         "[{\"name\":\"Brett\"}]",
         json_schema: "TestJsonSchemaClass",
       )
-      settings.setting(
+      load_test_setting(
+        settings,
         :type_objects,
         "[]",
         type: "objects",
@@ -507,8 +509,8 @@ RSpec.describe SiteSettings::TypeSupervisor do
 
   describe "#get_type" do
     before do
-      settings.setting(:type_null, nil)
-      settings.setting(:type_upload, "", type: :upload)
+      load_test_setting(settings, :type_null, nil)
+      load_test_setting(settings, :type_upload, "", type: :upload)
     end
 
     it "returns the registered type" do
@@ -533,18 +535,26 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     before do
-      settings.setting(:type_null, nil)
-      settings.setting(:type_int, 1, min: -10, max: 10)
-      settings.setting(:type_true, true)
-      settings.setting(:type_float, 2.3232)
-      settings.setting(:type_string, "string")
-      settings.setting(:type_date, "2024-01-01", type: "date")
-      settings.setting(:type_url_list, "string", type: "url_list")
-      settings.setting(:type_textarea, "string", textarea: true)
-      settings.setting(:type_enum_choices, "2", type: "enum", choices: %w[1 2])
-      settings.setting(:type_enum_class, "a", enum: "TestEnumClass2")
-      settings.setting(:type_list, "a", type: "list", choices: %w[a b], list_type: "compact")
-      settings.setting(
+      load_test_setting(settings, :type_null, nil)
+      load_test_setting(settings, :type_int, 1, min: -10, max: 10)
+      load_test_setting(settings, :type_true, true)
+      load_test_setting(settings, :type_float, 2.3232)
+      load_test_setting(settings, :type_string, "string")
+      load_test_setting(settings, :type_date, "2024-01-01", type: "date")
+      load_test_setting(settings, :type_url_list, "string", type: "url_list")
+      load_test_setting(settings, :type_textarea, "string", textarea: true)
+      load_test_setting(settings, :type_enum_choices, "2", type: "enum", choices: %w[1 2])
+      load_test_setting(settings, :type_enum_class, "a", enum: "TestEnumClass2")
+      load_test_setting(
+        settings,
+        :type_list,
+        "a",
+        type: "list",
+        choices: %w[a b],
+        list_type: "compact",
+      )
+      load_test_setting(
+        settings,
         :type_objects,
         "[]",
         type: "objects",
@@ -628,7 +638,8 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     it "returns authorized_extensions for upload type" do
-      settings.setting(
+      load_test_setting(
+        settings,
         :type_upload_with_extensions,
         "",
         type: "upload",
@@ -642,7 +653,7 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     it "does not return authorized_extensions when not specified" do
-      settings.setting(:type_upload_no_extensions, "", type: "upload")
+      load_test_setting(settings, :type_upload_no_extensions, "", type: "upload")
       settings.refresh!
 
       hash = settings.type_supervisor.type_hash(:type_upload_no_extensions)
@@ -651,7 +662,8 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     it "returns max_file_size_kb for upload type" do
-      settings.setting(
+      load_test_setting(
+        settings,
         :type_upload_with_max_size,
         "",
         type: "upload",
@@ -666,7 +678,7 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     it "does not return max_file_size_kb when not specified" do
-      settings.setting(:type_upload_no_max_size, "", type: "upload")
+      load_test_setting(settings, :type_upload_no_max_size, "", type: "upload")
       settings.refresh!
 
       hash = settings.type_supervisor.type_hash(:type_upload_no_max_size)
@@ -694,9 +706,10 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     before do
-      settings.setting(:type_list_enum, "", type: "list", enum: "TestListEnumClass")
-      settings.setting(:type_list_no_enum, "", type: "list", choices: %w[a b c])
-      settings.setting(
+      load_test_setting(settings, :type_list_enum, "", type: "list", enum: "TestListEnumClass")
+      load_test_setting(settings, :type_list_no_enum, "", type: "list", choices: %w[a b c])
+      load_test_setting(
+        settings,
         :type_list_enum_with_choices,
         "",
         type: "list",
@@ -786,8 +799,9 @@ RSpec.describe SiteSettings::TypeSupervisor do
     end
 
     before do
-      settings.setting(:type_color_list, "", type: "list", list_type: "color")
-      settings.setting(
+      load_test_setting(settings, :type_color_list, "", type: "list", list_type: "color")
+      load_test_setting(
+        settings,
         :type_color_list_own_validator,
         "",
         type: "list",
