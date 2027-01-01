@@ -988,6 +988,47 @@ RSpec.describe PostCreator do
       end
     end
 
+    context "when the user has a bookmark without auto_delete_preference on_owner_reply" do
+      it "sets TopicUser.bookmarked to true when TopicUser is missing" do
+        Fabricate(
+          :bookmark,
+          user: user,
+          bookmarkable: Fabricate(:post, topic: topic),
+          auto_delete_preference: Bookmark.auto_delete_preferences[:never],
+        )
+
+        post = creator.create
+
+        expect(post).to be_persisted
+        expect(TopicUser.find_by(topic: topic, user: user).bookmarked).to eq(true)
+      end
+    end
+
+    context "when the user has no bookmarks in the topic" do
+      it "resets stale TopicUser.bookmarked to false" do
+        TopicUser.create!(topic: topic, user: user, bookmarked: true)
+
+        post = creator.create
+
+        expect(post).to be_persisted
+        expect(TopicUser.find_by(topic: topic, user: user).bookmarked).to eq(false)
+      end
+    end
+
+    context "when import_mode is true" do
+      it "still creates a TopicUser row for the author" do
+        import_creator =
+          PostCreator.new(user, raw: "imported reply", topic_id: topic.id, import_mode: true)
+
+        expect do
+          post = import_creator.create
+          expect(post).to be_persisted
+        end.to change { TopicUser.where(topic_id: topic.id, user_id: user.id).count }.by(1)
+
+        expect(TopicUser.find_by(topic: topic, user: user).bookmarked).to eq(false)
+      end
+    end
+
     context "with topic stats" do
       before do
         PostCreator.new(

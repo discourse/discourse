@@ -103,6 +103,7 @@ class PostCreator
   def valid?
     @topic = nil
     @post = nil
+    @has_topic_bookmarks = nil
 
     group_inbox_email = @opts[:via_email] && @opts[:is_group_inbox_message]
     if @user.suspended? && !skip_validations? && !group_inbox_email
@@ -452,9 +453,11 @@ class PostCreator
   end
 
   def delete_owned_bookmarks
-    return if !@post.topic_id
+    return if !@topic || !@post.topic_id
+    return if !@opts[:import_mode] && (new_topic? || !has_topic_bookmarks?)
+
     BookmarkManager.new(@user).destroy_for_topic(
-      Topic.with_deleted.find(@post.topic_id),
+      @topic,
       { auto_delete_preference: Bookmark.auto_delete_preferences[:on_owner_reply] },
       @opts,
     )
@@ -683,13 +686,14 @@ class PostCreator
   def track_topic
     return if @opts[:import_mode] || @opts[:auto_track] == false
 
-    TopicUser.change(
-      @post.user_id,
-      @topic.id,
+    attrs = {
       posted: true,
       last_read_post_number: @post.post_number,
       last_posted_at: Time.zone.now,
-    )
+    }
+    attrs[:bookmarked] = false if !new_topic? && !has_topic_bookmarks?
+
+    TopicUser.change(@post.user_id, @topic.id, attrs)
 
     # assume it took us 5 seconds of reading time to make a post
     PostTiming.record_timing(
@@ -716,6 +720,14 @@ class PostCreator
         notification_level,
       )
     end
+  end
+
+  def has_topic_bookmarks?
+    if @has_topic_bookmarks.nil?
+      @has_topic_bookmarks = Bookmark.for_user_in_topic(@user.id, @topic.id).exists?
+    end
+
+    @has_topic_bookmarks
   end
 
   def new_topic?
