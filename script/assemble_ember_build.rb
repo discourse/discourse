@@ -145,6 +145,7 @@ def terminate_process_groups(entries)
     end
 
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3.0
+    still_running = false
     loop do
       entries.each { |entry| entry[:wait_thr].join(0) }
       still_running =
@@ -162,13 +163,15 @@ def terminate_process_groups(entries)
       sleep 0.05
     end
 
-    entries.each do |entry|
-      begin
-        Process.kill("KILL", -entry[:pid])
-      rescue Errno::ESRCH, Errno::EPERM
-        nil
+    if still_running
+      entries.each do |entry|
+        begin
+          Process.kill("KILL", -entry[:pid])
+        rescue Errno::ESRCH, Errno::EPERM
+          nil
+        end
+        entry[:wait_thr].join(1)
       end
-      entry[:wait_thr].join(1)
     end
   end
 end
@@ -184,9 +187,11 @@ def run_concurrent_builds(tasks)
   tasks.each do |task|
     spawn_opts = { pgroup: true }
     spawn_opts[:chdir] = task[:chdir] if task[:chdir]
-    stdin, output, wait_thr = Open3.popen2e(task[:env], *task[:cmd], **spawn_opts)
-    stdin.close
-    running << { task:, output:, wait_thr:, pid: wait_thr.pid }
+    Thread.handle_interrupt(SignalException => :never) do
+      stdin, output, wait_thr = Open3.popen2e(task[:env], *task[:cmd], **spawn_opts)
+      stdin.close
+      running << { task:, output:, wait_thr:, pid: wait_thr.pid }
+    end
   end
 
   running.each do |entry|
@@ -223,13 +228,15 @@ def run_concurrent_builds(tasks)
     end
 
     failure ||= result
-    to_terminate = [result[:entry]]
+    to_terminate = finished.include?(result[:entry]) ? [] : [result[:entry]]
     running.each do |other|
       next if other == result[:entry] || finished.include?(other)
       to_terminate << other if other[:task][:cancel_on_sibling_failure]
     end
-    terminate_process_groups(to_terminate)
-    to_terminate.each { |entry| finished << entry if !finished.include?(entry) }
+    if to_terminate.any?
+      terminate_process_groups(to_terminate)
+      to_terminate.each { |entry| finished << entry if !finished.include?(entry) }
+    end
   end
 
   waiter_threads.each(&:join)
