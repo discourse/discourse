@@ -9,7 +9,9 @@ module Patreon
       sync_groups
 
       rewards = Patreon.get("rewards")
-      ::MessageBus.publish "/patreon/background_sync", rewards
+      ::MessageBus.publish "/patreon/background_sync",
+                           rewards,
+                           to: MessageBus.audience(:group, Group::AUTO_GROUPS[:admins])
     end
 
     def self.sync_groups

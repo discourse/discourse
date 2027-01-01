@@ -311,7 +311,7 @@ module Plugin
           changed_plugins.each { |plugin| compile_js_bundle(plugin) }
           log "Finished recompilation in #{(Time.now - start).round(2)}s"
 
-          MessageBus.publish("/file-change", ["refresh"])
+          MessageBus.publish("/file-change", ["refresh"], to: :everyone)
         rescue => e
           log "Plugin JS watcher crashed \n#{e}"
         end

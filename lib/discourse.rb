@@ -604,7 +604,7 @@ module Discourse
         channel = "/global/asset-version"
         message = MessageBus.last_message(channel)
 
-        MessageBus.publish channel, digest unless message && message.data == digest
+        MessageBus.publish channel, digest, to: :everyone unless message && message.data == digest
         digest
       end
   end
@@ -845,7 +845,7 @@ module Discourse
       Discourse.redis.set(key, 1)
     end
 
-    MessageBus.publish(readonly_channel, true)
+    MessageBus.publish(readonly_channel, true, to: :everyone)
     true
   end
 
@@ -887,7 +887,7 @@ module Discourse
     end
 
     Discourse.redis.del(key)
-    MessageBus.publish(readonly_channel, false)
+    MessageBus.publish(readonly_channel, false, to: :everyone)
     true
   end
 
@@ -978,7 +978,7 @@ module Discourse
     if user_ids
       MessageBus.publish("/refresh_client", "clobber", user_ids: user_ids)
     else
-      MessageBus.publish("/global/asset-version", "clobber")
+      MessageBus.publish("/global/asset-version", "clobber", to: :everyone)
     end
   end
 

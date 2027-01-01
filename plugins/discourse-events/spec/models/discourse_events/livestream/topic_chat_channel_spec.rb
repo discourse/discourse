@@ -31,6 +31,13 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
     topic.reload.topic_chat_channel
   end
 
+  def delivers?(audience, user)
+    audience.include?(
+      user: user.id,
+      group: user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
+    )
+  end
+
   describe ".inaccessible_to" do
     it "includes the channel for anonymous visitors" do
       channel = create_channel
@@ -104,12 +111,9 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
         [channel.chat_channel_id],
       )
       expect(described_class.inaccessible_to(moderator).pluck(:chat_channel_id)).to be_empty
-      expect(Chat::Publisher.permissions(channel.chat_channel.reload)).to eq(
-        group_ids:
-          Chat::CategoryChannel::STAFF_GROUP_IDS.map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id)
-          end,
-      )
+      audience = Chat::Publisher.audience(channel.chat_channel.reload)
+      expect(delivers?(audience, invitee)).to eq(false)
+      expect(delivers?(audience, moderator)).to eq(true)
     end
 
     it "keeps including the channel once the event is no longer a livestream" do
@@ -136,24 +140,18 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
     end
 
     it "addresses only those groups when publishing" do
-      channel = create_channel.chat_channel
+      audience = Chat::Publisher.audience(create_channel.chat_channel)
 
-      expect(Chat::Publisher.permissions(channel)).to eq(
-        group_ids:
-          [
-            Group::AUTO_GROUPS[:admins],
-            Group::AUTO_GROUPS[:moderators],
-            Group::AUTO_GROUPS[:staff],
-            board.id,
-          ].map { |group_id| Chat.restricted_category_message_bus_audience_id(group_id) },
-      )
+      expect(delivers?(audience, invitee)).to eq(true)
+      expect(delivers?(audience, moderator)).to eq(true)
+      expect(delivers?(audience, outsider)).to eq(false)
     end
 
     it "leaves the channel of a public event addressed as its category" do
       channel = create_channel(status: :public, raw_invitees: nil).chat_channel
 
       expect(channel.read_restricted?).to eq(false)
-      expect(Chat::Publisher.permissions(channel)).not_to have_key(:group_ids)
+      expect(Chat::Publisher.audience(channel)).to eq(MessageBus.audience(:everyone))
     end
   end
 
@@ -170,24 +168,13 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       members.add(invitee_with_access)
     end
 
-    def message_bus_group_ids(user)
-      Chat.message_bus_group_ids_for(
-        user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
-      )
-    end
-
-    def delivers?(permissions, user)
-      Array(permissions[:user_ids]).include?(user.id) ||
-        Array(permissions[:group_ids]).intersect?(message_bus_group_ids(user))
-    end
-
     it "addresses invitees that can also access the category, and staff" do
-      permissions = Chat::Publisher.permissions(create_channel.chat_channel)
+      audience = Chat::Publisher.audience(create_channel.chat_channel)
 
-      expect(delivers?(permissions, invitee_with_access)).to eq(true)
-      expect(delivers?(permissions, invitee_without_access)).to eq(false)
-      expect(delivers?(permissions, outsider)).to eq(false)
-      expect(delivers?(permissions, moderator)).to eq(true)
+      expect(delivers?(audience, invitee_with_access)).to eq(true)
+      expect(delivers?(audience, invitee_without_access)).to eq(false)
+      expect(delivers?(audience, outsider)).to eq(false)
+      expect(delivers?(audience, moderator)).to eq(true)
     end
 
     it "keeps invited groups that cannot access the category out of the group audience" do
@@ -199,15 +186,13 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
 
     it "stops addressing an invitee whose category access is revoked" do
       channel = create_channel.chat_channel
-      expect(delivers?(Chat::Publisher.permissions(channel), invitee_with_access)).to eq(true)
+      expect(delivers?(Chat::Publisher.audience(channel), invitee_with_access)).to eq(true)
 
       members.remove(invitee_with_access)
 
       expect(
         delivers?(
-          Chat::Publisher.permissions(
-            DiscourseEvents::Livestream::TopicChatChannel.last.chat_channel,
-          ),
+          Chat::Publisher.audience(DiscourseEvents::Livestream::TopicChatChannel.last.chat_channel),
           invitee_with_access,
         ),
       ).to eq(false)
@@ -218,7 +203,7 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       topic_chat_channel = create_channel(in_category: public_category)
       expect(
         delivers?(
-          Chat::Publisher.permissions(topic_chat_channel.chat_channel),
+          Chat::Publisher.audience(topic_chat_channel.chat_channel),
           invitee_without_access,
         ),
       ).to eq(true)
@@ -227,9 +212,7 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
 
       expect(
         delivers?(
-          Chat::Publisher.permissions(
-            DiscourseEvents::Livestream::TopicChatChannel.last.chat_channel,
-          ),
+          Chat::Publisher.audience(DiscourseEvents::Livestream::TopicChatChannel.last.chat_channel),
           invitee_without_access,
         ),
       ).to eq(false)

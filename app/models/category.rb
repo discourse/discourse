@@ -867,6 +867,7 @@ class Category < ActiveRecord::Base
       MessageBus.publish(
         "/categories",
         { categories: ActiveModel::ArraySerializer.new([self]).as_json },
+        to: :everyone,
       )
     end
   end
@@ -878,7 +879,7 @@ class Category < ActiveRecord::Base
   end
 
   def publish_category_deletion
-    MessageBus.publish("/categories", deleted_categories: [id])
+    MessageBus.publish("/categories", { deleted_categories: [id] }, to: :everyone)
   end
 
   # This is used in a validation so has to produce accurate results before the

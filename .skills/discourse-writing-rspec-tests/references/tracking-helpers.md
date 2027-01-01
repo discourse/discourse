@@ -27,7 +27,7 @@ Use `DiscourseEvent.track(event_name, args:) { ... }` (singular) when you only c
 
 ## `MessageBus.track_publish`
 
-Captures `MessageBus.publish` calls made inside the block. Returns an array of `MessageBus::Message` objects, each exposing `channel`, `data`, `user_ids`, `group_ids`, and `client_ids`.
+Captures `MessageBus.publish` calls made inside the block. Returns an array of `MessageBus::Message` objects, each exposing `channel`, `data` and `audience`. Ask the audience who is included with `message.audience.include?(user: user.id, group: group_ids)`, or compare it with `eq(topic.audience)`.
 
 ```rb
 messages = MessageBus.track_publish { described_class.publish_new(private_message) }

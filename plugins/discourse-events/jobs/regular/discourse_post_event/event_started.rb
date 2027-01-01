@@ -10,7 +10,7 @@ module Jobs
       MessageBus.publish(
         "/topic/#{event.post.topic_id}",
         { reload_topic: true, refresh_stream: true },
-        event.post.topic.secure_audience_publish_messages,
+        to: event.post.topic.audience,
       )
       DiscourseEvent.trigger(:discourse_post_event_event_started, event)
     end

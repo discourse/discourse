@@ -122,11 +122,7 @@ class Topic::SetSlowMode
 
   def publish_change(topic:)
     DB.after_commit do
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true },
-        topic.secure_audience_publish_messages,
-      )
+      MessageBus.publish("/topic/#{topic.id}", { reload_topic: true }, to: topic.audience)
     end
   end
 end

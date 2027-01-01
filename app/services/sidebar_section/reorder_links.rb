@@ -56,7 +56,7 @@ class SidebarSection::ReorderLinks
 
   def publish_public_update(guardian:, section:)
     StaffActionLogger.new(guardian.user).log_update_public_sidebar_section(section)
-    MessageBus.publish("/refresh-sidebar-sections", nil)
+    MessageBus.publish("/refresh-sidebar-sections", nil, to: :everyone)
     Site.clear_anon_cache!
   end
 end

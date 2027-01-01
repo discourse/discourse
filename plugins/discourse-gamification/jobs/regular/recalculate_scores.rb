@@ -17,8 +17,8 @@ module Jobs
                              success: true,
                              remaining:
                                DiscourseGamification::RecalculateScoresRateLimiter.remaining,
-                             user_id: [user_id],
-                           }
+                           },
+                           to: MessageBus.audience(:user, user_id)
     end
   end
 end

@@ -27,8 +27,7 @@ module Live
       # join, and need to be told when it is cleaned up so they can drop it.
       return if room.ephemeral? && action.to_sym != :destroyed
 
-      # MessageBus rejects an empty user_ids target, and there is nobody to
-      # notify anyway.
+      # There is nobody to notify.
       return if targets[:user_ids] == []
 
       MessageBus.publish(

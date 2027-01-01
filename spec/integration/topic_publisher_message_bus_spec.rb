@@ -25,12 +25,11 @@ RSpec.describe "topic publisher message bus security" do
       end
 
     expect(response.status).to eq(200)
-    expect(topic.reload.secure_audience_publish_messages[:group_ids]).to contain_exactly(group.id)
     expect(
       messages
         .find { |message| message.data == { reload_topic: true, refresh_stream: true } }
         .group_ids,
-    ).to contain_exactly(group.id)
+    ).to contain_exactly(Group::AUTO_GROUPS[:admins], group.id)
 
     cookies.to_hash.keys.each { |key| cookies.delete(key) }
 

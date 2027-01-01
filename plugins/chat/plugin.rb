@@ -49,14 +49,6 @@ end
 
 require_relative "lib/chat/engine"
 after_initialize do
-  original_message_bus_group_ids_lookup = MessageBus.group_ids_lookup
-  MessageBus.group_ids_lookup do |env|
-    host = RailsMultisite::ConnectionManagement.host(env)
-    RailsMultisite::ConnectionManagement.with_hostname(host) do
-      Chat.message_bus_group_ids_for(original_message_bus_group_ids_lookup&.call(env))
-    end
-  end
-
   register_seedfu_fixtures(Rails.root.join("plugins/chat/db/fixtures"))
 
   UserNotifications.append_view_path(File.expand_path("../app/views", __FILE__))
@@ -530,10 +522,6 @@ after_initialize do
 
       if chat_channel.category_channel? && chat_channel.read_restricted?
         config.allowed_group_ids = chat_channel.allowed_group_ids
-        config.publish_group_ids =
-          chat_channel.allowed_group_ids.map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id)
-          end
         config.required_group_ids = Chat.message_bus_allowed_group_ids
       elsif chat_channel.category_channel? && Chat.anonymous_public_channel_access_allowed?
         config.public = true

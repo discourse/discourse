@@ -15,7 +15,7 @@ RSpec.describe SuggestedEdits::Publisher do
 
   describe ".publish_post_update" do
     let(:resolved_suggestions) { {} }
-    let(:channel) { "/suggested-edits/topic/#{topic.id}" }
+    let(:channel) { "/suggested-edits/topic/#{post.topic_id}" }
 
     def messages
       @messages ||=
@@ -29,6 +29,13 @@ RSpec.describe SuggestedEdits::Publisher do
 
     def review_message
       messages.find { it.data[:type] == "suggested_edits_changed" }
+    end
+
+    def reviews_reach?(user)
+      review_message.audience.include?(
+        user: user.id,
+        group: user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
+      )
     end
 
     def resolved_message
@@ -60,9 +67,9 @@ RSpec.describe SuggestedEdits::Publisher do
       before { topic.topic_allowed_users.create!(user: pm_reviewer) }
 
       it "tells only reviewers who take part, and nobody when nothing was resolved" do
-        expect(review_message.group_ids).to be_nil
-        expect(review_message.user_ids).to include(post_author.id, pm_reviewer.id)
-        expect(review_message.user_ids).not_to include(outsider_reviewer.id)
+        expect(reviews_reach?(post_author)).to eq(true)
+        expect(reviews_reach?(pm_reviewer)).to eq(true)
+        expect(reviews_reach?(outsider_reviewer)).to eq(false)
         expect(resolved_message).to be_nil
       end
     end
@@ -77,19 +84,25 @@ RSpec.describe SuggestedEdits::Publisher do
       fab!(:post) { Fabricate(:post, topic: topic, post_number: 1, user: post_author) }
 
       it "tells only reviewers with category access" do
-        expect(review_message.group_ids).to be_nil
-        expect(review_message.user_ids).to include(post_author.id, allowed_reviewer.id)
-        expect(review_message.user_ids).not_to include(excluded_reviewer.id)
+        expect(reviews_reach?(post_author)).to eq(true)
+        expect(reviews_reach?(allowed_reviewer)).to eq(true)
+        expect(reviews_reach?(excluded_reviewer)).to eq(false)
       end
 
       it "excludes a post author without category access" do
         secure_group.remove(post_author)
-        expect(review_message.user_ids).not_to include(post_author.id)
+        expect(reviews_reach?(post_author)).to eq(false)
+      end
+
+      it "excludes a post author who cannot see shared drafts" do
+        Fabricate(:shared_draft, topic: topic, category: Fabricate(:category))
+        expect(reviews_reach?(post_author)).to eq(false)
       end
     end
 
     context "when the topic's category was deleted" do
-      fab!(:admin)
+      fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
+      fab!(:reviewer) { Fabricate(:user, groups: [review_group]) }
 
       before do
         category.delete
@@ -97,8 +110,9 @@ RSpec.describe SuggestedEdits::Publisher do
       end
 
       it "reaches only admins" do
-        expect(review_message.group_ids).to be_nil
-        expect(review_message.user_ids).to contain_exactly(admin.id)
+        expect(reviews_reach?(admin)).to eq(true)
+        expect(reviews_reach?(reviewer)).to eq(false)
+        expect(reviews_reach?(post_author)).to eq(false)
       end
     end
 
@@ -108,11 +122,12 @@ RSpec.describe SuggestedEdits::Publisher do
       end
 
       it "reaches everyone who can see a secure category" do
-        secure_group = Fabricate(:group, users: [post_author])
+        category_member = Fabricate(:user)
+        secure_group = Fabricate(:group, users: [category_member])
         topic.update!(category: Fabricate(:private_category, group: secure_group))
 
-        expect(review_message.group_ids).to contain_exactly(secure_group.id)
-        expect(review_message.user_ids).to include(post_author.id)
+        expect(reviews_reach?(category_member)).to eq(true)
+        expect(reviews_reach?(Fabricate(:user))).to eq(false)
       end
 
       it "reaches only participants of a private message" do
@@ -121,30 +136,19 @@ RSpec.describe SuggestedEdits::Publisher do
         pm = Fabricate(:private_message_topic, user: post_author, recipient: participant)
         post.update!(topic: pm)
 
-        pm_messages =
-          MessageBus.track_publish("/suggested-edits/topic/#{pm.id}") do
-            described_class.publish_post_update(post: post)
-          end
-
-        expect(pm_messages.sole.group_ids).to be_nil
-        expect(pm_messages.sole.user_ids).to include(post_author.id, participant.id)
-        expect(pm_messages.sole.user_ids).not_to include(outsider.id)
+        expect(reviews_reach?(post_author)).to eq(true)
+        expect(reviews_reach?(participant)).to eq(true)
+        expect(reviews_reach?(outsider)).to eq(false)
       end
     end
 
-    context "when nobody would be targeted by user or group" do
-      it "still reaches reviewers of a post whose author was deleted" do
+    context "when the post author was deleted" do
+      fab!(:reviewer) { Fabricate(:user, groups: [review_group]) }
+
+      it "still reaches reviewers" do
         post.update_columns(user_id: nil)
 
-        expect(review_message.user_ids).to be_nil
-        expect(review_message.group_ids).to include(review_group.id)
-      end
-
-      it "publishes nothing rather than telling everyone" do
-        User.where(admin: true).update_all(admin: false)
-        category.delete
-
-        expect(messages.map { it.data[:type] }).to be_empty
+        expect(reviews_reach?(reviewer)).to eq(true)
       end
     end
 

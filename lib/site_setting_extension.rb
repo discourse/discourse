@@ -926,7 +926,7 @@ module SiteSettingExtension
   # If you need to refresh the current process as well, call refresh! (or another
   # method to update caches) directly.
   def notify_changed!
-    MessageBus.publish(SITE_SETTINGS_CHANNEL, process: process_id)
+    MessageBus.publish(SITE_SETTINGS_CHANNEL, { process: process_id }, to: :server_only)
   end
 
   def notify_clients!(name, scoped_to = nil)
@@ -946,11 +946,14 @@ module SiteSettingExtension
 
     MessageBus.publish(
       CLIENT_SETTINGS_CHANNEL,
-      name: name,
-      # default_locale is a special case, it is not themeable and we define
-      # a custom getter for it, so we can just use the normal getter
-      value: name.to_s == "default_locale" ? public_send(name) : public_send(name, scoped_to),
-      scoped_to: scoped_to,
+      {
+        name: name,
+        # default_locale is a special case, it is not themeable and we define
+        # a custom getter for it, so we can just use the normal getter
+        value: name.to_s == "default_locale" ? public_send(name) : public_send(name, scoped_to),
+        scoped_to: scoped_to,
+      },
+      to: :everyone,
     )
   end
 

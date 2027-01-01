@@ -36,7 +36,7 @@ module Jobs
         MessageBus.publish(
           "/topic/#{post.topic_id}",
           { type: :localized, id: post.id },
-          post.topic.secure_audience_publish_messages,
+          to: post.topic.audience,
         )
       end
     end

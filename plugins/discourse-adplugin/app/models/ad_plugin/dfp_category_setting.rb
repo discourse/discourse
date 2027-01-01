@@ -33,7 +33,7 @@ module AdPlugin
     def self.publish_site_settings
       payload = { public: site_settings_for(nil), secure: secure_settings_exist? }
 
-      MessageBus.publish("/site/dfp-category-settings/changed", payload)
+      MessageBus.publish("/site/dfp-category-settings/changed", payload, to: :everyone)
     end
 
     private

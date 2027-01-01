@@ -108,7 +108,7 @@ Review the service against these structural rules. List every violation found.
 - Each side effect is its own step with its own `only_if` wrapper — never bundle conditional side effects with internal if-statements
 - ALWAYS Group related side effects into one step ONLY when they are truly one conceptual action AND share the same condition
 - No over-protection with `try` — trust internal bang methods, use non-bang persistence in model steps
-- Consistent security constraints: if one MessageBus publish uses `secure_audience`, ALL publishes on that channel must
+- Consistent security constraints: if one MessageBus publish uses `to: topic.audience`, ALL publishes on that channel must
 - Custom step names for model steps that CREATE (not the default `fetch_` prefix)
 - When converting if/else to `only_if`, ask whether the else branch is truly conditional or default behavior that should always run
 - Inline small external helper methods rather than delegating to other modules
@@ -157,7 +157,7 @@ Review for security concerns. List every issue found by criticality.
 
 - Access control: are policies enforced consistently regardless of caller?
 - Category moderation: for category-scoped resources, never rely on `user.moderator?` / `guardian.is_moderator?` alone. Verify whether category moderators for the specific category should be allowed, and whether the actor can see or act on that exact resource via an existing guardian/policy method or `guardian.is_category_group_moderator?(category)` plus the relevant visibility check.
-- MessageBus: secure audience applied to all publishes on secured channels?
+- MessageBus: does `to:` name the same audience for all publishes on a secured channel, and is `:everyone` only used for data that any visitor may read?
 - Data leakage: can non-privileged users infer existence of soft-deleted or private resources?
 
 **Audit loop:**

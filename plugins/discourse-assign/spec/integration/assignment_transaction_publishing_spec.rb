@@ -51,7 +51,7 @@ RSpec.describe "Assignment publishing across transactions" do
     expect(update.user_ids & [admin.id, recipient.id]).to eq([admin.id])
     expect(
       messages.select { |message| message.channel == topic_channel && message.data[:reload_topic] },
-    ).to contain_exactly(have_attributes(group_ids: private_category.secure_group_ids))
+    ).to contain_exactly(have_attributes(audience: topic.reload.audience))
 
     expect_job_enqueued(
       job: :send_assignment_email,
@@ -98,8 +98,7 @@ RSpec.describe "Assignment publishing across transactions" do
           reload_topic: true,
           refresh_stream: true,
         },
-        group_ids: private_category.secure_group_ids,
-        user_ids: nil,
+        audience: topic.reload.audience,
       ),
     )
     expect(Assignment.active.where(topic:)).to be_empty

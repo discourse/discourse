@@ -119,7 +119,7 @@ module Stylesheet
       Stylesheet::Manager.clear_core_cache!(targets)
       message =
         targets.map! { |name| Stylesheet::Manager.new.stylesheet_data(name.to_sym) }.flatten!
-      MessageBus.publish "/file-change", message
+      MessageBus.publish "/file-change", message, to: :everyone
     end
 
     def plugin_assets_refresh(plugin_name)
@@ -136,7 +136,7 @@ module Stylesheet
       end
 
       message = targets.flat_map { |name| Stylesheet::Manager.new.stylesheet_data(name.to_sym) }
-      MessageBus.publish "/file-change", message if message.present?
+      MessageBus.publish "/file-change", message, to: :everyone if message.present?
     end
 
     def worker_loop

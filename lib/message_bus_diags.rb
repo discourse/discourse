@@ -12,7 +12,7 @@ class MessageBusDiags
   end
 
   def self.establish_peer_names
-    MessageBus.publish "/server-name", channel: "/server-name-reply/#{my_id}"
+    MessageBus.publish("/server-name", { channel: "/server-name-reply/#{my_id}" }, to: :server_only)
   end
 
   def self.seen_hosts
@@ -25,7 +25,7 @@ class MessageBusDiags
     end
 
     MessageBus.subscribe "/server-name" do |msg|
-      MessageBus.publish msg.data["channel"], MessageBusDiags.my_id
+      MessageBus.publish msg.data["channel"], MessageBusDiags.my_id, to: :server_only
     end
     @subscribed = true
   end

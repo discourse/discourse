@@ -63,7 +63,7 @@ module Chat
             force_thread: chat_message.thread&.force,
             message: serialize_message_for_unread_tracking(chat_message),
           },
-          permissions(chat_channel),
+          to: audience(chat_channel),
         )
 
         publish_thread_original_message_metadata!(chat_message.thread)
@@ -80,7 +80,7 @@ module Chat
           thread_id: chat_message.thread_id,
           message: serialize_message_for_unread_tracking(chat_message),
         },
-        permissions(chat_channel),
+        to: audience(chat_channel),
       )
     end
 
@@ -180,7 +180,12 @@ module Chat
       user_ids = channel_moderator_ids(channel)
       return if user_ids.empty?
 
-      publish_to_targets!([thread_target], channel, payload, permissions: { user_ids: user_ids })
+      publish_to_targets!(
+        [thread_target],
+        channel,
+        payload,
+        to: MessageBus.audience(:user, any_of: user_ids),
+      )
     end
 
     def self.channel_moderator_ids(channel)
@@ -264,7 +269,7 @@ module Chat
     end
 
     def self.publish_bulk_delete!(chat_channel, deleted_message_ids)
-      channel_permissions = permissions(chat_channel)
+      channel_audience = audience(chat_channel)
       broadcasted_ids =
         Chat::Message.with_deleted.where(id: deleted_message_ids, broadcasted: true).pluck(:id)
       Chat::Thread
@@ -277,7 +282,7 @@ module Chat
               deleted_ids: group.thread_message_ids,
               deleted_at: Time.zone.now,
             },
-            channel_permissions,
+            to: channel_audience,
           )
 
           # Don't need to publish to the main channel if the messages deleted
@@ -313,9 +318,7 @@ module Chat
           user_flag_status: score.status_for_database,
           chat_message_id: chat_message.id,
         },
-        permissions: {
-          user_ids: [user.id],
-        },
+        to: MessageBus.audience(:user, user.id),
       )
 
       # Publish flag with link to reviewable to staff
@@ -323,9 +326,7 @@ module Chat
         message_bus_targets,
         chat_message.chat_channel,
         { type: :flag, chat_message_id: chat_message.id, reviewable_id: reviewable.id },
-        permissions: {
-          group_ids: [Group::AUTO_GROUPS[:staff]],
-        },
+        to: MessageBus.audience(:group, Group::AUTO_GROUPS[:staff]),
       )
     end
 
@@ -333,17 +334,13 @@ module Chat
       MessageBus.publish(
         root_message_bus_channel(channel.id),
         payload.as_json,
-        permissions(channel),
+        to: audience(channel),
       )
     end
 
-    def self.publish_to_targets!(targets, channel, payload, permissions: nil)
+    def self.publish_to_targets!(targets, channel, payload, to: audience(channel))
       targets.each do |message_bus_channel|
-        MessageBus.publish(
-          message_bus_channel,
-          payload.as_json,
-          permissions || permissions(channel),
-        )
+        MessageBus.publish(message_bus_channel, payload.as_json, to:)
       end
     end
 
@@ -492,7 +489,7 @@ module Chat
           description: chat_channel.description,
           slug: chat_channel.slug,
         },
-        permissions(chat_channel),
+        to: audience(chat_channel),
       )
     end
 
@@ -502,7 +499,7 @@ module Chat
       MessageBus.publish(
         CHANNEL_STATUS_MESSAGE_BUS_CHANNEL,
         { chat_channel_id: chat_channel.id, status: chat_channel.status },
-        permissions(chat_channel),
+        to: audience(chat_channel),
       )
     end
 
@@ -512,7 +509,7 @@ module Chat
       MessageBus.publish(
         CHANNEL_METADATA_MESSAGE_BUS_CHANNEL,
         { chat_channel_id: chat_channel.id, memberships_count: chat_channel.user_count },
-        permissions(chat_channel),
+        to: audience(chat_channel),
       )
     end
 
@@ -535,7 +532,7 @@ module Chat
           total_messages: total_messages,
           archive_topic_id: archive_topic_id,
         },
-        permissions(chat_channel),
+        to: audience(chat_channel),
       )
     end
 
@@ -593,23 +590,19 @@ module Chat
     end
     private_class_method :serialize_message_for_unread_tracking
 
-    def self.permissions(channel)
-      if channel.category_channel? && channel.read_restricted?
-        group_ids =
-          channel.allowed_group_ids.map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id)
-          end
-        return { group_ids:, user_ids: channel.allowed_user_ids.presence }.compact
+    def self.audience(channel)
+      users = MessageBus.audience(:user, any_of: channel.allowed_user_ids.to_a)
+      return users if channel.direct_message_channel?
+
+      chat_users = MessageBus.audience(:group, any_of: Chat.message_bus_allowed_group_ids)
+
+      if channel.read_restricted?
+        chat_users.and(:group, any_of: channel.allowed_group_ids.to_a).or(users)
+      elsif Chat.anonymous_public_channel_access_allowed?
+        MessageBus.audience(:everyone)
+      else
+        chat_users
       end
-
-      group_ids = channel.allowed_group_ids.presence
-      if group_ids.blank? && channel.category_channel? && !channel.read_restricted?
-        return {} if Chat.anonymous_public_channel_access_allowed?
-
-        group_ids = Chat.message_bus_allowed_group_ids
-      end
-
-      { user_ids: channel.allowed_user_ids.presence, group_ids: group_ids }.compact
     end
 
     def self.anonymous_guardian

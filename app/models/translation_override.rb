@@ -100,7 +100,7 @@ class TranslationOverride < ActiveRecord::Base
   def self.reload_locale!
     I18n.reload!
     ExtraLocalesController.clear_cache!
-    MessageBus.publish("/i18n-flush", refresh: true)
+    MessageBus.publish("/i18n-flush", { refresh: true }, to: :server_only)
   end
 
   def self.clear_cached_keys!(locale, keys)

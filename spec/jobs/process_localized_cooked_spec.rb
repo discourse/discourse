@@ -90,9 +90,7 @@ describe Jobs::ProcessLocalizedCooked do
     expect(messages.length).to eq(1)
     message = messages.first
     expect(message.data).to eq(type: :localized, id: private_message_post.id)
-    expect(message.user_ids).to contain_exactly(
-      *private_message_post.topic.secure_audience_publish_messages[:user_ids],
-    )
+    expect(message.audience).to eq(private_message_post.topic.audience)
   end
 
   it "processes oneboxes and images" do

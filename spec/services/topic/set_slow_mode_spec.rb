@@ -118,7 +118,7 @@ RSpec.describe Topic::SetSlowMode do
 
         expect(messages.size).to eq(1)
         expect(messages.first.data).to eq(reload_topic: true)
-        expect(messages.first.group_ids).to contain_exactly(category_group.id)
+        expect(messages.first.audience).to eq(private_topic.audience)
 
         timer = private_topic.reload.slow_mode_topic_timer
         timer.update_column(:execute_at, 1.minute.ago)
@@ -129,7 +129,7 @@ RSpec.describe Topic::SetSlowMode do
 
         expect(clear_messages.size).to eq(1)
         expect(clear_messages.first.data).to eq(reload_topic: true)
-        expect(clear_messages.first.group_ids).to contain_exactly(category_group.id)
+        expect(clear_messages.first.audience).to eq(private_topic.audience)
       end
     end
 

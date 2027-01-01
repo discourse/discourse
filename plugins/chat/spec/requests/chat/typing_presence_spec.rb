@@ -44,12 +44,12 @@ RSpec.describe "Chat typing presence" do
 
     MessageBus::Client.new(
       client_id: user.username,
-      user_id: user.id,
-      group_ids:
-        Chat.message_bus_group_ids_for(
+      audience_ids: {
+        user: user.id,
+        group:
           user.belonging_to_group_ids +
             [Group::AUTO_GROUPS[:logged_in_users], Group::AUTO_GROUPS[:everyone]],
-        ),
+      },
       message_bus: MessageBus,
     )
   end
@@ -86,7 +86,7 @@ RSpec.describe "Chat typing presence" do
 
     message = published_presence_message
     expect(message.group_ids).to contain_exactly(*Chat.message_bus_allowed_group_ids)
-    expect(message.user_ids).to be_nil
+    expect(message.user_ids).to be_blank
     expect(message_bus_client.allowed?(message)).to eq(false)
     expect(message_bus_client(member).allowed?(message)).to eq(true)
     expect(message_bus_client(outsider).allowed?(message)).to eq(false)

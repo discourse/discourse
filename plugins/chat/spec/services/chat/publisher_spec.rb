@@ -352,19 +352,17 @@ describe Chat::Publisher do
         message = Fabricate(:chat_message, chat_channel: restricted_channel)
         SiteSetting.chat_allowed_groups = chat_group.id
 
-        published_message =
+        audience =
           MessageBus
             .track_publish(described_class.root_message_bus_channel(restricted_channel.id)) do
               described_class.publish_new!(restricted_channel, message, staged_id)
             end
             .first
+            .audience
 
-        expect(published_message.user_ids).to eq(nil)
-        expect(published_message.group_ids).to contain_exactly(
-          *restricted_channel.allowed_group_ids.map do |group_id|
-            "chat-restricted-category-group-#{group_id}"
-          end,
-        )
+        expect(audience.include?(group: [category_group.id, chat_group.id])).to eq(true)
+        expect(audience.include?(group: [category_group.id])).to eq(false)
+        expect(audience.include?(group: [chat_group.id])).to eq(false)
       end
 
       shared_examples "delivering messages to eligible logged in users" do |enabled:|
@@ -388,25 +386,23 @@ describe Chat::Publisher do
               end
               .first
 
-          expect(published_message.group_ids).to contain_exactly(
-            *Chat::CategoryChannel::STAFF_GROUP_IDS.map do |group_id|
-              "chat-restricted-category-group-#{group_id}"
-            end,
-            "chat-restricted-category-group-#{Group::AUTO_GROUPS[:logged_in_users]}",
-          )
           expect(
             MessageBus::Client.new(
               client_id: "chat-disallowed",
-              user_id: user.id,
-              group_ids: Chat.message_bus_group_ids_for(user_group_ids),
+              audience_ids: {
+                user: user.id,
+                group: user_group_ids,
+              },
               message_bus: MessageBus,
             ).allowed?(published_message),
           ).to eq(false)
           expect(
             MessageBus::Client.new(
               client_id: "chat-allowed",
-              user_id: user.id,
-              group_ids: Chat.message_bus_group_ids_for(user_group_ids + [chat_group.id]),
+              audience_ids: {
+                user: user.id,
+                group: user_group_ids + [chat_group.id],
+              },
               message_bus: MessageBus,
             ).allowed?(published_message),
           ).to eq(true)
@@ -448,14 +444,18 @@ describe Chat::Publisher do
         expect(
           MessageBus::Client.new(
             client_id: "allowed",
-            group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+            audience_ids: {
+              group: [Group::AUTO_GROUPS[:trust_level_0]],
+            },
             message_bus: MessageBus,
           ).allowed?(messages.first),
         ).to eq(true)
         expect(
           MessageBus::Client.new(
             client_id: "disallowed",
-            user_id: 1,
+            audience_ids: {
+              user: 1,
+            },
             message_bus: MessageBus,
           ).allowed?(messages.first),
         ).to eq(false)

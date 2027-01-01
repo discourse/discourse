@@ -534,13 +534,17 @@ RSpec.describe PostActionCreator do
     it "evaluates all handlers and creates post if none return false" do
       plugin.register_post_action_notify_user_handler(
         Proc.new do |user, post, message|
-          MessageBus.publish("notify_user", { user_id: user.id, message: message })
+          MessageBus.publish("notify_user", { user_id: user.id, message: message }, to: :everyone)
         end,
       )
 
       plugin.register_post_action_notify_user_handler(
         Proc.new do |user, post, message|
-          MessageBus.publish("notify_user", { poster_id: post.user_id, message: message })
+          MessageBus.publish(
+            "notify_user",
+            { poster_id: post.user_id, message: message },
+            to: :everyone,
+          )
         end,
       )
 
@@ -569,7 +573,7 @@ RSpec.describe PostActionCreator do
     it "evaluates all handlers and doesn't create a post one returns false" do
       plugin.register_post_action_notify_user_handler(
         Proc.new do |user, post, message|
-          MessageBus.publish("notify_user", { user_id: user.id, message: message })
+          MessageBus.publish("notify_user", { user_id: user.id, message: message }, to: :everyone)
           false
         end,
       )

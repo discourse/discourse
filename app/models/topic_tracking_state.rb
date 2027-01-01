@@ -173,7 +173,7 @@ class TopicTrackingState
       # Moving from public to restricted category
       # First, notify ALL users to remove topic (those who lost access)
       message = { topic_id: topic.id, message_type: DELETE_MESSAGE_TYPE }
-      MessageBus.publish(DELETE_MESSAGE_BUS_CHANNEL, message.as_json, group_ids: nil)
+      MessageBus.publish(DELETE_MESSAGE_BUS_CHANNEL, message.as_json, to: :everyone)
 
       # Then, notify users who CAN see the new category with updated info
       publish_latest(topic)
@@ -191,21 +191,17 @@ class TopicTrackingState
   def self.publish_delete(topic)
     return unless topic.regular?
 
-    group_ids = secure_category_group_ids(topic)
-
     message = { topic_id: topic.id, message_type: DELETE_MESSAGE_TYPE }
 
-    MessageBus.publish("/delete", message.as_json, group_ids: group_ids)
+    MessageBus.publish("/delete", message.as_json, to: topic.audience)
   end
 
   def self.publish_destroy(topic)
     return unless topic.regular?
 
-    group_ids = secure_category_group_ids(topic)
-
     message = { topic_id: topic.id, message_type: DESTROY_MESSAGE_TYPE }
 
-    MessageBus.publish(DESTROY_MESSAGE_BUS_CHANNEL, message.as_json, group_ids: group_ids)
+    MessageBus.publish(DESTROY_MESSAGE_BUS_CHANNEL, message.as_json, to: topic.audience)
   end
 
   def self.publish_read(topic_id, last_read_post_number, user, notification_level = nil)
@@ -659,20 +655,11 @@ class TopicTrackingState
   # Unlisted topics are only announced to users who can see unlisted topics,
   # on top of the restrictions of the category.
   def self.publish_to_topic_audience(channel, message, topic)
-    group_ids = secure_category_group_ids(topic)
-    return MessageBus.publish(channel, message.as_json, group_ids:) if topic.visible?
+    unlisted_group_ids = Group::AUTO_GROUPS.values_at(:staff, :trust_level_4)
+    audience = topic.audience
+    audience = audience.and(:group, any_of: unlisted_group_ids) if !topic.visible?
 
-    unlisted_group_ids = [Group::AUTO_GROUPS[:staff], Group::AUTO_GROUPS[:trust_level_4]]
-    if group_ids.nil? || group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
-      return MessageBus.publish(channel, message.as_json, group_ids: unlisted_group_ids)
-    end
-
-    user_ids =
-      GroupUser
-        .where(group_id: unlisted_group_ids, user_id: members_of(group_ids))
-        .distinct
-        .pluck(:user_id)
-    MessageBus.publish(channel, message.as_json, user_ids:) if user_ids.present?
+    MessageBus.publish(channel, message.as_json, to: audience)
   end
   private_class_method :publish_to_topic_audience
 

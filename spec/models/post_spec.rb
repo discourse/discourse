@@ -2912,13 +2912,13 @@ RSpec.describe Post do
           end
         end
 
-      expect(messages).to contain_exactly(
-        have_attributes(group_ids: [group.id], data: include(type: :created, id: post.id)),
-        have_attributes(group_ids: [group.id], data: include(type: :stats, id: post.topic_id)),
-        have_attributes(
-          group_ids: [group.id],
-          data: include(type: :revised, id: post.id, reload_topic: true),
-        ),
+      expect(messages.map(&:data)).to contain_exactly(
+        include(type: :created, id: post.id),
+        include(type: :stats, id: post.topic_id),
+        include(type: :revised, id: post.id, reload_topic: true),
+      )
+      expect(messages.map(&:audience)).to all(
+        eq(MessageBus.audience(:group, any_of: [Group::AUTO_GROUPS[:admins], group.id])),
       )
     end
 
@@ -2979,11 +2979,9 @@ RSpec.describe Post do
     fab!(:topic_allowed_group) do
       Fabricate(:topic_allowed_group, topic: topic, group: group_user.group)
     end
-    let(:user2) { topic.allowed_users.last }
 
     it "sends the post and topic stats to all private message participants" do
       freeze_time(Time.utc(2026, 1, 2, 3, 4, 5, 123_000))
-      participants = [user1.id, user2.id, user3.id]
       message = {
         id: post.id,
         post_number: post.post_number,
@@ -2999,8 +2997,8 @@ RSpec.describe Post do
         MessageBus.track_publish("/topic/#{topic.id}") { post.publish_change_to_clients!(:created) }
 
       expect(messages).to contain_exactly(
-        have_attributes(data: message, user_ids: match_array(participants)),
-        have_attributes(data: include(type: :stats), user_ids: match_array(participants)),
+        have_attributes(data: message, audience: topic.audience),
+        have_attributes(data: include(type: :stats), audience: topic.audience),
       )
     end
 
@@ -3017,39 +3015,66 @@ RSpec.describe Post do
     end
 
     it "includes moderators only when they can see the private message" do
-      moderator = Fabricate(:moderator)
+      moderator = Fabricate(:moderator, refresh_auto_groups: true)
       original_subtype = topic.subtype
-      expect(created_audience).not_to include(moderator.id)
+      expect(reaches?(created_audience, moderator)).to eq(false)
 
       topic.update!(subtype: TopicSubtype.moderator_warning)
-      expect(created_audience).to include(moderator.id)
+      expect(reaches?(created_audience, moderator)).to eq(true)
 
       topic.update!(subtype: original_subtype)
-      expect(created_audience).not_to include(moderator.id)
+      expect(reaches?(created_audience, moderator)).to eq(false)
 
       PostActionCreator.create(user1, post, :off_topic)
-      expect(created_audience).to include(moderator.id)
+      expect(reaches?(created_audience, moderator)).to eq(true)
     end
 
     it "excludes staff who cannot see the private message from whisper audiences" do
-      moderator = Fabricate(:moderator)
-      admin = Fabricate(:admin)
+      moderator = Fabricate(:moderator, refresh_auto_groups: true)
+      admin = Fabricate(:admin, refresh_auto_groups: true)
       whisper = Fabricate(:whisper, topic: topic, user: admin)
 
       audience = created_audience(whisper)
 
-      expect(audience).to include(admin.id)
-      expect(audience).not_to include(moderator.id)
+      expect(reaches?(audience, admin)).to eq(true)
+      expect(reaches?(audience, moderator)).to eq(false)
+    end
+
+    it "excludes staff who cannot see a restricted category from whisper audiences" do
+      moderator = Fabricate(:moderator, refresh_auto_groups: true)
+      category_group = Fabricate(:group)
+      category = Fabricate(:private_category, group: category_group)
+      opening_post = Fabricate(:post, topic: Fabricate(:topic, category: category))
+      whisper = Fabricate(:whisper, topic: opening_post.topic)
+
+      audience = created_audience(whisper)
+
+      category_moderator =
+        Fabricate(:moderator, groups: [category_group], refresh_auto_groups: true)
+      category_member = Fabricate(:user, groups: [category_group])
+      expect(reaches?(audience, category_moderator)).to eq(true)
+      expect(reaches?(audience, moderator)).to eq(false)
+      expect(reaches?(audience, category_member)).to eq(false)
+    end
+
+    it "does not treat a pseudogroup as a participant of a private message" do
+      topic.topic_allowed_groups.create!(group_id: Group::AUTO_GROUPS[:everyone])
+
+      expect(created_audience.include?(group: [Group::AUTO_GROUPS[:everyone]])).to eq(false)
+    end
+
+    def reaches?(audience, user)
+      audience.include?(user: user.id, group: user.belonging_to_group_ids)
     end
 
     def created_audience(target = post)
       target.reload # the topic association memoizes attributes this audience depends on
       messages =
-        MessageBus.track_publish("/topic/#{topic.id}") do
+        MessageBus.track_publish("/topic/#{target.topic_id}") do
           target.publish_change_to_clients!(:created)
         end
 
-      messages.find { |message| message.data[:type] == :created }.user_ids
+      messages.find { |message| message.data[:type] == :created }.audience
     end
   end
 

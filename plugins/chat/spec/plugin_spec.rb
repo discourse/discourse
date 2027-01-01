@@ -481,11 +481,6 @@ describe Chat do
       expect(config.public).to eq(false)
       expect(config.allowed_group_ids).to contain_exactly(*restricted_channel.allowed_group_ids)
       expect(config.required_group_ids).to contain_exactly(*Chat.message_bus_allowed_group_ids)
-      expect(config.publish_group_ids).to contain_exactly(
-        *restricted_channel.allowed_group_ids.map do |group_id|
-          "chat-restricted-category-group-#{group_id}"
-        end,
-      )
     end
 
     it "keeps direct message channels limited to their participants" do

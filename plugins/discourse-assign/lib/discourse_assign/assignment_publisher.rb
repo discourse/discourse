@@ -50,13 +50,10 @@ module DiscourseAssign
           next if !topic
 
           if refresh_stream
-            audience = topic.secure_audience_publish_messages
-            next if audience[:group_ids] == [] || audience[:user_ids] == []
-
             MessageBus.publish(
               "/topic/#{topic_id}",
               { reload_topic: true, refresh_stream: true },
-              audience,
+              to: topic.audience,
             )
           else
             topic.first_post&.publish_change_to_clients!(:revised, reload_topic: true)

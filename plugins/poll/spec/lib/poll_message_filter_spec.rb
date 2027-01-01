@@ -4,7 +4,9 @@ RSpec.describe MessageBus::Client do
   let(:client) { described_class.new(client_id: "poll-viewer", message_bus: MessageBus) }
 
   def message(data)
-    MessageBus::Message.new(1, 1, "/polls/123", data)
+    MessageBus::Message
+      .new(1, 1, "/polls/123", data)
+      .tap { |message| message.audience = MessageBus.audience(:everyone) }
   end
 
   it "allows invalidation-only messages" do

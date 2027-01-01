@@ -136,11 +136,7 @@ module Boards
         committed_topic = Topic.find_by(id: topic.id)
         next unless committed_topic
 
-        MessageBus.publish(
-          "/topic/#{committed_topic.id}",
-          data,
-          committed_topic.secure_audience_publish_messages,
-        )
+        MessageBus.publish("/topic/#{committed_topic.id}", data, to: committed_topic.audience)
       end
     end
 
@@ -170,15 +166,16 @@ module Boards
     private_class_method :audiences_for
 
     def self.publish_to_audience!(board_id, data, group_ids, user_ids)
-      opts = {}
       # Anonymous viewers belong to no group, so a board readable by anonymous
       # users must broadcast to everyone rather than being group-restricted.
-      if !group_ids.include?(Group::AUTO_GROUPS[:anonymous_users])
-        opts[:group_ids] = group_ids if group_ids.present?
-        opts[:user_ids] = user_ids if user_ids.present?
-      end
+      audience =
+        if group_ids.include?(Group::AUTO_GROUPS[:anonymous_users])
+          :everyone
+        else
+          MessageBus.audience(:group, any_of: group_ids).or(:user, any_of: user_ids)
+        end
 
-      MessageBus.publish("#{CHANNEL_PREFIX}/#{board_id}", data, opts)
+      MessageBus.publish("#{CHANNEL_PREFIX}/#{board_id}", data, to: audience)
     end
     private_class_method :publish_to_audience!
   end

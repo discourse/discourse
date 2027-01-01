@@ -222,7 +222,7 @@ class Theme < ActiveRecord::Base
     end
 
     if any_non_css_fields_changed && should_refresh_development_clients?
-      MessageBus.publish "/file-change", ["development-mode-theme-changed"]
+      MessageBus.publish "/file-change", ["development-mode-theme-changed"], to: :everyone
     end
   end
 
@@ -610,7 +610,7 @@ class Theme < ActiveRecord::Base
       message = refresh_message_for_targets(targets, theme_ids).flatten
     end
 
-    MessageBus.publish("/file-change", message)
+    MessageBus.publish("/file-change", message, to: :everyone)
   end
 
   def notify_theme_change(with_scheme: false)

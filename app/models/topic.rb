@@ -652,8 +652,7 @@ class Topic < ActiveRecord::Base
 
   # all users (in groups or directly targeted) that are going to get the pm
   def all_allowed_users
-    moderators_sql = " UNION #{User.moderators.to_sql}" if private_message? &&
-      (has_flags? || is_official_warning?)
+    moderators_sql = " UNION #{User.moderators.to_sql}" if private_message_shown_to_moderators?
     User.from(
       "(#{allowed_users.to_sql} UNION #{allowed_group_users.to_sql}#{moderators_sql}) as users",
     )
@@ -1601,7 +1600,7 @@ class Topic < ActiveRecord::Base
     add_small_action(user, "banner.enabled")
     save
 
-    MessageBus.publish("/site/banner", banner)
+    MessageBus.publish("/site/banner", banner, to: :everyone)
 
     Jobs.cancel_scheduled_job(:remove_banner, topic_id: id)
     Jobs.enqueue_at(bannered_until, :remove_banner, topic_id: id) if bannered_until
@@ -1613,7 +1612,7 @@ class Topic < ActiveRecord::Base
     add_small_action(user, "banner.disabled")
     save
 
-    MessageBus.publish("/site/banner", nil)
+    MessageBus.publish("/site/banner", nil, to: :everyone)
 
     Jobs.cancel_scheduled_job(:remove_banner, topic_id: id)
   end
@@ -2403,17 +2402,19 @@ class Topic < ActiveRecord::Base
     allowed_groups.where(smtp_enabled: true).first
   end
 
+  def audience
+    return private_message_audience if private_message?
+    return MessageBus.audience(:everyone) if category && !category.read_restricted?
+
+    group_ids = [Group::AUTO_GROUPS[:admins]] | category&.secure_group_ids.to_a
+    MessageBus.audience(:group, any_of: group_ids)
+  end
+
   def secure_audience_publish_messages
-    target_audience = {}
-
-    if private_message?
-      target_audience[:user_ids] = User.human_users.where(admin: true).pluck(:id)
-      target_audience[:user_ids] |= all_allowed_users.pluck(:id)
-    else
-      target_audience[:group_ids] = secure_group_ids
-    end
-
-    target_audience
+    Discourse.deprecate(
+      "`Topic#secure_audience_publish_messages` is deprecated, pass `to: topic.audience` to `MessageBus.publish` instead.",
+    )
+    { to: audience }
   end
 
   def self.publish_stats_to_clients!(topic_id, type, opts = {})
@@ -2434,12 +2435,8 @@ class Topic < ActiveRecord::Base
     end
 
     if stats
-      secure_audience = topic.secure_audience_publish_messages
-
-      if secure_audience[:user_ids] != [] && secure_audience[:group_ids] != []
-        message = stats.merge({ id: topic_id, updated_at: Time.now, type: :stats })
-        MessageBus.publish("/topic/#{topic_id}", message, opts.merge(secure_audience))
-      end
+      message = stats.merge({ id: topic_id, updated_at: Time.now, type: :stats })
+      MessageBus.publish("/topic/#{topic_id}", message, **opts, to: topic.audience)
     end
   end
 
@@ -2462,6 +2459,22 @@ class Topic < ActiveRecord::Base
   end
 
   private
+
+  def private_message_shown_to_moderators?
+    private_message? && (is_official_warning? || has_flags?)
+  end
+
+  def private_message_audience
+    pseudogroup_ids = Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users, :logged_in_users)
+    group_ids = TopicAllowedGroup.where(topic_id: id).pluck(:group_id) - pseudogroup_ids
+    group_ids |= [Group::AUTO_GROUPS[:admins]]
+    group_ids |= [Group::AUTO_GROUPS[:moderators]] if private_message_shown_to_moderators?
+
+    MessageBus.audience(:group, any_of: group_ids).or(
+      :user,
+      any_of: TopicAllowedUser.where(topic_id: id).pluck(:user_id),
+    )
+  end
 
   def title_edit_adds_words_needing_approval
     return if acting_user.nil? || acting_user.staff? || acting_user.bot? || private_message?

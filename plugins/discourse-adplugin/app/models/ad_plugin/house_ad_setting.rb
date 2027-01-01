@@ -77,7 +77,11 @@ module AdPlugin
     end
 
     def self.publish_settings
-      MessageBus.publish("/site/house-creatives/anonymous", settings_and_ads(for_anons: true))
+      MessageBus.publish(
+        "/site/house-creatives/anonymous",
+        settings_and_ads(for_anons: true),
+        to: :everyone,
+      )
       MessageBus.publish(
         "/site/house-creatives/logged-in",
         {},
