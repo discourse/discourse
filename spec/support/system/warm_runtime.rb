@@ -9,9 +9,22 @@ module WarmSystemRuntime
   @parked_sessions = {}
   @shell_info_by_session = {}
   @soft_visit_unsafe_sessions = {}
+  @in_safe_script = false
 
   def self.enabled?
     ENV["DISCOURSE_WARM_SYSTEM_RUNTIME"] == "1"
+  end
+
+  def self.in_safe_script?
+    @in_safe_script == true
+  end
+
+  def self.with_safe_script
+    prev = @in_safe_script
+    @in_safe_script = true
+    yield
+  ensure
+    @in_safe_script = prev
   end
 
   def self.parked?(session)
@@ -38,19 +51,13 @@ module WarmSystemRuntime
     @soft_visit_unsafe_sessions[session.object_id] == true
   end
 
+  def self.js_bearing_plugins
+    @js_bearing_plugins ||=
+      Discourse.plugins.select { |plugin| plugin.js_asset_exists? || plugin.extra_js_asset_exists? }
+  end
+
   def self.runtime_fingerprint
-    plugins =
-      Discourse
-        .plugins
-        .select do |plugin|
-          plugin.enabled? &&
-            (
-              plugin.js_asset_exists? || plugin.extra_js_asset_exists? ||
-                plugin.admin_js_asset_exists?
-            )
-        end
-        .map(&:name)
-        .sort
+    plugins = js_bearing_plugins.select(&:enabled?).map(&:name).sort
     [plugins, SiteSetting.default_theme_id, SiteSetting.default_locale]
   end
 
@@ -288,9 +295,11 @@ module WarmSystemRuntime
   end
 
   def self.try_warm_teardown(session, example)
-    clear_soft_visit_unsafe!(session)
     return fallback(session, "disabled") unless enabled?
     return fallback(session, "exception") if example.exception
+    return fallback(session, "execute_script_used") if soft_visit_unsafe?(session)
+
+    clear_soft_visit_unsafe!(session)
 
     if (
          reason =
@@ -368,7 +377,9 @@ module WarmSystemRuntime
 
   module CapybaraSessionVisitPatch
     def execute_script(script, *args)
-      WarmSystemRuntime.mark_soft_visit_unsafe!(self) if WarmSystemRuntime.enabled?
+      if WarmSystemRuntime.enabled? && !WarmSystemRuntime.in_safe_script?
+        WarmSystemRuntime.mark_soft_visit_unsafe!(self)
+      end
       super
     end
 

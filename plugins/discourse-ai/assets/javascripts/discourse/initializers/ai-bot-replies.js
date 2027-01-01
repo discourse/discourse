@@ -11,7 +11,11 @@ import AiCancelStreamingButton from "../components/post-menu/ai-cancel-streaming
 import AiDebugButton from "../components/post-menu/ai-debug-button.gjs";
 import AiRetryStreamingButton from "../components/post-menu/ai-retry-streaming-button.gjs";
 import AiShareButton from "../components/post-menu/ai-share-button.gjs";
-import { agentForUser, isPostFromAiBot } from "../lib/ai-bot-helper.js";
+import {
+  agentForUser,
+  isPostFromAiBot,
+  resetEnabledAgentMap,
+} from "../lib/ai-bot-helper.js";
 import {
   cleanupStreamingData,
   streamPostText,
@@ -349,5 +353,10 @@ export default {
       initializeFooterButtonsVisibility(api);
       initializeRetryButton(api);
     });
+  },
+
+  teardown() {
+    allowDebug = false;
+    resetEnabledAgentMap();
   },
 };

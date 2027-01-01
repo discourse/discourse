@@ -542,6 +542,8 @@ export function installWarmSystemRuntime({
     ],
     ["URL.createObjectURL", () => URL.createObjectURL],
     ["URL.revokeObjectURL", () => URL.revokeObjectURL],
+    ["URL.parse", () => URL.parse],
+    ["navigator.storage.estimate", () => navigator.storage?.estimate],
     ["window.visualViewport", () => window.visualViewport],
     [
       "window.visualViewport.ownProps",
@@ -726,6 +728,10 @@ export function installWarmSystemRuntime({
 
     if (window.MathJax) {
       return { ok: false, reason: "mathjax_loaded" };
+    }
+
+    if (window.katex || document.querySelector("link[href*='katex']")) {
+      return { ok: false, reason: "katex_loaded" };
     }
 
     if (document.referrer) {

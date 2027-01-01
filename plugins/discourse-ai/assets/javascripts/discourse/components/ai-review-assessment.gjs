@@ -58,6 +58,10 @@ export function markAiSuggestionAttempted(suggestionId) {
   attemptedSuggestionIds.add(suggestionId);
 }
 
+export function resetAttemptedSuggestionIds() {
+  attemptedSuggestionIds.clear();
+}
+
 export function formatConfidence(v, fixed = false) {
   if (typeof v !== "number" || Number.isNaN(v)) {
     return null;

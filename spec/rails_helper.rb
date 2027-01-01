@@ -317,7 +317,9 @@ RSpec.configure do |config|
     EmberDeprecations.record_details(browser_logs, example.metadata)
 
     if $system_browser_logger
-      page.execute_script("if (typeof MessageBus !== 'undefined') { MessageBus.stop(); }")
+      WarmSystemRuntime.with_safe_script do
+        page.execute_script("if (typeof MessageBus !== 'undefined') { MessageBus.stop(); }")
+      end
     end
   ensure
     # Block all incoming requests before resetting Capybara session which will wait for all requests to finish

@@ -2,6 +2,7 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   currentAiAssessment,
   formatConfidence,
+  resetAttemptedSuggestionIds,
 } from "../components/ai-review-assessment.gjs";
 
 function rankBundle(bundle, scores) {
@@ -67,5 +68,9 @@ export default {
           (await import("../components/reviewable/ai-tool-action.gjs")).default
       );
     });
+  },
+
+  teardown() {
+    resetAttemptedSuggestionIds();
   },
 };
