@@ -16,7 +16,6 @@ import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { forceMobile } from "discourse/lib/mobile";
 import { cloneJSON, deepMerge } from "discourse/lib/object";
 import PreloadStore from "discourse/lib/preload-store";
-import { resetAppState } from "discourse/lib/reset-app-state";
 import { setTestPresence } from "discourse/lib/user-presence";
 import Site from "discourse/models/site";
 import User from "discourse/models/user";
@@ -25,6 +24,7 @@ import { noteKeyboardEvidence } from "discourse/services/capabilities";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
 import { resetEngine as resetProsemirrorEngine } from "discourse/static/prosemirror/lib/markdown-it";
+import { resetAppState } from "discourse/static/testing/reset-app-state";
 import sessionFixtures from "discourse/tests/fixtures/session-fixtures";
 import siteFixtures from "discourse/tests/fixtures/site-fixtures";
 import {

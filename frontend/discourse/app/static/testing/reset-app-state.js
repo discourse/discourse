@@ -23,6 +23,7 @@ import { resetQuickSearchRandomTips } from "discourse/components/search-menu/res
 import { resetOnKeyUpCallbacks } from "discourse/components/search-menu/search-term";
 import { resetNotificationsLimit as resetUserMenuNotificationsLimit } from "discourse/components/user-menu/notifications-list";
 import { resetUserMenuProfileTabItems } from "discourse/components/user-menu/profile-tab-content";
+import { resetFullPageSearchTypes } from "discourse/controllers/full-page-search";
 import { resetCustomPostMessageCallbacks } from "discourse/controllers/topic";
 import { resetBeforeLoadMoreCallbacks as resetBeforeLoadMoreNotificationsCallbacks } from "discourse/controllers/user-notifications";
 import { resetCustomUserNavMessagesDropdownRows } from "discourse/controllers/user-private-messages";
@@ -60,11 +61,14 @@ import { clearRegisteredEditCategoryTabs } from "discourse/lib/edit-category-tab
 import { resetElementClassLeasesForTesting } from "discourse/lib/element-class-lease";
 import { resetFilterTypeSuggesters } from "discourse/lib/filter-suggestions";
 import { restoreBaseUri } from "discourse/lib/get-url";
+import { resetHashtagAutocompleteCache } from "discourse/lib/hashtag-autocomplete";
+import { resetSeenHashtags } from "discourse/lib/hashtag-decorator";
 import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
 import { resetHelperContext } from "discourse/lib/helpers";
 import { reset as resetLinkLookup } from "discourse/lib/link-lookup";
 import { resetMentions } from "discourse/lib/link-mentions";
 import { resetEmojiSearchAliases } from "discourse/lib/load-emoji-search-aliases";
+import { resetLoadedCss } from "discourse/lib/load-script";
 import { resetMobile } from "discourse/lib/mobile";
 import { resetMobileFooterTabDeclarations } from "discourse/lib/mobile-tab-bar";
 import { resetModelExtensions } from "discourse/lib/model-extensions";
@@ -96,10 +100,7 @@ import { resetCustomTagSectionLinkPrefixIcons } from "discourse/lib/sidebar/user
 import { clearExtraSpriteSymbols } from "discourse/lib/svg-sprite-loader";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { resetSiteDirForTesting } from "discourse/lib/text-direction";
-import {
-  clearSettings as clearThemeSettings,
-  resetSettings as resetThemeSettings,
-} from "discourse/lib/theme-settings-store";
+import { clearSettings as clearThemeSettings } from "discourse/lib/theme-settings-store";
 import {
   resetHighestReadCache,
   setTopicList,
@@ -130,7 +131,10 @@ import {
 } from "discourse/resolver";
 import { resetNotificationsLimit } from "discourse/routes/user-notifications";
 import { clearCallbacks as clearSelectKitCallbacks } from "discourse/select-kit/lib/plugin-api";
-import { resetInteractionModality } from "discourse/services/capabilities";
+import {
+  resetInteractionModality,
+  resetKeyboardEvidence,
+} from "discourse/services/capabilities";
 import { clearComposerSaveErrorCallback } from "discourse/services/composer";
 import {
   clearDisabledDefaultKeyboardBindings,
@@ -144,18 +148,6 @@ import { resetNativeSelectNotices } from "discourse/ui-kit/d-native-select";
 import { resetDragSourcesForTesting } from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { resetPointerDragForTesting } from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { resetSelectTextNotices } from "discourse/ui-kit/select/-internals/engine/select-texts";
-
-const registeredCleanups = new Set();
-
-export function registerTestCleanup(fn) {
-  if (typeof fn === "function") {
-    registeredCleanups.add(fn);
-  }
-
-  return () => {
-    registeredCleanups.delete(fn);
-  };
-}
 
 export function cleanupCssGeneratorTags() {
   document.querySelector("style#category-color-css-generator")?.remove();
@@ -175,10 +167,7 @@ export function resetBlockRegistry() {
   }
 }
 
-export function resetAppState({
-  resetSingletons = true,
-  clearThemes = false,
-} = {}) {
+export function resetAppState({ resetSingletons = true } = {}) {
   User.resetCurrent();
   resetMobile();
   resetEscapeLayersForTesting();
@@ -277,6 +266,7 @@ export function resetAppState({
   resetCommandCenterRegistry();
 
   if (resetSingletons) {
+    resetKeyboardEvidence();
     resetNarrowDesktop();
     Category.clearAsyncHierarchicalSearchCache();
     expireModuleTrieCache();
@@ -294,6 +284,10 @@ export function resetAppState({
     resetUserMenuNotificationsLimit();
     resetBeforeLoadMoreNotificationsCallbacks();
     resetEmojiSearchAliases();
+    resetHashtagAutocompleteCache();
+    resetSeenHashtags();
+    resetFullPageSearchTypes();
+    resetLoadedCss();
     clearPluginApiContainers();
     resetAjax();
     enableCloaking();
@@ -305,14 +299,6 @@ export function resetAppState({
     clearExtraAttributes();
     resetCategoryCache();
     resetHelperContext();
-    if (clearThemes) {
-      clearThemeSettings();
-    } else {
-      resetThemeSettings();
-    }
-  }
-
-  for (const cleanup of registeredCleanups) {
-    cleanup();
+    clearThemeSettings();
   }
 }

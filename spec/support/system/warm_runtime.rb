@@ -7,7 +7,8 @@ module WarmSystemRuntime
   MAX_HEAP_BYTES = ENV["LOAD_PLUGINS"] == "0" ? 160 * 1024 * 1024 : 128 * 1024 * 1024
 
   @parked_sessions = {}
-  @shell_csp_by_session = {}
+  @shell_info_by_session = {}
+  @soft_visit_unsafe_sessions = {}
 
   def self.enabled?
     ENV["DISCOURSE_WARM_SYSTEM_RUNTIME"] == "1"
@@ -25,12 +26,33 @@ module WarmSystemRuntime
     @parked_sessions.delete(session.object_id)
   end
 
-  def self.record_shell_csp!(session)
-    @shell_csp_by_session[session.object_id] = BlockRequestsMiddleware.last_html_csp_key
+  def self.mark_soft_visit_unsafe!(session)
+    @soft_visit_unsafe_sessions[session.object_id] = true
   end
 
-  def self.shell_csp_for(session)
-    @shell_csp_by_session[session.object_id] || ""
+  def self.clear_soft_visit_unsafe!(session)
+    @soft_visit_unsafe_sessions.delete(session.object_id)
+  end
+
+  def self.soft_visit_unsafe?(session)
+    @soft_visit_unsafe_sessions[session.object_id] == true
+  end
+
+  def self.record_shell_csp!(session)
+    driver = session.driver
+    shell_id =
+      if driver.respond_to?(:command)
+        val = eval_async(driver, "window.__discourseWarmRuntime?.shellId ?? null")
+        val.is_a?(String) ? val : nil
+      end
+    @shell_info_by_session[session.object_id] = {
+      csp: BlockRequestsMiddleware.last_html_csp_key,
+      shell_id: shell_id,
+    }
+  end
+
+  def self.shell_info_for(session)
+    @shell_info_by_session[session.object_id] || { csp: "", shell_id: nil }
   end
 
   def self.origin_for(url)
@@ -78,58 +100,71 @@ module WarmSystemRuntime
     { "_eval_error" => "#{e.class}:#{e.message}" }
   end
 
-  def self.unsafe_for_warm?(driver)
-    raw_page = driver.instance_variable_get(:@page)
-    !raw_page || raw_page.reuse_unsafe || raw_page.clock || raw_page.routes
-  end
-
   def self.soft_enabled?
     enabled? && ENV["LOAD_PLUGINS"] == "0"
   end
 
-  def self.soft_eligible?(session, driver)
-    return false unless soft_enabled?
-    return false unless driver.respond_to?(:command)
-    return false if unsafe_for_warm?(driver)
-    return false if session.server.error
+  def self.ineligible_reason(
+    session,
+    example: RSpec.current_example,
+    require_touched: false,
+    require_sole_page: false
+  )
+    return "disabled" unless enabled?
+    return "no_server" unless session.server
+    return "server_error" if session.server.error
 
-    example = RSpec.current_example
-    if example &&
-         (
-           !SystemDrivers.reuse_page?(example) || example.metadata[:time] ||
-             example.metadata[:timezone]
-         )
-      return false
+    if example
+      return "reuse_page_false" unless SystemDrivers.reuse_page?(example)
+      return "time_metadata" if example.metadata[:time]
+      return "timezone_metadata" if example.metadata[:timezone]
     end
 
     sessions = Capybara.send(:session_pool).values
-    return false if sessions.count { _1.instance_variable_get(:@touched) } > 1
+    touched_count = sessions.count { _1.instance_variable_get(:@touched) }
+    if require_touched
+      return "touched_sessions:#{touched_count}" if touched_count != 1
+    elsif touched_count > 1
+      return "touched_sessions:#{touched_count}"
+    end
+
+    driver = session.driver
+    return "unsupported_driver" unless driver.respond_to?(:command)
 
     raw_page = driver.instance_variable_get(:@page)
-    return false if raw_page.context_id != driver.instance_variable_get(:@context_id)
+    return "no_page" unless raw_page
+    return "reuse_unsafe" if raw_page.reuse_unsafe
+    return "page_clock" if raw_page.clock
+    return "page_routes" if raw_page.routes
+    return "context_mismatch" if raw_page.context_id != driver.instance_variable_get(:@context_id)
 
     origin = origin_for(session.server.base_url)
-    origin && raw_page.reuse_origin == origin
+    return "origin_mismatch" if !origin || raw_page.reuse_origin != origin
+    return "multiple_pages" if require_sole_page && !driver.send(:sole_browser_page?)
+
+    nil
   end
 
   def self.try_soft_visit(session, visit_uri)
     return nil unless soft_enabled? && !parked?(session)
+    return nil if soft_visit_unsafe?(session)
     return nil if visit_uri.to_s.include?("/become.json")
 
     full_url = resolve_same_origin_url(session, visit_uri)
     return nil unless full_url
 
-    driver = session.driver
-    return nil unless soft_eligible?(session, driver)
+    return nil if ineligible_reason(session)
+
+    shell_info = shell_info_for(session)
+    return nil unless shell_info[:shell_id]
 
     session.server.wait_for_pending_requests
     return nil if session.server.error
 
-    expected_csp = shell_csp_for(session)
     result =
       eval_async(
-        driver,
-        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.softVisit(#{full_url.to_json}, #{expected_csp.to_json}) : { adopted: false, reason: 'no_runtime' }",
+        session.driver,
+        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.softVisit(#{full_url.to_json}, #{shell_info[:csp].to_json}, #{shell_info[:shell_id].to_json}) : { adopted: false, reason: 'no_runtime' }",
       )
 
     if result.is_a?(Hash) && result["adopted"] == true
@@ -159,17 +194,16 @@ module WarmSystemRuntime
     full_url = resolve_same_origin_url(session, url)
     return nil unless full_url
 
-    driver = session.driver
-    return nil unless driver.respond_to?(:command)
-    if unsafe_for_warm?(driver)
+    shell_info = shell_info_for(session)
+    if !shell_info[:shell_id] || ineligible_reason(session)
       mark_unparked!(session)
       return nil
     end
 
     result =
       eval_async(
-        driver,
-        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.signIn(#{full_url.to_json}) : { ok: false, reason: 'no_runtime' }",
+        session.driver,
+        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.signIn(#{full_url.to_json}, #{shell_info[:shell_id].to_json}) : { ok: false, reason: 'no_runtime' }",
       )
 
     if result.is_a?(Hash) && result["ok"] == true
@@ -187,22 +221,16 @@ module WarmSystemRuntime
     return nil unless parked?(session)
 
     full_url = resolve_same_origin_url(session, visit_uri)
-    if !full_url
+    shell_info = shell_info_for(session)
+    if !full_url || !shell_info[:shell_id] || ineligible_reason(session)
       mark_unparked!(session)
       return nil
     end
 
-    driver = session.driver
-    if !driver.respond_to?(:command) || unsafe_for_warm?(driver)
-      mark_unparked!(session)
-      return nil
-    end
-
-    expected_csp = shell_csp_for(session)
     result =
       eval_async(
-        driver,
-        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.warmVisit(#{full_url.to_json}, #{expected_csp.to_json}) : { adopted: false, reason: 'no_runtime' }",
+        session.driver,
+        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.warmVisit(#{full_url.to_json}, #{shell_info[:csp].to_json}, #{shell_info[:shell_id].to_json}) : { adopted: false, reason: 'no_runtime' }",
       )
 
     if result.is_a?(Hash) && result["adopted"] == true
@@ -226,40 +254,28 @@ module WarmSystemRuntime
   end
 
   def self.try_warm_teardown(session, example)
+    clear_soft_visit_unsafe!(session)
     return fallback(session, "disabled") unless enabled?
     return fallback(session, "exception") if example.exception
-    return fallback(session, "reuse_page_false") unless SystemDrivers.reuse_page?(example)
-    return fallback(session, "no_server") unless session.server
-    return fallback(session, "time_metadata") if example.metadata[:time]
-    return fallback(session, "timezone_metadata") if example.metadata[:timezone]
 
-    sessions = Capybara.send(:session_pool).values
-    touched_count = sessions.count { _1.instance_variable_get(:@touched) }
-    return fallback(session, "touched_sessions:#{touched_count}") if touched_count != 1
-
-    driver = session.driver
-    return fallback(session, "unsupported_driver") unless driver.respond_to?(:command)
-
-    raw_page = driver.instance_variable_get(:@page)
-    return fallback(session, "no_page") unless raw_page
-    return fallback(session, "reuse_unsafe") if raw_page.reuse_unsafe
-    return fallback(session, "page_clock") if raw_page.clock
-    return fallback(session, "page_routes") if raw_page.routes
-    if raw_page.context_id != driver.instance_variable_get(:@context_id)
-      return fallback(session, "context_mismatch")
+    if (
+         reason =
+           ineligible_reason(session, example:, require_touched: true, require_sole_page: true)
+       )
+      return fallback(session, reason)
     end
 
-    origin = origin_for(session.server.base_url)
-    return fallback(session, "origin_mismatch") if !origin || raw_page.reuse_origin != origin
-    return fallback(session, "multiple_pages") unless driver.send(:sole_browser_page?)
+    shell_info = shell_info_for(session)
+    return fallback(session, "missing_shell_id") unless shell_info[:shell_id]
 
     session.server.wait_for_pending_requests
     return fallback(session, "server_error") if session.server.error
 
+    driver = session.driver
     result =
       eval_async(
         driver,
-        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.teardown() : { ok: false, reason: 'no_runtime' }",
+        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.teardown({ expectedShellId: #{shell_info[:shell_id].to_json} }) : { ok: false, reason: 'no_runtime' }",
       )
     unless result.is_a?(Hash) && result["ok"] == true
       reason =
@@ -278,7 +294,11 @@ module WarmSystemRuntime
     end
     return fallback(session, "heap_limit:#{used_heap}") if used_heap > MAX_HEAP_BYTES
 
+    raw_page = driver.instance_variable_get(:@page)
+    raw_page.callbacks.clear if raw_page.respond_to?(:callbacks)
+
     context_id = driver.instance_variable_get(:@context_id)
+    origin = origin_for(session.server.base_url)
     driver.send(:clear_example_state)
     driver.command(
       "Storage.clearDataForOrigin",
@@ -305,6 +325,7 @@ module WarmSystemRuntime
 
   def self.fallback(session, reason)
     mark_unparked!(session)
+    clear_soft_visit_unsafe!(session)
     BlockRequestsMiddleware.clear_warm_replay!
     TestTelemetry.value(:reused_ember, false)
     TestTelemetry.value(:warm_fallback_reason, reason)
@@ -312,6 +333,11 @@ module WarmSystemRuntime
   end
 
   module CapybaraSessionVisitPatch
+    def execute_script(script, *args)
+      WarmSystemRuntime.mark_soft_visit_unsafe!(self) if WarmSystemRuntime.soft_enabled?
+      super
+    end
+
     def visit(visit_uri)
       if WarmSystemRuntime.enabled?
         if WarmSystemRuntime.parked?(self)
@@ -333,6 +359,7 @@ module WarmSystemRuntime
             end
 
           result = super(target)
+          WarmSystemRuntime.clear_soft_visit_unsafe!(self)
           WarmSystemRuntime.record_shell_csp!(self)
           return result
         end
@@ -352,12 +379,14 @@ module WarmSystemRuntime
                 visit_uri
               end
             result = super(target)
+            WarmSystemRuntime.clear_soft_visit_unsafe!(self)
             WarmSystemRuntime.record_shell_csp!(self)
             return result
           end
         end
 
         result = super(visit_uri)
+        WarmSystemRuntime.clear_soft_visit_unsafe!(self)
         WarmSystemRuntime.record_shell_csp!(self)
         return result
       end

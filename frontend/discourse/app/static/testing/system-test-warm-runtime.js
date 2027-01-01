@@ -9,10 +9,10 @@ import { setupS3CDN } from "discourse/lib/get-url";
 import PreloadStore, {
   populatePreloadStore,
 } from "discourse/lib/preload-store";
-import { resetAppState } from "discourse/lib/reset-app-state";
 import { setURLContainer } from "discourse/lib/url";
 import { WebauthnAbortHandler } from "discourse/lib/webauthn";
 import { expireModuleTrieCache } from "discourse/resolver";
+import { resetAppState } from "discourse/static/testing/reset-app-state";
 import I18n from "discourse-i18n";
 
 const TRACKED_TARGETS = () => [
@@ -322,6 +322,9 @@ export function installWarmSystemRuntime({
   loadPluginFromModulePreload,
   registerPreloadedThemeSettings,
 }) {
+  const shellId = crypto.randomUUID();
+  const registeredCleanups = new Set();
+
   const origAddEventListener = EventTarget.prototype.addEventListener;
   const origRemoveEventListener = EventTarget.prototype.removeEventListener;
   const origSetTimeout = window.setTimeout.bind(window);
@@ -442,6 +445,32 @@ export function installWarmSystemRuntime({
       "HTMLCanvasElement.prototype.toBlob",
       () => HTMLCanvasElement.prototype.toBlob,
     ],
+    [
+      "HTMLVideoElement.prototype.videoWidth",
+      () =>
+        Object.getOwnPropertyDescriptor(
+          HTMLVideoElement.prototype,
+          "videoWidth"
+        )?.get,
+    ],
+    [
+      "HTMLVideoElement.prototype.videoHeight",
+      () =>
+        Object.getOwnPropertyDescriptor(
+          HTMLVideoElement.prototype,
+          "videoHeight"
+        )?.get,
+    ],
+    ["URL.createObjectURL", () => URL.createObjectURL],
+    ["URL.revokeObjectURL", () => URL.revokeObjectURL],
+    ["window.visualViewport", () => window.visualViewport],
+    [
+      "window.visualViewport.ownProps",
+      () =>
+        window.visualViewport
+          ? Object.getOwnPropertyNames(window.visualViewport).join(",")
+          : "",
+    ],
     ["console.warn", () => console.warn], // eslint-disable-line no-console
     ["console.error", () => console.error], // eslint-disable-line no-console
     ["window.fetch", () => window.fetch],
@@ -524,7 +553,6 @@ export function installWarmSystemRuntime({
   const initialHeadNodes = new Set(document.head.children);
   const initialBodyNodes = new Set(document.body.children);
   const initialShellKeyBase = computeRuntimeKey(document, "");
-  let shellCspKey = "";
   let adminLoaded = Boolean(
     document.querySelector('#data-discourse-setup[data-is-staff="true"]')
   );
@@ -547,8 +575,10 @@ export function installWarmSystemRuntime({
   let parked = false;
   let bootCount = 0;
 
-  function setShellCsp(cspKey) {
-    shellCspKey = cspKey || "";
+  function registerCleanup(fn) {
+    if (typeof fn === "function") {
+      registeredCleanups.add(fn);
+    }
   }
 
   async function waitForBootAndPaint(timeoutMs = 15000) {
@@ -597,24 +627,9 @@ export function installWarmSystemRuntime({
     }
   }
 
-  async function teardown({ preserveStorage = false } = {}) {
-    if (parked && !currentApp) {
-      const main = document.getElementById("main");
-      if (main) {
-        main.innerHTML = "";
-        main.className = "";
-        main.removeAttribute("style");
-      }
-      if (!preserveStorage) {
-        try {
-          sessionStorage.clear();
-        } catch {}
-        try {
-          localStorage.clear();
-        } catch {}
-        window.name = "";
-      }
-      return { ok: true, bootCount };
+  async function teardown({ preserveStorage = false, expectedShellId } = {}) {
+    if (expectedShellId !== undefined && expectedShellId !== shellId) {
+      return { ok: false, reason: "shell_id_mismatch" };
     }
 
     const mutated = checkIntegrity();
@@ -637,85 +652,89 @@ export function installWarmSystemRuntime({
       }
     }
 
-    resetMessageBus();
-
-    if (typeof window.clientSettled === "function") {
-      window.clientSettled.abortPendingRequests?.();
-    }
+    delete globalThis.__discourseSystemTestFastDraftAutosave;
 
     const app = currentApp;
     currentApp = null;
 
-    if (app) {
-      try {
-        app._runInitializer("instanceInitializers", (_, initializer) => {
-          initializer.teardown?.();
-        });
+    if (app || !parked) {
+      resetMessageBus();
 
-        app._runInitializer("initializers", (_, initializer) => {
-          initializer.teardown?.();
-        });
-      } catch (error) {
-        return {
-          ok: false,
-          reason: `initializer_teardown_error:${error?.message || error}`,
-        };
+      if (typeof window.clientSettled === "function") {
+        window.clientSettled.abortPendingRequests?.();
       }
 
-      try {
-        WebauthnAbortHandler.controller?.abort();
-      } catch {}
+      if (app) {
+        try {
+          app._runInitializer("instanceInitializers", (_, initializer) => {
+            initializer.teardown?.();
+          });
 
-      try {
-        window.pswp?.destroy();
-        delete window.pswp;
-      } catch {}
+          app._runInitializer("initializers", (_, initializer) => {
+            initializer.teardown?.();
+          });
+        } catch (error) {
+          return {
+            ok: false,
+            reason: `initializer_teardown_error:${error?.message || error}`,
+          };
+        }
 
-      try {
-        runloop.run(() => {
-          app.destroy();
-        });
-      } catch (error) {
-        return {
-          ok: false,
-          reason: `app_destroy_error:${error?.message || error}`,
-        };
-      }
+        try {
+          WebauthnAbortHandler.controller?.abort();
+        } catch {}
 
-      runloop._backburner?.cancelTimers?.();
+        try {
+          window.pswp?.destroy();
+          delete window.pswp;
+        } catch {}
 
-      for (const map of [ASYNC_OBSERVERS, SYNC_OBSERVERS]) {
-        for (const observed of map.keys()) {
-          if (!preexistingObserved.has(observed)) {
-            map.delete(observed);
+        try {
+          runloop.run(() => {
+            app.destroy();
+          });
+        } catch (error) {
+          return {
+            ok: false,
+            reason: `app_destroy_error:${error?.message || error}`,
+          };
+        }
+
+        runloop._backburner?.cancelTimers?.();
+
+        for (const map of [ASYNC_OBSERVERS, SYNC_OBSERVERS]) {
+          for (const observed of map.keys()) {
+            if (!preexistingObserved.has(observed)) {
+              map.delete(observed);
+            }
           }
+        }
+
+        if (globalThis.emberInspectorApps) {
+          globalThis.emberInspectorApps = globalThis.emberInspectorApps.filter(
+            (entry) => entry.app !== app
+          );
         }
       }
 
-      if (globalThis.emberInspectorApps) {
-        globalThis.emberInspectorApps = globalThis.emberInspectorApps.filter(
-          (entry) => entry.app !== app
-        );
+      try {
+        resetAppState({ resetSingletons: true });
+        for (const cleanup of registeredCleanups) {
+          cleanup();
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          reason: `reset_app_state_error:${error?.message || error}`,
+        };
       }
-    }
 
-    try {
-      resetAppState({ resetSingletons: true, clearThemes: true });
-    } catch (error) {
-      return {
-        ok: false,
-        reason: `reset_app_state_error:${error?.message || error}`,
-      };
+      I18n.verbose = false;
+      EmbedMode.enabled = false;
+      setupS3CDN(null, null);
+      setDefaultOwner(null);
+      setURLContainer(null);
     }
-
-    I18n.noFallbacks = false;
-    I18n.verbose = false;
-    EmbedMode.enabled = false;
-    setupS3CDN(null, null);
-    setDefaultOwner(null);
-    setURLContainer(null);
-    delete window.enableDevTools;
-    delete window.disableDevTools;
 
     clearTrackedRealm();
 
@@ -741,7 +760,11 @@ export function installWarmSystemRuntime({
     }
 
     for (const child of [...document.head.children]) {
-      if (child.tagName === "STYLE" && !initialHeadNodes.has(child)) {
+      if (
+        (child.tagName === "STYLE" ||
+          (child.tagName === "LINK" && child.rel === "stylesheet")) &&
+        !initialHeadNodes.has(child)
+      ) {
         child.remove();
       }
     }
@@ -769,7 +792,11 @@ export function installWarmSystemRuntime({
     return { ok: true, bootCount };
   }
 
-  async function signIn(url) {
+  async function signIn(url, expectedShellId) {
+    if (expectedShellId !== undefined && expectedShellId !== shellId) {
+      return { ok: false, reason: "shell_id_mismatch" };
+    }
+
     if (!parked) {
       return { ok: false, reason: "not_parked" };
     }
@@ -799,7 +826,16 @@ export function installWarmSystemRuntime({
     }
   }
 
-  async function warmVisit(url, expectedCspKey, { pushHistory = false } = {}) {
+  async function warmVisit(
+    url,
+    expectedCspKey,
+    expectedShellId,
+    { pushHistory = false } = {}
+  ) {
+    if (expectedShellId !== undefined && expectedShellId !== shellId) {
+      return { adopted: false, reason: "shell_id_mismatch" };
+    }
+
     if (!parked) {
       return { adopted: false, reason: "not_parked" };
     }
@@ -868,9 +904,10 @@ export function installWarmSystemRuntime({
     }
 
     const fetchedCsp = response.headers.get("x-discourse-warm-csp") || "";
-    const baselineCsp =
-      expectedCspKey !== undefined ? expectedCspKey || "" : shellCspKey;
-    const expectedKey = { ...initialShellKeyBase, csp: baselineCsp };
+    const expectedKey = {
+      ...initialShellKeyBase,
+      csp: expectedCspKey || "",
+    };
     const actualKey = computeRuntimeKey(fetchedDoc, fetchedCsp);
     const diffField = diffRuntimeKeys(expectedKey, actualKey);
 
@@ -882,173 +919,238 @@ export function installWarmSystemRuntime({
       };
     }
 
-    performance.clearMarks();
-    performance.clearMeasures();
-    performance.mark("discourse-init");
-
-    if (pushHistory) {
-      window.history.pushState(null, "", finalUrl);
-    } else {
-      window.history.replaceState(null, "", finalUrl);
+    if (adminLoaded && setupEl.dataset.isStaff !== "true") {
+      return { adopted: false, reason: "staff_to_non_staff", finalUrl };
     }
 
-    for (const attr of [...document.documentElement.attributes]) {
-      if (!fetchedDoc.documentElement.hasAttribute(attr.name)) {
-        document.documentElement.removeAttribute(attr.name);
-      }
-    }
-    for (const attr of [...fetchedDoc.documentElement.attributes]) {
-      document.documentElement.setAttribute(attr.name, attr.value);
-    }
-    document.documentElement.removeAttribute("style");
-
-    document.body.className = fetchedDoc.body.className;
-    document.body.removeAttribute("style");
-    EmbedMode.init();
-
-    document.title = fetchedDoc.title;
-
-    for (const selector of [
-      'meta[name="csrf-token"]',
-      'meta[name="csrf-param"]',
-      'meta[name="description"]',
-      'meta[name="discourse_theme_id"]',
-      'meta[name="discourse_theme_preview"]',
-      'meta[name="discourse_current_homepage"]',
-      'meta[name="discourse-track-view-session-id"]',
-      "meta#discourse-error",
-      'meta[name="fragment"]',
-      'meta[name="shared_session_key"]',
-      'meta[name="apple-itunes-app"]',
-      "meta#data-discourse-setup",
-      'meta[name="discourse/config/environment"]',
-      "meta#data-authentication",
-      'link[rel="canonical"]',
-      "link#manifest-link",
-    ]) {
-      syncSingleElement(document.head, fetchedDoc, selector);
-    }
-
-    syncElementBySelector(document.head, fetchedDoc, 'meta[property^="og:"]');
-    syncElementBySelector(document.head, fetchedDoc, 'meta[name^="twitter:"]');
-    syncElementBySelector(
-      document.head,
-      fetchedDoc,
-      'script[type="application/ld+json"]'
+    const fetchedStaffExtraLocales = new Set(
+      [...fetchedDoc.querySelectorAll("script[src]")]
+        .map((s) => s.getAttribute("src"))
+        .filter(isStaffExtraLocaleScript)
     );
-    syncElementBySelector(
-      document.head,
-      fetchedDoc,
-      'link[rel="modulepreload"][data-plugin-admin="true"]'
-    );
-
-    const configMeta = document.querySelector(
-      'meta[name="discourse/config/environment"]'
-    );
-    const parsedConfig = syncConfigModule(configMeta);
-
-    const existingLoginForm = document.getElementById("hidden-login-form");
-    const incomingLoginForm = fetchedDoc.getElementById("hidden-login-form");
-    if (!incomingLoginForm) {
-      existingLoginForm?.remove();
-    } else {
-      const importedForm = document.importNode(incomingLoginForm, true);
-      if (existingLoginForm) {
-        existingLoginForm.replaceWith(importedForm);
-      } else {
-        document.getElementById("main")?.after(importedForm);
+    for (const src of loadedStaffExtraLocales) {
+      if (!fetchedStaffExtraLocales.has(src)) {
+        return {
+          adopted: false,
+          reason: "staff_extra_locale_removed",
+          finalUrl,
+        };
       }
     }
 
-    document.querySelectorAll("noscript").forEach((el) => el.remove());
-
-    const livePreloaded = document.getElementById("data-preloaded");
-    if (livePreloaded) {
-      livePreloaded.textContent = preloadedEl.textContent;
-    }
-
-    await syncStylesheets(fetchedDoc, origSetTimeout);
-
-    let loadedNewModules = false;
-    if (setupEl.dataset.isStaff === "true" && !adminLoaded && loadAdmin) {
-      await loadAdmin();
-      adminLoaded = true;
-      loadedNewModules = true;
-    }
-
-    if (loadPluginFromModulePreload) {
-      const newPluginAdminLinks = [
+    const fetchedPluginAdminHrefs = new Set(
+      [
         ...fetchedDoc.querySelectorAll(
           'link[rel="modulepreload"][data-plugin-admin="true"]'
         ),
-      ].filter((link) => {
-        const href = link.getAttribute("href");
-        return href && !loadedPluginAdminHrefs.has(href);
-      });
-
-      if (newPluginAdminLinks.length > 0) {
-        const existingModules = new Set(Object.keys(window.requirejs.entries));
-        await Promise.all(
-          newPluginAdminLinks.map((link) => {
-            const rawHref = link.getAttribute("href");
-            loadedPluginAdminHrefs.add(rawHref);
-            return loadPluginFromModulePreload({
-              dataset: link.dataset,
-              href: new URL(rawHref, window.location.origin).href,
-            });
-          })
-        );
-        loadNewInitializers?.(App, existingModules);
-        loadedNewModules = true;
+      ]
+        .map((l) => l.getAttribute("href"))
+        .filter(Boolean)
+    );
+    for (const href of loadedPluginAdminHrefs) {
+      if (!fetchedPluginAdminHrefs.has(href)) {
+        return {
+          adopted: false,
+          reason: "plugin_admin_bundle_removed",
+          finalUrl,
+        };
       }
-    }
-
-    if (loadedNewModules) {
-      expireModuleTrieCache();
-    }
-
-    const staffExtraLocales = [...fetchedDoc.querySelectorAll("script[src]")]
-      .map((s) => s.getAttribute("src"))
-      .filter(
-        (src) =>
-          isStaffExtraLocaleScript(src) && !loadedStaffExtraLocales.has(src)
-      );
-    if (staffExtraLocales.length > 0) {
-      for (const src of staffExtraLocales) {
-        await import(
-          /* @vite-ignore */ new URL(src, window.location.origin).href
-        );
-        loadedStaffExtraLocales.add(src);
-      }
-      I18n.loadData();
-    }
-
-    const main = document.getElementById("main");
-    if (main) {
-      main.innerHTML = "";
-      main.className = "";
     }
 
     try {
-      window.pswp?.destroy();
-      delete window.pswp;
-    } catch {}
+      performance.clearMarks();
+      performance.clearMeasures();
+      performance.mark("discourse-init");
 
-    PreloadStore.reset();
-    populatePreloadStore();
-    registerPreloadedThemeSettings();
+      if (pushHistory) {
+        window.history.pushState(null, "", finalUrl);
+      } else {
+        window.history.replaceState(null, "", finalUrl);
+      }
 
-    tracking = true;
-    parked = false;
-    bootCount += 1;
-    currentApp = App.create(parsedConfig.detail);
+      for (const attr of [...document.documentElement.attributes]) {
+        if (!fetchedDoc.documentElement.hasAttribute(attr.name)) {
+          document.documentElement.removeAttribute(attr.name);
+        }
+      }
+      for (const attr of [...fetchedDoc.documentElement.attributes]) {
+        document.documentElement.setAttribute(attr.name, attr.value);
+      }
+      document.documentElement.removeAttribute("style");
 
-    await waitForBootAndPaint();
+      document.body.className = fetchedDoc.body.className;
+      document.body.removeAttribute("style");
+      EmbedMode.init();
 
-    return { adopted: true, url: window.location.href, bootCount };
+      document.title = fetchedDoc.title;
+
+      for (const selector of [
+        'meta[name="csrf-token"]',
+        'meta[name="csrf-param"]',
+        'meta[name="description"]',
+        'meta[name="robots"]',
+        'meta[name="color-scheme"]',
+        'meta[name="google-site-verification"]',
+        'meta[name="discourse_theme_id"]',
+        'meta[name="discourse_theme_preview"]',
+        'meta[name="discourse_current_homepage"]',
+        'meta[name="discourse-track-view-session-id"]',
+        "meta#discourse-error",
+        'meta[name="fragment"]',
+        'meta[name="shared_session_key"]',
+        'meta[name="apple-itunes-app"]',
+        "meta#data-discourse-setup",
+        'meta[name="discourse/config/environment"]',
+        "meta#data-authentication",
+        'link[rel="canonical"]',
+        'link[rel="icon"]',
+        'link[rel="apple-touch-icon"]',
+        'link[rel="search"]',
+        "link#manifest-link",
+      ]) {
+        syncSingleElement(document.head, fetchedDoc, selector);
+      }
+
+      syncElementBySelector(
+        document.head,
+        fetchedDoc,
+        'meta[name="theme-color"]'
+      );
+      syncElementBySelector(document.head, fetchedDoc, 'link[rel="alternate"]');
+      syncElementBySelector(document.head, fetchedDoc, 'meta[property^="og:"]');
+      syncElementBySelector(
+        document.head,
+        fetchedDoc,
+        'meta[name^="twitter:"]'
+      );
+      syncElementBySelector(
+        document.head,
+        fetchedDoc,
+        'script[type="application/ld+json"]'
+      );
+      syncElementBySelector(
+        document.head,
+        fetchedDoc,
+        'link[rel="modulepreload"][data-plugin-admin="true"]'
+      );
+
+      const configMeta = document.querySelector(
+        'meta[name="discourse/config/environment"]'
+      );
+      const parsedConfig = syncConfigModule(configMeta);
+
+      const existingLoginForm = document.getElementById("hidden-login-form");
+      const incomingLoginForm = fetchedDoc.getElementById("hidden-login-form");
+      if (!incomingLoginForm) {
+        existingLoginForm?.remove();
+      } else {
+        const importedForm = document.importNode(incomingLoginForm, true);
+        if (existingLoginForm) {
+          existingLoginForm.replaceWith(importedForm);
+        } else {
+          document.getElementById("main")?.after(importedForm);
+        }
+      }
+
+      document.querySelectorAll("noscript").forEach((el) => el.remove());
+
+      const livePreloaded = document.getElementById("data-preloaded");
+      if (livePreloaded) {
+        livePreloaded.textContent = preloadedEl.textContent;
+      }
+
+      await syncStylesheets(fetchedDoc, origSetTimeout);
+
+      let loadedNewModules = false;
+      if (setupEl.dataset.isStaff === "true" && !adminLoaded && loadAdmin) {
+        await loadAdmin();
+        adminLoaded = true;
+        loadedNewModules = true;
+      }
+
+      if (loadPluginFromModulePreload) {
+        const newPluginAdminLinks = [
+          ...fetchedDoc.querySelectorAll(
+            'link[rel="modulepreload"][data-plugin-admin="true"]'
+          ),
+        ].filter((link) => {
+          const href = link.getAttribute("href");
+          return href && !loadedPluginAdminHrefs.has(href);
+        });
+
+        if (newPluginAdminLinks.length > 0) {
+          const existingModules = new Set(
+            Object.keys(window.requirejs.entries)
+          );
+          await Promise.all(
+            newPluginAdminLinks.map((link) => {
+              const rawHref = link.getAttribute("href");
+              loadedPluginAdminHrefs.add(rawHref);
+              return loadPluginFromModulePreload({
+                dataset: link.dataset,
+                href: new URL(rawHref, window.location.origin).href,
+              });
+            })
+          );
+          loadNewInitializers?.(App, existingModules);
+          loadedNewModules = true;
+        }
+      }
+
+      if (loadedNewModules) {
+        expireModuleTrieCache();
+      }
+
+      const staffExtraLocales = [...fetchedStaffExtraLocales].filter(
+        (src) => !loadedStaffExtraLocales.has(src)
+      );
+      if (staffExtraLocales.length > 0) {
+        for (const src of staffExtraLocales) {
+          await import(
+            /* @vite-ignore */ new URL(src, window.location.origin).href
+          );
+          loadedStaffExtraLocales.add(src);
+        }
+        I18n.loadData();
+      }
+
+      const main = document.getElementById("main");
+      if (main) {
+        main.innerHTML = "";
+        main.className = "";
+      }
+
+      try {
+        window.pswp?.destroy();
+        delete window.pswp;
+      } catch {}
+
+      PreloadStore.reset();
+      populatePreloadStore();
+      registerPreloadedThemeSettings();
+
+      tracking = true;
+      parked = false;
+      bootCount += 1;
+      currentApp = App.create(parsedConfig.detail);
+
+      await waitForBootAndPaint();
+
+      return { adopted: true, url: window.location.href, bootCount };
+    } catch (error) {
+      return {
+        adopted: false,
+        reason: `boot_error:${error?.message || error}`,
+        finalUrl,
+      };
+    }
   }
 
-  async function softVisit(url, expectedCspKey) {
+  async function softVisit(url, expectedCspKey, expectedShellId) {
+    if (expectedShellId !== undefined && expectedShellId !== shellId) {
+      return { adopted: false, reason: "shell_id_mismatch" };
+    }
+
     try {
       const target = new URL(url, window.location.href);
       const current = new URL(window.location.href);
@@ -1063,19 +1165,34 @@ export function installWarmSystemRuntime({
     } catch {}
 
     if (!parked) {
-      const td = await teardown({ preserveStorage: true });
+      if (typeof window.onbeforeunload === "function") {
+        return { adopted: false, reason: "beforeunload_handler" };
+      }
+
+      const beforeUnloadEvent = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(beforeUnloadEvent);
+      if (beforeUnloadEvent.defaultPrevented) {
+        return { adopted: false, reason: "beforeunload_prevented" };
+      }
+
+      window.dispatchEvent(
+        new PageTransitionEvent("pagehide", { persisted: false })
+      );
+
+      const td = await teardown({ preserveStorage: true, expectedShellId });
       if (!td.ok) {
         return { adopted: false, reason: td.reason || "teardown_failed" };
       }
     }
 
-    return warmVisit(url, expectedCspKey, { pushHistory: true });
+    return warmVisit(url, expectedCspKey, expectedShellId, {
+      pushHistory: true,
+    });
   }
 
   window.__discourseWarmRuntime = {
-    isParked: () => parked,
-    getBootCount: () => bootCount,
-    setShellCsp,
+    shellId,
+    registerCleanup,
     teardown,
     signIn,
     warmVisit,

@@ -302,6 +302,8 @@ function reportDeprecationDetailsToTestem(details) {
   });
 }
 
+let railsTestingCounter = null;
+
 /**
  * Starts counting deprecations for a QUnit run or a system spec page.
  *
@@ -310,8 +312,6 @@ function reportDeprecationDetailsToTestem(details) {
  * @param {string} [options.origin] - What the run tests, such as `core` or a plugin name.
  * @returns {DeprecationCounter} The counter, so the run can enforce stricter rules on it.
  */
-let railsTestingCounter = null;
-
 export function setupDeprecationCounter({ QUnit, origin } = {}) {
   // for system specs
   if (isRailsTesting()) {

@@ -179,12 +179,9 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
     }
     const cookedDiv = this.elementToDecorate;
 
-    // Helper cleanup must wait for replacement, not a deferred recomputation.
     this.#cookedDivListeners?.abort();
     this.#cookedDivListeners = undefined;
-    for (const cleanup of this.#decoratorCleanups.splice(0)) {
-      cleanup();
-    }
+    this.#runDecoratorCleanups();
     if (this.args.preservePointerTarget) {
       this.#cookedDivListeners = new AbortController();
       cookedDiv.addEventListener(
@@ -193,6 +190,8 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
         { capture: true, signal: this.#cookedDivListeners.signal }
       );
     }
+
+    // Helper cleanup must wait for replacement, not a deferred recomputation.
     this.#htmlHelper?.teardown();
     const helper = new DecorateHtmlHelper({
       renderGlimmerInfos: this.renderGlimmerInfos,
@@ -260,9 +259,7 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
     this.#releasePointer();
     this.#cookedDivListeners?.abort();
     this.#cookedDivListeners = undefined;
-    for (const cleanup of this.#decoratorCleanups.splice(0)) {
-      cleanup();
-    }
+    this.#runDecoratorCleanups();
     this.#htmlHelper?.teardown();
     this.#htmlHelper = undefined;
   }
@@ -308,6 +305,21 @@ export default class DDecoratedHtml extends Component<DDecoratedHtmlSignature> {
     }
 
     return result;
+  }
+
+  #runDecoratorCleanups() {
+    for (const cleanup of this.#decoratorCleanups.splice(0)) {
+      try {
+        cleanup();
+      } catch (e) {
+        if (isRailsTesting() || isTesting()) {
+          throw e;
+        } else {
+          // eslint-disable-next-line no-console
+          console.error(e);
+        }
+      }
+    }
   }
 
   #holdElement(event: PointerEvent, element: HTMLDivElement) {

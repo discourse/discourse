@@ -242,7 +242,10 @@ RSpec.configure do |config|
     setup_system_test
 
     BlockRequestsMiddleware.current_example_location = example.location
-    BlockRequestsMiddleware.clear_warm_replay! if WarmSystemRuntime.enabled?
+    if WarmSystemRuntime.enabled?
+      BlockRequestsMiddleware.clear_warm_replay!
+      WarmSystemRuntime.clear_soft_visit_unsafe!(page)
+    end
 
     # Suppress the "Before you post, please select a category or tag" education
     # popup — it intercepts pointer events and makes system specs flaky when

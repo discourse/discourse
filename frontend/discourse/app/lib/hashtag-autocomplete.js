@@ -72,6 +72,15 @@ const searchCaches = new Map();
 let searchCacheTime;
 let currentSearch;
 
+export function resetHashtagAutocompleteCache() {
+  searchCaches.clear();
+  searchCacheTime = undefined;
+  if (currentSearch) {
+    currentSearch.abort();
+    currentSearch = null;
+  }
+}
+
 // Note that the search term is _not_ required here, and we follow special
 // logic similar to @mentions when there is no search term, to show some
 // useful default categories, tags, etc.

@@ -13,12 +13,12 @@ export function registerSettings(themeId, settingsObject) {
   currentSettings[themeId] = settingsObject;
   const s = (settings[themeId] ??= {});
   Object.keys(s).forEach((key) => {
-    if (!(key in settingsObject)) {
+    if (!Object.hasOwn(settingsObject, key)) {
       delete s[key];
     }
   });
   Object.keys(settingsObject).forEach((key) => {
-    if (!(key in s)) {
+    if (!Object.hasOwn(s, key)) {
       Object.defineProperty(s, key, {
         configurable: true,
         enumerable: true,

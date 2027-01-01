@@ -134,9 +134,11 @@ if Rails.env.test?
 
       warm_enabled = self.class.warm_runtime_enabled?
       warm_visit = warm_enabled && request.get? && env["HTTP_X_DISCOURSE_WARM_VISIT"] == "1"
+      document_navigation =
+        env["HTTP_SEC_FETCH_MODE"] == "navigate" && env["HTTP_SEC_FETCH_DEST"] == "document"
 
-      if warm_enabled && request.get? && !warm_visit && !request.xhr? &&
-           env["HTTP_SEC_FETCH_MODE"] == "navigate" && env["HTTP_ACCEPT"]&.include?("text/html")
+      if warm_enabled && request.get? && !warm_visit && !request.xhr? && document_navigation &&
+           env["HTTP_ACCEPT"]&.include?("text/html")
         if (replayed = self.class.pop_warm_replay(request.fullpath))
           replayed_headers = replayed[:headers].dup
           if replayed_headers["Content-Type"]&.match?(/html/)
@@ -173,7 +175,7 @@ if Rails.env.test?
           )
         end
         return status, headers, chunks
-      elsif warm_enabled && headers["Content-Type"]&.match?(/html/)
+      elsif warm_enabled && document_navigation && headers["Content-Type"]&.match?(/html/)
         self.class.last_html_csp_key = self.class.normalized_csp_key(headers)
       end
 

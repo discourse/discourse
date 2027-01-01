@@ -6,6 +6,7 @@ import getURL, { getURLWithCDN } from "discourse/lib/get-url";
 const WAITER = buildWaiter("load-script");
 const _loaded = {};
 const _loading = {};
+const _loadedCss = new Set();
 
 function loadWithTag(path, cb, errorCb) {
   const head = document.getElementsByTagName("head")[0];
@@ -52,6 +53,13 @@ export function forgetLoadedScript(url) {
   delete _loaded[getURLWithCDN(url)];
 }
 
+export function resetLoadedCss() {
+  for (const key of _loadedCss) {
+    delete _loaded[key];
+  }
+  _loadedCss.clear();
+}
+
 export default function loadScript(url, opts = {}) {
   if (_loaded[url]) {
     return Promise.resolve();
@@ -92,6 +100,10 @@ export default function loadScript(url, opts = {}) {
       resolve();
       _loaded[url] = true;
       _loaded[fullUrl] = true;
+      if (opts.css) {
+        _loadedCss.add(url);
+        _loadedCss.add(fullUrl);
+      }
     };
 
     const errorCb = function () {

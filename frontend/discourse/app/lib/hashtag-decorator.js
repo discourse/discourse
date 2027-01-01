@@ -8,6 +8,11 @@ import { escapeExpression } from "discourse/lib/utilities";
 const checkedHashtags = new Set();
 let seenHashtags = {};
 
+export function resetSeenHashtags() {
+  checkedHashtags.clear();
+  seenHashtags = {};
+}
+
 // NOTE: For future maintainers, the hashtag lookup here does not take
 // into account mixed contexts -- for instance, a chat quote inside a post
 // or a post quote inside a chat message, so this may
