@@ -201,6 +201,7 @@ class PostsController < ApplicationController
         current_user,
         create_params,
       )
+    manager_params[:user_submitted] = user == current_user && !is_api?
     manager = NewPostManager.new(user, manager_params)
 
     json =
@@ -274,7 +275,7 @@ class PostsController < ApplicationController
     end
 
     # We don't need to validate edits to small action posts by staff
-    opts = {}
+    opts = { user_submitted: !is_api? }
     if post.post_type == Post.types[:small_action] && current_user.staff?
       post.skip_validation = true
     end

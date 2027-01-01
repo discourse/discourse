@@ -68,6 +68,11 @@ module(
         '<p><a href="https://example.com" title="Title">x</a></p>',
         '[x](https://example.com "Title")',
       ],
+      "brackets in an attribute": [
+        '<abbr title="&lbrack;Title&rbrack;">x</abbr>',
+        '<p><abbr title="[Title]">x</abbr> </p>',
+        '<abbr title="&#91;Title]">x</abbr> ',
+      ],
       "unmatched opening inline tag auto-closes": [
         "<kbd>x",
         "<p><kbd>x</kbd> </p>",

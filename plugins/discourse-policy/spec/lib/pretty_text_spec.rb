@@ -38,6 +38,16 @@ describe PrettyText do
     expect(PrettyText.cook(raw)).to match_html(cooked)
   end
 
+  it "leaves out options that a policy does not have" do
+    raw = "[policy group=team add_users_to_group=staff -group=staff other=1]\nI agree\n[/policy]"
+
+    expect(PrettyText.cook(raw)).to match_html(<<~HTML.strip)
+      <div class="policy" data-group="team" data-version="1">
+      <p>I agree</p>
+      </div>
+    HTML
+  end
+
   it "sets the custom attribute on posts with policies" do
     SiteSetting.create_policy_allowed_groups = "1|2|10"
 
@@ -47,7 +57,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post = create_post(raw: raw)
+    post = create_post(user_submitted: true, raw: raw)
     post = Post.find(post.id)
 
     expect(post.post_policy.groups.pluck(:name)).to eq(["staff"])
@@ -72,7 +82,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post = create_post(raw: raw)
+    post = create_post(user_submitted: true, raw: raw)
     PolicyUser.add!(user, post.post_policy)
 
     freeze_time(199.days.from_now)
@@ -97,7 +107,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post = create_post(raw: raw)
+    post = create_post(user_submitted: true, raw: raw)
 
     PolicyUser.add!(user, post.post_policy)
 
@@ -114,7 +124,7 @@ describe PrettyText do
       [/policy]
     MD
 
-    post.revise(post.user, raw: raw)
+    post.revise(post.user, { raw: raw }, user_submitted: true)
 
     post = Post.find(post.id)
     expect(post.post_policy.accepted_by).to be_empty

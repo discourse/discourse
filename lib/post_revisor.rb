@@ -107,7 +107,7 @@ class PostRevisor
   ]
 
   # Extensions can inspect revision options via the `:post_edited` event payload.
-  attr_reader :category_changed, :post_revision, :opts, :editor
+  attr_reader :category_changed, :post_revision, :opts, :editor, :previous_raw
 
   def initialize(post, topic = post.topic)
     @opts = {}
@@ -373,6 +373,7 @@ class PostRevisor
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
   # @option opts [String] :preserve_cooked_token Identifies a client that already rendered the change
   # @option opts [Integer] :rendering_user_id User whose permissions should bound rendering of changed raw
+  # @option opts [Boolean] :user_submitted The editor submitted this exact text. Never set it for generated text.
   # @return [Boolean] Returns true if the revision was successful, false otherwise
   def revise!(editor, fields, opts = {})
     @editor = editor
@@ -457,7 +458,7 @@ class PostRevisor
 
     @previous_last_editor_id = @post.last_editor_id
 
-    old_raw = @post.raw
+    @previous_raw = @post.raw
 
     @should_bump_topic = false
 
@@ -508,7 +509,7 @@ class PostRevisor
                guardian.can_edit_category_description?(@post.topic.category)
            )
        ) && @editor.id != @post.user_id && @fields.has_key?("raw") && !@opts[:skip_staff_log]
-      StaffActionLogger.new(@editor).log_post_edit(@post, old_raw: old_raw)
+      StaffActionLogger.new(@editor).log_post_edit(@post, old_raw: @previous_raw)
     end
 
     # WARNING: do not pull this into the transaction
@@ -526,7 +527,7 @@ class PostRevisor
 
     Topic.reset_highest(@topic.id) unless only_user_id_changed
     post_process_post
-    alert_users(old_raw)
+    alert_users(@previous_raw)
     publish_changes
     grant_badge
 
@@ -959,7 +960,7 @@ class PostRevisor
   end
 
   def plugin_callbacks
-    DiscourseEvent.trigger(:before_edit_post, @post, @fields)
+    DiscourseEvent.trigger(:before_edit_post, @post, @fields, self)
     DiscourseEvent.trigger(:validate_post, @post)
   end
 

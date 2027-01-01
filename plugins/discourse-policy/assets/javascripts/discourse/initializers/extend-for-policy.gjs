@@ -46,6 +46,8 @@ function _buildPolicyAttributes(policy) {
     }
   });
 
+  form.groups ||= policy.dataset.group || "";
+
   if (!form.version || parseInt(form.version, 10) < 1) {
     form.version = 1;
   }

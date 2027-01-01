@@ -22,6 +22,7 @@ class PostCreator
   #   post_type               - Whether this is a regular post or moderator post.
   #   no_bump                 - Do not cause this post to bump the topic.
   #   cooking_options         - Options for rendering the text
+  #   user_submitted          - The author submitted this exact text. Never set it for generated text.
   #   rendering_user_id       - User whose permissions bound rendering without changing authorship
   #   system_generated_post_length_overhead - Extra raw length added by trusted automation
   #   cook_method             - Method of cooking the post.

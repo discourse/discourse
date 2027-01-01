@@ -23,6 +23,21 @@ module(
         '<p><a href="https://example.com" title="Example Title">Example</a></p>',
         '[Example](https://example.com "Example Title")',
       ],
+      "link with brackets in the title": [
+        '[Example](https://example.com "&lbrack;Example&rbrack;")',
+        '<p><a href="https://example.com" title="[Example]">Example</a></p>',
+        '[Example](https://example.com "\\[Example]")',
+      ],
+      "link with a backslash in the title": [
+        '[Example](https://example.com "C:\\\\")',
+        '<p><a href="https://example.com" title="C:\\">Example</a></p>',
+        '[Example](https://example.com "C:\\\\")',
+      ],
+      "link with line breaks in the title": [
+        '[Example](https://example.com "One&NewLine;&NewLine;Two")',
+        '<p><a href="https://example.com" title="One\n\nTwo">Example</a></p>',
+        '[Example](https://example.com "One Two")',
+      ],
       autolink: [
         "<https://example.com>",
         '<p><a href="https://example.com" data-markup="autolink">https://example.com</a></p>',

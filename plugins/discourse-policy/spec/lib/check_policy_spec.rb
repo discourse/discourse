@@ -27,7 +27,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
       [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
     freeze_time Time.utc(2021)
     [user1, user2].each { |policy_user| PolicyUser.add!(policy_user, post.post_policy) }
@@ -54,7 +54,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
       [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
     freeze_time Time.utc(2021)
     [user1, user2].each { |policy_user| PolicyUser.add!(policy_user, post.post_policy) }
@@ -82,8 +82,8 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
       [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
-    post2 = create_post(raw: raw2, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
+    post2 = create_post(user_submitted: true, raw: raw2, user: Fabricate(:admin))
 
     freeze_time Time.utc(2021)
     [user1, user2].each { |policy_user| PolicyUser.add!(policy_user, post.post_policy) }
@@ -106,7 +106,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
       [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
     [user1, user2].each { |policy_user| PolicyUser.add!(policy_user, post.post_policy) }
 
@@ -155,7 +155,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
         [/policy]
       MD
 
-      post = create_post(raw: raw, user: Fabricate(:admin))
+      post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
       [user1, user2].each { |policy_user| PolicyUser.add!(policy_user, post.post_policy) }
 
@@ -207,7 +207,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
         [/policy]
       MD
 
-      post = create_post(raw: raw, user: Fabricate(:admin))
+      post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
       [user1, user2].each { |policy_user| PolicyUser.add!(policy_user, post.post_policy) }
 
@@ -250,7 +250,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
       [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
     job.execute
 
@@ -305,7 +305,13 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
         [/policy]
       MD
 
-      post = create_post(raw: raw, user: Fabricate(:admin), category: private_category)
+      post =
+        create_post(
+          user_submitted: true,
+          raw: raw,
+          user: Fabricate(:admin),
+          category: private_category,
+        )
 
       freeze_time 2.weeks.from_now
 
@@ -331,7 +337,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
       [/policy]
     MD
 
-    post = create_post(raw: raw, user: Fabricate(:admin))
+    post = create_post(user_submitted: true, raw: raw, user: Fabricate(:admin))
 
     job.execute
 
@@ -382,7 +388,7 @@ describe Jobs::DiscoursePolicy::CheckPolicy do
   it "skips reminders, renewals, and serialization for legacy wiki policies" do
     freeze_time Time.utc(2026, 1, 1)
 
-    post = create_post(user: Fabricate(:admin), raw: <<~MD)
+    post = create_post(user_submitted: true, user: Fabricate(:admin), raw: <<~MD)
       [policy group=#{group.name} reminder=weekly renew=1 renew-start="2026-01-02"]
       I agree
       [/policy]

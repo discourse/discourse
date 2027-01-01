@@ -32,7 +32,7 @@ module DiscoursePolicy
 
     def include_policy?
       SiteSetting.policy_enabled? && !object.wiki? &&
-        post_custom_fields[DiscoursePolicy::HAS_POLICY]
+        post_custom_fields[DiscoursePolicy::HAS_POLICY] && post_policy.present?
     end
 
     def policy_stats

@@ -2,22 +2,97 @@
 
 module DiscoursePolicy
   class PostPolicySync
-    def self.call(doc:, post:)
-      new(doc:, post:).call
+    QUOTE_TAG =
+      %r{\[(?:quote[\s\p{Z}\uFEFF=\]]|chat\b[^\n]*quote\s*=|details\b[^\n]*\sai\])|<details\b[^>]*ai-quote|\]\(https://slack\.com/archives/}i
+    OPTIONS = %w[
+      data-group
+      data-groups
+      data-version
+      data-renew
+      data-renew-start
+      data-reminder
+      data-private
+      data-add-users-to-group
+    ]
+
+    def self.submit(post:, previous_raw:)
+      return if !post.raw.match?(/policy/i)
+
+      doc = cooked_fragment(post.raw)
+      policy = options(policy_node(doc))
+      return if policy.nil? || !typed?(raw: post.raw, policy:)
+
+      previous_doc = cooked_fragment(previous_raw)
+      previous_policy = policy_node(previous_doc)
+      return if options(previous_policy) == policy
+
+      sync = new(doc:, post:, submitted: true)
+      if count_policies(doc, policy) <= count_policies(previous_doc, policy)
+        return sync.clear_policy
+      end
+
+      sync.call if sync.applied?(previous_policy)
+    rescue StandardError => error
+      post.association(:post_policy).reset
+      Discourse.warn_exception(error, message: "Failed to apply the policy in post #{post.id}")
     end
 
-    def initialize(doc:, post:)
+    def self.reconcile(doc:, post:)
+      Post.transaction do
+        current_raw = Post.with_deleted.lock.where(id: post.id).pick(:raw)
+        new(doc:, post:, submitted: false).call if current_raw == post.raw
+      end
+    end
+
+    def self.policy_node(doc)
+      doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
+    end
+
+    def self.options(policy_node)
+      policy_node
+        &.to_h
+        &.slice(*OPTIONS)
+        &.transform_values { |value| value.gsub("&lt;", "<").tr('"', "”").squish }
+        &.compact_blank
+    end
+
+    def self.count_policies(doc, policy)
+      doc.css(".policy").count { |node| options(node) == policy }
+    end
+
+    def self.typed?(raw:, policy:)
+      text = "#{raw.split(QUOTE_TAG, 2).first}\n[/policy]"
+
+      [text, text.gsub("<", "&lt;")].all? do |typed_text|
+        options(policy_node(cooked_fragment(typed_text))) == policy
+      end
+    end
+
+    def self.cooked_fragment(text)
+      Nokogiri::HTML5.fragment(PrettyText.cook(text))
+    end
+
+    private_class_method :new, :options, :count_policies, :typed?, :cooked_fragment
+
+    def initialize(doc:, post:, submitted:)
       @doc = doc
       @post = post
+      @submitted = submitted
     end
 
     def call
       return clear_policy unless eligible_post?
 
-      policy_node = extract_policy_node
+      policy_node = self.class.policy_node(doc)
       return clear_policy if policy_node.blank?
 
       existing_policy = post.post_policy
+
+      if !submitted
+        return clear_policy if existing_policy.nil?
+        return sync_policy_node_attributes(policy_node:, post_policy: existing_policy)
+      end
+
       editor = resolve_editor
       editor_allowed = allowed_user?(editor)
 
@@ -61,24 +136,46 @@ module DiscoursePolicy
           add_to_group.id
         end
 
-      if !post.custom_fields[DiscoursePolicy::HAS_POLICY]
-        post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
-        post.save_custom_fields
-      end
-
-      PostPolicy.transaction do
+      PostPolicy.transaction(requires_new: true) do
         post_policy.post_policy_groups = new_relations
         post_policy.save!
         if group_removal
           target_group, user_ids = group_removal
-          target_group.bulk_remove(user_ids) if user_ids.present?
+          DB.after_commit { target_group.bulk_remove(user_ids) } if user_ids.present?
         end
+      end
+
+      if !post.custom_fields[DiscoursePolicy::HAS_POLICY]
+        post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
+        post.save_custom_fields
+      end
+    end
+
+    def applied?(policy_node)
+      return true if policy_node.nil?
+
+      policy = post.post_policy
+      if (extract_group_ids(policy_node) - policy&.post_policy_groups.to_a.map(&:group_id)).any?
+        return false
+      end
+
+      target_group = find_target_group(policy_node)
+      !can_manage_group?(post.user, target_group) || target_group.id == policy&.add_users_to_group
+    end
+
+    def clear_policy
+      return if post.blank?
+
+      if post.custom_fields[DiscoursePolicy::HAS_POLICY] || post.post_policy&.persisted?
+        post.custom_fields.delete(DiscoursePolicy::HAS_POLICY)
+        post.save_custom_fields
+        PostPolicy.where(post_id: post.id).destroy_all
       end
     end
 
     private
 
-    attr_reader :doc, :post
+    attr_reader :doc, :post, :submitted
 
     def eligible_post?
       allowed_user?(post&.user) && !post.system_message? && !post.wiki?
@@ -90,10 +187,6 @@ module DiscoursePolicy
 
     def can_manage_group?(user, group)
       user.present? && group.present? && user.guardian.can_edit_group?(group)
-    end
-
-    def extract_policy_node
-      doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
     end
 
     def resolve_editor
@@ -163,6 +256,7 @@ module DiscoursePolicy
         end
       else
         post_policy.renew_days = nil
+        post_policy.renew_interval = nil
         post_policy.renew_start = nil
         post_policy.next_renew_at = nil
       end
@@ -187,11 +281,9 @@ module DiscoursePolicy
     end
 
     def apply_reminder(post_policy:, policy_node:)
-      reminder = policy_node["data-reminder"]
-      return if reminder.blank?
-
-      post_policy.reminder = reminder
-      post_policy.last_reminded_at ||= Time.zone.now
+      post_policy.reminder = policy_node["data-reminder"].presence
+      post_policy.last_reminded_at =
+        post_policy.reminder && (post_policy.last_reminded_at || Time.zone.now)
     end
 
     def sync_policy_node_attributes(policy_node:, post_policy:)
@@ -222,16 +314,6 @@ module DiscoursePolicy
         node[name] = value
       else
         node.remove_attribute(name)
-      end
-    end
-
-    def clear_policy
-      return if post.blank?
-
-      if post.custom_fields[DiscoursePolicy::HAS_POLICY] || post.post_policy&.persisted?
-        post.custom_fields.delete(DiscoursePolicy::HAS_POLICY)
-        post.save_custom_fields
-        PostPolicy.where(post_id: post.id).destroy_all
       end
     end
   end

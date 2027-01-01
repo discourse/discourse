@@ -72,7 +72,27 @@ after_initialize do
     true
   end
 
-  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.call(doc:, post:) }
+  on(:post_created) do |post, opts|
+    if opts[:user_submitted] && post.raw == opts[:raw]
+      DiscoursePolicy::PostPolicySync.submit(post:, previous_raw: "")
+    end
+  end
+
+  on(:before_edit_post) do |post, fields, revisor|
+    previous_raw = revisor.previous_raw
+    if revisor.opts[:user_submitted] && post.raw == fields[:raw] && post.raw != previous_raw
+      DiscoursePolicy::PostPolicySync.submit(post:, previous_raw:)
+    end
+  end
+
+  on(:post_process_cooked) { |doc, post| DiscoursePolicy::PostPolicySync.reconcile(doc:, post:) }
+
+  on(:post_moved) do |new_post, _original_topic_id, old_post|
+    if old_post && new_post.id != old_post.id && !old_post.wiki? && (policy = old_post.post_policy)
+      new_post.post_policy = policy.dup.tap { |copy| copy.groups = policy.groups }
+      new_post.upsert_custom_fields(DiscoursePolicy::HAS_POLICY => true)
+    end
+  end
 
   add_to_serializer(:current_user, :can_create_policy) do
     object.in_any_groups?(SiteSetting.create_policy_allowed_groups_map)
