@@ -330,6 +330,11 @@ class TopicQuery
 
     if @user&.unified_new_enabled?
       candidate_ids = TopicTrackingState.report(@user).map(&:topic_id)
+
+      if TopicsFilter.includes_private_messages?(@options[:q])
+        candidate_ids |= PrivateMessageTopicTrackingState.report(@user).map(&:topic_id)
+      end
+
       list.filter_new_topic_ids =
         if candidate_ids.empty?
           []
@@ -1330,10 +1335,13 @@ class TopicQuery
   end
 
   def filter_results(query = @options[:q], subset = nil)
+    options = { include_muted: false, skip_ordering: true }
+    options[:include_pms] = true if @user && TopicsFilter.includes_private_messages?(query)
+
     topics_filter =
       TopicsFilter.new(
         guardian: @guardian,
-        scope: latest_results(include_muted: false, skip_ordering: true),
+        scope: latest_results(options),
         loaded_topic_users_reference: @guardian.authenticated?,
       )
 

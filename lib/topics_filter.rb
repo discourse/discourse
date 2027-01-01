@@ -86,6 +86,28 @@ class TopicsFilter
   BOOKMARKED_FILTERS = { "bookmarked-before" => :lteq, "bookmarked-after" => :gteq }.freeze
   private_constant :BOOKMARKED_FILTERS
 
+  def self.archetype_filter_tokens(query_string)
+    tokens = {}
+
+    query_string
+      .to_s
+      .scan(TOKENIZER_PATTERN) do |token|
+        position = Regexp.last_match.begin(0)
+        match = token.match(/\A#{FILTER_EXTRACTION_PATTERN}\z/)
+        next if match.nil? || match[:key] != "archetype"
+
+        tokens[position] = [match[:key_prefix], match[:value]]
+      end
+
+    tokens
+  end
+
+  def self.includes_private_messages?(query_string)
+    archetype_filter_tokens(query_string).values.any? do |prefix, value|
+      !prefix&.include?("-") && value.split(",").include?(Archetype.private_message)
+    end
+  end
+
   def filter_from_query_string(query_string, in_subset: nil)
     query_string = query_string.to_s
     return @scope if query_string.blank? && in_subset.blank?
@@ -101,7 +123,11 @@ class TopicsFilter
     filters_count = 0
     category_slugs_count = 0
 
+    archetype_tokens = self.class.archetype_filter_tokens(query_string)
+
     query_string.scan(FILTER_EXTRACTION_PATTERN) do |key_prefix, key, value|
+      next if key == "archetype" && !archetype_tokens.key?(Regexp.last_match.begin(0))
+
       filter = FILTER_ALIASES[key] || key
       filters_count += filter_conditions_count(filter, value)
       category_slugs_count += value.count(",") + 1 if filter == "category"
@@ -249,6 +275,14 @@ class TopicsFilter
         type: "text",
         delimiters: [{ name: ",", description: I18n.t("filter.description.topic_any") }],
       ),
+      option(
+        "archetype:",
+        chip_merge: {
+          mode: "any",
+        },
+        delimiters: [{ name: ",", description: I18n.t("filter.description.archetype_any") }],
+      ),
+      option("archetype:regular"),
       option("activity-before:", type: "date"),
       option("activity-after:", type: "date"),
       option("created-before:", type: "date"),
@@ -315,6 +349,7 @@ class TopicsFilter
                   %w[watching-first-post watching_first_post],
             },
           ),
+          option("archetype:private_message"),
           option("in:pinned"),
           option("in:bookmarked"),
           option("bookmarked-before:", type: "date"),
@@ -401,6 +436,8 @@ class TopicsFilter
       filter_by_range(filter:, value: filter_values)
     when *BOOKMARKED_FILTERS.keys
       filter_by_bookmarked(filter:, value: filter_values)
+    when "archetype"
+      filter_archetypes(values: filter_values)
     when "category"
       filter_categories(values: key_prefixes.zip(filter_values))
     when "created-by"
@@ -469,6 +506,16 @@ class TopicsFilter
 
     invalid_filter!("#{filter}:#{value}")
     true
+  end
+
+  def filter_archetypes(values:)
+    requested = values.flat_map { |value| value.split(",") }.uniq
+    supported = [Archetype.default, Archetype.private_message]
+
+    (requested - supported).each { |value| invalid_filter!("archetype:#{value}") }
+
+    archetypes = requested & supported
+    @scope = @scope.where(topics: { archetype: archetypes }) if archetypes.present?
   end
 
   def filter_topics(values:)

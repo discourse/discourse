@@ -3,6 +3,7 @@ import Service, { service } from "@ember/service";
 
 export default class FilterTopicTracking extends Service {
   @service topicTrackingState;
+  @service pmTopicTrackingState;
 
   @tracked matches;
   @tracked query;
@@ -12,7 +13,7 @@ export default class FilterTopicTracking extends Service {
     return this.matches
       ? this.topicTrackingState.countUnread({
           customFilterFn: (topic) => this.matches.has(topic.topic_id),
-        })
+        }) + this.pmTopicTrackingState.countMatching("unread", this.matches)
       : undefined;
   }
 
@@ -21,7 +22,7 @@ export default class FilterTopicTracking extends Service {
     return this.matches
       ? this.topicTrackingState.countNew({
           customFilterFn: (topic) => this.matches.has(topic.topic_id),
-        })
+        }) + this.pmTopicTrackingState.countMatching("new", this.matches)
       : undefined;
   }
 
