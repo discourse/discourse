@@ -628,6 +628,10 @@ class Reviewable < ActiveRecord::Base
     end
     return result if user.admin?
 
+    filter_non_admin_viewable_by(result, user, user.guardian)
+  end
+
+  def self.filter_non_admin_viewable_by(result, user, guardian)
     group_ids =
       SiteSetting.enable_category_group_moderation? ? user.group_users.pluck(:group_id) : []
 
@@ -643,12 +647,12 @@ class Reviewable < ActiveRecord::Base
     result =
       result.where(
         "reviewables.category_id IS NULL OR reviewables.category_id IN (?)",
-        user.guardian.allowed_category_ids,
+        guardian.allowed_category_ids,
       )
 
-    result = exclude_private_messages_hidden_from(result, user)
+    result = exclude_private_messages_hidden_from(result, guardian)
     visible_target =
-      user.guardian.reviewable_post_scope.where("posts.id = reviewable_target.id").select(1)
+      guardian.reviewable_post_scope.where("posts.id = reviewable_target.id").select(1)
 
     result.where(<<~SQL)
       NOT EXISTS (
@@ -659,13 +663,13 @@ class Reviewable < ActiveRecord::Base
       )
     SQL
   end
+  private_class_method :filter_non_admin_viewable_by
 
-  def self.exclude_private_messages_hidden_from(result, user)
+  def self.exclude_private_messages_hidden_from(result, guardian)
     visible_private_message =
-      user
-        .guardian
-        .private_message_topic_scope(Topic.unscoped.where("topics.id = private_message.id"))
-        .select(1)
+      guardian.private_message_topic_scope(
+        Topic.unscoped.where("topics.id = private_message.id"),
+      ).select(1)
 
     result.where(<<~SQL, private_message: Archetype.private_message)
         NOT EXISTS (

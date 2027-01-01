@@ -10,11 +10,11 @@ module Chat
       def sti_class_mapping = { "ReviewableChatMessage" => Chat::ReviewableMessage }
       def polymorphic_class_mapping = { "ChatMessage" => Chat::Message }
 
-      def viewable_by(user, ...)
-        result = super
-        return result if user.blank? || user.admin?
+      private
 
-        allowed_category_ids = user.guardian.allowed_category_ids
+      def filter_non_admin_viewable_by(result, user, guardian)
+        filtered = super
+        allowed_category_ids = guardian.allowed_category_ids
         inaccessible_category_condition =
           if allowed_category_ids.empty?
             "TRUE"
@@ -22,7 +22,7 @@ module Chat
             "chat_channels.chatable_id NOT IN (:allowed_category_ids)"
           end
 
-        result.where(
+        filtered.where(
           <<~SQL,
           NOT EXISTS (
             SELECT 1
