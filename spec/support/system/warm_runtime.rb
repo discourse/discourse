@@ -42,7 +42,11 @@ module WarmSystemRuntime
     driver = session.driver
     shell_id =
       if driver.respond_to?(:command)
-        val = eval_async(driver, "window.__discourseWarmRuntime?.shellId ?? null")
+        val =
+          eval_async(
+            driver,
+            "window.__discourseWarmRuntime?.shellId ?? window.__discourseWarmShellId ?? null",
+          )
         val.is_a?(String) ? val : nil
       end
     @shell_info_by_session[session.object_id] = {
@@ -139,7 +143,8 @@ module WarmSystemRuntime
     return "context_mismatch" if raw_page.context_id != driver.instance_variable_get(:@context_id)
 
     origin = origin_for(session.server.base_url)
-    return "origin_mismatch" if !origin || raw_page.reuse_origin != origin
+    return "origin_mismatch" if !origin
+    return "origin_mismatch" if raw_page.reuse_origin && raw_page.reuse_origin != origin
     return "multiple_pages" if require_sole_page && !driver.send(:sole_browser_page?)
 
     nil
@@ -195,7 +200,7 @@ module WarmSystemRuntime
     return nil unless full_url
 
     shell_info = shell_info_for(session)
-    if !shell_info[:shell_id] || ineligible_reason(session)
+    if !shell_info[:shell_id] || soft_visit_unsafe?(session) || ineligible_reason(session)
       mark_unparked!(session)
       return nil
     end
@@ -222,7 +227,8 @@ module WarmSystemRuntime
 
     full_url = resolve_same_origin_url(session, visit_uri)
     shell_info = shell_info_for(session)
-    if !full_url || !shell_info[:shell_id] || ineligible_reason(session)
+    if !full_url || !shell_info[:shell_id] || soft_visit_unsafe?(session) ||
+         ineligible_reason(session)
       mark_unparked!(session)
       return nil
     end
@@ -272,10 +278,11 @@ module WarmSystemRuntime
     return fallback(session, "server_error") if session.server.error
 
     driver = session.driver
+    origin = origin_for(session.server.base_url)
     result =
       eval_async(
         driver,
-        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.teardown({ expectedShellId: #{shell_info[:shell_id].to_json} }) : { ok: false, reason: 'no_runtime' }",
+        "window.__discourseWarmRuntime ? window.__discourseWarmRuntime.teardown({ expectedShellId: #{shell_info[:shell_id].to_json}, expectedOrigin: #{origin.to_json} }) : { ok: false, reason: 'no_runtime' }",
       )
     unless result.is_a?(Hash) && result["ok"] == true
       reason =
@@ -298,7 +305,6 @@ module WarmSystemRuntime
     raw_page.callbacks.clear if raw_page.respond_to?(:callbacks)
 
     context_id = driver.instance_variable_get(:@context_id)
-    origin = origin_for(session.server.base_url)
     driver.send(:clear_example_state)
     driver.command(
       "Storage.clearDataForOrigin",
@@ -334,7 +340,7 @@ module WarmSystemRuntime
 
   module CapybaraSessionVisitPatch
     def execute_script(script, *args)
-      WarmSystemRuntime.mark_soft_visit_unsafe!(self) if WarmSystemRuntime.soft_enabled?
+      WarmSystemRuntime.mark_soft_visit_unsafe!(self) if WarmSystemRuntime.enabled?
       super
     end
 

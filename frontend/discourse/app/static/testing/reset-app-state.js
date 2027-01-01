@@ -149,14 +149,14 @@ import { resetDragSourcesForTesting } from "discourse/ui-kit/modifiers/d-drag-an
 import { resetPointerDragForTesting } from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { resetSelectTextNotices } from "discourse/ui-kit/select/-internals/engine/select-texts";
 
-export function cleanupCssGeneratorTags() {
+function cleanupCssGeneratorTags() {
   document.querySelector("style#category-color-css-generator")?.remove();
   document.querySelector("style#category-badge-css-generator")?.remove();
   document.querySelector("style#hashtag-css-generator")?.remove();
   document.querySelector("style#current-user-mention-css")?.remove();
 }
 
-export function resetBlockRegistry() {
+function resetBlockRegistry() {
   _resetBlockRegistryState();
   _resetOutletRegistryState();
   _resetConditionRegistryState();

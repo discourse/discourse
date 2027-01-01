@@ -132,6 +132,29 @@ function computeRuntimeKey(doc, cspKey) {
     )
     .map((s) => `${s.id || ""}|${s.type || ""}|${s.textContent.trim()}`);
 
+  const customHeadHtml = [...doc.head.children]
+    .filter(
+      (el) =>
+        el.tagName !== "TITLE" &&
+        el.tagName !== "META" &&
+        el.tagName !== "LINK" &&
+        el.tagName !== "SCRIPT" &&
+        !(el.tagName === "STYLE" && el.dataset.rolldownModuleId)
+    )
+    .map((el) => el.outerHTML);
+
+  const customBodyHtml = [...doc.body.children]
+    .filter(
+      (el) =>
+        el.tagName !== "DISCOURSE-ASSETS" &&
+        el.tagName !== "NOSCRIPT" &&
+        el.tagName !== "SCRIPT" &&
+        el.id !== "main" &&
+        el.id !== "hidden-login-form" &&
+        el.id !== "d-splash"
+    )
+    .map((el) => el.outerHTML);
+
   const setupDataset =
     doc.getElementById("data-discourse-setup")?.dataset || {};
 
@@ -140,6 +163,8 @@ function computeRuntimeKey(doc, cspKey) {
     modulepreloads,
     importmaps,
     inlineScripts,
+    customHeadHtml,
+    customBodyHtml,
     themeId:
       doc.querySelector('meta[name="discourse_theme_id"]')?.content || "",
     themePreview:
@@ -317,12 +342,12 @@ function resetMessageBus() {
 export function installWarmSystemRuntime({
   App,
   config: initialConfig,
+  shellId = crypto.randomUUID(),
   loadAdmin,
   loadNewInitializers,
   loadPluginFromModulePreload,
   registerPreloadedThemeSettings,
 }) {
-  const shellId = crypto.randomUUID();
   const registeredCleanups = new Set();
 
   const origAddEventListener = EventTarget.prototype.addEventListener;
@@ -627,9 +652,17 @@ export function installWarmSystemRuntime({
     }
   }
 
-  async function teardown({ preserveStorage = false, expectedShellId } = {}) {
+  async function teardown({
+    preserveStorage = false,
+    expectedShellId,
+    expectedOrigin,
+  } = {}) {
     if (expectedShellId !== undefined && expectedShellId !== shellId) {
       return { ok: false, reason: "shell_id_mismatch" };
+    }
+
+    if (expectedOrigin && window.location.origin !== expectedOrigin) {
+      return { ok: false, reason: "origin_mismatch" };
     }
 
     const mutated = checkIntegrity();
@@ -761,7 +794,7 @@ export function installWarmSystemRuntime({
 
     for (const child of [...document.head.children]) {
       if (
-        (child.tagName === "STYLE" ||
+        ((child.tagName === "STYLE" && !child.dataset.rolldownModuleId) ||
           (child.tagName === "LINK" && child.rel === "stylesheet")) &&
         !initialHeadNodes.has(child)
       ) {
@@ -771,8 +804,9 @@ export function installWarmSystemRuntime({
 
     document.documentElement.removeAttribute("class");
     document.documentElement.removeAttribute("style");
-    document.body.removeAttribute("class");
-    document.body.removeAttribute("style");
+    for (const attr of [...document.body.attributes]) {
+      document.body.removeAttribute(attr.name);
+    }
     window.scrollTo(0, 0);
 
     if (!preserveStorage) {
@@ -978,7 +1012,14 @@ export function installWarmSystemRuntime({
       }
       document.documentElement.removeAttribute("style");
 
-      document.body.className = fetchedDoc.body.className;
+      for (const attr of [...document.body.attributes]) {
+        if (!fetchedDoc.body.hasAttribute(attr.name)) {
+          document.body.removeAttribute(attr.name);
+        }
+      }
+      for (const attr of [...fetchedDoc.body.attributes]) {
+        document.body.setAttribute(attr.name, attr.value);
+      }
       document.body.removeAttribute("style");
       EmbedMode.init();
 
@@ -1138,6 +1179,9 @@ export function installWarmSystemRuntime({
 
       return { adopted: true, url: window.location.href, bootCount };
     } catch (error) {
+      try {
+        window.history.replaceState(null, "", "/__warm_fallback__");
+      } catch {}
       return {
         adopted: false,
         reason: `boot_error:${error?.message || error}`,

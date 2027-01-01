@@ -22,24 +22,32 @@ import { isRailsTesting } from "discourse/lib/environment";
 
   performance.mark("discourse-init");
 
+  const warmEnabled =
+    DEBUG &&
+    isRailsTesting() &&
+    Boolean(
+      document.querySelector(
+        '#data-discourse-setup[data-warm-system-runtime="true"]'
+      )
+    );
+  const warmShellId = warmEnabled ? crypto.randomUUID() : null;
+  if (warmShellId) {
+    window.__discourseWarmShellId = warmShellId;
+  }
+
   if (document.querySelector('#data-discourse-setup[data-is-staff="true"]')) {
     await loadAdmin();
   }
 
   await loadThemesAndPlugins();
 
-  if (
-    DEBUG &&
-    isRailsTesting() &&
-    document.querySelector(
-      '#data-discourse-setup[data-warm-system-runtime="true"]'
-    )
-  ) {
+  if (DEBUG && warmEnabled) {
     const { installWarmSystemRuntime } =
       await import("discourse/static/testing/system-test-warm-runtime");
     installWarmSystemRuntime({
       App,
       config,
+      shellId: warmShellId,
       loadAdmin,
       loadNewInitializers,
       loadPluginFromModulePreload,
