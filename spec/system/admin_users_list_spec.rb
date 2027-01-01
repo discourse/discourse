@@ -25,6 +25,10 @@ describe "Admin Users Page" do
       end
     end
 
+    # parity: users.bulk.select-all
+    # parity: users.bulk.protected-disabled
+    # parity: users.bulk.toggle
+    # parity: users.bulk.delete.confirm
     it "toggles bulk select, disables staff checkboxes, validates confirmation phrases, and deletes selected users" do
       admin_users_page.visit
 
@@ -104,6 +108,7 @@ describe "Admin Users Page" do
       expect(User.where(id: [user_1.id, user_2.id]).count).to eq(0)
     end
 
+    # parity: users.bulk.keeps-selection-on-search
     it "remembers selected users when the user list refreshes due to search" do
       admin_users_page.visit
       admin_users_page.bulk_select_button.click
@@ -148,6 +153,7 @@ describe "Admin Users Page" do
       expect(User.where(id: [user_1.id, user_2.id]).count).to eq(0)
     end
 
+    # parity: users.bulk.delete.error
     it "displays an error message if bulk delete fails" do
       admin_users_page.visit
       admin_users_page.bulk_select_button.click
@@ -201,6 +207,7 @@ describe "Admin Users Page" do
     let(:confirmation_modal) { PageObjects::Modals::BulkUserSuspendConfirmation.new }
 
     shared_examples "suspending in bulk" do
+      # parity: users.bulk.suspend
       it "can suspend multiple users" do
         admin_users_page.visit
         admin_users_page.bulk_select_button.click
@@ -248,6 +255,11 @@ describe "Admin Users Page" do
   end
 
   context "when visiting an admin's page" do
+    # parity: users.list.happy-path
+    # parity: users.list.suspended
+    # parity: users.list.silenced
+    # parity: users.header.send-invites.redirect
+    # parity: users.header.export-csv
     it "shows active, suspended, and silenced user lists, reveals emails on request, exports CSV, and links to invites" do
       admin_users_page.visit
       expect(admin_users_page).to have_active_tab("active")

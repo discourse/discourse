@@ -9,6 +9,9 @@ describe "Admin Site Texts Page" do
 
   after { I18n.reload! }
 
+  # parity: site-texts.search
+  # parity: site-texts.search.locale
+  # parity: site-texts.load-more
   it "lets an admin search client and server texts across locales and load more results" do
     site_texts_page.visit
     site_texts_page.search("skip to main content")
@@ -72,6 +75,9 @@ describe "Admin Site Texts Page" do
     expect(page).to have_css(".site-text", minimum: initial_count + 1)
   end
 
+  # parity: site-texts.filter.overridden
+  # parity: site-texts.filter.outdated
+  # parity: site-texts.edit
   it "filters overridden and outdated translations and allows editing a translation string" do
     site_texts_page.visit
     site_texts_page.search("skip")
@@ -119,6 +125,7 @@ describe "Admin Site Texts Page" do
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
   end
 
+  # parity: site-texts.component-translation
   it "can filter, edit, and revert a component translation in the selected language" do
     theme = Fabricate(:theme, component: true, enabled: false)
     duplicate = Fabricate(:theme, component: true, name: theme.name)

@@ -6,6 +6,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 module("Integration | Component | AdminSearch", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: search.component.results
   test("shows search results", async function (assert) {
     await render(<template><AdminSearch /></template>);
     await fillIn(".admin-search__input-field", "title");
@@ -14,6 +15,7 @@ module("Integration | Component | AdminSearch", function (hooks) {
     assert.dom(".admin-search__result").exists({ count: 1 });
   });
 
+  // parity: search.component.keyboard-nav
   test("navigates search results with keyboard, getting back to the input when reaching the end of results", async function (assert) {
     await render(<template><AdminSearch /></template>);
 

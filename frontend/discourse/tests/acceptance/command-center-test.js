@@ -644,6 +644,7 @@ acceptance("Command Center - Enabled", function (needs) {
       );
   });
 
+  // parity: everything-on.command-center.admin-sidebar-search
   test("opens context-aware Command Center from admin sidebar search and mod+/", async function (assert) {
     await visit("/admin");
     assert

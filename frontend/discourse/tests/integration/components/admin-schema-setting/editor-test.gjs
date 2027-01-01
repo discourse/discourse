@@ -557,6 +557,35 @@ module(
         .hasText(i18n("admin.customize.schema.fields.required"));
     });
 
+    // parity: schema-editor.datetime
+    test("input fields of type datetime are kept in UTC", async function (assert) {
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "event",
+          properties: { starts_at: { type: "datetime", required: true } },
+        },
+        value: [{ starts_at: "2026-01-05T10:30:00Z" }],
+      });
+
+      await renderEditor(setting);
+      assert
+        .dom(inputFields.fields.starts_at.inputElement)
+        .hasValue(moment("2026-01-05T10:30:00Z").format("YYYY-MM-DDTHH:mm"));
+
+      await fillIn(inputFields.fields.starts_at.inputElement, "");
+      assert
+        .dom(inputFields.fields.starts_at.errorElement)
+        .hasText(i18n("admin.customize.schema.fields.required"));
+
+      await fillIn(
+        inputFields.fields.starts_at.inputElement,
+        "2026-02-06T08:15"
+      );
+      assert.deepEqual(await captureSavedValue(this.owner), [
+        { starts_at: moment("2026-02-06T08:15").utc().format() },
+      ]);
+    });
+
     test("string fields with textarea enabled", async function (assert) {
       const setting = objectsSetting({
         objects_schema: {

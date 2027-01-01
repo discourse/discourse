@@ -13,6 +13,7 @@ function createLog(timestamp, message) {
 module("Integration | Component | AdminBackupsLogs", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: backups.logs.empty
   test("renders an empty state when there are no logs", async function (assert) {
     const logs = trackedArray();
 
@@ -33,6 +34,7 @@ module("Integration | Component | AdminBackupsLogs", function (hooks) {
       .doesNotExist("no log output is rendered");
   });
 
+  // parity: backups.logs.list
   test("renders initial logs in order", async function (assert) {
     const logs = trackedArray([
       createLog("10:00:00", "Starting backup"),
@@ -49,6 +51,7 @@ module("Integration | Component | AdminBackupsLogs", function (hooks) {
       );
   });
 
+  // parity: backups.logs.append
   test("appends multiple logs reactively", async function (assert) {
     const logs = trackedArray([createLog("10:00:00", "Starting backup")]);
 
@@ -111,6 +114,7 @@ module("Integration | Component | AdminBackupsLogs", function (hooks) {
       .hasText("[11:00:00] New backup", "only the replacement log is rendered");
   });
 
+  // parity: backups.logs.spinner
   test("updates the operation spinner reactively", async function (assert) {
     const logs = trackedArray();
     const status = EmberObject.create({ isOperationRunning: false });

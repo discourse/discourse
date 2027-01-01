@@ -17,6 +17,8 @@ RSpec.describe "Data explorer query runner" do
 
     before { SiteSetting.discourse_ai_enabled = true }
 
+    # parity: plugin-data-explorer.query-runner.hides-switch-ai-queries-disabled
+    # parity: plugin-data-explorer.query-runner.switch-defaulted-ai-toggles-manual
     it "hides the switch when AI queries are disabled and toggles to manual when enabled" do
       SiteSetting.data_explorer_ai_queries_enabled = false
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
@@ -40,6 +42,7 @@ RSpec.describe "Data explorer query runner" do
       Fabricate(:query, name: "Query B", sql: "SELECT * FROM users LIMIT 1", user: admin)
     end
 
+    # parity: plugin-data-explorer.query-runner.clears-results-previously-run-query
     it "clears results from a previously run query" do
       visit("/admin/plugins/discourse-data-explorer/queries/#{query_a.id}")
       find(".query-run-split__primary").click
@@ -55,6 +58,9 @@ RSpec.describe "Data explorer query runner" do
   context "with the edit page layout" do
     fab!(:query) { Fabricate(:query, name: "Layout query", sql: "SELECT 1", user: admin) }
 
+    # parity: plugin-data-explorer.query-runner.clean-query-controls-action-bar
+    # parity: plugin-data-explorer.query-runner.renders-chart-table-toggle-export
+    # parity: plugin-data-explorer.query-runner.hides-edit-save-discard-default
     it "shows action bar controls, results export options, save prompt, and default query restrictions" do
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
 
@@ -106,6 +112,8 @@ RSpec.describe "Data explorer query runner" do
     end
     fab!(:query_group_1) { Fabricate(:query_group, query: query_1, group: group) }
 
+    # parity: plugin-data-explorer.query-runner.pre-fills-field-default-param
+    # parity: plugin-data-explorer.query-runner.edit-custom-name
     it "pre-fills the default param on the group report and allows editing the custom name" do
       query_runner.visit_group_report("group", query_1.id)
 
@@ -129,6 +137,9 @@ RSpec.describe "Data explorer query runner" do
       )
     end
 
+    # parity: plugin-data-explorer.query-runner.redirects-explorer-queries-id-new
+    # parity: plugin-data-explorer.query-runner.redirects-explorer-queries-new-url
+    # parity: plugin-data-explorer.query-runner.redirects-explorer-new-url-format
     it "redirects legacy /explorer urls to the new url format" do
       visit("/admin/plugins/explorer/queries/#{query_1.id}")
       expect(page).to have_current_path(
@@ -165,6 +176,8 @@ RSpec.describe "Data explorer query runner" do
 
     before { DiscourseDataExplorer::QueryRunner.invalidate(query.id) }
 
+    # parity: plugin-data-explorer.query-runner.caches-results-them-reload
+    # parity: plugin-data-explorer.query-runner.forces-fresh-execution-run-1
     it "caches results on reload and forces fresh execution with ?run=true" do
       query_runner.visit_admin_query(query.id)
       expect(query_runner).to have_query_name(query.name)

@@ -10,6 +10,8 @@ describe "Admin Users Page" do
 
   before { sign_in(current_user) }
 
+  # parity: groups.list
+  # parity: groups.list.filter
   it "shows list of active users and allows to filter" do
     admin_groups_page.visit
 

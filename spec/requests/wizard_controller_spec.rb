@@ -4,6 +4,7 @@ RSpec.describe WizardController do
   context "when wizard is enabled" do
     before { SiteSetting.wizard_enabled = true }
 
+    # parity: wizard.access.anonymous
     it "needs you to be logged in" do
       get "/wizard.json"
       expect(response.status).to eq(403)
@@ -14,12 +15,14 @@ RSpec.describe WizardController do
       expect(response.status).to eq(404)
     end
 
+    # parity: wizard.access.admin-only
     it "raises an error if you aren't an admin" do
       sign_in(Fabricate(:moderator))
       get "/wizard.json"
       expect(response).to be_forbidden
     end
 
+    # parity: wizard.access.disabled
     it "raises an error if the wizard is disabled" do
       SiteSetting.wizard_enabled = false
       sign_in(Fabricate(:admin))
@@ -27,6 +30,7 @@ RSpec.describe WizardController do
       expect(response).to be_forbidden
     end
 
+    # parity: wizard.access.admin
     it "renders the wizard if you are an admin" do
       sign_in(Fabricate(:admin))
       get "/wizard.json"

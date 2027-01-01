@@ -16,6 +16,12 @@ describe "Admin | Sidebar Navigation" do
     sign_in(admin)
   end
 
+  # parity: sidebar.shown-on-admin-routes
+  # parity: sidebar.back-to-forum
+  # parity: sidebar.sections.collapsible
+  # parity: sidebar.highlight.child-routes
+  # parity: sidebar.highlight.all-settings
+  # parity: sidebar.no-customize
   it "switches between forum and admin sidebars, toggles sections, and highlights active links" do
     visit("/admin/config/customize/themes")
     expect(page).to have_css(
@@ -99,6 +105,7 @@ describe "Admin | Sidebar Navigation" do
   context "with subfolder" do
     before { set_subfolder "/discuss" }
 
+    # parity: sidebar.back-to-forum.subfolder
     it "navigates back to homepage correctly" do
       visit("/discuss/admin")
 
@@ -108,6 +115,7 @@ describe "Admin | Sidebar Navigation" do
   end
 
   context "when on mobile" do
+    # parity: sidebar.mobile.header-dropdown
     it "shows the admin sidebar links in the header-dropdown when navigating to an admin route and hides them when leaving",
        mobile: true do
       visit("/latest")
@@ -127,6 +135,8 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
+  # parity: sidebar.moderator.links
+  # parity: sidebar.filter
   it "displays limited links for moderator" do
     sign_in(moderator)
     visit("/admin")

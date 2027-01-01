@@ -85,6 +85,7 @@ module("Integration | Component | DataTableViewer", function (hooks) {
     });
   });
 
+  // parity: plugin-workflows.data-tables.sort
   test("sorts by a system column, reverses the sort and clears it", async function (assert) {
     await render(<template><DataTableViewer @dataTableId={{1}} /></template>);
     await click(`tbody ${VIEWER}checkbox`);
@@ -104,6 +105,7 @@ module("Integration | Component | DataTableViewer", function (hooks) {
     assert.false(this.params.has("sort_by"));
   });
 
+  // parity: plugin-workflows.data-tables.filter
   test("combines filters and a sort for the grid and CSV, edits a filter and clears the view", async function (assert) {
     await renderViewerWithModal();
     await columnAction("second", "filter-column");
@@ -224,6 +226,7 @@ module("Integration | Component | DataTableViewer", function (hooks) {
     }
   });
 
+  // parity: plugin-workflows.data-tables.filter.value-control
   test("changes the value control by column type and matches whole UTC days", async function (assert) {
     await renderViewerWithModal();
     await columnAction("id", "filter-column");
@@ -312,6 +315,7 @@ module("Integration | Component | DataTableViewer", function (hooks) {
     assert.true(download.calledOnce);
   });
 
+  // parity: plugin-workflows.data-tables.export.link
   test("links to a full CSV export when no rows are selected", async function (assert) {
     await render(<template><DataTableViewer @dataTableId={{1}} /></template>);
 

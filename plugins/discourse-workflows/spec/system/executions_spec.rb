@@ -8,6 +8,7 @@ RSpec.describe "Discourse Workflows - Executions" do
 
   before { sign_in(admin) }
 
+  # parity: plugin-workflows.executions.lists-execution-status-links-detail
   it "lists execution status and links to the detail view and workflow" do
     execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
 
@@ -28,6 +29,7 @@ RSpec.describe "Discourse Workflows - Executions" do
     expect(page).to have_current_path("/admin/plugins/discourse-workflows/workflows/#{workflow.id}")
   end
 
+  # parity: plugin-workflows.executions.opens-execution-clicking-anywhere-row
   it "opens the execution when clicking anywhere on its row" do
     execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
 
@@ -38,6 +40,7 @@ RSpec.describe "Discourse Workflows - Executions" do
     )
   end
 
+  # parity: plugin-workflows.executions.keeps-row-checkboxes-selectable-bulk
   it "keeps row checkboxes selectable in bulk mode" do
     execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
 
@@ -47,6 +50,7 @@ RSpec.describe "Discourse Workflows - Executions" do
     expect(page).to have_current_path("/admin/plugins/discourse-workflows/executions")
   end
 
+  # parity: plugin-workflows.executions.execution-detail-view-steps
   it "shows the execution detail view with steps" do
     execution = Fabricate(:discourse_workflows_completed_execution, workflow: workflow)
     Fabricate(

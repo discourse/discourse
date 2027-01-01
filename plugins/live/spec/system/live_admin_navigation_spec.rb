@@ -8,6 +8,8 @@ RSpec.describe "Live admin navigation" do
     sign_in(admin)
   end
 
+  # parity: plugin-live.nav.tabs
+  # parity: plugin-live.settings
   it "highlights only the current configuration tab" do
     visit("/admin/plugins/live/settings")
 

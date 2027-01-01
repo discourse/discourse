@@ -21,6 +21,10 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     sign_in(current_user)
   end
 
+  # parity: dashboard.traffic.staff-review-pageview-totals-inspect
+  # parity: dashboard.traffic.staff-traffic-selected-custom-date
+  # parity: dashboard.traffic.takes-traffic-explorer-selected-period
+  # parity: dashboard.traffic.staff-bounce-rate-average-session
   it "lets staff review pageview totals, tooltips, presets, custom range, session metrics, and traffic explorer",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate(:embeddable_host)
@@ -114,6 +118,8 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     )
   end
 
+  # parity: dashboard.traffic.staff-pageviews-down-compared-previous
+  # parity: dashboard.traffic.staff-login-required-pageviews-without
   it "shows down trends and hides logged-in share when login is required",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate(:logged_in_browser_application_request, date: "2026-03-16", count: 80)
@@ -141,6 +147,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     expect(traffic).to have_no_metric("Logged-in share")
   end
 
+  # parity: dashboard.traffic.keeps-aggregate-traffic-report-available
   it "keeps the aggregate traffic report available to admins when legacy pageviews are enabled" do
     SiteSetting.use_legacy_pageviews = true
 
@@ -152,6 +159,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     )
   end
 
+  # parity: dashboard.traffic.keeps-aggregate-traffic-report-available-2
   it "keeps the aggregate traffic report available to moderators" do
     sign_in(moderator)
 
@@ -169,6 +177,10 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       Discourse.cache.clear
     end
 
+    # parity: dashboard.traffic.staff-zero-value-traffic-chart
+    # parity: dashboard.traffic.cards.pending
+    # parity: dashboard.traffic.empty-states-but-keeps-report
+    # parity: dashboard.traffic.staff-placeholder-tooltip-no-visits
     it "shows loading states while cards are pending and empty states with placeholders when no traffic exists",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       ApplicationRequest.delete_all
@@ -203,6 +215,10 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       )
     end
 
+    # parity: dashboard.traffic.ranked-top-countries-top-referrers
+    # parity: dashboard.traffic.identify-urls-started-most-browser
+    # parity: dashboard.traffic.drills-full-top-referrers-report
+    # parity: dashboard.traffic.drills-full-top-countries-report
     it "shows ranked top countries, top referrers, top entry URLs, and drills into each report",
        time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
       2.times do

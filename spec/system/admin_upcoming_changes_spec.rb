@@ -28,6 +28,11 @@ describe "Admin upcoming changes" do
     sign_in(current_user)
   end
 
+  # parity: upcoming-changes.list-upcoming-changes-metadata-plugin
+  # parity: upcoming-changes.not-show-conceptual-upcoming-changes
+  # parity: upcoming-changes.permanent-soon-notice-stable-changes
+  # parity: upcoming-changes.not-show-permanent-upcoming-changes
+  # parity: upcoming-changes.filter-name-description-plugin-status
   it "shows visible changes, hides conceptual and permanent ones, respects permanent_warning, and filters by metadata" do
     mock_upcoming_change_metadata(
       {
@@ -163,6 +168,8 @@ describe "Admin upcoming changes" do
       )
     end
 
+    # parity: upcoming-changes.warning-notice-links-dependencies-not
+    # parity: upcoming-changes.not-show-notice-dependencies-met
     it "shows a warning notice with links only when the dependencies are not met" do
       SiteSetting.enable_form_templates = false
       upcoming_changes_page.visit
@@ -188,6 +195,9 @@ describe "Admin upcoming changes" do
     end
   end
 
+  # parity: upcoming-changes.enable-disable-upcoming-change-toggle
+  # parity: upcoming-changes.keeps-configured-audience-switches-change
+  # parity: upcoming-changes.refine-default-audience-starting-affected
   it "lets an admin toggle a change, refine its audience, and retain the configured audience across toggles" do
     upcoming_changes_page.visit
     item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
@@ -275,6 +285,8 @@ describe "Admin upcoming changes" do
       SiteSetting.about_page_extra_groups = "12"
     end
 
+    # parity: upcoming-changes.save-audience-separately-retains-mandatory
+    # parity: upcoming-changes.requires-nonempty-linked-audience-before
     it "retains mandatory groups, saves linked audiences separately, and requires a nonempty audience" do
       upcoming_changes_page.visit
       item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
@@ -311,6 +323,11 @@ describe "Admin upcoming changes" do
   end
 
   describe "allow_enabled_for restrictions" do
+    # parity: upcoming-changes.affected-role-locked-audience-unscoped
+    # parity: upcoming-changes.staff-locked-audience-changes-limited
+    # parity: upcoming-changes.keeps-staff-locked-while-letting
+    # parity: upcoming-changes.asks-group-before-enabling-change
+    # parity: upcoming-changes.auto-promoted-changes-enabled-before
     it "enforces everyone, staff, staff with specific groups, specific groups, and auto-promoted defaults" do
       SiteSetting.enable_generated_llms_txt = true
       mock_upcoming_change_metadata(
@@ -468,6 +485,9 @@ describe "Admin upcoming changes" do
     end
   end
 
+  # parity: upcoming-changes.updates-filter-notification-clicked-while
+  # parity: upcoming-changes.displays-notification-dot-sidebar-clears
+  # parity: upcoming-changes.not-display-notification-dot-there
   it "shows and clears the sidebar dot for added events and updates the filter from notifications" do
     sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
     user_menu = PageObjects::Components::UserMenu.new
@@ -547,6 +567,7 @@ describe "Admin upcoming changes" do
       Group.refresh_automatic_group!(:staff)
     end
 
+    # parity: upcoming-changes.enable-change-localized-staff-group
     it "lets an admin enable the change for the localized staff group" do
       mock_upcoming_change_metadata(
         enable_upload_debug_mode: {
@@ -605,6 +626,8 @@ describe "Admin upcoming changes" do
       clear_mocked_upcoming_change_default_overrides
     end
 
+    # parity: upcoming-changes.information-about-default-override-site
+    # parity: upcoming-changes.preserves-opt-out-across-page
     it "shows override warnings and preserves a boolean opt-out across page reload" do
       settings_page.visit("suggested_topics_max_days_old")
       expect(settings_page).to have_upcoming_change_default_warning(

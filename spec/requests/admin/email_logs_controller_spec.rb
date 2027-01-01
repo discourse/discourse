@@ -15,6 +15,7 @@ RSpec.describe Admin::EmailLogsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: email.logs.sent
       it "returns the expected response" do
         get "/admin/email-logs/sent.json"
 
@@ -35,6 +36,7 @@ RSpec.describe Admin::EmailLogsController do
         expect(log["post_url"]).to eq(post.url)
       end
 
+      # parity: email.logs.filter
       it "filters by reply key" do
         email_log_2 = Fabricate(:email_log, post: post)
 
@@ -58,6 +60,7 @@ RSpec.describe Admin::EmailLogsController do
         end
       end
 
+      # parity: email.logs.filter
       it "filters by smtp_transaction_response" do
         email_log_2 = Fabricate(:email_log, smtp_transaction_response: <<~RESPONSE)
           250 Ok: queued as pYoKuQ1aUG5vdpgh-k2K11qcpF4C1ZQ5qmvmmNW25SM=@mailhog.example
@@ -77,6 +80,7 @@ RSpec.describe Admin::EmailLogsController do
         let(:email_type) { "group_smtp" }
         let(:target_email) { user.email }
 
+        # parity: email.logs.filter
         it "filters across recipient and CC addresses" do
           other_email = "foo@bar.com"
           another_email = "forty@two.com"
@@ -112,6 +116,7 @@ RSpec.describe Admin::EmailLogsController do
     end
 
     shared_examples "sent emails inaccessible" do
+      # parity: email.logs.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/email-logs/sent.json"
 
@@ -150,6 +155,7 @@ RSpec.describe Admin::EmailLogsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: email.logs.skipped
       it "returns skipped email logs" do
         get "/admin/email-logs/skipped.json"
 
@@ -162,6 +168,7 @@ RSpec.describe Admin::EmailLogsController do
       end
 
       context "when filtered by username" do
+        # parity: email.logs.filter
         it "returns the matching username response" do
           get "/admin/email-logs/skipped.json", params: { user: user.username }
 
@@ -175,6 +182,7 @@ RSpec.describe Admin::EmailLogsController do
       end
 
       context "when filtered by address" do
+        # parity: email.logs.filter
         it "returns the matching address response" do
           get "/admin/email-logs/skipped.json", params: { address: "test@example" }
           expect(response.status).to eq(200)
@@ -187,6 +195,7 @@ RSpec.describe Admin::EmailLogsController do
     end
 
     shared_examples "skipped emails inaccessible" do
+      # parity: email.logs.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/email-logs/skipped.json"
 
@@ -208,6 +217,41 @@ RSpec.describe Admin::EmailLogsController do
     end
   end
 
+  describe "#bounced and #received" do
+    # parity: email.logs.bounced
+    it "lists only bounced email logs" do
+      sign_in(admin)
+      bounced = Fabricate(:email_log, bounced: true)
+
+      get "/admin/email-logs/bounced.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.pluck("id")).to eq([bounced.id])
+    end
+
+    # parity: email.logs.received
+    it "lists received incoming emails, filterable by sender" do
+      sign_in(admin)
+      kept = Fabricate(:incoming_email, from_address: "kept@example.com")
+      Fabricate(:incoming_email, from_address: "other@example.com")
+
+      get "/admin/email-logs/received.json", params: { from: "kept@" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.pluck("id")).to eq([kept.id])
+    end
+
+    # parity: email.logs.access.admin-only
+    it "returns 404 for a moderator" do
+      sign_in(moderator)
+
+      get "/admin/email-logs/bounced.json"
+      expect(response.status).to eq(404)
+      get "/admin/email-logs/received.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#rejected" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
@@ -222,6 +266,7 @@ RSpec.describe Admin::EmailLogsController do
     end
 
     shared_examples "rejected emails inaccessible" do
+      # parity: email.logs.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/email-logs/rejected.json"
 
@@ -257,6 +302,7 @@ RSpec.describe Admin::EmailLogsController do
     end
 
     shared_examples "incoming emails inaccessible" do
+      # parity: email.logs.access.admin-only
       it "denies access with a 404 response" do
         incoming_email = Fabricate(:incoming_email, error: "")
 
@@ -304,6 +350,7 @@ RSpec.describe Admin::EmailLogsController do
         fab!(:email_log) { Fabricate(:email_log, bounced: true, bounce_key: SecureRandom.hex) }
         let(:error_message) { "Email::Receiver::BouncedEmailError" }
 
+        # parity: email.logs.bounced.details
         it "returns an incoming email sent to the reply_by_email_address" do
           SiteSetting.reply_by_email_address = "replies+%{reply_key}@example.com"
 
@@ -373,6 +420,7 @@ RSpec.describe Admin::EmailLogsController do
     end
 
     shared_examples "bounced incoming emails inaccessible" do
+      # parity: email.logs.access.admin-only
       it "denies access with a 404 response" do
         email_log = Fabricate(:email_log, bounced: true, bounce_key: SecureRandom.hex)
         error_message = "Email::Receiver::BouncedEmailError"

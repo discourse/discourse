@@ -10,6 +10,7 @@ describe "Admin Reports" do
   context "when use_legacy_pageviews is true" do
     before { SiteSetting.use_legacy_pageviews = true }
 
+    # parity: reports.show.legacy-pageviews-redirect
     it "redirects from site_traffic to consolidated_page_views" do
       visit "/admin/reports/site_traffic"
       expect(page).to have_current_path("/admin/reports/consolidated_page_views")
@@ -25,6 +26,7 @@ describe "Admin Reports" do
     end
   end
 
+  # parity: reports.list.happy-path
   it "groups reports under headings, hides legacy reports from the index, and warns on direct access" do
     visit "/admin/reports"
 
@@ -49,6 +51,7 @@ describe "Admin Reports" do
     )
   end
 
+  # parity: reports.show.category-filter
   it "lets admins pick multiple categories to filter a report" do
     category_1 = Fabricate(:category)
     category_2 = Fabricate(:category)
@@ -64,6 +67,7 @@ describe "Admin Reports" do
     expect(reports_page).to have_selected_category(category_2)
   end
 
+  # parity: reports.show.group-filter
   it "lets admins filter report groups from URLs and controls" do
     reports_page.visit_index(group: "engagement")
 

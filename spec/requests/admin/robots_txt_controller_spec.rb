@@ -9,6 +9,7 @@ RSpec.describe Admin::RobotsTxtController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: robots-txt.show.default
       it "returns default content if there are no overrides" do
         get "/admin/customize/robots.json"
         expect(response.status).to eq(200)
@@ -17,6 +18,7 @@ RSpec.describe Admin::RobotsTxtController do
         expect(json["overridden"]).to eq(false)
       end
 
+      # parity: robots-txt.show.overridden
       it "returns overridden content if there are overrides" do
         SiteSetting.overridden_robots_txt = "something"
         get "/admin/customize/robots.json"
@@ -28,6 +30,7 @@ RSpec.describe Admin::RobotsTxtController do
     end
 
     shared_examples "robot.txt inaccessible" do
+      # parity: robots-txt.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/customize/robots.json"
 
@@ -53,6 +56,7 @@ RSpec.describe Admin::RobotsTxtController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: robots-txt.update.json
       it "overrides the site's default robots.txt" do
         put "/admin/customize/robots.json", params: { robots_txt: "new_content" }
         expect(response.status).to eq(200)
@@ -65,6 +69,7 @@ RSpec.describe Admin::RobotsTxtController do
         expect(response.body).to include("new_content")
       end
 
+      # parity: robots-txt.update.log
       it "logs the change to staff action logs" do
         SiteSetting.overridden_robots_txt = "old_content"
 
@@ -114,6 +119,7 @@ RSpec.describe Admin::RobotsTxtController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: robots-txt.reset.json
       it "resets robots.txt file to the default version" do
         SiteSetting.overridden_robots_txt = "overridden_content"
         SiteSetting.allowed_crawler_user_agents = "test-user-agent-154"

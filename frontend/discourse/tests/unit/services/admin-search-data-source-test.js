@@ -9,6 +9,7 @@ import {
 } from "discourse/admin/services/admin-search-data-source";
 import getURL from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
+import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
@@ -275,6 +276,29 @@ module("Unit | Service | AdminSearchDataSource", function (hooks) {
     let results = this.subject.search("mcp");
     assert.strictEqual(results.length, 1);
     assert.strictEqual(results[0].label, "Plugins > Tools");
+  });
+
+  // parity: search.page-keywords
+  test("search - finds pages by each of their nav map keywords", async function (assert) {
+    await this.subject.buildMap();
+    const keys = ADMIN_NAV_MAP.flatMap(function collect(item) {
+      return [item.keywords, ...(item.links ?? []).flatMap(collect)];
+    }).filter(Boolean);
+
+    assert.true(keys.length > 0, "the nav map has keywords");
+    for (const key of keys) {
+      const words = i18n(key).toLowerCase().split("|");
+      const page = this.subject.pageDataSourceItems.find((item) =>
+        item.keywords.startsWith(words.join(" "))
+      );
+      assert.notStrictEqual(page, undefined, `a page carries ${key}`);
+      for (const word of words) {
+        assert.true(
+          this.subject.search(word).some((result) => result.url === page?.url),
+          `"${word}" finds ${page?.url}`
+        );
+      }
+    }
   });
 
   test("search - matches whole words in non-Latin scripts", function (assert) {

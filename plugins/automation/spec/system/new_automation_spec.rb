@@ -11,6 +11,7 @@ describe "DiscourseAutomation | New automation" do
   let(:new_automation_page) { PageObjects::Pages::NewAutomation.new }
 
   context "when a script is clicked" do
+    # parity: plugin-automation.new-automation.navigates-automation-edit-route
     it "navigates to automation edit route" do
       new_automation_page.visit
 

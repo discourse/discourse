@@ -9,6 +9,7 @@ describe "Admin Customize Themes default grid" do
 
   before { sign_in(admin) }
 
+  # parity: themes.list.install-cta
   it "shows an install themes CTA when only the default themes are installed" do
     config_area.visit
 

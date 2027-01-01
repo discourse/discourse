@@ -15,6 +15,7 @@ RSpec.describe DiscourseWorkflows::TemplatesController do
 
     before { sign_in(user) }
 
+    # parity: plugin-workflows.templates.access.non-staff
     it "returns 404" do
       get "/admin/plugins/discourse-workflows/templates.json"
       expect(response).to have_http_status(:not_found)
@@ -22,6 +23,7 @@ RSpec.describe DiscourseWorkflows::TemplatesController do
   end
 
   describe "GET /admin/plugins/discourse-workflows/templates" do
+    # parity: plugin-workflows.templates.list.json
     it "returns the templates" do
       get "/admin/plugins/discourse-workflows/templates.json"
 
@@ -31,6 +33,7 @@ RSpec.describe DiscourseWorkflows::TemplatesController do
   end
 
   describe "GET /admin/plugins/discourse-workflows/templates/:id" do
+    # parity: plugin-workflows.templates.show.json
     it "returns the template" do
       get "/admin/plugins/discourse-workflows/templates/auto-tag-topics.json"
 

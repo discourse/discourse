@@ -9,6 +9,7 @@ RSpec.describe Admin::EmbeddingController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: embedding.show.json
       it "returns embedding" do
         get "/admin/customize/embedding.json"
 
@@ -18,6 +19,7 @@ RSpec.describe Admin::EmbeddingController do
     end
 
     shared_examples "embedding accessible" do
+      # parity: embedding.show.non-admin
       it "returns embedding" do
         get "/admin/customize/embedding.json"
 
@@ -58,6 +60,7 @@ RSpec.describe Admin::EmbeddingController do
         expect(response.parsed_body["embedding"]["embed_post_limit"]).to eq(200)
       end
 
+      # parity: embedding.crawlers.json
       it "updates crawlers settings" do
         put "/admin/customize/embedding.json",
             params: {
@@ -75,6 +78,7 @@ RSpec.describe Admin::EmbeddingController do
     end
 
     shared_examples "embedding updates not allowed" do
+      # parity: embedding.access.admin-only
       it "prevents updates with a 404 response" do
         put "/admin/customize/embedding.json",
             params: {

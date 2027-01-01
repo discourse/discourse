@@ -9,6 +9,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    // parity: plugin-patreon.user-details
     test("shows the decline date and looks up the email", async function (assert) {
       pretender.get("/u/patron/patreon_email.json", () =>
         response({ email: "patron@example.com" })

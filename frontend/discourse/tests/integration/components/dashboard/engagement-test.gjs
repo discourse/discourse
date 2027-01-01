@@ -38,6 +38,7 @@ module("Integration | Component | Dashboard | Engagement", function (hooks) {
     ],
   };
 
+  // parity: dashboard.engagement.filters.retry
   test("rate-limited filtered reports can be retried independently", async function (assert) {
     const startDate = tracked(start);
     const filtered = tracked({
@@ -91,6 +92,7 @@ module("Integration | Component | Dashboard | Engagement", function (hooks) {
     );
   });
 
+  // parity: dashboard.engagement.filters.kept
   test("keeps all categories selected when refreshed data has saved filters", async function (assert) {
     const startDate = tracked(start);
     const data = tracked({

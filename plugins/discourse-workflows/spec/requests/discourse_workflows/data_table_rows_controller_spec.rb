@@ -57,6 +57,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
       expect(json["count"]).to eq(1)
     end
 
+    # parity: plugin-workflows.data-tables.rows.filter.json
     it "filters rows" do
       get "/admin/plugins/discourse-workflows/data-tables/#{data_table.id}/rows.json",
           params: {
@@ -98,6 +99,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
 
     include_examples "requires admin", :get, -> { csv_path }
 
+    # parity: plugin-workflows.data-tables.export.access
     it "returns 403 when admin cannot manage workflows" do
       allow_any_instance_of(Guardian).to receive(:can_manage_workflows?).and_return(false)
 
@@ -112,6 +114,7 @@ RSpec.describe DiscourseWorkflows::DataTableRowsController do
       expect(response).to have_http_status(:not_found)
     end
 
+    # parity: plugin-workflows.data-tables.export.csv
     it "downloads the full table as UTF-8 CSV with system fields and table column order" do
       facade = data_table_facade(data_table)
       facade.add_column!("active", "boolean")

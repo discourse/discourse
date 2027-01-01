@@ -61,6 +61,7 @@ RSpec.describe Live::AdminRecordingsController do
       expect(Time.iso8601(response.parsed_body["last_webhook_at"]).to_i).to eq(Time.current.to_i)
     end
 
+    # parity: plugin-live.recordings.paginate
     it "paginates past the page size" do
       stub_const(Live::AdminRecordingsController, "PAGE_SIZE", 1) do
         sign_in(admin)

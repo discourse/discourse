@@ -9,6 +9,7 @@ describe "Admin Fonts Page" do
   before { sign_in(admin) }
 
   describe "fonts" do
+    # parity: fonts.change-fonts
     it "allows an admin to change the site's base font and heading font" do
       fonts_page.visit
       fonts_page.form.select_font("base", "helvetica")
@@ -29,6 +30,7 @@ describe "Admin Fonts Page" do
       expect(fonts_page.form.active_font("heading")).to eq("JetBrains Mono")
     end
 
+    # parity: fonts.text-size.new-users
     it "allows an admin to change default text size and does not update existing users preferences" do
       Jobs.run_immediately!
       fonts_page.visit
@@ -50,6 +52,7 @@ describe "Admin Fonts Page" do
       expect(page).to have_css("html.text-size-normal")
     end
 
+    # parity: fonts.text-size.backfill
     it "allows an admin to change default text size and updates existing users preferences" do
       Jobs.run_immediately!
       fonts_page.visit

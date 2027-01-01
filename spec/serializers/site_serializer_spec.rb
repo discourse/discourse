@@ -758,6 +758,31 @@ RSpec.describe SiteSerializer do
     end
   end
 
+  describe "#valid_flag_applies_to_types" do
+    fab!(:admin)
+
+    def applies_to_types(user)
+      guardian = Guardian.new(user)
+      described_class.new(Site.new(guardian), scope: guardian, root: false).as_json[
+        :valid_flag_applies_to_types
+      ]
+    end
+
+    # parity: flags.form.applies-to.user-profile
+    it "offers User profile only while flaggable_user_profiles is on" do
+      SiteSetting.flaggable_user_profiles = false
+      expect(applies_to_types(admin)).not_to include("UserProfile")
+
+      SiteSetting.flaggable_user_profiles = true
+      expect(applies_to_types(admin)).to include("UserProfile", "Post", "Topic")
+    end
+
+    # parity: flags.form.applies-to.admin-only
+    it "is admin-only" do
+      expect(applies_to_types(Fabricate(:moderator))).to be_nil
+    end
+  end
+
   describe "#whispers_allowed_groups_names" do
     fab!(:admin)
     fab!(:allowed_user, :user)

@@ -28,6 +28,7 @@ const entryUrlCard = '[data-card-id="top_entry_urls"]';
 module("Integration | Component | Dashboard | Traffic", function (hooks) {
   setupRenderingTest(hooks, { stubRouter: true });
 
+  // parity: dashboard.traffic.cards.refresh
   test("keeps the last ranking visible until the latest date range resolves", async function (assert) {
     const date = tracked(startDate);
     const requestedDates = [];
@@ -82,6 +83,7 @@ module("Integration | Component | Dashboard | Traffic", function (hooks) {
     assert.dom(entryUrlCard + " .spinner").doesNotExist("the ranking is ready");
   });
 
+  // parity: dashboard.traffic.cards.retry
   test("shows successful cards alongside a retryable report error", async function (assert) {
     let attempts = 0;
     pretender.get(cardsPath, () => {

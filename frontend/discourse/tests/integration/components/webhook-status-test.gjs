@@ -15,6 +15,7 @@ module("Integration | Component | WebhookStatus", function (hooks) {
     { id: 4, name: "disabled" },
   ];
 
+  // parity: webhooks.list.status
   test("deliveryStatus", async function (assert) {
     const webhook = new CoreFabricators(getOwner(this)).webhook();
     await render(
@@ -35,6 +36,7 @@ module("Integration | Component | WebhookStatus", function (hooks) {
     assert.dom().hasText("Failed");
   });
 
+  // parity: webhooks.list.status
   test("statusLabelClass", async function (assert) {
     const webhook = new CoreFabricators(getOwner(this)).webhook();
     await render(

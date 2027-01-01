@@ -65,6 +65,11 @@ describe "Admin Customize Themes Config Area Page" do
       )
     end
 
+    # parity: themes.components.toggle
+    # parity: themes.components.edit-link
+    # parity: themes.components.metadata
+    # parity: themes.components.actions
+    # parity: themes.components.delete
     it "displays metadata and actions, toggles enabled state, opens edit, and deletes a component" do
       disabled_component.update!(parent_themes: [parent_theme])
       remote_component.update!(parent_themes: [parent_theme, parent_theme_2])
@@ -177,6 +182,7 @@ describe "Admin Customize Themes Config Area Page" do
       expect(page).to have_current_path("/admin/customize/themes/#{enabled_component.id}")
     end
 
+    # parity: themes.components.filter
     it "lets the admin filter by name and status, and recover from an empty search" do
       config_area.visit
 
@@ -236,6 +242,8 @@ describe "Admin Customize Themes Config Area Page" do
 
       around(:each) { |group| MockGitImporter.with_mock { group.run } }
 
+      # parity: themes.components.check-updates
+      # parity: themes.components.update
       it "reports up to date when no update exists, then detects and applies a new update" do
         config_area.visit
         config_area.component(remote_component.id).more_actions_menu.expand
@@ -276,6 +284,7 @@ describe "Admin Customize Themes Config Area Page" do
       end
     end
 
+    # parity: themes.components.load-more
     it "loads more components when scrolling to the bottom" do
       stub_const(Admin::Config::CustomizeController, "PAGE_SIZE", 3) do
         resize_window(height: 400) do
@@ -296,6 +305,8 @@ describe "Admin Customize Themes Config Area Page" do
     end
   end
 
+  # parity: themes.components.empty
+  # parity: themes.components.create
   it "hides filters when empty, lets an admin create a component, and warns before leaving it unassigned" do
     config_area.visit
 

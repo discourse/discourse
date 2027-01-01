@@ -8,6 +8,12 @@ describe "Admin User Fields" do
   let(:user_fields_page) { PageObjects::Pages::AdminUserFields.new }
   let(:page_header) { PageObjects::Components::DPageHeader.new }
 
+  # parity: user-fields.happy-path
+  # parity: user-fields.validation
+  # parity: user-fields.required.editable-after-signup
+  # parity: user-fields.signup
+  # parity: user-fields.required.retroactive-confirm
+  # parity: user-fields.required.no-confirm-when-all
   it "validates, toggles requirements, confirms retroactive changes, saves, and edits user fields" do
     user_fields_page.visit
     expect(page_header).to be_visible
@@ -75,6 +81,7 @@ describe "Admin User Fields" do
 
     before { SiteSetting.enable_new_reordering_controls = true }
 
+    # parity: user-fields.mobile.row-controls
     it "keeps each row's controls anchored to its own row on mobile", mobile: true do
       user_fields_page.visit
 
@@ -89,6 +96,7 @@ describe "Admin User Fields" do
       expect(escaped).to eq(0)
     end
 
+    # parity: user-fields.reorder.handle
     it "sizes the drag handle column to the handle" do
       user_fields_page.visit
 

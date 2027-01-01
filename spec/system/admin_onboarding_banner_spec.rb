@@ -32,6 +32,10 @@ describe "Admin Onboarding Banner" do
   describe "banner visibility" do
     fab!(:regular_user, :user)
 
+    # parity: onboarding-banner.show
+    # parity: onboarding-banner.checklist-only
+    # parity: onboarding-banner.access.admin-only
+    # parity: onboarding-banner.setting-disabled
     it "shows only the checklist to admins, hides for non-admins or when disabled, and can be dismissed early" do
       SiteSetting.mcp_server_enabled = true
       McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
@@ -72,6 +76,7 @@ describe "Admin Onboarding Banner" do
       )
     end
 
+    # parity: onboarding-banner.create-category
     it "stays open on category edits and abandoned creations, completing only after saving a new category" do
       category_page.visit_general(general_category)
       category_form.field("name").fill_in("General chat")
@@ -101,6 +106,7 @@ describe "Admin Onboarding Banner" do
   end
 
   describe "invite step" do
+    # parity: onboarding-banner.invite
     it "completes the invite step for an invite created from the invites page" do
       Fabricate(:invite, invited_by: admin, email: "existing@example.com") # avoid the empty state
 
@@ -124,6 +130,7 @@ describe "Admin Onboarding Banner" do
       )
     end
 
+    # parity: onboarding-banner.select-theme
     it "keeps a custom default theme until another is chosen and docks to the bottom on a narrow viewport" do
       admin.update!(uploaded_avatar: Fabricate(:image_upload, width: 100, height: 100))
       custom_theme = Fabricate(:theme)
@@ -157,6 +164,7 @@ describe "Admin Onboarding Banner" do
       expect(design_wizard_panel).to have_selected_theme(Theme.horizon_theme)
     end
 
+    # parity: onboarding-banner.select-theme
     it "leaves canceled theme and invite steps incomplete and completes the invite step on save" do
       visit("/")
       expect(banner.step_not_completed?("select_theme")).to eq(true)
@@ -195,6 +203,7 @@ describe "Admin Onboarding Banner" do
       expect(banner.step_completed?("invite_collaborators")).to eq(true)
     end
 
+    # parity: onboarding-banner.select-theme.palettes
     it "saves light-only, dark-only, custom dark-only, and paired light/dark palettes" do
       dark_only_palette
       visit("/")
@@ -268,6 +277,7 @@ describe "Admin Onboarding Banner" do
       expect(Theme.find_default.dark_color_scheme_id).to eq(dark_only_palette.id)
     end
 
+    # parity: onboarding-banner.select-theme.palettes
     it "keeps palettes members can switch between" do
       horizon = Theme.horizon_theme
       horizon.set_default!
@@ -283,6 +293,7 @@ describe "Admin Onboarding Banner" do
       expect(ColorScheme.where(theme_id: horizon.id).pluck(:user_selectable)).to all(eq(true))
     end
 
+    # parity: onboarding-banner.select-theme
     it "previews and applies the design choices and marks step complete" do
       SiteSetting.desktop_category_page_style = "categories_and_latest_topics"
       visit("/")
@@ -339,6 +350,7 @@ describe "Admin Onboarding Banner" do
       )
     end
 
+    # parity: onboarding-banner.external-completion
     it "ticks a step completed live and finishes onboarding when the last step completes live" do
       log_steps("select_theme")
       visit("/")
@@ -362,6 +374,7 @@ describe "Admin Onboarding Banner" do
       end
     end
 
+    # parity: onboarding-banner.external-completion
     it "finishes onboarding on the next visit when every step was done elsewhere" do
       log_steps("select_theme", "create_category", "invite_collaborators")
 
@@ -373,6 +386,7 @@ describe "Admin Onboarding Banner" do
   end
 
   describe "completing all steps" do
+    # parity: onboarding-banner.complete
     it "disables onboarding when select theme is completed last" do
       visit("/")
 

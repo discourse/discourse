@@ -17,6 +17,7 @@ RSpec.describe "Publish and discard a workflow" do
 
     before { workflow.snapshot!(user: admin) }
 
+    # parity: plugin-workflows.editor.publish-pending-changes
     it "lets an admin publish pending changes" do
       variables_page.visit_index(workflow.id)
       expect(variables_page).to have_publish_notice
@@ -28,6 +29,7 @@ RSpec.describe "Publish and discard a workflow" do
       expect(variables_page).to have_no_publish_notice
     end
 
+    # parity: plugin-workflows.editor.discard-pending-changes
     it "lets an admin discard pending changes" do
       variables_page.visit_index(workflow.id)
       expect(variables_page).to have_publish_notice
@@ -48,6 +50,7 @@ RSpec.describe "Publish and discard a workflow" do
       Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
     end
 
+    # parity: plugin-workflows.editor.publish-pending-canvas-changes
     it "lets an admin publish pending canvas changes" do
       graph =
         build_workflow_graph do |g|
@@ -68,6 +71,7 @@ RSpec.describe "Publish and discard a workflow" do
       expect(editor_page).to have_node_count(2)
     end
 
+    # parity: plugin-workflows.editor.discard-pending-canvas-changes-restores
     it "lets an admin discard pending canvas changes and restores the published graph" do
       graph =
         build_workflow_graph do |g|

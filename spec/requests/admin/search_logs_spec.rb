@@ -11,6 +11,7 @@ RSpec.describe Admin::SearchLogsController do
 
   describe "#index" do
     shared_examples "search logs accessible" do
+      # parity: logs.search-logs.access.staff
       it "returns search logs" do
         get "/admin/logs/search_logs.json"
 
@@ -38,6 +39,7 @@ RSpec.describe Admin::SearchLogsController do
         expect(row["searches"]).to eq(3)
       end
 
+      # parity: logs.search-logs.type-filter
       it "returns only non-staff users' searches with the non_staff_only search type" do
         Fabricate(:search_log, term: "member-search", user: user)
         Fabricate(:search_log, term: "admin-search", user: admin)
@@ -82,6 +84,7 @@ RSpec.describe Admin::SearchLogsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: logs.search-logs.access.non-staff
       it "denies access with a 404 response" do
         get "/admin/logs/search_logs.json"
 

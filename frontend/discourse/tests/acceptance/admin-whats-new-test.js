@@ -1,4 +1,4 @@
-import { visit } from "@ember/test-helpers";
+import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -16,6 +16,7 @@ acceptance("Admin - What's New", function (needs) {
     });
   });
 
+  // parity: whats-new.feed-error-loading-fails
   test("it shows a feed error when loading fails", async function (assert) {
     await visit("/admin/whats-new");
 
@@ -27,10 +28,14 @@ acceptance("Admin - What's New", function (needs) {
 });
 
 acceptance("Admin - What's New - anchors and scroll", function (needs) {
+  let requests;
+
   needs.user();
+  needs.hooks.beforeEach(() => (requests = []));
 
   needs.pretender((server, helper) => {
-    server.get("/admin/whats-new.json", () => {
+    server.get("/admin/whats-new.json", (request) => {
+      requests.push(request.queryParams.force_refresh);
       return helper.response({
         new_features: [
           {
@@ -52,6 +57,7 @@ acceptance("Admin - What's New - anchors and scroll", function (needs) {
     });
   });
 
+  // parity: whats-new.each-item-has-id-anchor
   test("each item has an id anchor", async function (assert) {
     await visit("/admin/whats-new");
 
@@ -63,6 +69,7 @@ acceptance("Admin - What's New - anchors and scroll", function (needs) {
       .exists("upcoming change items are anchored by their setting name");
   });
 
+  // parity: whats-new.scrolls-targeted-upcoming-change
   test("scrolls to the targeted upcoming change", async function (assert) {
     const scrollIntoView = sinon.stub(HTMLElement.prototype, "scrollIntoView");
 
@@ -76,5 +83,15 @@ acceptance("Admin - What's New - anchors and scroll", function (needs) {
         ),
       "scrolls the targeted change into view"
     );
+  });
+
+  // parity: whats-new.check-for-updates
+  test("checking for updates skips the cached list", async function (assert) {
+    await visit("/admin/whats-new");
+    assert.strictEqual(requests.at(-1), "false");
+
+    await click(".d-page-header__actions .btn-primary");
+    assert.strictEqual(requests.at(-1), "true");
+    assert.dom("#new-color-palettes").exists();
   });
 });

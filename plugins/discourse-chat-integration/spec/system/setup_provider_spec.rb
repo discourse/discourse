@@ -24,6 +24,7 @@ RSpec.describe "Chat integration setup provider" do
   end
 
   describe "quick setup when no providers are enabled" do
+    # parity: plugin-chat-integration.setup-provider.sets-up-discord
     it "sets up Discord" do
       visit "/admin/plugins/discourse-chat-integration/providers"
       setup_page.setup_popular_provider("discord")
@@ -47,6 +48,7 @@ RSpec.describe "Chat integration setup provider" do
   describe "adding more providers when at least one provider is enabled" do
     before { SiteSetting.chat_integration_teams_enabled = true }
 
+    # parity: plugin-chat-integration.setup-provider.sets-up-discord-2
     it "sets up Discord" do
       setup_provider_from_menu("discord")
 
@@ -66,6 +68,7 @@ RSpec.describe "Chat integration setup provider" do
     end
 
     describe "providers which use the setup modal to fill additional fields" do
+      # parity: plugin-chat-integration.setup-provider.sets-up-slack-modal-token
       it "sets up Slack from the modal when the token is valid" do
         stub_request(:post, "https://slack.com/api/auth.test").to_return(
           body: { ok: true }.to_json,
@@ -89,6 +92,7 @@ RSpec.describe "Chat integration setup provider" do
         expect(SiteSetting.chat_integration_slack_enabled).to eq(true)
       end
 
+      # parity: plugin-chat-integration.setup-provider.field-error-webhook-field-url
       it "shows a field error on the webhook field when the URL is invalid" do
         setup_provider_from_menu("slack")
         expect(modal).to be_open
@@ -101,6 +105,7 @@ RSpec.describe "Chat integration setup provider" do
         )
       end
 
+      # parity: plugin-chat-integration.setup-provider.field-error-slack-modal-token
       it "shows a field error in the Slack modal when the token is rejected" do
         stub_request(:post, "https://slack.com/api/auth.test").to_return(
           body: { ok: false, error: "invalid_auth" }.to_json,
@@ -118,6 +123,7 @@ RSpec.describe "Chat integration setup provider" do
         expect(setup_page.has_field_error?("chat_integration_slack_access_token")).to eq(true)
       end
 
+      # parity: plugin-chat-integration.setup-provider.sets-up-telegram-modal-setwebhook
       it "sets up Telegram from the modal when setWebhook succeeds" do
         stub_request(:post, %r{https://api\.telegram\.org/botsystok/setWebhook}).to_return(
           body: { ok: true }.to_json,
@@ -141,6 +147,7 @@ RSpec.describe "Chat integration setup provider" do
         expect(SiteSetting.chat_integration_telegram_enabled).to eq(true)
       end
 
+      # parity: plugin-chat-integration.setup-provider.field-error-telegram-modal-setwebhook
       it "shows a field error in the Telegram modal when setWebhook fails" do
         stub_request(:post, %r{https://api\.telegram\.org/botbadsys/setWebhook}).to_return(
           body: { ok: false }.to_json,

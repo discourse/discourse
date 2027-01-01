@@ -9,6 +9,7 @@ describe "Admin Dashboard Configure menu" do
   context "as an admin" do
     before { sign_in(admin) }
 
+    # parity: dashboard.configure.applies-toggles-immediately-persists-across
     it "applies toggles immediately, persists across reload, and shows an empty state when everything is hidden" do
       dashboard.visit
       expect(dashboard).to have_configure_button
@@ -44,6 +45,7 @@ describe "Admin Dashboard Configure menu" do
       expect(dashboard).to have_empty_state
     end
 
+    # parity: dashboard.configure.keeps-section-s-position-toggled
     it "keeps a section's position when it is toggled off and back on" do
       dashboard.visit
       expect(dashboard.section_ids_in_order).to eq(
@@ -67,6 +69,7 @@ describe "Admin Dashboard Configure menu" do
     context "when enable_new_reordering_controls is enabled" do
       before { SiteSetting.enable_new_reordering_controls = true }
 
+      # parity: dashboard.configure.drag-handle-reorder-sections-move
       it "shows the drag handle and lets the admin reorder sections via the move menu on mobile",
          mobile: true do
         dashboard.visit
@@ -82,6 +85,7 @@ describe "Admin Dashboard Configure menu" do
         expect(dashboard.section_ids_in_order.first(2)).to eq(%w[reports highlights])
       end
 
+      # parity: dashboard.configure.reorders-sections-real-browser-drag
       it "reorders sections with a real browser drag" do
         dashboard.visit
         dashboard.open_configure_menu
@@ -102,11 +106,13 @@ describe "Admin Dashboard Configure menu" do
   context "as a moderator" do
     before { sign_in(moderator) }
 
+    # parity: dashboard.configure.not-show-configure-trigger
     it "does not show the Configure trigger" do
       dashboard.visit
       expect(dashboard).to have_no_configure_button
     end
 
+    # parity: dashboard.configure.sees-same-configured-layout-set
     it "sees the same configured layout an admin set up" do
       AdminDashboardSectionConfiguration.update(
         [

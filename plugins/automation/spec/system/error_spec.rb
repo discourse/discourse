@@ -12,6 +12,7 @@ describe "DiscourseAutomation | error" do
   end
 
   context "when saving the form with an error" do
+    # parity: plugin-automation.error.error-correctly
     it "shows the error correctly" do
       new_automation_page.visit
       find(".admin-section-landing__header-filter").set("create a post")

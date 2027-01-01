@@ -63,6 +63,7 @@ RSpec.describe Admin::BackupsController do
       end
 
       context "with json format" do
+        # parity: backups.list.json
         it "returns a list of all the backups" do
           create_backup_files(backup_filename, backup_filename2)
 
@@ -77,6 +78,7 @@ RSpec.describe Admin::BackupsController do
     end
 
     shared_examples "backups inaccessible" do
+      # parity: backups.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/backups.html"
 
@@ -142,6 +144,7 @@ RSpec.describe Admin::BackupsController do
         BackupRestore.stubs(:backup!)
       end
 
+      # parity: backups.create
       it "starts a backup" do
         BackupRestore.expects(:backup!).with(
           admin.id,
@@ -168,6 +171,7 @@ RSpec.describe Admin::BackupsController do
 
         after { RateLimiter.disable }
 
+        # parity: backups.create.rate-limited
         it "is rate limited" do
           post "/admin/backups.json", params: { with_uploads: false, client_id: "foo" }
           post "/admin/backups.json", params: { with_uploads: false, client_id: "foo" }
@@ -377,6 +381,7 @@ RSpec.describe Admin::BackupsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: backups.restore
       it "starts a restore" do
         BackupRestore.expects(:restore!).with(
           admin.id,
@@ -434,6 +439,7 @@ RSpec.describe Admin::BackupsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: backups.read-only.enable
       it "enables readonly mode" do
         expect(Discourse.readonly_mode?).to eq(false)
 
@@ -448,6 +454,7 @@ RSpec.describe Admin::BackupsController do
         expect(response.status).to eq(200)
       end
 
+      # parity: backups.read-only.disable
       it "disables readonly mode" do
         Discourse.enable_readonly_mode(Discourse::USER_READONLY_MODE_KEY)
         expect(Discourse.readonly_mode?).to eq(true)
@@ -537,6 +544,7 @@ RSpec.describe Admin::BackupsController do
       end
 
       describe "when filename is valid" do
+        # parity: backups.upload
         it "uploads the file" do
           freeze_time
           described_class.any_instance.expects(:has_enough_space_on_disk?).returns(true)
@@ -886,6 +894,7 @@ RSpec.describe Admin::BackupsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: backups.rollback
       it "rolls back the restore" do
         BackupRestore.expects(:rollback!)
 
@@ -936,6 +945,7 @@ RSpec.describe Admin::BackupsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: backups.cancel
       it "cancels the backup" do
         BackupRestore.expects(:cancel!)
 

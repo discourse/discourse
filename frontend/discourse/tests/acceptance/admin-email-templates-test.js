@@ -1,6 +1,15 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import {
+  blur,
+  click,
+  currentURL,
+  fillIn,
+  find,
+  focus,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Email Templates - URL filters", function (needs) {
   needs.user();
@@ -17,9 +26,14 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
           title: "Admin login",
           subject: "Subject",
           body: "Body",
-          interpolation_keys: [],
-          can_revert: false,
+          interpolation_keys: ["site_name"],
+          can_revert: true,
         },
+      })
+    );
+    server.delete("/admin/email/templates/user_notifications.admin_login", () =>
+      helper.response({
+        email_template: { subject: "Default subject", body: "Default body" },
       })
     );
     server.get("/admin/email/templates", () =>
@@ -28,6 +42,9 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
           {
             id: "user_notifications.admin_login",
             title: "Admin Login",
+            subject: "Subject",
+            body: "Body",
+            interpolation_keys: ["site_name"],
             can_revert: true,
           },
           {
@@ -45,6 +62,32 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
     );
   });
 
+  // parity: email.templates.revert.confirm
+  test("reverts to the default after a confirmation", async function (assert) {
+    await visit("/admin/email/templates/user_notifications.admin_login");
+    await click(".email-template .save-button .btn:last-child");
+    assert
+      .dom(".dialog-header")
+      .includesText(i18n("admin.customize.email_templates.revert_confirm"));
+
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".email-template__subject").hasValue("Default subject");
+  });
+
+  // parity: email.templates.insert-key
+  test("a key is inserted where the cursor was", async function (assert) {
+    await visit("/admin/email/templates/user_notifications.admin_login");
+    const subject = find(".email-template__subject");
+    await focus(subject);
+    subject.setSelectionRange(0, 0);
+    await blur(subject);
+    await click("button.interpolation-keys__pill");
+
+    assert.dom(subject).hasValue("%{site_name}Subject");
+    assert.dom("button.interpolation-keys__pill").hasClass("is-used");
+  });
+
+  // parity: email.templates.preview
   test("opens the saved template preview in a new tab", async function (assert) {
     await visit("/admin/email/templates/user_notifications.admin_login");
     assert
@@ -57,6 +100,15 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
       .hasAttribute("target", "_blank", "keeps the template editor open");
   });
 
+  // parity: email.templates.edit.back
+  test("the template editor links back to the list", async function (assert) {
+    await visit("/admin/email/templates/user_notifications.admin_login");
+    await click(".back-to-email-templates a");
+
+    assert.strictEqual(currentURL(), "/admin/email/templates");
+  });
+
+  // parity: email.templates.filter-in-url
   test("seeds and updates the URL filters", async function (assert) {
     await visit("/admin/email/templates?filter=login&overridden=true");
 
@@ -75,6 +127,7 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
     assert.dom("tr.email-templates-list__row").exists({ count: 1 });
   });
 
+  // parity: email.templates.filter-in-url
   test("does not retain overridden state across visits", async function (assert) {
     await visit("/admin/email/templates?overridden=true");
     assert.dom("#toggle-overridden").isChecked();

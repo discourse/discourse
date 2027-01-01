@@ -14,11 +14,13 @@ describe "Admin Welcome Banner Config" do
   after { I18n.reload! }
 
   describe "locale selector" do
+    # parity: welcome-banner.locale
     it "displays a locale selector" do
       config_page.visit
       expect(config_page).to have_locale_selector
     end
 
+    # parity: welcome-banner.locale
     it "switches between locales and loads appropriate translations" do
       TranslationOverride.upsert!(
         "fr",
@@ -38,6 +40,7 @@ describe "Admin Welcome Banner Config" do
       expect(config_page.search_placeholder_value).to eq("Rechercher")
     end
 
+    # parity: welcome-banner.texts
     it "saves translations to the selected locale" do
       config_page.visit
 
@@ -59,6 +62,7 @@ describe "Admin Welcome Banner Config" do
       expect(config_page.header_new_members_value).to eq("Welcome, %{preferred_display_name}!")
     end
 
+    # parity: welcome-banner.locale
     it "does not overwrite existing translation overrides when switching locales without changes" do
       TranslationOverride.upsert!(
         "fr",

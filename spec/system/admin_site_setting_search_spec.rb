@@ -10,6 +10,7 @@ describe "Admin Site Setting Search" do
     sign_in(admin)
   end
 
+  # parity: all-settings.search.clears-search-toggles-overridden-only
   it "clears the search and toggles the overridden-only filter" do
     settings_page.visit
     settings_page.type_in_search("min personal message post length")
@@ -25,6 +26,7 @@ describe "Admin Site Setting Search" do
   end
 
   describe "when searching for keywords" do
+    # parity: all-settings.search.finds-replacement-deprecated-setting-without
     it "finds the replacement for a deprecated setting with or without underscores" do
       stub_deprecated_settings!(override: false) do
         settings_page.visit
@@ -41,6 +43,7 @@ describe "Admin Site Setting Search" do
       end
     end
 
+    # parity: all-settings.search.finds-associated-site-setting-many
     it "finds the associated site setting when many keywords" do
       settings_page.visit
       settings_page.type_in_search("deactivated")

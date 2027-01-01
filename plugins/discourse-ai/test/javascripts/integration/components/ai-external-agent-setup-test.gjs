@@ -278,4 +278,25 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
         "selects the agent by its exact name"
       );
   });
+
+  // parity: plugin-ai.pbc.settings-jumps
+  test("links access to the allowed groups site setting", async function (assert) {
+    const agent = agentWithSetup({});
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+        />
+      </template>
+    );
+
+    assert
+      .dom("a[href*='filter=ai_bot_allowed_groups']")
+      .hasAttribute(
+        "href",
+        "/admin/site_settings/category/all_results?filter=ai_bot_allowed_groups"
+      );
+  });
 });

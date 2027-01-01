@@ -8,6 +8,7 @@ describe DiscourseAi::Configuration::DiscoverEnabledValidator do
     SiteSetting.refresh!
   end
 
+  # parity: plugin-ai.discover.no-new-enable
   it "rejects enabling Discover when it is currently disabled" do
     expect { SiteSetting.ai_discover_enabled = true }.to raise_error(
       Discourse::InvalidParameters,

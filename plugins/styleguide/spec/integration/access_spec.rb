@@ -9,6 +9,7 @@ RSpec.describe "SiteSetting.styleguide_allowed_groups" do
     context "when user is admin" do
       before { sign_in(Fabricate(:admin)) }
 
+      # parity: developer.styleguide.access.admin
       it "shows the styleguide" do
         get "/styleguide"
         expect(response.status).to eq(200)
@@ -18,6 +19,7 @@ RSpec.describe "SiteSetting.styleguide_allowed_groups" do
     context "when user is not admin" do
       before { sign_in(Fabricate(:user)) }
 
+      # parity: developer.styleguide.access.non-admin
       it "doesn’t allow access" do
         get "/styleguide"
         expect(response.status).to eq(404)

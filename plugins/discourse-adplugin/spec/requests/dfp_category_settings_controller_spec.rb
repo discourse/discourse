@@ -8,6 +8,7 @@ RSpec.describe AdPlugin::DfpCategorySettingsController do
   before { enable_current_plugin }
 
   describe "#index" do
+    # parity: plugin-adplugin.dfp.list.json
     it "lists settings for admins" do
       setting =
         AdPlugin::DfpCategorySetting.create!(
@@ -32,6 +33,7 @@ RSpec.describe AdPlugin::DfpCategorySettingsController do
       )
     end
 
+    # parity: plugin-adplugin.dfp.access.non-admin
     it "is unavailable to non-admins" do
       sign_in(Fabricate(:user))
 
@@ -44,6 +46,7 @@ RSpec.describe AdPlugin::DfpCategorySettingsController do
   describe "#create" do
     before { sign_in(admin) }
 
+    # parity: plugin-adplugin.dfp.create.json
     it "creates a category setting" do
       expect {
         post "/admin/plugins/pluginad/dfp_category_settings.json",
@@ -59,6 +62,7 @@ RSpec.describe AdPlugin::DfpCategorySettingsController do
       expect(response.parsed_body["dfp_category_setting"]["category_id"]).to eq(category.id)
     end
 
+    # parity: plugin-adplugin.dfp.create.duplicate
     it "rejects a duplicate category" do
       AdPlugin::DfpCategorySetting.create!(category: category)
 
@@ -75,6 +79,7 @@ RSpec.describe AdPlugin::DfpCategorySettingsController do
   end
 
   describe "#update" do
+    # parity: plugin-adplugin.dfp.update.json
     it "updates a category setting" do
       setting = AdPlugin::DfpCategorySetting.create!(category: category)
       sign_in(admin)
@@ -96,6 +101,7 @@ RSpec.describe AdPlugin::DfpCategorySettingsController do
   end
 
   describe "#destroy" do
+    # parity: plugin-adplugin.dfp.delete.json
     it "deletes a category setting" do
       setting = AdPlugin::DfpCategorySetting.create!(category: category)
       sign_in(admin)
@@ -206,6 +212,7 @@ RSpec.describe AdPlugin::DfpCategorySettingsController do
   describe "admin SPA HTML routes" do
     before { sign_in(admin) }
 
+    # parity: plugin-adplugin.dfp.deep-links
     it "serves the app shell for the dashboard deep links (direct visit / reload)" do
       setting = AdPlugin::DfpCategorySetting.create!(category: category)
 

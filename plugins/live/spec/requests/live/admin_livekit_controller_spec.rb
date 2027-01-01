@@ -176,6 +176,7 @@ RSpec.describe Live::AdminLivekitController do
       expect(body["last_probe"]["checked_at"]).to eq(Time.now.utc.iso8601)
     end
 
+    # parity: plugin-live.dashboard.livekit-probe
     it "stores a fresh connectivity result when an admin refreshes the probe" do
       list_rooms_stub.to_return(status: 200, body: { rooms: [] }.to_json)
       freeze_time

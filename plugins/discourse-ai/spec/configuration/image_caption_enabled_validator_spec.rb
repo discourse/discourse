@@ -32,6 +32,7 @@ describe DiscourseAi::Configuration::ImageCaptionEnabledValidator do
     expect(SiteSetting.ai_post_image_captions_enabled).to eq(true)
   end
 
+  # parity: plugin-ai.needs-setup.image-captions
   it "rejects enabling image captions when the selected agent cannot generate image captions" do
     set_caption_agent(non_vision_agent)
 

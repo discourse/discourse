@@ -9,6 +9,7 @@ describe "Admin Site Setting Bulk Action" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.bulk-action.saves-multiple-site-settings
   it "saves multiple site settings" do
     settings_page.visit
 
@@ -27,6 +28,7 @@ describe "Admin Site Setting Bulk Action" do
     expect(settings_page).to have_overridden_setting("site_description", value: "A cool place")
   end
 
+  # parity: all-settings.bulk-action.cancel-bulk-save-then-confirm
   it "lets the admin cancel a bulk save and then confirm each setting on the next attempt" do
     settings_page.visit("min_password")
     settings_page.fill_setting("min_password_length", 12)
@@ -78,6 +80,7 @@ describe "Admin Site Setting Bulk Action" do
     expect(settings_page).to have_overridden_setting("min_admin_password_length", value: 13)
   end
 
+  # parity: all-settings.bulk-action.pops-up-error-saving-invalid
   it "pops up an error when saving invalid settings" do
     settings_page.visit
     settings_page.fill_setting("title", "The Shell")
@@ -98,6 +101,7 @@ describe "Admin Site Setting Bulk Action" do
     expect(banner.element).to have_text("You have 2 unsaved changes")
   end
 
+  # parity: all-settings.bulk-action.keeps-unsaved-settings-across-categories
   it "keeps unsaved settings across categories and asks before leaving the settings page" do
     settings_page.visit
 

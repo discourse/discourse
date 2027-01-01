@@ -10,6 +10,7 @@ RSpec.describe Admin::WatchedWordsController do
     context "when logged in as non-staff user" do
       before { sign_in(user) }
 
+      # parity: watched-words.access.non-staff-404
       it "does not return watched words" do
         get "/admin/customize/watched_words.json"
 
@@ -25,6 +26,7 @@ RSpec.describe Admin::WatchedWordsController do
 
       before { sign_in(admin) }
 
+      # parity: watched-words.access.staff
       it "returns all watched words" do
         get "/admin/customize/watched_words.json"
 
@@ -228,6 +230,25 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.status).to eq(200)
         expect(WatchedWord.last.replacement).to eq("greeting")
       end
+
+      # parity: watched-words.create.invalid
+      it "returns the validation errors when a word is too long" do
+        expect do
+          post "/admin/customize/watched_words.json",
+               params: {
+                 action_key: "flag",
+                 words: ["fine", "a" * 101],
+               }
+        end.not_to change { WatchedWord.count + WatchedWordGroup.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(
+          "Word is too long (maximum is 100 characters)",
+        )
+        expect(
+          UserHistory.where(action: UserHistory.actions[:create_watched_word_group]),
+        ).to be_empty
+      end
     end
   end
 
@@ -254,6 +275,7 @@ RSpec.describe Admin::WatchedWordsController do
         Fabricate(:tag, name: "tag3")
       end
 
+      # parity: watched-words.upload
       it "imports flagged words from the CSV file" do
         post "/admin/customize/watched_words/upload.json",
              params: {

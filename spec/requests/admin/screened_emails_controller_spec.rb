@@ -8,6 +8,7 @@ RSpec.describe Admin::ScreenedEmailsController do
 
   describe "#index" do
     shared_examples "screened emails accessible" do
+      # parity: logs.screened-emails.access.staff
       it "returns screened emails" do
         get "/admin/logs/screened_emails.json"
 
@@ -47,6 +48,7 @@ RSpec.describe Admin::ScreenedEmailsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: logs.screened-emails.access.non-staff
       it "denies access with a 404 response" do
         get "/admin/logs/screened_emails.json"
 
@@ -58,6 +60,7 @@ RSpec.describe Admin::ScreenedEmailsController do
     context "when logged in as a moderator but no permission to view emails" do
       before { sign_in(moderator) }
 
+      # parity: logs.screened-emails.access.moderator-needs-email-permission
       it "denies access with a 403 response" do
         get "/admin/logs/screened_emails.json"
 
@@ -69,6 +72,7 @@ RSpec.describe Admin::ScreenedEmailsController do
 
   describe "#destroy" do
     shared_examples "screened email deletion possible" do
+      # parity: logs.screened-emails.allow.delete
       it "deletes screened email" do
         expect do delete "/admin/logs/screened_emails/#{screened_email.id}.json" end.to change {
           ScreenedEmail.count

@@ -155,6 +155,7 @@ RSpec.describe Live::AdminRoomsController do
       expect(response.status).to eq(404)
     end
 
+    # parity: plugin-live.rooms.edit
     it "updates a room for admin users" do
       sign_in(admin)
 
@@ -324,6 +325,7 @@ RSpec.describe Live::AdminRoomsController do
       expect(response.status).to eq(204)
     end
 
+    # parity: plugin-live.rooms.delete.keeps-sessions
     it "deletes a room that has session history and keeps the sessions" do
       session = Fabricate(:live_session, user: user, room: room)
       sign_in(admin)
@@ -381,6 +383,7 @@ RSpec.describe Live::AdminRoomsController do
       expect(response.status).to eq(404)
     end
 
+    # parity: plugin-live.rooms.end-call
     it "kicks every participant and clears the transport pin" do
       sign_in(admin)
       Live::ParticipantTracker.pin_transport!(room.id, "mesh")

@@ -10,6 +10,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    // parity: plugin-workflows.workflows.tag-filter.new-select-controls
     test("filters the workflows by the tags picked", async function (assert) {
       this.siteSettings.enable_new_select_controls = true;
       const requested = [];

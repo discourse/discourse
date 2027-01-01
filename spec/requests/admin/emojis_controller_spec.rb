@@ -28,6 +28,7 @@ RSpec.describe Admin::EmojiController do
     end
 
     shared_examples "custom emoji inaccessible" do
+      # parity: emoji.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/config/emoji.json"
 
@@ -92,6 +93,7 @@ RSpec.describe Admin::EmojiController do
         end
       end
 
+      # parity: emoji.create
       it "allows an admin to add a custom emoji" do
         Emoji.expects(:clear_cache)
 
@@ -264,6 +266,7 @@ RSpec.describe Admin::EmojiController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: emoji.export.zip
       it "streams a ZIP containing emojis.csv and image files" do
         post "/admin/config/emoji/export", params: { names: %w[emoji-a emoji-b] }, as: :json
 

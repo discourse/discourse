@@ -12,6 +12,7 @@ describe "Admin leaderboards" do
     sign_in(current_user)
   end
 
+  # parity: plugin-gamification.leaderboards.create-leaderboard
   it "can create a leaderboard" do
     visit("/admin/plugins/discourse-gamification")
 
@@ -48,6 +49,12 @@ describe "Admin leaderboards" do
   context "when there is an existing leaderboard" do
     fab!(:leaderboard) { Fabricate(:gamification_leaderboard, name: "Coolest duders") }
 
+    # parity: plugin-gamification.leaderboards.opens-same-edit-form-name
+    # parity: plugin-gamification.leaderboards.creator-card-opens-public-leaderboard
+    # parity: plugin-gamification.leaderboards.loads-new-edit-pages-directly
+    # parity: plugin-gamification.leaderboards.redirects-old-edit-url
+    # parity: plugin-gamification.leaderboards.keeps-score-overrides-saving-scoring
+    # parity: plugin-gamification.leaderboards.delete-leaderboard
     it "loads directly, redirects the old URL, shows creator and public views, renames, preserves score overrides, and deletes" do
       creator = User.find(leaderboard.created_by_id)
       user_card = PageObjects::Components::UserCard.new

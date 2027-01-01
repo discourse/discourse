@@ -996,6 +996,7 @@ module("Integration | Component | DashboardReports", function (hooks) {
     });
   });
 
+  // parity: dashboard.reports.rate-limited
   test("offers an inline retry when reports are rate-limited", async function (assert) {
     registerFakeReportRenderer();
     const alert = sinon.spy(this.owner.lookup("service:dialog"), "alert");
@@ -1035,6 +1036,7 @@ module("Integration | Component | DashboardReports", function (hooks) {
     assert.dom(".db-report__add-report").exists("admins can add reports again");
   });
 
+  // parity: dashboard.reports.rate-limited.date-range
   test("changing dates reloads reports while the retry banner is visible", async function (assert) {
     const start = tracked(new Date("2026-04-01"));
     const items = [ITEMS[0]];

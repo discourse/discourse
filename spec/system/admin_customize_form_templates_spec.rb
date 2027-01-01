@@ -22,6 +22,10 @@ describe "Admin Customize Form Templates" do
   describe "when visiting the page to customize form templates" do
     before { category.update!(form_template_ids: [form_template.id]) }
 
+    # parity: form-templates.list
+    # parity: form-templates.preview
+    # parity: form-templates.edit.open
+    # parity: form-templates.delete
     it "shows the template, previews it, navigates to edit, and deletes it from the view modal" do
       form_template_page.visit
 
@@ -49,6 +53,8 @@ describe "Admin Customize Form Templates" do
   end
 
   describe "when visiting the page to edit a form template" do
+    # parity: form-templates.output-template
+    # parity: form-templates.edit
     it "prefills form data, filters output autocomplete, and saves a new name and output template" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(form_template_page).to have_name_value(form_template.name)
@@ -71,6 +77,8 @@ describe "Admin Customize Form Templates" do
   end
 
   describe "when visiting the page to create a new form template" do
+    # parity: form-templates.new
+    # parity: form-templates.preview.all-types
     it "keeps Save and Preview disabled until complete, renders every input type in preview, and saves" do
       tag1 = Fabricate(:tag)
       tag2 = Fabricate(:tag)
@@ -129,6 +137,7 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_name_value(sample_name)
     end
 
+    # parity: form-templates.new.validations
     it "shows validations, quick-inserts all field snippets, and saves without previewing" do
       form_template_page.visit_new
       form_template_page.click_validations_button
@@ -232,6 +241,7 @@ describe "Admin Customize Form Templates" do
       SiteSetting.content_localization_supported_locales = "en|fr"
     end
 
+    # parity: form-templates.translate
     it "lets the admin translate, preview, save, and review texts whose original changed" do
       form_template_page.visit_edit(bug_report).click_translate_tab
       translations_page

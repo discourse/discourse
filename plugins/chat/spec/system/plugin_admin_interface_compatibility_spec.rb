@@ -13,6 +13,7 @@ RSpec.describe "Plugin admin interface compatibility" do
     SiteSetting.discourse_ai_enabled = true
   end
 
+  # parity: plugins.admin-pages.isolated
   it "plugin admin interfaces do not bleed between plugins" do
     visit("/admin/plugins/discourse-ai")
     within(".admin-plugin-config-area") do

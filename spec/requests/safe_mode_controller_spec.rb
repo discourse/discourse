@@ -38,12 +38,14 @@ RSpec.describe SafeModeController do
     end
 
     context "when safe mode is not enabled" do
+      # parity: developer.debug.safe-mode.setting-off
       it "returns an error" do
         SiteSetting.enable_safe_mode = false
         post "/safe-mode"
         expect(response.status).to eq(404)
       end
 
+      # parity: developer.debug.safe-mode.staff-always
       it "doesn't raise an error for staff" do
         SiteSetting.enable_safe_mode = false
         sign_in(Fabricate(:moderator))

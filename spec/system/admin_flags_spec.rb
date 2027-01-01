@@ -14,6 +14,7 @@ describe "Admin Flags Page" do
 
   before { sign_in(admin) }
 
+  # parity: flags.happy-path
   it "allows admin to disable, change order, create, update and delete flags" do
     SiteSetting.custom_flags_limit = 4
 
@@ -122,6 +123,10 @@ describe "Admin Flags Page" do
     )
   end
 
+  # parity: flags.settings.page
+  # parity: flags.create.system-name
+  # parity: flags.edit-delete.first-custom
+  # parity: flags.restricted-actions
   it "shows settings tab, restricts actions on system flags, edits and deletes the first custom flag, and creates a custom flag with a system flag name" do
     SiteSetting.custom_flags_limit = 4
 
@@ -210,6 +215,8 @@ describe "Admin Flags Page" do
   context "when enable_new_reordering_controls is enabled" do
     before { SiteSetting.enable_new_reordering_controls = true }
 
+    # parity: flags.reorder.menu
+    # parity: flags.reorder.drag
     it "keeps flags where the admin dragged them or moved them through the menu" do
       admin_flags_page.visit
 

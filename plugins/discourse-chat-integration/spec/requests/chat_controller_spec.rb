@@ -376,6 +376,15 @@ RSpec.describe "Chat Controller", type: :request do
             }
         expect(response.status).to eq(400)
       end
+
+      # parity: plugin-chat-integration.channels.disabled-provider
+      it "fails for a provider that isn't enabled" do
+        SiteSetting.dummy_provider_enabled = false
+
+        get "/admin/plugins/discourse-chat-integration/channels.json", params: { provider: "dummy" }
+
+        expect(response.status).to eq(400)
+      end
     end
   end
 

@@ -20,6 +20,7 @@ describe "DiscourseAutomation | Edit page" do
   let(:tooltip) { PageObjects::Components::Tooltips.new("automation-enabled-toggle") }
 
   describe "the enabled toggle" do
+    # parity: plugin-automation.automation-edit-page.turn-off-automation
     it "can turn on/off the automation" do
       automation_page.visit(automation)
 
@@ -32,6 +33,7 @@ describe "DiscourseAutomation | Edit page" do
       expect(automation_page.enabled_toggle).to be_checked
     end
 
+    # parity: plugin-automation.automation-edit-page.disabled-automation-has-missing-required
     it "is disabled when the automation has missing required fields" do
       automation.update!(enabled: false, script: "required_cats")
       automation_page.visit(automation)
@@ -43,6 +45,7 @@ describe "DiscourseAutomation | Edit page" do
       )
     end
 
+    # parity: plugin-automation.automation-edit-page.enabled-automation-enabled-even-missing
     it "is enabled when the automation is enabled even with missing required fields" do
       automation.update_attribute(:script, "required_cats")
       automation.fields.destroy_all
@@ -61,6 +64,7 @@ describe "DiscourseAutomation | Edit page" do
   end
 
   describe "the key-value field" do
+    # parity: plugin-automation.automation-edit-page.doesn-t-save-automation-saving
     it "doesn't save the automation when saving the modal" do
       automation.update!(script: "key_value_cats")
       automation_page.visit(automation)

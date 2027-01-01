@@ -1,4 +1,10 @@
-import { click, fillIn, focus, render } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  focus,
+  render,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DashboardDateRangePicker from "discourse/admin/components/dashboard/date-range-picker";
 import { forceMobile } from "discourse/lib/mobile";
@@ -474,6 +480,34 @@ module(
         ["April 2026"],
         "focusing the end input shows the end month itself in the single panel"
       );
+    });
+
+    // parity: dashboard.date-range.keyboard
+    test("arrow, page, Home and End keys move the focused day, never past today", async function (assert) {
+      const from = moment("2026-04-27");
+      const to = moment("2026-05-20");
+
+      await render(
+        <template>
+          <DashboardDateRangePicker @from={{from}} @to={{to}} />
+        </template>
+      );
+      await focus(dayButton(to));
+
+      for (const [key, day] of [
+        ["ArrowLeft", "2026-05-19"],
+        ["ArrowUp", "2026-05-12"],
+        ["ArrowRight", "2026-05-13"],
+        ["PageUp", "2026-04-13"],
+        ["Home", "2026-04-12"],
+        ["End", "2026-04-18"],
+        ["PageDown", "2026-05-18"],
+        ["ArrowDown", "2026-05-25"],
+        ["ArrowDown", "2026-05-26"],
+      ]) {
+        await triggerKeyEvent(document.activeElement, "keydown", key);
+        assert.dom(dayButton(day)).isFocused(`${key} goes to ${day}`);
+      }
     });
   }
 );

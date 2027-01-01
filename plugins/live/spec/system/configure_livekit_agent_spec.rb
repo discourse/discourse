@@ -12,6 +12,7 @@ describe "Configure a LiveKit agent" do
     sign_in(admin)
   end
 
+  # parity: plugin-live.settings.livekit-agent
   it "lets an admin enable the bot without configuring an agent name" do
     settings_page.visit("live_livekit_agent")
     expect(settings_page).to have_setting("live_livekit_agent_enabled")

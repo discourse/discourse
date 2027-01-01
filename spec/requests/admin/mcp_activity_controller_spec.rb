@@ -6,6 +6,7 @@ describe Admin::McpActivityController do
   describe "#index" do
     before { sign_in(admin) }
 
+    # parity: mcp.activity.list.json
     it "returns activity and calculates the default seven-day metrics in one query" do
       McpAuditLog.create!(
         occurred_at: Time.zone.now,
@@ -221,6 +222,7 @@ describe Admin::McpActivityController do
       expect(response.status).to eq(400)
     end
 
+    # parity: mcp.activity.access.moderator
     it "does not allow moderators to view MCP activity" do
       sign_in(Fabricate(:moderator))
 

@@ -1,4 +1,5 @@
 /* eslint-disable qunit/no-conditional-assertions */
+import { get } from "@ember/object";
 import Service from "@ember/service";
 import { fillIn, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -7,6 +8,11 @@ import EmailLogsList from "discourse/admin/components/email-logs-list";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import {
+  disableLoadMoreObserver,
+  enableLoadMoreObserver,
+} from "discourse/ui-kit/d-load-more";
 
 const EMAIL_LOGS = [
   {
@@ -256,5 +262,75 @@ module("Integration | Component | EmailLogsList", function (hooks) {
       ),
       "writes all active filters to the URL"
     );
+  });
+
+  // parity: email.logs.load-more
+  test("loads more only after a full page", async function (assert) {
+    const page = (length, from = 0) =>
+      Array.from({ length }, (_, index) => ({
+        ...EMAIL_LOGS[0],
+        id: from + index,
+      }));
+    const offsets = [];
+    pretender.get("/admin/email-logs/sent.json", ({ queryParams }) => {
+      offsets.push(queryParams.offset);
+      return response(+queryParams.offset ? page(1, 50) : page(50));
+    });
+    enableLoadMoreObserver();
+    const observations = stubIntersectionObserver();
+    const scrollToBottom = () =>
+      observations
+        .findLast(({ element }) => element.matches(".load-more-sentinel"))
+        .trigger();
+
+    try {
+      await render(
+        <template>
+          <EmailLogsList
+            @filters={{mockFilters}}
+            @headers={{mockHeaders}}
+            @status="sent"
+          >
+            <:default as |emailLog|>
+              <tr class="email-row"><td>{{emailLog.id}}</td></tr>
+            </:default>
+          </EmailLogsList>
+        </template>
+      );
+      assert.dom(".email-row").exists({ count: 50 });
+
+      await scrollToBottom();
+      assert.dom(".email-row").exists({ count: 51 });
+
+      await scrollToBottom();
+      assert.strictEqual(offsets.at(-1), "50");
+      assert.strictEqual(offsets.length, 2);
+    } finally {
+      disableLoadMoreObserver();
+    }
+  });
+
+  // parity: email.logs.matching-cc-first
+  test("the CC address filtered on comes first", async function (assert) {
+    await render(
+      <template>
+        <EmailLogsList
+          @filters={{mockFilters}}
+          @headers={{mockHeaders}}
+          @status="sent"
+        >
+          <:default as |emailLog threshold sortAddresses|>
+            <tr class="email-row"><td>{{get
+                  (sortAddresses emailLog.cc_addresses)
+                  "0"
+                }}</td></tr>
+          </:default>
+        </EmailLogsList>
+      </template>
+    );
+    assert.dom(".email-row").hasText("cc1@example.com");
+
+    await fillIn("tr.filters td:nth-child(3) input", "cc3");
+    assert.dom(".email-row").hasText("cc3@example.com");
   });
 });

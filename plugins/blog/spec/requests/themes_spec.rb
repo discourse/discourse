@@ -292,6 +292,8 @@ RSpec.describe "Blog themes", type: :request do
   end
 
   describe "management" do
+    # parity: plugin-blog.access.anonymous
+    # parity: plugin-blog.access.themes
     it "requires administrators and rejects the public blog origin" do
       get "https://test.localhost/admin/plugins/blog/themes.json"
       expect(response.status).to eq(403)
@@ -455,6 +457,7 @@ RSpec.describe "Blog themes", type: :request do
       expect(Blog::BlogTheme.find(draft["id"])["name"]).to eq("Updated")
     end
 
+    # parity: plugin-blog.themes.delete
     it "validates bounded theme content and permits deleting unused drafts" do
       get "https://test.localhost/session/#{admin.encoded_username}/become"
       [
@@ -652,6 +655,7 @@ RSpec.describe "Blog themes", type: :request do
       end
     end
 
+    # parity: plugin-blog.access.themes-zip
     it "restricts imports and exports to admins on the discussion host" do
       theme = create_blog_theme(attributes.stringify_keys, user: admin)
       get "https://test.localhost/admin/plugins/blog/themes/#{theme["id"]}/export"

@@ -9,6 +9,7 @@ describe "Admin Config Login and Authentication OIDC tab" do
 
   before { sign_in(current_user) }
 
+  # parity: everything-on.login-plugin-tabs.oidc
   it "shows the login and authentication tabs and allows navigating to the oidc tab" do
     admin_login_page.visit
 

@@ -120,6 +120,7 @@ module("Integration | Component | CaptchaConfigurationTest", function (hooks) {
       );
   });
 
+  // parity: plugin-captcha.test.challenge
   test("verifies saved keys and keeps signup state separate", async function (assert) {
     const captchaService = this.owner.lookup("service:captcha-service");
     captchaService.token = "signup-token";
@@ -179,6 +180,7 @@ module("Integration | Component | CaptchaConfigurationTest", function (hooks) {
       );
   });
 
+  // parity: plugin-captcha.test.provider-failure
   test("shows provider failures and allows a fresh challenge", async function (assert) {
     this.configuration.provider = "hcaptcha";
     pretender.post("/admin/plugins/discourse-captcha/test.json", () =>
@@ -337,6 +339,7 @@ module("Integration | Component | CaptchaConfigurationTest", function (hooks) {
     });
   }
 
+  // parity: plugin-captcha.test.missing-config
   test("explains missing configuration before loading a challenge", async function (assert) {
     this.configuration.configured = false;
 

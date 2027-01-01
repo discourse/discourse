@@ -10,6 +10,7 @@ RSpec.describe "Provider navigation" do
     sign_in(admin)
   end
 
+  # parity: plugin-chat-integration.provider-nav.only-marks-current-provider-nav
   it "only marks the current provider's nav pill as active" do
     visit("/admin/plugins/discourse-chat-integration/providers/telegram")
 

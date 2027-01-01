@@ -11,6 +11,9 @@ describe "Admin Logo Page" do
   describe "primary section" do
     let(:primary_section_logos) { %i[logo logo_dark large_icon favicon logo_small logo_small_dark] }
 
+    # parity: logo.primary.upload
+    # parity: logo.primary.remove
+    # parity: logo.favicon.ico
     it "can upload an ICO favicon, upload primary images, and remove them" do
       logo_page.visit
       logo_page.form.upload_image(:favicon, file_from_fixtures("smallest.ico", "images"))
@@ -70,6 +73,12 @@ describe "Admin Logo Page" do
       mobile_section_logos + email_section_logos + social_media_section_logos
     end
 
+    # parity: logo.mobile.upload
+    # parity: logo.mobile.remove
+    # parity: logo.email.upload
+    # parity: logo.email.remove
+    # parity: logo.social.upload
+    # parity: logo.social.remove
     it "can upload and remove images across all secondary sections" do
       logo_page.visit
       logo_page.form.expand_mobile_section

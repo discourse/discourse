@@ -393,6 +393,7 @@ RSpec.describe DiscourseAi::Admin::AiSpamController do
         expect(json["stats"]).to be_present
       end
 
+      # parity: plugin-ai.spam.stats.api
       it "return proper settings when spam detection is enabled" do
         SiteSetting.ai_spam_detection_enabled = true
 
@@ -456,6 +457,7 @@ RSpec.describe DiscourseAi::Admin::AiSpamController do
   end
 
   describe "#fix_errors" do
+    # These examples used to sit inside the fab!(:setting) block and never ran.
     fab!(:setting) do
       AiModerationSetting.create(
         {
@@ -466,37 +468,51 @@ RSpec.describe DiscourseAi::Admin::AiSpamController do
           },
         },
       )
-      fab!(:llm_model)
+    end
 
-      before do
-        sign_in(admin)
-        DiscourseAi::AiModeration::SpamScanner.flagging_user.update!(admin: false)
-      end
+    fab!(:scanner_user) { Fabricate(:user, admin: false) }
 
-      it "resolves spam scanner not admin error" do
-        post "/admin/plugins/discourse-ai/ai-spam/fix-errors",
-             params: {
-               error: "spam_scanner_not_admin",
-             }
+    before do
+      sign_in(admin)
+      SiteSetting.ai_spam_detection_user_id = scanner_user.id
+    end
 
-        expect(response.status).to eq(200)
-        expect(DiscourseAi::AiModeration::SpamScanner.flagging_user.reload.admin).to eq(true)
-      end
+    # parity: plugin-ai.spam.fix-errors.scanner-not-admin
+    it "resolves spam scanner not admin error" do
+      post "/admin/plugins/discourse-ai/ai-spam/fix-errors.json",
+           params: {
+             error: "spam_scanner_not_admin",
+           }
 
-      it "returns an error when it can't update the user" do
-        DiscourseAi::AiModeration::SpamScanner.flagging_user.destroy
+      expect(response.status).to eq(200)
+      expect(scanner_user.reload.admin).to eq(true)
+    end
 
-        post "/admin/plugins/discourse-ai/ai-spam/fix-errors",
-             params: {
-               error: "spam_scanner_not_admin",
-             }
+    # parity: plugin-ai.spam.fix-errors.update-failed
+    it "returns 422 when the scanner user can't be updated" do
+      DiscourseAi::AiModeration::SpamScanner.stubs(:fix_spam_scanner_not_admin).raises(
+        ActiveRecord::RecordInvalid,
+      )
 
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"]).to be_present
-        expect(response.parsed_body["errors"].first).to eq(
-          I18n.t("discourse_ai.spam_detection.bot_user_update_failed"),
-        )
-      end
+      post "/admin/plugins/discourse-ai/ai-spam/fix-errors.json",
+           params: {
+             error: "spam_scanner_not_admin",
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to eq(
+        I18n.t("discourse_ai.spam_detection.bot_user_update_failed"),
+      )
+    end
+
+    # parity: plugin-ai.spam.fix-errors.unknown
+    it "returns 400 for an unknown error type" do
+      post "/admin/plugins/discourse-ai/ai-spam/fix-errors.json", params: { error: "nope" }
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"].first).to eq(
+        I18n.t("discourse_ai.spam_detection.invalid_error_type"),
+      )
     end
   end
 end

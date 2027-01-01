@@ -40,6 +40,7 @@ describe "Viewing user staff info as an admin" do
     fab!(:silencing) do
       Fabricate(:user_history, action: UserHistory.actions[:silence_user], target_user: user)
     end
+    # parity: users.show.staff-info.silencings-link
     it "shows the user's silencing link and count" do
       user_page.visit(user)
       silencings_counters = page.find(".staff-counters .silencings")

@@ -31,6 +31,12 @@ describe "Admin staff action logs" do
 
   let(:staff_action_logs_page) { PageObjects::Pages::AdminStaffActionLogs.new }
 
+  # parity: logs.staff-actions.restrictions
+  # parity: logs.staff-actions.details-escaped
+  # parity: logs.staff-actions.category-links
+  # parity: logs.staff-actions.user-link
+  # parity: logs.staff-actions.layout
+  # parity: logs.staff-actions.details-modal
   it "displays action details, links, modal details, responsive widths, target user profile, and scheduled restrictions" do
     sign_in(current_user)
 
@@ -167,6 +173,7 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page.log_row(legacy)).to have_no_content("Scheduled duration:")
   end
 
+  # parity: logs.staff-actions.self-deletion-escaped
   it "keeps HTML submitted through self-deletion as context text" do
     attacker = Fabricate(:user, refresh_auto_groups: true)
     payload = %(<img src="https://attacker.invalid/staff-action-log-context">)
@@ -203,6 +210,10 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page.log_row(history)).to have_css(".context", text: payload)
   end
 
+  # parity: logs.staff-actions.filter
+  # parity: logs.staff-actions.export
+  # parity: logs.staff-actions.empty
+  # parity: logs.staff-actions.date-filter
   it "filters by action, staff user, and date range, displays no results, and exports filtered logs" do
     sign_in(current_user)
 

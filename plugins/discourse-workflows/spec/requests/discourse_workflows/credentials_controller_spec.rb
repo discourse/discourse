@@ -10,6 +10,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
 
     before { sign_in(user) }
 
+    # parity: plugin-workflows.credentials.access.non-staff
     it "returns 404" do
       get "/admin/plugins/discourse-workflows/credentials.json"
       expect(response).to have_http_status(:not_found)
@@ -17,6 +18,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
   end
 
   describe "GET /admin/plugins/discourse-workflows/credentials" do
+    # parity: plugin-workflows.credentials.list.json
     it "returns credentials with redacted data" do
       credential = Fabricate(:discourse_workflows_credential, name: "Test Auth")
 
@@ -48,6 +50,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
       )
     end
 
+    # parity: plugin-workflows.credentials.list.filter-type
     it "filters by type param" do
       Fabricate(:discourse_workflows_credential, credential_type: "basic_auth")
       Fabricate(:discourse_workflows_credential, credential_type: "api_key", name: "API")
@@ -61,6 +64,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
   end
 
   describe "POST /admin/plugins/discourse-workflows/credentials" do
+    # parity: plugin-workflows.credentials.create.json
     it "creates a credential" do
       post "/admin/plugins/discourse-workflows/credentials.json",
            params: {
@@ -91,6 +95,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
   end
 
   describe "PUT /admin/plugins/discourse-workflows/credentials/:id" do
+    # parity: plugin-workflows.credentials.update.json
     it "updates a credential with sentinel merging" do
       credential = Fabricate(:discourse_workflows_credential)
 
@@ -117,6 +122,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
   end
 
   describe "DELETE /admin/plugins/discourse-workflows/credentials/:id" do
+    # parity: plugin-workflows.credentials.delete.json
     it "deletes a credential" do
       credential = Fabricate(:discourse_workflows_credential)
 
@@ -131,6 +137,7 @@ RSpec.describe DiscourseWorkflows::CredentialsController do
       expect(response).to have_http_status(:not_found)
     end
 
+    # parity: plugin-workflows.credentials.delete.in-use
     it "returns 422 when credential is referenced by a node" do
       credential = Fabricate(:discourse_workflows_credential)
       graph =

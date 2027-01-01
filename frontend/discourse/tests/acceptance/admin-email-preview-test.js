@@ -9,6 +9,7 @@ import {
 import { test } from "qunit";
 import sinon from "sinon";
 import EmailPreview from "discourse/admin/models/email-preview";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -103,6 +104,7 @@ acceptance("Admin - email-preview", function (needs) {
     });
   });
 
+  // parity: email.preview.selection-in-url
   test("loads preview selections from canonical and legacy URLs", async function (assert) {
     await visit(
       "/admin/email/preview-digest?email_type=password_reset&locale=fr&theme_id=43"
@@ -149,6 +151,19 @@ acceptance("Admin - email-preview", function (needs) {
       .doesNotExist("reselecting the linked theme keeps the preview current");
   });
 
+  // parity: email.preview.digest-link
+  test("previews the summary for the user and date in the URL", async function (assert) {
+    await visit(
+      "/admin/email/preview?username=eviltrout&last_seen_at=2026-01-05"
+    );
+
+    assert.strictEqual(lastPreview.username, "eviltrout");
+    assert.strictEqual(lastPreview.last_seen_at, "2026-01-05");
+    assert.dom("#last-seen").exists();
+  });
+
+  // parity: email.preview.show
+  // parity: email.preview.send
   test("renders previews, guards stale sends, and sends refreshed selections", async function (assert) {
     previewMissingTranslations = ["header_cta", "footer_note"];
     await visit("/admin/email/preview");
@@ -257,6 +272,7 @@ acceptance("Admin - email-preview", function (needs) {
       .hasText(i18n("admin.email.no_result"), "shows empty state");
   });
 
+  // parity: email.preview.templates
   test("previews literal email templates", async function (assert) {
     await visit(
       "/admin/email/preview?email_type=template%3Asystem_messages.backup_failed"
@@ -275,6 +291,7 @@ acceptance("Admin - email-preview", function (needs) {
       .hasAttribute("srcdoc", "<span>Log: %{logs}</span>");
   });
 
+  // parity: email.preview.errors
   test("recovers from invalid themes, refresh failures, races, and stale async sends", async function (assert) {
     await visit("/admin/email/preview?theme_id=999");
 
@@ -434,5 +451,30 @@ acceptance("Admin - email-preview", function (needs) {
       );
     assert.dSelect(".email-preview__locale-selector").hasLabel("Français");
     assert.dSelect(".email-preview__theme-selector").hasLabel("Draft theme");
+  });
+
+  // parity: email.preview.other-user
+  // parity: email.preview.send.refused
+  test("previews for another person, and says why it can't be sent", async function (assert) {
+    pretender.get("/u/search/users", () =>
+      response({ users: [{ username: "charlie", name: "Charlie" }] })
+    );
+    pretender.post("/admin/email/send-preview.json", () =>
+      response({ errors: "Emails are turned off" })
+    );
+    await visit("/admin/email/preview");
+    const user = selectKit(".email-group-user-chooser");
+    await user.expand();
+    await user.fillInFilter("charlie");
+    await user.selectRowByValue("charlie");
+    await click(".digest-refresh-button");
+    assert.strictEqual(lastPreview.username, "charlie");
+
+    await fillIn(
+      ".email-preview-digest .controls input[type='text']",
+      "preview@example.com"
+    );
+    await click(".email-preview-digest .controls .btn-default");
+    assert.dom(".dialog-body").hasText("Emails are turned off");
   });
 });

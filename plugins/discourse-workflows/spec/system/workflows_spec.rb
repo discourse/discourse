@@ -13,6 +13,9 @@ RSpec.describe "Discourse Workflows" do
     sign_in(admin)
   end
 
+  # parity: plugin-workflows.workflows.creates-workflow-switches-between-modifying
+  # parity: plugin-workflows.workflows.creates-workflow-condition-node
+  # parity: plugin-workflows.new.unsaved
   it "creates workflows with topic tag and condition nodes and switches tag modes" do
     topic = Fabricate(:topic)
     tag = Fabricate(:tag)
@@ -86,6 +89,9 @@ RSpec.describe "Discourse Workflows" do
     end
   end
 
+  # parity: plugin-workflows.workflows.keeps-operation-expression-tag-picker
+  # parity: plugin-workflows.workflows.upgrades-deprecated-node-latest-version
+  # parity: plugin-workflows.workflows.scope-post-trigger-specific-topics
   it "preserves legacy topic tag fields, upgrades deprecated nodes, and scopes post triggers to topics" do
     topic = Fabricate(:post).topic
     tag = Fabricate(:tag)
@@ -155,6 +161,7 @@ RSpec.describe "Discourse Workflows" do
     expect(editor_page).to have_topic_filter(topic)
   end
 
+  # parity: plugin-workflows.workflows.add-fixed-event-triggers-while
   it "lets an admin add fixed event triggers while keeping existing status filters editable" do
     category = Fabricate(:category)
     node_id = "existing-status"
@@ -203,6 +210,10 @@ RSpec.describe "Discourse Workflows" do
     expect(editor_page).to have_fixed_reviewable_filter("Reviewable queued post")
   end
 
+  # parity: plugin-workflows.workflows.renders-failed-run-warning-icon
+  # parity: plugin-workflows.workflows.opens-user-card-creator
+  # parity: plugin-workflows.workflows.opens-workflow-edit-button
+  # parity: plugin-workflows.workflows.deletes-workflow-row-menu
   it "shows failed-run warnings, opens creator cards, deletes workflows, and opens the editor" do
     creator = Fabricate(:user)
     failed_workflow = Fabricate(:discourse_workflows_workflow, name: "Failed", created_by: creator)
@@ -269,6 +280,8 @@ RSpec.describe "Discourse Workflows" do
       )
     end
 
+    # parity: plugin-workflows.workflows.filters-list-tag-row-chip
+    # parity: plugin-workflows.workflows.adds-tag-editor-header-even
     it "filters by tag on the index and adds a header tag when core tagging is disabled" do
       workflows_page.visit_index
 
@@ -369,6 +382,9 @@ RSpec.describe "Discourse Workflows" do
       count
     end
 
+    # parity: plugin-workflows.workflows.not-save-workflow-nothing-changed
+    # parity: plugin-workflows.workflows.reopen-same-configured-node-after
+    # parity: plugin-workflows.workflows.returns-workflow-linked-node-missing
     it "avoids saving unchanged nodes, reopens configured nodes across refresh, and handles missing or unavailable nodes" do
       updates =
         count_workflow_updates do

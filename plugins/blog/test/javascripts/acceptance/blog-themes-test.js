@@ -118,6 +118,7 @@ acceptance("Blog themes", function (needs) {
     );
   });
 
+  // parity: plugin-blog.themes.list
   test("separates the themes list from focused theme editing and the blogs", async function (assert) {
     await visit("/admin/plugins/blog/themes");
     assert
@@ -167,6 +168,7 @@ acceptance("Blog themes", function (needs) {
       .hasAttribute("target", "_blank", "the blog opens in a new tab");
   });
 
+  // parity: plugin-blog.themes.edit
   test("saves a draft without activation and blocks activating unsaved edits", async function (assert) {
     pretender.put("/admin/plugins/blog/themes/candidate.json", (request) => {
       const values = new URLSearchParams(request.requestBody);
@@ -505,6 +507,7 @@ acceptance("Blog themes", function (needs) {
     );
   });
 
+  // parity: plugin-blog.themes.preview
   test("previews unsaved changes in a modal without saving or activating", async function (assert) {
     const previewedPages = [];
     pretender.post(
@@ -695,6 +698,7 @@ acceptance("Blog themes", function (needs) {
       .exists("the marker stays on the customized tab");
   });
 
+  // parity: plugin-blog.themes.activate
   test("activates a saved draft only after confirmation", async function (assert) {
     pretender.post(
       "/admin/plugins/blog/themes/candidate/activate.json",
@@ -715,6 +719,7 @@ acceptance("Blog themes", function (needs) {
     assert.verifySteps(["activated"], "confirmation activates the draft");
   });
 
+  // parity: plugin-blog.themes.new
   test("creates a theme on its own page then opens the persisted editor", async function (assert) {
     pretender.post("/admin/plugins/blog/themes.json", () => response(draft));
     await visit("/admin/plugins/blog/themes/new");
@@ -730,6 +735,7 @@ acceptance("Blog themes", function (needs) {
     );
   });
 
+  // parity: plugin-blog.themes.export
   test("offers Import and exports only saved themes", async function (assert) {
     await visit("/admin/plugins/blog/themes");
     assert
@@ -762,6 +768,7 @@ acceptance("Blog themes", function (needs) {
       .doesNotExist("a theme must be saved before it can be exported");
   });
 
+  // parity: plugin-blog.themes.import.zip
   test("imports a ZIP file and opens the imported draft", async function (assert) {
     const file = new File(["theme archive"], "theme.zip", {
       type: "application/zip",
@@ -817,6 +824,7 @@ acceptance("Blog themes", function (needs) {
     );
   });
 
+  // parity: plugin-blog.themes.import.git
   test("imports Git on a separate page and opens the imported draft", async function (assert) {
     pretender.post("/admin/plugins/blog/themes/import.json", (request) => {
       const values = new URLSearchParams(request.requestBody);
@@ -935,6 +943,7 @@ acceptance("Blog themes", function (needs) {
     );
   });
 
+  // parity: plugin-blog.themes.list.cards
   test("lists each design as a card with its palette, state, and actions", async function (assert) {
     const imported = {
       ...draft,
@@ -1037,6 +1046,47 @@ acceptance("Blog themes", function (needs) {
       .exists("the menu belongs to the card it was opened from");
   });
 
+  // parity: plugin-blog.themes.list.delete
+  test("deletes a design from its card once confirmed", async function (assert) {
+    let themes = [active, draft];
+    pretender.get("/admin/plugins/blog/themes.json", () =>
+      response({ themes, active })
+    );
+    pretender.delete("/admin/plugins/blog/themes/candidate.json", (request) => {
+      const values = new URLSearchParams(request.requestBody);
+      assert.step(`delete revision ${values.get("revision")}`);
+      themes = [active];
+      return response({});
+    });
+
+    await visit("/admin/plugins/blog/themes");
+    await click('[data-theme-id="candidate"] .theme-card__footer-menu');
+    await click(".blog-theme-card__button.--danger");
+    assert.dom(".dialog-body").includesText("Candidate");
+    assert.verifySteps([], "waits for the answer");
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["delete revision 1"]);
+    assert.dom('[data-theme-id="candidate"]').doesNotExist();
+    assert.dom('[data-theme-id="live"]').exists();
+  });
+
+  // parity: plugin-blog.themes.list.delete-refused
+  test("keeps a design the server refused to delete", async function (assert) {
+    pretender.delete("/admin/plugins/blog/themes/candidate.json", () =>
+      response(422, { errors: ["Another blog uses this theme"] })
+    );
+
+    await visit("/admin/plugins/blog/themes");
+    await click('[data-theme-id="candidate"] .theme-card__footer-menu');
+    await click(".blog-theme-card__button.--danger");
+    await click(".dialog-footer .btn-primary");
+
+    assert.dom(".dialog-body").includesText("Another blog uses this theme");
+    assert.dom('[data-theme-id="candidate"]').exists();
+  });
+
+  // parity: plugin-blog.themes.locked
   test("locks making and changing themes when the site may not use custom themes", async function (assert) {
     this.siteSettings.blog_custom_themes_enabled = false;
     const preset = { ...draft, id: "default", name: "Default", preset: true };
@@ -1088,6 +1138,7 @@ acceptance("Blog themes", function (needs) {
       .isDisabled("the built-in design in use needs no activating");
   });
 
+  // parity: plugin-blog.themes.presets
   test("shows presets as read-only cards that can be customized", async function (assert) {
     const builtIn = {
       ...active,
@@ -1342,6 +1393,7 @@ acceptance("Blog themes", function (needs) {
       .doesNotExist("the badge clears once the list reloads");
   });
 
+  // parity: plugin-blog.themes.legacy-appearance-redirect
   test("preserves the old appearance URL as a redirect to themes", async function (assert) {
     await visit("/admin/plugins/blog/appearance");
     assert.strictEqual(
