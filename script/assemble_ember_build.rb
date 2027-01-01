@@ -134,19 +134,42 @@ ensure
   FileUtils.rm_rf(DOWNLOAD_EXTRACT_DIR) if File.exist?(DOWNLOAD_EXTRACT_DIR)
 end
 
-def terminate_process_group(pid, wait_thr)
-  Process.kill("TERM", -pid)
-  if !wait_thr.join(3)
-    Process.kill("KILL", -pid)
-    wait_thr.join
-  end
-rescue Errno::ESRCH, Errno::EPERM
-  wait_thr.join
-ensure
-  begin
-    Process.kill("KILL", -pid)
-  rescue Errno::ESRCH, Errno::EPERM
-    nil
+def terminate_process_groups(entries)
+  return if entries.empty?
+
+  Thread.handle_interrupt(SignalException => :never) do
+    entries.each do |entry|
+      Process.kill("TERM", -entry[:pid])
+    rescue Errno::ESRCH, Errno::EPERM
+      nil
+    end
+
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3.0
+    loop do
+      entries.each { |entry| entry[:wait_thr].join(0) }
+      still_running =
+        entries.any? do |entry|
+          next true if entry[:wait_thr].alive?
+
+          begin
+            Process.kill(0, -entry[:pid])
+            true
+          rescue Errno::ESRCH, Errno::EPERM
+            false
+          end
+        end
+      break if !still_running || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+      sleep 0.05
+    end
+
+    entries.each do |entry|
+      begin
+        Process.kill("KILL", -entry[:pid])
+      rescue Errno::ESRCH, Errno::EPERM
+        nil
+      end
+      entry[:wait_thr].join(1)
+    end
   end
 end
 
@@ -154,7 +177,9 @@ def run_concurrent_builds(tasks)
   log_mutex = Mutex.new
   results = Queue.new
   running = []
-  threads = []
+  finished = []
+  reader_threads = []
+  waiter_threads = []
 
   tasks.each do |task|
     spawn_opts = { pgroup: true }
@@ -165,54 +190,60 @@ def run_concurrent_builds(tasks)
   end
 
   running.each do |entry|
-    threads << Thread.new(entry) do |proc_entry|
+    reader_threads << Thread.new(entry) do |proc_entry|
+      proc_entry[:output].each_line do |line|
+        log_mutex.synchronize { STDERR.puts "[#{proc_entry[:task][:name]}] #{line}" }
+      end
+    rescue IOError, SystemCallError
+      nil
+    ensure
+      proc_entry[:output].close if !proc_entry[:output].closed?
+    end
+
+    waiter_threads << Thread.new(entry) do |proc_entry|
+      status = nil
       error = nil
       begin
-        proc_entry[:output].each_line do |line|
-          log_mutex.synchronize { STDERR.puts "[#{proc_entry[:task][:name]}] #{line}" }
-        end
+        status = proc_entry[:wait_thr].value
+        proc_entry[:task][:on_success].call if status.success? && proc_entry[:task][:on_success]
+      rescue => err
+        error = err
       ensure
-        proc_entry[:output].close unless proc_entry[:output].closed?
+        results << { entry: proc_entry, status:, error: }
       end
-
-      status = proc_entry[:wait_thr].value
-      if status.success? && proc_entry[:task][:on_success]
-        begin
-          proc_entry[:task][:on_success].call
-        rescue => err
-          error = err
-        end
-      end
-
-      results << { entry: proc_entry, status:, error: }
     end
   end
 
   failure = nil
   running.size.times do
     result = results.pop
-    next if result[:status].success? && result[:error].nil?
-
-    if failure.nil?
-      failure = result
-      running.each do |other|
-        next if other == result[:entry] || !other[:wait_thr].alive?
-        terminate_process_group(other[:pid], other[:wait_thr])
-      end
+    if result[:status]&.success? && result[:error].nil?
+      finished << result[:entry]
+      next
     end
+
+    failure ||= result
+    to_terminate = [result[:entry]]
+    running.each do |other|
+      next if other == result[:entry] || finished.include?(other)
+      to_terminate << other if other[:task][:cancel_on_sibling_failure]
+    end
+    terminate_process_groups(to_terminate)
+    to_terminate.each { |entry| finished << entry if !finished.include?(entry) }
   end
 
-  threads.each(&:join)
+  waiter_threads.each(&:join)
+  reader_threads.each { |thread| thread.join(1) }
 
   if failure
     detail = failure[:error] ? failure[:error].message : failure[:status].to_s
     raise "Command failed (#{failure[:entry][:task][:name]}): #{detail}"
   end
 ensure
-  running.each do |entry|
-    terminate_process_group(entry[:pid], entry[:wait_thr]) if entry[:wait_thr].alive?
-  end
-  threads.each { |thread| thread.join(1) }
+  unfinished = running.reject { |entry| finished.include?(entry) }
+  terminate_process_groups(unfinished) if unfinished.any?
+  waiter_threads.each { |thread| thread.join(1) }
+  reader_threads.each { |thread| thread.join(1) }
   running.each { |entry| entry[:output].close if !entry[:output].closed? }
 end
 
@@ -230,20 +261,14 @@ build_plugin_env = { "SKIP_DB_AND_REDIS" => "1" }
 # in a theme's CI running against a custom core ref, we build it here instead.
 build_plugin_env["LOAD_PLUGINS"] = ENV.fetch("LOAD_PLUGINS", "1")
 build_plugin_cmd = %w[bin/rake assets:precompile:build_plugins]
+concurrent_build = Etc.nprocessors >= 8 && ENV["DISCOURSE_CONCURRENT_EMBER_BUILD"] != "0"
 
 if core_build_reusable
   log "Reusing existing core ember build. All done."
   system(build_plugin_env, *build_plugin_cmd, exception: true) if build_plugins
-elsif build_plugins
+elsif build_plugins && concurrent_build
   log "Running full core and plugin builds concurrently..."
   expected_build_info = build_info
-  concurrent_plugin_env = build_plugin_env.dup
-  if ENV["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"].to_i <= 0
-    concurrent_plugin_env["DISCOURSE_PLUGIN_JS_MAX_PROCESSES"] = (Etc.nprocessors - 4).clamp(
-      4,
-      8,
-    ).to_s
-  end
   run_concurrent_builds(
     [
       {
@@ -251,9 +276,15 @@ elsif build_plugins
         env: build_env,
         cmd: build_cmd,
         chdir: EMBER_APP_DIR,
+        cancel_on_sibling_failure: true,
         on_success: -> { File.write(BUILD_INFO_FILE, JSON.pretty_generate(expected_build_info)) },
       },
-      { name: "plugins", env: concurrent_plugin_env, cmd: build_plugin_cmd },
+      {
+        name: "plugins",
+        env: build_plugin_env,
+        cmd: build_plugin_cmd,
+        cancel_on_sibling_failure: false,
+      },
     ],
   )
 else
@@ -261,6 +292,7 @@ else
   expected_build_info = build_info
   system(build_env, *build_cmd, exception: true, chdir: EMBER_APP_DIR)
   File.write(BUILD_INFO_FILE, JSON.pretty_generate(expected_build_info))
+  system(build_plugin_env, *build_plugin_cmd, exception: true) if build_plugins
 end
 
 if ARGV.include?("--compress")
