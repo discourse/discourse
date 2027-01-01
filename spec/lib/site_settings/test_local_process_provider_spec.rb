@@ -18,12 +18,13 @@ RSpec.describe TestLocalProcessProvider do
   end
 
   def expect_fast_reset_matches_full_refresh
-    provider.reset!
+    queries = track_sql_queries { provider.reset!(capture_snapshots: true) }
     fast_state = capture_site_setting_state
 
     provider.reset!(full: true)
     full_state = capture_site_setting_state
 
+    expect(queries).to be_empty
     expect(fast_state).to eq(full_state)
   end
 
@@ -35,21 +36,22 @@ RSpec.describe TestLocalProcessProvider do
       SiteSetting.client_settings_hash
       SiteSetting.client_settings_json
 
-      queries = track_sql_queries { provider.reset! }
-      fast_state = capture_site_setting_state
-
-      provider.reset!(full: true)
-      full_state = capture_site_setting_state
-
-      expect(queries).to be_empty
-      expect(fast_state).to eq(full_state)
+      expect_fast_reset_matches_full_refresh
     end
 
     it "matches full refresh after provider save and destroy calls" do
       provider.save(:title, "Saved Directly", SiteSettings::TypeSupervisor.types[:string])
       provider.destroy(:min_post_length)
 
-      expect_fast_reset_matches_full_refresh
+      queries = track_sql_queries { provider.reset!(capture_snapshots: true) }
+      fast_state = capture_site_setting_state
+
+      expect(queries).to be_empty
+      expect(provider.find(:title)).to be_nil
+      expect(provider.find(:min_post_length).value).to eq("5")
+
+      provider.reset!(full: true)
+      expect(fast_state).to eq(capture_site_setting_state)
     end
 
     it "matches full refresh after changing default_locale" do
@@ -61,7 +63,6 @@ RSpec.describe TestLocalProcessProvider do
 
     it "captures transaction database records once and reuses them with zero SQL queries" do
       group = Fabricate(:group)
-      theme = nil
 
       provider.enter_transaction
       begin
@@ -74,23 +75,25 @@ RSpec.describe TestLocalProcessProvider do
           value: "f",
         )
 
-        provider.reset!
+        provider.reset!(capture_snapshots: true)
 
         expect(SiteSetting.site_setting_group_ids[:enable_upload_debug_mode]).to eq([group.id])
         expect(SiteSetting.theme_site_settings[theme.id][:enable_welcome_banner]).to eq(false)
 
         SiteSetting.title = "Mutated Inside Transaction"
+        SiteSetting.site_setting_group_ids[:enable_upload_debug_mode] << 999
         SiteSetting.site_setting_group_ids[:temporary_setting] = [999]
         SiteSetting.theme_site_settings[theme.id][:enable_welcome_banner] = true
 
-        queries = track_sql_queries { provider.reset! }
+        queries = track_sql_queries { provider.reset!(capture_snapshots: true) }
         fast_state = capture_site_setting_state
 
-        provider.reset!(full: true)
-        full_state = capture_site_setting_state
-
         expect(queries).to be_empty
-        expect(fast_state).to eq(full_state)
+        expect(SiteSetting.site_setting_group_ids[:enable_upload_debug_mode]).to eq([group.id])
+        expect(SiteSetting.theme_site_settings[theme.id][:enable_welcome_banner]).to eq(false)
+
+        provider.reset!(full: true)
+        expect(fast_state).to eq(capture_site_setting_state)
       ensure
         provider.leave_transaction
       end
@@ -112,7 +115,7 @@ RSpec.describe TestLocalProcessProvider do
           value: "f",
         )
 
-        provider.reset!
+        provider.reset!(capture_snapshots: true)
         expect(SiteSetting.theme_site_settings).to have_key(created_theme_id)
         expect(SiteSetting.site_setting_group_ids[:enable_upload_debug_mode]).to eq([group.id])
 
@@ -121,7 +124,7 @@ RSpec.describe TestLocalProcessProvider do
         provider.leave_transaction
       end
 
-      queries = track_sql_queries { provider.reset! }
+      queries = track_sql_queries { provider.reset!(capture_snapshots: true) }
       fast_state = capture_site_setting_state
 
       expect(queries).to be_empty
@@ -137,7 +140,7 @@ RSpec.describe TestLocalProcessProvider do
 
       begin
         SiteSetting.defaults.set_regardless_of_locale(:min_search_term_length, 1)
-        provider.reset!
+        provider.reset!(capture_snapshots: true)
 
         expect(SiteSetting.min_search_term_length).to eq(1)
         expect_fast_reset_matches_full_refresh
@@ -153,6 +156,22 @@ RSpec.describe TestLocalProcessProvider do
 
       expect(queries).not_to be_empty
       expect(SiteSetting.title).to eq(SiteSetting.defaults[:title])
+    end
+
+    it "falls back to full refresh when GlobalSetting.skip_db? or skip_redis? is true" do
+      GlobalSetting.stubs(:skip_db?).returns(true)
+      provider.reset!(capture_snapshots: true)
+      expect(SiteSetting.theme_site_settings).to eq({})
+      expect(SiteSetting.site_setting_group_ids).to eq({})
+      GlobalSetting.unstub(:skip_db?)
+
+      GlobalSetting.stubs(:skip_redis?).returns(true)
+      provider.reset!(capture_snapshots: true)
+      expect(SiteSetting.theme_site_settings).to eq({})
+      expect(SiteSetting.site_setting_group_ids).to eq({})
+      GlobalSetting.unstub(:skip_redis?)
+
+      expect_fast_reset_matches_full_refresh
     end
 
     it "falls back to full refresh when upcoming_change_default_overrides are mocked" do
@@ -171,7 +190,7 @@ RSpec.describe TestLocalProcessProvider do
         },
       )
 
-      provider.reset!
+      provider.reset!(capture_snapshots: true)
 
       expect(SiteSetting.suggested_topics_max_days_old).to eq(1000)
       expect(
@@ -180,7 +199,7 @@ RSpec.describe TestLocalProcessProvider do
 
       clear_mocked_upcoming_change_metadata
       clear_mocked_upcoming_change_default_overrides
-      provider.reset!
+      provider.reset!(capture_snapshots: true)
 
       expect(SiteSetting.suggested_topics_max_days_old).to eq(
         SiteSetting.defaults[:suggested_topics_max_days_old],
@@ -196,7 +215,7 @@ RSpec.describe TestLocalProcessProvider do
       plugin_instance.register_modifier(:site_setting_defaults, &modifier)
 
       begin
-        provider.reset!
+        provider.reset!(capture_snapshots: true)
         expect(SiteSetting.title).to eq("Modifier Default Title")
       ensure
         DiscoursePluginRegistry.unregister_modifier(
@@ -206,7 +225,7 @@ RSpec.describe TestLocalProcessProvider do
         )
       end
 
-      provider.reset!
+      provider.reset!(capture_snapshots: true)
       expect(SiteSetting.title).to eq(SiteSetting.defaults[:title])
     end
 
@@ -216,67 +235,141 @@ RSpec.describe TestLocalProcessProvider do
       SiteSetting.shadowed_settings << :title
 
       begin
-        provider.reset!
+        provider.reset!(capture_snapshots: true)
         expect(SiteSetting.title).to eq("Shadowed Global Title")
       ensure
         SiteSetting.shadowed_settings.delete(:title)
       end
 
-      provider.reset!
+      provider.reset!(capture_snapshots: true)
       expect(SiteSetting.title).to eq(original_title)
     end
 
     it "restores active upcoming change overrides on fast reset" do
-      setting_name, override = SiteSetting.upcoming_change_default_overrides.first
-      upcoming_change = override[:upcoming_change]
-      initial_value = SiteSetting.public_send(upcoming_change)
+      mock_upcoming_change_metadata(
+        enable_upload_debug_mode: {
+          impact: "other,developers",
+          status: :alpha,
+          impact_type: "other",
+          impact_role: "developers",
+        },
+      )
+      mock_upcoming_change_default_overrides(
+        suggested_topics_max_days_old: {
+          upcoming_change: :enable_upload_debug_mode,
+          new_default: 1000,
+        },
+      )
 
-      SiteSetting.public_send("#{upcoming_change}=", !initial_value)
+      begin
+        provider.invalidate_snapshots!
+        provider.reset!(capture_snapshots: true)
 
-      queries = track_sql_queries { provider.reset! }
-      fast_state = capture_site_setting_state
+        original_default = SiteSetting.suggested_topics_max_days_old
+        SiteSetting.enable_upload_debug_mode = true
+        expect(SiteSetting.suggested_topics_max_days_old).to eq(1000)
 
-      provider.reset!(full: true)
-      full_state = capture_site_setting_state
+        queries = track_sql_queries { provider.reset!(capture_snapshots: true) }
+        fast_state = capture_site_setting_state
 
-      expect(queries).to be_empty
-      expect(SiteSetting.public_send(upcoming_change)).to eq(initial_value)
-      expect(SiteSetting.public_send(setting_name)).to eq(full_state[:current][setting_name])
-      expect(fast_state).to eq(full_state)
+        expect(queries).to be_empty
+        expect(SiteSetting.enable_upload_debug_mode).to eq(false)
+        expect(SiteSetting.suggested_topics_max_days_old).to eq(original_default)
+        expect(
+          SiteSetting.defaults.instance_variable_get(:@active_upcoming_change_overrides),
+        ).not_to include(:enable_upload_debug_mode)
+
+        provider.reset!(full: true)
+        expect(fast_state).to eq(capture_site_setting_state)
+      ensure
+        clear_mocked_upcoming_change_metadata
+        clear_mocked_upcoming_change_default_overrides
+        provider.invalidate_snapshots!
+      end
     end
 
     it "keeps using the snapshot when upcoming_change_metadata is enriched with display keys" do
-      change_name = SiteSetting.upcoming_change_default_overrides.values.first[:upcoming_change]
-      metadata = SiteSetting.upcoming_change_metadata[change_name]
-      had_image = metadata.key?(:image)
-      had_enabled_for = metadata.key?(:enabled_for)
-      original_image = metadata[:image]
-      original_enabled_for = metadata[:enabled_for]
+      mock_upcoming_change_metadata(
+        enable_upload_debug_mode: {
+          impact: "other,developers",
+          status: :alpha,
+          impact_type: "other",
+          impact_role: "developers",
+        },
+      )
+      mock_upcoming_change_default_overrides(
+        suggested_topics_max_days_old: {
+          upcoming_change: :enable_upload_debug_mode,
+          new_default: 1000,
+        },
+      )
 
       begin
+        provider.invalidate_snapshots!
+        provider.reset!(capture_snapshots: true)
+
+        metadata = SiteSetting.upcoming_change_metadata[:enable_upload_debug_mode]
         metadata[:image] = { url: "http://test.localhost/test.png", width: 100, height: 100 }
         metadata[:enabled_for] = "everyone"
 
-        queries = track_sql_queries { provider.reset! }
-        fast_state = capture_site_setting_state
-
-        provider.reset!(full: true)
-        full_state = capture_site_setting_state
-
-        expect(queries).to be_empty
-        expect(fast_state).to eq(full_state)
+        expect_fast_reset_matches_full_refresh
       ensure
-        if had_image
-          metadata[:image] = original_image
-        else
-          metadata.delete(:image)
-        end
+        clear_mocked_upcoming_change_metadata
+        clear_mocked_upcoming_change_default_overrides
+        provider.invalidate_snapshots!
+      end
+    end
+  end
 
-        if had_enabled_for
-          metadata[:enabled_for] = original_enabled_for
-        else
-          metadata.delete(:enabled_for)
-        end
+  context "when reset! is called mid example without capture_snapshots", order: :defined do
+    temporary_theme_id = nil
+
+    it "refreshes temporary records without storing them in shared snapshots" do
+      theme = Fabricate(:theme)
+      temporary_theme_id = theme.id
+
+      provider.reset!(full: true)
+      provider.reset!
+
+      expect(SiteSetting.theme_site_settings).to have_key(temporary_theme_id)
+    end
+
+    it "does not leak rolled back records into the next example" do
+      expect(temporary_theme_id).not_to be_nil
+      expect(SiteSetting.theme_site_settings).not_to have_key(temporary_theme_id)
+    end
+  end
+
+  if ENV["PREFABRICATION"] != "0"
+    context "with TestProf::BeforeAll prefabrication", order: :defined do
+      fab!(:group)
+      fab!(:theme)
+      fab!(:site_setting_group) do
+        SiteSettingGroup.create!(name: "enable_upload_debug_mode", group_ids: group.id.to_s)
+      end
+      fab!(:theme_site_setting) do
+        ThemeSiteSetting.create!(
+          theme: theme,
+          name: "enable_welcome_banner",
+          data_type: SiteSettings::TypeSupervisor.types[:bool],
+          value: "f",
+        )
+      end
+
+      it "captures prefabricated records on the first example" do
+        expect(SiteSetting.site_setting_group_ids[:enable_upload_debug_mode]).to eq([group.id])
+        expect(SiteSetting.theme_site_settings[theme.id][:enable_welcome_banner]).to eq(false)
+
+        SiteSetting.site_setting_group_ids[:enable_upload_debug_mode] << 999
+        SiteSetting.theme_site_settings[theme.id][:enable_welcome_banner] = true
+      end
+
+      it "restores prefabricated records on subsequent examples with zero SQL queries" do
+        expect(SiteSetting.site_setting_group_ids[:enable_upload_debug_mode]).to eq([group.id])
+        expect(SiteSetting.theme_site_settings[theme.id][:enable_welcome_banner]).to eq(false)
+
+        queries = track_sql_queries { provider.reset!(capture_snapshots: true) }
+        expect(queries).to be_empty
       end
     end
   end

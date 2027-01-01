@@ -48,11 +48,12 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
     @database_snapshots = [nil]
   end
 
-  def reset!(full: false)
+  def reset!(full: false, capture_snapshots: false)
     reset_storage!
 
-    if !can_use_snapshot?(full:)
-      if full || Rails.configuration.multisite || !ActiveRecord::Base.connection.transaction_open?
+    if !capture_snapshots || !can_use_snapshot?(full:)
+      if full || Rails.configuration.multisite ||
+           (!GlobalSetting.skip_db? && !ActiveRecord::Base.connection.transaction_open?)
         @database_snapshots.fill(nil)
       end
       return full_refresh!
@@ -118,6 +119,7 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
     return false if full
     return false if SiteSetting.provider != self || current_site != "test"
     return false if Rails.configuration.multisite
+    return false if GlobalSetting.skip_db? || GlobalSetting.skip_redis?
     return false if !ActiveRecord::Base.connection.transaction_open?
     if DiscoursePluginRegistry.instance_variable_get(:@modifiers)&.[](:site_setting_defaults)&.any?
       return false
@@ -153,7 +155,9 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
       active_upcoming_change_overrides: active_upcoming_change_overrides.dup,
       shadowed_settings: SiteSetting.shadowed_settings.dup,
       shadowed_values:
-        SiteSetting.shadowed_settings.to_h { |name| [name, GlobalSetting.public_send(name)] },
+        SiteSetting.shadowed_settings.to_h do |name|
+          [name, deep_copy(GlobalSetting.public_send(name))]
+        end,
       upcoming_change_default_overrides: deep_copy(SiteSetting.upcoming_change_default_overrides),
       upcoming_change_override_statuses: capture_upcoming_change_override_statuses,
     }
