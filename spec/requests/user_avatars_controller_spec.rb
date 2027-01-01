@@ -113,6 +113,14 @@ RSpec.describe UserAvatarsController do
       expect(response.headers["Last-Modified"]).to eq(Time.new(1990, 01, 01).httpdate)
       expect(response.body).to eq(File.binread(Rails.public_path.join("images/avatar.png")))
     end
+
+    it "rejects extra format suffixes on the letter avatar route" do
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png.json"
+      expect(response.status).to eq(404)
+
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png.html"
+      expect(response.status).to eq(404)
+    end
   end
 
   describe "#show_proxy_letter" do

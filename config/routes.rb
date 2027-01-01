@@ -1193,6 +1193,7 @@ Discourse::Application.routes.draw do
           hostname: /[\w\.-]+/,
           size: /\d+/,
           username: RouteFormat.username,
+          format: :png,
         },
         :defaults => {
           format: :png,

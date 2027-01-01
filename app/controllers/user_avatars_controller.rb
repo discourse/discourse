@@ -13,6 +13,8 @@ class UserAvatarsController < ApplicationController
   before_action :is_asset_path, :apply_cdn_headers, only: %i[show show_letter show_proxy_letter]
   skip_after_action :ensure_vary_header,
                     :perform_refresh_session,
+                    :set_cross_origin_opener_policy_header,
+                    :add_early_hint_header,
                     only: %i[show show_letter show_proxy_letter]
 
   def refresh_gravatar
