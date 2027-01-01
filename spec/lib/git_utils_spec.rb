@@ -3,7 +3,13 @@
 RSpec.describe GitUtils do
   let(:temp_dir) { Dir.mktmpdir }
 
-  before { GitUtils.instance_variable_set(:@filesystem_overrides, nil) }
+  around do |example|
+    overrides = GitUtils.instance_variable_get(:@filesystem_overrides)
+    GitUtils.instance_variable_set(:@filesystem_overrides, nil)
+    example.run
+  ensure
+    GitUtils.instance_variable_set(:@filesystem_overrides, overrides)
+  end
 
   after { FileUtils.remove_entry(temp_dir) }
 

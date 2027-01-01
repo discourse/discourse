@@ -1619,7 +1619,6 @@ RSpec.describe SiteSettingExtension do
             },
           },
         )
-        SiteSetting.setting(:enable_upload_debug_mode, false, hidden: true, client: true)
         SiteSetting.refresh!
       end
 
@@ -1629,12 +1628,13 @@ RSpec.describe SiteSettingExtension do
       end
 
       it "ignores stored groups in the generated getter when the change becomes permanent" do
+        settings.setting(setting_name, false)
         Fabricate(:site_setting_group, name: setting_name, group_ids: "10|11")
-        expect(SiteSetting.enable_upload_debug_mode_groups_map).to eq([10, 11])
+        expect(settings.enable_upload_debug_mode_groups_map).to eq([10, 11])
 
         mock_upcoming_change_metadata(setting_name => { status: :permanent })
 
-        expect(SiteSetting.enable_upload_debug_mode_groups_map).to eq([])
+        expect(settings.enable_upload_debug_mode_groups_map).to eq([])
       end
 
       it "returns the stored value when it differs from the default" do
@@ -1705,7 +1705,6 @@ RSpec.describe SiteSettingExtension do
             },
           },
         )
-        SiteSetting.setting(:enable_upload_debug_mode, false, hidden: true, client: true)
         SiteSetting.refresh!
       end
 

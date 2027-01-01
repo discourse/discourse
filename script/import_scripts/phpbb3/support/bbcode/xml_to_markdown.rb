@@ -53,62 +53,30 @@ module ImportScripts::PhpBB3::BBCode
         parent.children.first == xml_node
     end
 
-    VISITED_ELEMENTS = %w[
-      text
-      B
-      I
-      U
-      CODE
-      LIST
-      LI
-      IMG
-      URL
-      EMAIL
-      br
-      E
-      YOUTUBE
-      QUOTE
-      ATTACHMENT
-      SIZE
-    ].freeze
+    VISITORS = {
+      "text" => ->(xml, md) { visit_text(xml, md) },
+      "B" => ->(xml, md) { visit_B(xml, md) },
+      "I" => ->(xml, md) { visit_I(xml, md) },
+      "U" => ->(xml, md) { visit_U(xml, md) },
+      "CODE" => ->(xml, md) { visit_CODE(xml, md) },
+      "LIST" => ->(xml, md) { visit_LIST(xml, md) },
+      "LI" => ->(xml, md) { visit_LI(xml, md) },
+      "IMG" => ->(xml, md) { visit_IMG(xml, md) },
+      "URL" => ->(xml, md) { visit_URL(xml, md) },
+      "EMAIL" => ->(xml, md) { visit_EMAIL(xml, md) },
+      "br" => ->(xml, md) { visit_br(xml, md) },
+      "E" => ->(xml, md) { visit_E(xml, md) },
+      "YOUTUBE" => ->(xml, md) { visit_YOUTUBE(xml, md) },
+      "QUOTE" => ->(xml, md) { visit_QUOTE(xml, md) },
+      "ATTACHMENT" => ->(xml, md) { visit_ATTACHMENT(xml, md) },
+      "SIZE" => ->(xml, md) { visit_SIZE(xml, md) },
+    }.freeze
 
     def visit(xml_node, md_parent)
-      if md_parent.children && VISITED_ELEMENTS.include?(xml_node.name)
+      visitor = VISITORS[xml_node.name]
+      if md_parent.children && visitor
         md_node = create_node(xml_node, md_parent)
-        case xml_node.name
-        when "text"
-          visit_text(xml_node, md_node)
-        when "B"
-          visit_B(xml_node, md_node)
-        when "I"
-          visit_I(xml_node, md_node)
-        when "U"
-          visit_U(xml_node, md_node)
-        when "CODE"
-          visit_CODE(xml_node, md_node)
-        when "LIST"
-          visit_LIST(xml_node, md_node)
-        when "LI"
-          visit_LI(xml_node, md_node)
-        when "IMG"
-          visit_IMG(xml_node, md_node)
-        when "URL"
-          visit_URL(xml_node, md_node)
-        when "EMAIL"
-          visit_EMAIL(xml_node, md_node)
-        when "br"
-          visit_br(xml_node, md_node)
-        when "E"
-          visit_E(xml_node, md_node)
-        when "YOUTUBE"
-          visit_YOUTUBE(xml_node, md_node)
-        when "QUOTE"
-          visit_QUOTE(xml_node, md_node)
-        when "ATTACHMENT"
-          visit_ATTACHMENT(xml_node, md_node)
-        when "SIZE"
-          visit_SIZE(xml_node, md_node)
-        end
+        instance_exec(xml_node, md_node, &visitor)
       end
 
       xml_node.children.each { |xml_child| visit(xml_child, md_node || md_parent) }

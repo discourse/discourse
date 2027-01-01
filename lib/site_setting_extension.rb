@@ -1089,6 +1089,156 @@ module SiteSettingExtension
     Set.new(SiteSetting::VALID_AREAS | DiscoursePluginRegistry.site_setting_areas.to_a)
   end
 
+  def setting(name_arg, default = nil, opts = {})
+    name = name_arg.to_sym
+
+    if name == :default_locale
+      raise Discourse::InvalidParameters.new(
+              "Other settings depend on default locale, you can not configure it like this",
+            )
+    end
+
+    shadowed_val = nil
+
+    mutex.synchronize do
+      defaults.load_setting(name, default, opts.delete(:locale_default))
+
+      mandatory_values[name] = opts[:mandatory_values] if opts[:mandatory_values]
+      disallowed_groups[name] = opts[:disallowed_groups] if opts[:disallowed_groups]
+
+      requires_confirmation_settings[name] = (
+        if SiteSettings::TypeSupervisor::REQUIRES_CONFIRMATION_TYPES.values.include?(
+             opts[:requires_confirmation],
+           )
+          opts[:requires_confirmation]
+        end
+      )
+
+      if opts[:depends_on_values]
+        dependency_values[name] = opts[:depends_on_values]
+          .transform_keys(&:to_sym)
+          .transform_values { |values| Array(values).map(&:to_s) }
+      else
+        dependency_values.delete(name)
+      end
+
+      if opts[:dependent_setting_display]
+        dependent_setting_display[name] = opts[:dependent_setting_display].to_s
+      else
+        dependent_setting_display.delete(name)
+      end
+
+      if opts[:upcoming_change]
+        upcoming_change_metadata[name] ||= {}
+        impact_type, impact_role = opts[:upcoming_change][:impact].split(",")
+        allow_enabled_for = opts[:upcoming_change][:allow_enabled_for]
+        allow_enabled_for = Array(allow_enabled_for).map(&:to_sym) if allow_enabled_for
+        hide_settings = opts[:upcoming_change][:hide_settings]
+        hide_settings = Array(hide_settings).map(&:to_sym) if hide_settings
+        upcoming_change_metadata[name].merge!(
+          **opts[:upcoming_change].except(
+            :impact,
+            :allow_enabled_for,
+            :hide_settings,
+            :group_setting,
+          ),
+          group_setting: opts[:upcoming_change][:group_setting]&.to_sym,
+          impact_type: impact_type,
+          impact_role: impact_role,
+          status: opts[:upcoming_change][:status].to_sym,
+          allow_enabled_for: allow_enabled_for,
+          body_class: opts[:upcoming_change][:body_class],
+          permanent_warning: opts[:upcoming_change][:permanent_warning] != false,
+          hide_settings: hide_settings,
+        )
+      end
+
+      upcoming_change_default_override = opts[:upcoming_change_default_override]
+      if upcoming_change_default_override.present?
+        upcoming_change_default_overrides[name] = {
+          upcoming_change: upcoming_change_default_override[:upcoming_change].to_sym,
+          new_default: upcoming_change_default_override[:new_default],
+        }
+      end
+
+      categories[name] = opts[:category] || :uncategorized
+
+      themeable[name] = opts[:themeable] ? true : false
+
+      localizable_setting_name = name.to_s
+      if opts[:localizable]
+        localizable_settings[localizable_setting_name] = (
+          if opts[:localizable].is_a?(Hash)
+            opts[:localizable].symbolize_keys
+          else
+            {}
+          end
+        )
+      else
+        localizable_settings.delete(localizable_setting_name)
+      end
+
+      if opts[:area]
+        split_areas = opts[:area].split("|")
+        if split_areas.any? { |area| !SiteSetting.valid_areas.include?(area) }
+          raise Discourse::InvalidParameters.new(
+                  "One of the areas in #{opts[:area]} for setting #{name} is invalid, valid areas are: #{SiteSetting.valid_areas.join(", ")}",
+                )
+        end
+        areas[name] = split_areas
+      end
+
+      if opts[:section]
+        sections[name] = opts[:section].to_s
+      else
+        sections.delete(name)
+      end
+
+      if opts[:unit]
+        units[name] = opts[:unit].to_s
+      else
+        units.delete(name)
+      end
+
+      if opts[:field_format]
+        field_formats[name] = opts[:field_format].to_s
+      else
+        field_formats.delete(name)
+      end
+
+      hidden_settings_provider.add_hidden(name) if opts[:hidden]
+
+      if GlobalSetting.respond_to?(name)
+        val = GlobalSetting.public_send(name)
+
+        unless val.nil? || (val == "")
+          shadowed_val = val
+          hidden_settings_provider.add_hidden(name)
+          shadowed_settings << name
+        end
+      end
+
+      refresh_settings << name if opts[:refresh]
+
+      client_settings << name.to_sym if opts[:client]
+
+      previews[name] = opts[:preview] if opts[:preview]
+
+      secret_settings << name if opts[:secret]
+
+      plugins[name] = opts[:plugin] if opts[:plugin]
+
+      choices_opts = opts.extract!(*SiteSettings::TypeSupervisor::CONSUMED_OPTS)
+      type_supervisor.load_setting(name, choices_opts)
+
+      if !shadowed_val.nil?
+        SiteSettingExtension.setup_shadowed_methods(self, name, shadowed_val)
+      else
+        setup_methods(name)
+      end
+    end
+  end
+
   protected
 
   def clear_cache!(expire_theme_site_setting_cache: false, theme_ids: nil)
@@ -1410,165 +1560,11 @@ module SiteSettingExtension
     Rails.logger
   end
 
-  private
-
   def hydrate_objects_setting_value(name, value, type_hash: nil)
     type_hash ||= type_supervisor.type_hash(name)
     return value if !type_hash[:schema] || value.blank?
 
     objects = value.is_a?(String) ? JSON.parse(value) : value
     SchemaSettingsObjectValidator.hydrate_uploads(objects:, schema: type_hash[:schema])
-  end
-
-  public
-
-  def setting(name_arg, default = nil, opts = {})
-    name = name_arg.to_sym
-
-    if name == :default_locale
-      raise Discourse::InvalidParameters.new(
-              "Other settings depend on default locale, you can not configure it like this",
-            )
-    end
-
-    shadowed_val = nil
-
-    mutex.synchronize do
-      defaults.load_setting(name, default, opts.delete(:locale_default))
-
-      mandatory_values[name] = opts[:mandatory_values] if opts[:mandatory_values]
-      disallowed_groups[name] = opts[:disallowed_groups] if opts[:disallowed_groups]
-
-      requires_confirmation_settings[name] = (
-        if SiteSettings::TypeSupervisor::REQUIRES_CONFIRMATION_TYPES.values.include?(
-             opts[:requires_confirmation],
-           )
-          opts[:requires_confirmation]
-        end
-      )
-
-      if opts[:depends_on_values]
-        dependency_values[name] = opts[:depends_on_values]
-          .transform_keys(&:to_sym)
-          .transform_values { |values| Array(values).map(&:to_s) }
-      else
-        dependency_values.delete(name)
-      end
-
-      if opts[:dependent_setting_display]
-        dependent_setting_display[name] = opts[:dependent_setting_display].to_s
-      else
-        dependent_setting_display.delete(name)
-      end
-
-      if opts[:upcoming_change]
-        upcoming_change_metadata[name] ||= {}
-        impact_type, impact_role = opts[:upcoming_change][:impact].split(",")
-        allow_enabled_for = opts[:upcoming_change][:allow_enabled_for]
-        allow_enabled_for = Array(allow_enabled_for).map(&:to_sym) if allow_enabled_for
-        hide_settings = opts[:upcoming_change][:hide_settings]
-        hide_settings = Array(hide_settings).map(&:to_sym) if hide_settings
-        upcoming_change_metadata[name].merge!(
-          **opts[:upcoming_change].except(
-            :impact,
-            :allow_enabled_for,
-            :hide_settings,
-            :group_setting,
-          ),
-          group_setting: opts[:upcoming_change][:group_setting]&.to_sym,
-          impact_type: impact_type,
-          impact_role: impact_role,
-          status: opts[:upcoming_change][:status].to_sym,
-          allow_enabled_for: allow_enabled_for,
-          body_class: opts[:upcoming_change][:body_class],
-          permanent_warning: opts[:upcoming_change][:permanent_warning] != false,
-          hide_settings: hide_settings,
-        )
-      end
-
-      upcoming_change_default_override = opts[:upcoming_change_default_override]
-      if upcoming_change_default_override.present?
-        upcoming_change_default_overrides[name] = {
-          upcoming_change: upcoming_change_default_override[:upcoming_change].to_sym,
-          new_default: upcoming_change_default_override[:new_default],
-        }
-      end
-
-      categories[name] = opts[:category] || :uncategorized
-
-      themeable[name] = opts[:themeable] ? true : false
-
-      localizable_setting_name = name.to_s
-      if opts[:localizable]
-        localizable_settings[localizable_setting_name] = (
-          if opts[:localizable].is_a?(Hash)
-            opts[:localizable].symbolize_keys
-          else
-            {}
-          end
-        )
-      else
-        localizable_settings.delete(localizable_setting_name)
-      end
-
-      if opts[:area]
-        split_areas = opts[:area].split("|")
-        if split_areas.any? { |area| !SiteSetting.valid_areas.include?(area) }
-          raise Discourse::InvalidParameters.new(
-                  "One of the areas in #{opts[:area]} for setting #{name} is invalid, valid areas are: #{SiteSetting.valid_areas.join(", ")}",
-                )
-        end
-        areas[name] = split_areas
-      end
-
-      if opts[:section]
-        sections[name] = opts[:section].to_s
-      else
-        sections.delete(name)
-      end
-
-      if opts[:unit]
-        units[name] = opts[:unit].to_s
-      else
-        units.delete(name)
-      end
-
-      if opts[:field_format]
-        field_formats[name] = opts[:field_format].to_s
-      else
-        field_formats.delete(name)
-      end
-
-      hidden_settings_provider.add_hidden(name) if opts[:hidden]
-
-      if GlobalSetting.respond_to?(name)
-        val = GlobalSetting.public_send(name)
-
-        unless val.nil? || (val == "")
-          shadowed_val = val
-          hidden_settings_provider.add_hidden(name)
-          shadowed_settings << name
-        end
-      end
-
-      refresh_settings << name if opts[:refresh]
-
-      client_settings << name.to_sym if opts[:client]
-
-      previews[name] = opts[:preview] if opts[:preview]
-
-      secret_settings << name if opts[:secret]
-
-      plugins[name] = opts[:plugin] if opts[:plugin]
-
-      choices_opts = opts.extract!(*SiteSettings::TypeSupervisor::CONSUMED_OPTS)
-      type_supervisor.load_setting(name, choices_opts)
-
-      if !shadowed_val.nil?
-        SiteSettingExtension.setup_shadowed_methods(self, name, shadowed_val)
-      else
-        setup_methods(name)
-      end
-    end
   end
 end

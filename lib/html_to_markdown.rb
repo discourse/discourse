@@ -26,8 +26,10 @@ class HtmlToMarkdown
   end
 
   def remove_not_allowed!(doc)
-    allowed = SUPPORTED_TAGS | Array(@opts[:additional_allowed_tags])
-    @doc.traverse { |node| node.remove if !allowed.include?(node.name) }
+    additional_tags = Array(@opts[:additional_allowed_tags])
+    doc.traverse do |node|
+      node.remove unless VISITORS.key?(node.name) || additional_tags.include?(node.name)
+    end
   end
 
   def remove_hidden!(doc)
@@ -383,63 +385,40 @@ class HtmlToMarkdown
     section
   ]
   HEADINGS = %w[h1 h2 h3 h4 h5 h6]
-  SUPPORTED_TAGS =
-    Set.new(
-      %w[a img blockquote p tt code pre br hr abbr acronym table tr li text div] + ALLOWED +
-        TRAVERSABLES + TABLE_CELLS + LISTS + EMPHASES + STRONGS + STRIKES + HEADINGS,
-    ).freeze
+  VISITORS =
+    {
+      "a" => ->(node) { visit_a(node) },
+      "img" => ->(node) { visit_img(node) },
+      "blockquote" => ->(node) { visit_blockquote(node) },
+      "p" => ->(node) { visit_p(node) },
+      "tt" => ->(node) { visit_tt(node) },
+      "code" => ->(node) { visit_code(node) },
+      "pre" => ->(node) { visit_pre(node) },
+      "br" => ->(node) { visit_br(node) },
+      "hr" => ->(node) { visit_hr(node) },
+      "abbr" => ->(node) { visit_abbr(node) },
+      "acronym" => ->(node) { visit_acronym(node) },
+      "table" => ->(node) { visit_table(node) },
+      "tr" => ->(node) { visit_tr(node) },
+      "li" => ->(node) { visit_li(node) },
+      "text" => ->(node) { visit_text(node) },
+      "div" => ->(node) { visit_div(node) },
+      ALLOWED => ->(node) { visit_html(node) },
+      TABLE_CELLS => ->(node) { visit_table_cell(node) },
+      LISTS => ->(node) { visit_list(node) },
+      EMPHASES => ->(node) { visit_emphasis(node) },
+      STRONGS => ->(node) { visit_strong(node) },
+      STRIKES => ->(node) { visit_strike(node) },
+      TRAVERSABLES => ->(node) { traverse(node) },
+      HEADINGS => ->(node) { "#{"#" * node.name.last.to_i} #{traverse(node)}" },
+    }.each_with_object({}) do |(tags, visitor), visitors|
+        Array(tags).each { |tag| visitors[tag] = visitor }
+      end
+      .freeze
 
   def visit(node)
-    case node.name
-    when "a"
-      visit_a(node)
-    when "img"
-      visit_img(node)
-    when "blockquote"
-      visit_blockquote(node)
-    when "p"
-      visit_p(node)
-    when "tt"
-      visit_tt(node)
-    when "code"
-      visit_code(node)
-    when "pre"
-      visit_pre(node)
-    when "br"
-      visit_br(node)
-    when "hr"
-      visit_hr(node)
-    when "abbr"
-      visit_abbr(node)
-    when "acronym"
-      visit_acronym(node)
-    when "table"
-      visit_table(node)
-    when "tr"
-      visit_tr(node)
-    when "li"
-      visit_li(node)
-    when "text"
-      visit_text(node)
-    when "div"
-      visit_div(node)
-    when *ALLOWED
-      visit_html(node)
-    when *TABLE_CELLS
-      visit_table_cell(node)
-    when *LISTS
-      visit_list(node)
-    when *EMPHASES
-      visit_emphasis(node)
-    when *STRONGS
-      visit_strong(node)
-    when *STRIKES
-      visit_strike(node)
-    when *TRAVERSABLES
-      traverse(node)
-    when *HEADINGS
-      "#{"#" * node.name.last.to_i} #{traverse(node)}"
-    end
+    visitor = VISITORS[node.name]
+    instance_exec(node, &visitor) if visitor
   end
 
   def block?(node)
