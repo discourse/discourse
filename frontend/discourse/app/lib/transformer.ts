@@ -1,6 +1,6 @@
 import { DEBUG } from "@glimmer/env";
 import { capitalize } from "@ember/string";
-import { isTesting } from "discourse/lib/environment";
+import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import {
   BEHAVIOR_TRANSFORMERS,
   VALUE_TRANSFORMERS,
@@ -605,7 +605,7 @@ let testRegistryOpenedState: boolean | null = null;
  * USE ONLY FOR TESTING PURPOSES.
  */
 export function acceptNewTransformerNames(): void {
-  if (!isTesting()) {
+  if (!isTesting() && !isRailsTesting()) {
     throw new Error("Use `acceptNewTransformerNames` only in tests.");
   }
 
@@ -622,7 +622,7 @@ export function acceptNewTransformerNames(): void {
  * USE ONLY FOR TESTING PURPOSES.
  */
 export function acceptTransformerRegistrations(): void {
-  if (!isTesting()) {
+  if (!isTesting() && !isRailsTesting()) {
     throw new Error("Use `acceptTransformerRegistrations` only in tests.");
   }
 
@@ -639,7 +639,7 @@ export function acceptTransformerRegistrations(): void {
  * USE ONLY FOR TESTING PURPOSES.
  */
 export function resetTransformers(): void {
-  if (!isTesting()) {
+  if (!isTesting() && !isRailsTesting()) {
     throw new Error("Use `resetTransformers` only in tests.");
   }
 

@@ -41,6 +41,13 @@ export function addBulkDropdownButton(opts) {
   _customOnSelection[opts.id] = actionOpts;
 }
 
+export function clearBulkDropdownButtons() {
+  _customButtons.length = 0;
+  Object.keys(_customOnSelection).forEach((key) => {
+    delete _customOnSelection[key];
+  });
+}
+
 export default class BulkSelectTopicsDropdown extends Component {
   @service router;
   @service modal;

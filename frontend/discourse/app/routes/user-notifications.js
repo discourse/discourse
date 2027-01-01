@@ -8,6 +8,10 @@ export function setNotificationsLimit(newLimit) {
   limit = newLimit;
 }
 
+export function resetNotificationsLimit() {
+  limit = DEFAULT_LIMIT;
+}
+
 export default class UserNotifications extends DiscourseRoute {
   controllerName = "user-notifications";
   queryParams = { filter: { refreshModel: true } };

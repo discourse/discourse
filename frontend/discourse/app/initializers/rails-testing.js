@@ -62,7 +62,7 @@ export function createClientSettled(doc, logSettledDebug = () => {}) {
     .on("ajaxSend", incrementAjaxPendingRequests)
     .on("ajaxComplete ajaxError", decrementAjaxPendingRequests);
 
-  for (const eventName of [
+  const domEventNames = [
     "click",
     "input",
     "mousedown",
@@ -73,25 +73,27 @@ export function createClientSettled(doc, logSettledDebug = () => {}) {
     "change",
     "resize",
     "scroll",
-  ]) {
-    doc.addEventListener(
-      eventName,
-      (event) => {
-        logSettledDebug(`${eventName} event detected`, event);
-        pendingDomEvents.push(event);
+  ];
 
-        // Keep both timer turns so work deferred by the event handler is observed.
-        setTimeout(() => {
-          setTimeout(() => {
-            const index = pendingDomEvents.indexOf(event);
-            pendingDomEvents.splice(index, 1);
-            logSettledDebug(`${eventName} event settled`, event);
-            scheduleCheck();
-          }, 0);
-        }, 0);
-      },
-      true
-    );
+  const handleDomEvent = (event) => {
+    logSettledDebug(`${event.type} event detected`, event);
+    pendingDomEvents.push(event);
+
+    // Keep both timer turns so work deferred by the event handler is observed.
+    setTimeout(() => {
+      setTimeout(() => {
+        const index = pendingDomEvents.indexOf(event);
+        if (index !== -1) {
+          pendingDomEvents.splice(index, 1);
+        }
+        logSettledDebug(`${event.type} event settled`, event);
+        scheduleCheck();
+      }, 0);
+    }, 0);
+  };
+
+  for (const eventName of domEventNames) {
+    doc.addEventListener(eventName, handleDomEvent, true);
   }
 
   const timeoutErrorMessage = (timeoutMs) => {
@@ -130,7 +132,7 @@ export function createClientSettled(doc, logSettledDebug = () => {}) {
     return errorMessage;
   };
 
-  return async (timeoutMs) => {
+  const clientSettled = async (timeoutMs) => {
     if (!settled()) {
       logSettledDebug("Waiting for client to settle...", {
         pendingRequests,
@@ -164,6 +166,39 @@ export function createClientSettled(doc, logSettledDebug = () => {}) {
     logSettledDebug("Client Settled!");
     return true;
   };
+
+  clientSettled.abortPendingRequests = () => {
+    for (const req of pendingRequests.splice(0)) {
+      try {
+        req.xhr?.abort?.();
+      } catch {}
+    }
+    pendingDomEvents.length = 0;
+  };
+
+  clientSettled.teardown = () => {
+    $(doc)
+      .off("ajaxSend", incrementAjaxPendingRequests)
+      .off("ajaxComplete ajaxError", decrementAjaxPendingRequests);
+
+    for (const eventName of domEventNames) {
+      doc.removeEventListener(eventName, handleDomEvent, true);
+    }
+
+    if (checkTimer !== undefined) {
+      clearTimeout(checkTimer);
+      checkTimer = undefined;
+    }
+
+    pendingRequests.length = 0;
+    pendingDomEvents.length = 0;
+
+    for (const finish of [...waiters]) {
+      finish();
+    }
+  };
+
+  return clientSettled;
 }
 
 export default {
@@ -171,6 +206,8 @@ export default {
 
   initialize() {
     if (DEBUG && isRailsTesting()) {
+      this.teardown();
+
       const setupDataElement = document.getElementById("data-discourse-setup");
       const isSettledDebugEnabled =
         setupDataElement?.dataset.systemTestDebugClientSettled === "true";
@@ -184,5 +221,9 @@ export default {
 
       window.clientSettled = createClientSettled(document, logSettledDebug);
     }
+  },
+
+  teardown() {
+    window.clientSettled?.teardown?.();
   },
 };

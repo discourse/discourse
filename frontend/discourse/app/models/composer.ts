@@ -146,12 +146,21 @@ type TextOptions = { block?: boolean; space?: boolean; new_line?: boolean };
 
 let _customizations: ComposerCustomizations[] = [];
 
+const _beforeSaveCallbacks: Array<(this: Composer) => Promise<unknown>> = [];
+
+export function registerComposerBeforeSave(
+  cb: (this: Composer) => Promise<unknown>
+) {
+  _beforeSaveCallbacks.push(cb);
+}
+
 export function registerCustomizationCallback(cb: ComposerCustomizations) {
   _customizations.push(cb);
 }
 
 export function resetComposerCustomizations() {
   _customizations = [];
+  _beforeSaveCallbacks.length = 0;
 }
 
 /** The actions the composer can take. */
@@ -1215,7 +1224,21 @@ export default class Composer extends RestModel {
 
   /** Override to run asynchronous logic before saving. */
   beforeSave() {
-    return Promise.resolve();
+    const run = (index: number): Promise<unknown> => {
+      if (index < 0) {
+        return Promise.resolve();
+      }
+      const fn = _beforeSaveCallbacks[index];
+      const self = this as { _super?: () => Promise<unknown> };
+      const prevSuper = self._super;
+      self._super = () => run(index - 1);
+      try {
+        return Promise.resolve(fn.call(this));
+      } finally {
+        self._super = prevSuper;
+      }
+    };
+    return run(_beforeSaveCallbacks.length - 1);
   }
 
   /** Keeps the override assignable to RestModel while exposing the composer save result. */

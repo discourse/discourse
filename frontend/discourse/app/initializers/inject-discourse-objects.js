@@ -38,6 +38,7 @@ export default {
 
   teardown() {
     // Manually call `willDestroy` as this isn't an actual `Service`
-    this.topicTrackingState.willDestroy();
+    this.topicTrackingState?.willDestroy();
+    this.topicTrackingState = null;
   },
 };

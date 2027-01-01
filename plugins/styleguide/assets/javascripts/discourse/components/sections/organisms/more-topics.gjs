@@ -14,6 +14,10 @@ import StyleguideExample from "discourse/plugins/styleguide/discourse/components
 
 let TAB_ADDED = false;
 
+export function resetMoreTopicsTab() {
+  TAB_ADDED = false;
+}
+
 const VARIANTS = [
   { id: "topic", name: "Topic" },
   { id: "pmTopic", name: "Private message" },

@@ -9,6 +9,9 @@ export default {
   },
 
   teardown() {
-    this.routerClass.dslCallbacks.length = 0;
+    if (this.routerClass) {
+      this.routerClass.dslCallbacks.length = 0;
+      this.routerClass = null;
+    }
   },
 };

@@ -125,7 +125,7 @@ async function loadThemeFromModulePreload(link) {
   }
 }
 
-async function loadPluginFromModulePreload(link) {
+export async function loadPluginFromModulePreload(link) {
   const pluginName = link.dataset.pluginName;
   try {
     const bundle = await import(/* @vite-ignore */ link.href);
@@ -151,7 +151,7 @@ async function loadPluginFromModulePreload(link) {
   }
 }
 
-function registerPreloadedThemeSettings() {
+export function registerPreloadedThemeSettings() {
   try {
     const preloaded = readPreloadedData();
     const activatedThemes = JSON.parse(preloaded.activatedThemes);
@@ -259,19 +259,14 @@ export function getAndClearUnhandledThemeErrors() {
   return copy;
 }
 
-/**
- * Logic for loading initializers. Similar to ember-cli-load-initializers, but
- * has some discourse-specific logic to handle loading initializers from
- * plugins and themes.
- */
-function loadInitializers(app) {
+function registerInitializersFromModules(app, moduleNames) {
   let initializers = [];
   let instanceInitializers = [];
 
   let discourseInitializers = [];
   let discourseInstanceInitializers = [];
 
-  for (let moduleName of Object.keys(requirejs.entries)) {
+  for (let moduleName of moduleNames) {
     if (moduleName.startsWith("discourse/") && !moduleName.endsWith("-test")) {
       // In discourse core, initializers follow standard Ember conventions
       if (moduleName.startsWith("discourse/initializers/")) {
@@ -327,6 +322,15 @@ function loadInitializers(app) {
   for (let [moduleName, themeId] of discourseInstanceInitializers) {
     app.instanceInitializer(resolveDiscourseInitializer(moduleName, themeId));
   }
+}
+
+/**
+ * Logic for loading initializers. Similar to ember-cli-load-initializers, but
+ * has some discourse-specific logic to handle loading initializers from
+ * plugins and themes.
+ */
+function loadInitializers(app) {
+  registerInitializersFromModules(app, Object.keys(requirejs.entries));
 
   // Plugins that are registered via `<script>` tags.
   for (let [i, callback] of _pluginCallbacks.entries()) {
@@ -335,6 +339,15 @@ function loadInitializers(app) {
       after: "inject-objects",
       initialize: () => withPluginApi(callback.version, callback.code),
     });
+  }
+}
+
+export function loadNewInitializers(app, existingModules) {
+  const newModules = Object.keys(requirejs.entries).filter(
+    (name) => !existingModules.has(name)
+  );
+  if (newModules.length > 0) {
+    registerInitializersFromModules(app, newModules);
   }
 }
 

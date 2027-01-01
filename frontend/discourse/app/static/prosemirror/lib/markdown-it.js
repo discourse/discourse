@@ -1,3 +1,5 @@
+import { DEBUG } from "@glimmer/env";
+import { isRailsTesting } from "discourse/lib/environment";
 import { helperContext } from "discourse/lib/helpers";
 import { buildEngine } from "discourse/static/markdown-it";
 import { extractTokenInfo } from "discourse-markdown-it/features/code";
@@ -38,6 +40,10 @@ function getEngine(markdownOptions) {
 
 export function resetEngine() {
   engines.clear();
+}
+
+if (DEBUG && isRailsTesting()) {
+  window.__discourseWarmRuntime?.registerCleanup?.(resetEngine);
 }
 
 export const parse = (text, markdownOptions) =>

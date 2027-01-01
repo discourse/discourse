@@ -2,26 +2,37 @@ import { get } from "@ember/object";
 import { cloneJSON } from "discourse/lib/object";
 
 const originalSettings = {};
+const currentSettings = {};
 const settings = {};
 
 export function registerSettings(themeId, settingsObject) {
-  if (settings[themeId]) {
+  if (settings[themeId] && currentSettings[themeId]) {
     return;
   }
   originalSettings[themeId] = cloneJSON(settingsObject);
-  const s = {};
-  Object.keys(settingsObject).forEach((key) => {
-    Object.defineProperty(s, key, {
-      enumerable: true,
-      get() {
-        return settingsObject[key];
-      },
-      set(newVal) {
-        settingsObject[key] = newVal;
-      },
-    });
+  currentSettings[themeId] = settingsObject;
+  const s = (settings[themeId] ??= {});
+  Object.keys(s).forEach((key) => {
+    if (!Object.hasOwn(settingsObject, key)) {
+      delete s[key];
+    }
   });
-  settings[themeId] = s;
+  Object.keys(settingsObject).forEach((key) => {
+    if (!Object.hasOwn(s, key)) {
+      Object.defineProperty(s, key, {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return currentSettings[themeId]?.[key];
+        },
+        set(newVal) {
+          if (currentSettings[themeId]) {
+            currentSettings[themeId][key] = newVal;
+          }
+        },
+      });
+    }
+  });
 }
 
 export function getSetting(themeId, settingKey) {
@@ -46,6 +57,20 @@ export function resetSettings() {
       } else {
         settings[themeId][key] = original;
       }
+    });
+  });
+}
+
+export function clearSettings() {
+  Object.keys(originalSettings).forEach((themeId) => {
+    delete originalSettings[themeId];
+  });
+  Object.keys(currentSettings).forEach((themeId) => {
+    delete currentSettings[themeId];
+  });
+  Object.keys(settings).forEach((themeId) => {
+    Object.keys(settings[themeId]).forEach((key) => {
+      delete settings[themeId][key];
     });
   });
 }

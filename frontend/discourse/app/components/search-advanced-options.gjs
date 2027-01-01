@@ -126,6 +126,10 @@ export function addAdvancedSearchOptions(options) {
   _extraOptions.push(options);
 }
 
+export function clearAdvancedSearchOptions() {
+  _extraOptions.length = 0;
+}
+
 function termBlocks(term, regexPrefix) {
   return searchTermFilters(escapeExpression(term), regexPrefix);
 }

@@ -172,6 +172,13 @@ export function setTestPresence(value) {
 export function clearPresenceCallbacks() {
   callbacks.length = 0;
   browserAttentionCallbacks.length = 0;
+  if (debounceUpdateDateTimeout) {
+    clearTimeout(debounceUpdateDateTimeout);
+    debounceUpdateDateTimeout = null;
+  }
+  browserHiddenAt = null;
+  lastUserActivity = Date.now();
+  callbackWaitingForPresence = false;
 }
 
 if (!isTesting()) {

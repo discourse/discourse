@@ -75,6 +75,6 @@ const defaultExtensions: RichEditorExtension[] = [
 ];
 
 defaultExtensions.forEach(registerRichEditorExtension);
-markDefaultExtensionsRegistered();
+markDefaultExtensionsRegistered(defaultExtensions);
 
 export default defaultExtensions;
