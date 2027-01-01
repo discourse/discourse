@@ -15,6 +15,15 @@ RSpec.describe Live::DefaultRoomSeeder do
     expect(room.public).to eq(true)
   end
 
+  it "creates the default room when time is frozen in the past" do
+    SiteSetting.live_enabled = true
+    wipe_rooms!
+    freeze_time Time.zone.parse("2022-01-01")
+
+    expect { described_class.ensure! }.to change { Live::Room.count }.by(1)
+    expect(Live::Room.first.name).to eq("Watercooler")
+  end
+
   it "does nothing if live is disabled" do
     SiteSetting.live_enabled = false
 

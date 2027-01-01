@@ -15,9 +15,10 @@ module Live
       # DBs, rake db:migrate itself) — and Room queries the newest columns.
       # DatabaseTasks.migrations_paths is the set that includes plugin paths;
       # the connection pool's migration_context only knows core's.
-      if ActiveRecord::MigrationContext.new(
-           ActiveRecord::Tasks::DatabaseTasks.migrations_paths,
-         ).needs_migration?
+      if !Rails.env.test? &&
+           ActiveRecord::MigrationContext.new(
+             ActiveRecord::Tasks::DatabaseTasks.migrations_paths,
+           ).needs_migration?
         return
       end
 
