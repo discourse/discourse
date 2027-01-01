@@ -28,10 +28,11 @@ Fabricator(:user, class_name: :user) do
     # TODO (martin) It would be good to remove the composition mode override once specs are updated
     # to use the rich editor by default. Otherwise, if this is not done, there are tons
     # of specs failing when setting SiteSetting.default_composition_mode default to rich
-    user.user_option.update!(
+    UserOption.where(user_id: user.id).update_all(
       composition_mode: transients[:composition_mode],
       timezone: transients[:timezone],
     )
+    user.reset_user_option
 
     if transients[:seen_before]
       user.update!(last_seen_at: 2.days.ago, previous_visit_at: 2.days.ago)
@@ -158,8 +159,5 @@ end
 
 Fabricator(:east_coast_user, from: :user) do
   email "eastcoast@tz.com"
-  after_create do |user|
-    user.user_option = UserOption.new(timezone: "Eastern Time (US & Canada)")
-    user.save
-  end
+  transient timezone: "Eastern Time (US & Canada)"
 end
