@@ -519,6 +519,23 @@ RSpec.describe TagUser do
           [tag1.id, tag3.id, tag4.id],
         )
       end
+
+      it "reuses the user's guardian when passed" do
+        guardian = user.guardian
+        guardian.allowed_category_ids
+
+        queries =
+          track_sql_queries do
+            expect(TagUser.notification_levels_for(user, guardian:).keys).to contain_exactly(
+              tag1.id,
+              tag2.id,
+              tag3.id,
+              tag4.id,
+            )
+          end
+
+        expect(queries.none? { |sql| sql.include?('FROM "categories"') }).to eq(true)
+      end
     end
   end
 end

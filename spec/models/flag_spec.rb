@@ -130,5 +130,22 @@ RSpec.describe Flag, type: :model do
         ),
       ).to contain_exactly(used_by_post_action_flag.id, used_by_reviewable_score_flag.id)
     end
+
+    it "returns an empty array without querying when given no flag ids" do
+      queries = track_sql_queries { expect(Flag.used_flag_ids([])).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "excludes flags whose only post action is soft-deleted" do
+      trashed_flag = Fabricate(:flag)
+      trashed_post_action = Fabricate(:post_action, post_action_type_id: trashed_flag.id)
+      trashed_post_action.trash!
+
+      expect(trashed_flag.used?).to eq(false)
+      expect(Flag.used_flag_ids([trashed_flag.id])).to eq([])
+    ensure
+      trashed_flag&.destroy!
+    end
   end
 end

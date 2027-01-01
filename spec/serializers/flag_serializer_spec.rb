@@ -64,6 +64,18 @@ RSpec.describe FlagSerializer do
       serialized = described_class.new(unused_flag, used_flag_ids: [unused_flag.id]).as_json
       expect(serialized[:flag][:is_used]).to be true
     end
+
+    it "returns false without querying when flag's id is absent from used_flag_ids option" do
+      flag = used_flag
+
+      queries =
+        track_sql_queries do
+          serialized = described_class.new(flag, used_flag_ids: []).as_json
+          expect(serialized[:flag][:is_used]).to be false
+        end
+
+      expect(queries).to be_empty
+    end
   end
 
   describe "#description" do

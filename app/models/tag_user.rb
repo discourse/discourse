@@ -41,7 +41,8 @@ class TagUser < ActiveRecord::Base
   end
 
   def self.visible_tags_for(user, guardian = nil)
-    scope = DiscourseTagging.visible_tags(user.guardian)
+    user_guardian = guardian&.user == user ? guardian : user.guardian
+    scope = DiscourseTagging.visible_tags(user_guardian)
     if guardian && guardian.user != user && !guardian.is_admin?
       scope = scope.where(id: DiscourseTagging.visible_tags(guardian).select(:id))
     end
