@@ -12,7 +12,7 @@ module Chat
 
       def viewable_by(user, ...)
         result = super
-        return result if user.blank? || user.admin?
+        return result if result.null_relation? || user.blank? || user.admin?
 
         allowed_category_ids = user.guardian.allowed_category_ids
         inaccessible_category_condition =

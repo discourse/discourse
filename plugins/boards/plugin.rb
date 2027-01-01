@@ -81,7 +81,7 @@ after_initialize do
     :can_edit_any_boards,
     include_condition: -> { SiteSetting.boards_enabled },
   ) do
-    !scope.is_silenced? &&
+    !scope.is_silenced? && can_see_any_boards &&
       Boards::Board.open.with_any_acl_permissions(scope, %w[edit manage]).exists?
   end
 
@@ -89,7 +89,12 @@ after_initialize do
     :current_user,
     :can_see_any_boards,
     include_condition: -> { SiteSetting.boards_enabled },
-  ) { Boards::Board.open.with_any_acl_permissions(scope, %w[view edit manage]).exists? }
+  ) do
+    return @can_see_any_boards if defined?(@can_see_any_boards)
+
+    @can_see_any_boards =
+      Boards::Board.open.with_any_acl_permissions(scope, %w[view edit manage]).exists?
+  end
 
   register_preloaded_data("visibility") do |guardian|
     next if guardian.authenticated?

@@ -557,4 +557,14 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
       end
     end
   end
+
+  describe ".viewable_by" do
+    it "returns none without querying categories for a regular user" do
+      regular_user = Fabricate(:user)
+
+      queries = track_sql_queries { expect(Reviewable.viewable_by(regular_user).to_a).to eq([]) }
+
+      expect(queries.none? { |sql| sql.include?('FROM "categories"') }).to eq(true)
+    end
+  end
 end
