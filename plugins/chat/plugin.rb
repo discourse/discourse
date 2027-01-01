@@ -585,6 +585,8 @@ after_initialize do
     chat_message_restored
   ].each do |chat_message_event|
     on(chat_message_event) do |message, channel, user|
+      next if !WebHook.active_web_hooks(chat_message_event).exists?
+
       guardian = Guardian.new(user)
 
       payload = {
