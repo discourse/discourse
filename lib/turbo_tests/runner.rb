@@ -310,7 +310,11 @@ module TurboTests
 
     def longest_first(files)
       files.sort_by.with_index do |file, index|
-        [file.end_with?("core_features_spec.rb") ? 0 : 1, -File.size?(file).to_i.bit_length, index]
+        [
+          file.match?(%r{(?:\A|[/_])core_features_spec\.rb\z}) ? 0 : 1,
+          -File.size?(file).to_i.bit_length,
+          index,
+        ]
       end
     end
 
