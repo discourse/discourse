@@ -36,6 +36,71 @@ RSpec.describe UserAvatarsController do
     end
   end
 
+  describe "#show_letter" do
+    let(:username) { "letter_spec_user" }
+    let(:identity) { LetterAvatar::Identity.from_username(username) }
+
+    before { FileUtils.rm_rf(File.dirname(LetterAvatar.cached_path(identity, 45))) }
+    after { FileUtils.rm_rf(File.dirname(LetterAvatar.cached_path(identity, 45))) }
+
+    it "serves a valid PNG with cache headers on a cold request" do
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png"
+
+      expect(response.status).to eq(200)
+      expect(response.media_type).to eq("image/png")
+      expect(FastImage.type(StringIO.new(response.body))).to eq(:png)
+      expect(FastImage.size(StringIO.new(response.body))).to eq([45, 45])
+      expect(response.headers["Last-Modified"]).to be_present
+      expect(response.headers["Content-Length"]).to eq(response.body.bytesize.to_s)
+      expect(response.headers["Cache-Control"]).to eq("max-age=31556952, public, immutable")
+    end
+
+    it "serves a warm cached avatar without calling hijack" do
+      LetterAvatar.generate(username, 45)
+
+      expect_any_instance_of(UserAvatarsController).not_to receive(:hijack)
+
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png"
+
+      expect(response.status).to eq(200)
+      expect(FastImage.type(StringIO.new(response.body))).to eq(:png)
+      expect(response.headers["Last-Modified"]).to be_present
+      expect(response.headers["Content-Length"]).to eq(response.body.bytesize.to_s)
+      expect(response.headers["Cache-Control"]).to eq("max-age=31556952, public, immutable")
+    end
+
+    it "falls back to hijack when the cached file disappears before send_file" do
+      path = LetterAvatar.generate(username, 45)
+      raised_once = false
+
+      allow_any_instance_of(UserAvatarsController).to receive(
+        :send_file,
+      ).and_wrap_original do |original, *args|
+        if args.first == path && !raised_once
+          raised_once = true
+          raise ActionController::MissingFile, "Cannot read file #{path}"
+        end
+
+        original.call(*args)
+      end
+
+      expect_any_instance_of(UserAvatarsController).to receive(:hijack).once.and_call_original
+
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png"
+
+      expect(response.status).to eq(200)
+      expect(FastImage.type(StringIO.new(response.body))).to eq(:png)
+    end
+
+    it "renders the blank avatar for a stale version" do
+      get "/letter_avatar/#{username}/45/stale_version.png"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["Last-Modified"]).to eq(Time.new(1990, 01, 01).httpdate)
+      expect(response.body).to eq(File.binread(Rails.public_path.join("images/avatar.png")))
+    end
+  end
+
   describe "#show_proxy_letter" do
     before { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
     after { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }

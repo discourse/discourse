@@ -2,13 +2,15 @@
 
 class UserAvatarsController < ApplicationController
   skip_before_action :preload_json,
+                     :initialize_application_layout_preloader,
+                     :handle_theme,
                      :redirect_to_login_if_required,
                      :redirect_to_profile_if_required,
                      :check_xhr,
                      :verify_authenticity_token,
                      only: %i[show show_letter show_proxy_letter]
 
-  before_action :apply_cdn_headers, only: %i[show show_letter show_proxy_letter]
+  before_action :is_asset_path, :apply_cdn_headers, only: %i[show show_letter show_proxy_letter]
 
   def refresh_gravatar
     user = User.find_by(username_lower: params[:username].downcase)
@@ -28,8 +30,6 @@ class UserAvatarsController < ApplicationController
   end
 
   def show_proxy_letter
-    is_asset_path
-
     if SiteSetting.external_system_avatars_url !~ %r{\A/letter_avatar_proxy}
       raise Discourse::NotFound
     end
@@ -53,8 +53,6 @@ class UserAvatarsController < ApplicationController
   end
 
   def show_letter
-    is_asset_path
-
     params.require(:username)
     params.require(:version)
     params.require(:size)
@@ -63,19 +61,23 @@ class UserAvatarsController < ApplicationController
 
     return render_blank if params[:version] != LetterAvatar.version
 
-    hijack do
-      image = LetterAvatar.generate(params[:username].to_s, params[:size].to_i)
+    username = params[:username].to_s
+    size = params[:size].to_i
 
-      response.headers["Last-Modified"] = File.ctime(image).httpdate
-      response.headers["Content-Length"] = File.size(image).to_s
-      immutable_for(1.year)
-      send_file image, disposition: nil
+    if (image = LetterAvatar.cached_file(username, size))
+      begin
+        return send_letter_avatar(image)
+      rescue Errno::ENOENT, ActionController::MissingFile
+      end
+    end
+
+    hijack do
+      image = LetterAvatar.generate(username, size)
+      send_letter_avatar(image)
     end
   end
 
   def show
-    is_asset_path
-
     # we need multisite support to keep a single origin pull for CDNs
     RailsMultisite::ConnectionManagement.with_hostname(
       params[:hostname],
@@ -231,5 +233,17 @@ class UserAvatarsController < ApplicationController
 
   def disable_proxy?
     Rails.env.test?
+  end
+
+  private
+
+  def send_letter_avatar(image)
+    last_modified = File.ctime(image).httpdate
+    content_length = File.size(image).to_s
+
+    response.headers["Last-Modified"] = last_modified
+    response.headers["Content-Length"] = content_length
+    immutable_for(1.year)
+    send_file image, disposition: nil
   end
 end
