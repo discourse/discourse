@@ -10,12 +10,20 @@ export const RANKED_CHOICE_POLL_TYPE = "ranked_choice";
 
 export const ALWAYS_POLL_RESULT = "always";
 
+export function hasPieChart(poll) {
+  return (
+    [REGULAR_POLL_TYPE, MULTIPLE_POLL_TYPE].includes(poll.type) &&
+    poll.chart_type === PIE_CHART_TYPE
+  );
+}
+
 export function pollAttrsFromSettings(
   settings,
   { originalAttrs, optionCount, maximumOptions }
 ) {
   const isNumber = settings.pollType === NUMBER_POLL_TYPE;
   const hasRange = isNumber || settings.pollType === MULTIPLE_POLL_TYPE;
+  const hasChart = !isNumber && settings.pollType !== RANKED_CHOICE_POLL_TYPE;
   const originalClose = originalAttrs?.close;
   let close = null;
 
@@ -34,7 +42,7 @@ export function pollAttrsFromSettings(
     max: hasRange ? rangeAttr(settings.pollMax) : null,
     step: isNumber ? String(Math.max(Number(settings.pollStep) || 1, 1)) : null,
     public: String(settings.publicPoll),
-    chartType: !isNumber && settings.chartType ? settings.chartType : null,
+    chartType: hasChart && settings.chartType ? settings.chartType : null,
     dynamic: settings.dynamic ? "true" : null,
     groups: settings.pollGroups?.length ? settings.pollGroups.join(",") : null,
     close,

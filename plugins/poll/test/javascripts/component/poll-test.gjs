@@ -235,6 +235,60 @@ module("Component | Poll", function (hooks) {
     assert.dom(".results li:nth-of-type(2) .option p").hasText("0% no");
   });
 
+  test("shows ranked choice results instead of a pie chart", async function (assert) {
+    this.post = EmberObject.create({
+      id: 42,
+      topic: {
+        archived: false,
+      },
+      user_id: 29,
+    });
+    this.poll = trackedObject({
+      name: "poll",
+      type: "ranked_choice",
+      status: "closed",
+      results: "always",
+      options: [
+        { id: "1f972d1df351de3ce35a787c89faad29", html: "this", votes: 1 },
+        { id: "d7ebc3a9beea2e680815a1e4f57d6db6", html: "that", votes: 0 },
+      ],
+      voters: 1,
+      chart_type: "pie",
+      ranked_choice_outcome: {
+        tied: false,
+        tied_candidates: null,
+        winner: true,
+        winning_candidate: {
+          digest: "1f972d1df351de3ce35a787c89faad29",
+          html: "this",
+        },
+        round_activity: [
+          {
+            round: 1,
+            majority: [
+              { digest: "1f972d1df351de3ce35a787c89faad29", html: "this" },
+            ],
+            eliminated: null,
+          },
+        ],
+      },
+    });
+
+    await render(
+      <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
+    );
+
+    assert
+      .dom(".poll-results-chart")
+      .doesNotExist("a pie chart is not drawn for ranked choice");
+    assert
+      .dom(".discourse-poll-ranked_choice-results")
+      .exists("the ranked choice results wrapper is used");
+    assert
+      .dom("table.poll-results-ranked-choice")
+      .exists("the ranked choice outcome is shown");
+  });
+
   test("does not show results after voting when results are to be shown only on closed", async function (assert) {
     this.post = EmberObject.create({
       id: 42,

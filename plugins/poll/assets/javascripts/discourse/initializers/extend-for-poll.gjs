@@ -3,7 +3,7 @@ import { trackedObject } from "@ember/reactive/collections";
 import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import { PIE_CHART_TYPE } from "../components/modal/poll-ui-builder.gjs";
+import { hasPieChart } from "discourse/plugins/poll/lib/poll-settings";
 import Poll from "../components/poll.gjs";
 
 const PollTemplate = <template>
@@ -49,7 +49,7 @@ function attachPolls(elem, helper) {
         pollType: poll.type,
       });
       newPollNode.classList.add("poll-outer");
-      if (poll.chart_type === PIE_CHART_TYPE) {
+      if (hasPieChart(poll)) {
         newPollNode.classList.add("pie");
       }
 

@@ -195,6 +195,41 @@ module("Component | PollUiBuilder", function (hooks) {
     assert.strictEqual(results[0].max, null, "and writes no maximum");
   });
 
+  test("editing a ranked choice poll drops a pie chart type", async function (assert) {
+    const results = await setupBuilder({
+      type: "ranked_choice",
+      optionCount: 2,
+      chartType: "pie",
+    });
+
+    await click(".insert-poll");
+
+    assert.strictEqual(
+      results[0].chartType,
+      null,
+      "ranked choice polls have no chart type"
+    );
+  });
+
+  test("switching to ranked choice drops a chosen pie chart type", async function (assert) {
+    const results = await setupBuilder();
+
+    await fillIn(".poll-option-value input", "a");
+    await click(".poll-option-add");
+    await fillIn(".poll-option-value:nth-of-type(2) input", "b");
+
+    await click(".advanced-mode-btn");
+    await click("#poll-chart-type-pie");
+    await click(".poll-type-value-ranked-choice");
+
+    await click(".insert-poll");
+    assert.strictEqual(
+      results[results.length - 1],
+      "[poll type=ranked_choice results=always public=true]\n* a\n* b\n[/poll]\n",
+      "does not write chartType=pie"
+    );
+  });
+
   test("Can switch poll type", async function (assert) {
     await setupBuilder();
 
