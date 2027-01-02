@@ -14,8 +14,6 @@ module DiscourseDataExplorer
       from_resource: QueryResource,
       only: %i[name description sql tags group_ids],
     ) do
-      attribute :tags, :array, element_type: ActiveModel::Type.lookup(:string)
-
       before_validation :restore_default_query_definition, if: -> { model&.default? }
 
       validates :name, presence: true
