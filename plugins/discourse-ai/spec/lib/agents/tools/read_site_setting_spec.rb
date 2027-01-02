@@ -35,6 +35,15 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadSiteSetting do
     expect(result[:error]).to include("not allowed")
   end
 
+  it "returns an error to an administrator in a shared conversation" do
+    context = DiscourseAi::Agents::BotContext.new(user: Fabricate(:admin))
+    context.shared_conversation = true
+
+    expect(tool("min_post_length", context: context).invoke[:error]).to eq(
+      I18n.t("discourse_ai.ai_bot.read_site_setting.errors.not_allowed"),
+    )
+  end
+
   it "returns an error for an unknown setting" do
     result = tool("definitely_not_a_setting").invoke
 

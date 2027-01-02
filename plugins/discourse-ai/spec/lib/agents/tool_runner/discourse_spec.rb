@@ -608,12 +608,30 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         "discourse.createStagedUser({ email: 'a@example.com', username: '#{username}' })"
       end
 
+<<<<<<< refs/backport/target
       it "hides and logs unexpected errors" do
         secret = NoMethodError.new("undefined method 'secret' for nil")
         PostCreator.any_instance.stubs(:create).raises(secret)
         User.stubs(:create!).raises(secret)
         ChatSDK::Message.stubs(:create).raises(secret)
         Discourse.expects(:warn_exception).with(secret, anything).times(4)
+=======
+      it "filters the nested reply prompt by the context user's visibility" do
+        responder.ensure_user!
+        hidden_post =
+          Fabricate(:post, topic: topic, raw: "HIDDEN-NESTED-CANARY-8834 is the door code")
+        hidden_post.hide!(PostActionType.types[:inappropriate])
+        bot_source_post = Fabricate(:post, topic: topic, user: bot_user, raw: "bot approval card")
+        tool = create_tool(script: script)
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            post: bot_source_post,
+            user: user,
+            guardian: user.guardian,
+          )
+        context.shared_conversation = true
+        runner = tool.runner({}, llm: nil, bot_user: bot_user, context: context)
+>>>>>>> refs/backport/source
 
         expect(error_from(create_topic)).to eq(
           "Failed to create topic: An unexpected error occurred",
@@ -785,6 +803,28 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
 
         new_topic = Topic.find_by(id: result["topic_id"])
         expect(new_topic.user_id).to eq(Discourse.system_user.id)
+      end
+
+      it "has public access only in a shared conversation without a username or as a staged user" do
+        tool = create_tool(script: <<~JS)
+          function invoke(params) {
+            return discourse.createTopic({
+              category_id: params.category_id,
+              title: "Shared Conversation Topic",
+              raw: "Created from a shared conversation",
+              username: params.username
+            });
+          }
+        JS
+        context = DiscourseAi::Agents::BotContext.new(user: bot_user)
+        context.shared_conversation = true
+
+        [nil, Fabricate(:staged).username].each do |username|
+          runner =
+            tool.runner({ category_id: category.id, username: }, llm: nil, bot_user:, context:)
+
+          expect { runner.invoke }.to raise_error(/Permission denied/)
+        end
       end
 
       it "returns an error for invalid category" do

@@ -54,6 +54,37 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
     events
   end
 
+  it "gives an agent tool's prompt hook public access only in a shared conversation" do
+    SiteSetting.allow_uncategorized_topics = true
+    hook_tool = Fabricate(:ai_tool, script: <<~JS)
+          function invoke() {}
+          function customContext() {
+            try {
+              discourse.createTopic({
+                category_id: #{SiteSetting.uncategorized_category_id},
+                title: "A topic created by the prompt hook",
+                raw: "This topic was created by the prompt hook.",
+              });
+              return "hook created a topic";
+            } catch (error) {
+              return `hook failed: ${error.message}`;
+            }
+          }
+        JS
+    ai_agent.update!(tools: [["custom-#{hook_tool.id}", nil, false]])
+    topic =
+      Fabricate(:private_message_topic, user: admin, recipient: Fabricate(:user)).tap do |message|
+        message.allowed_users << ai_agent.user
+      end
+    Fabricate(:post, topic: topic, user: admin)
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(["Answer"]) do |_, _, prompts|
+      collect_events(build_session(topic: topic))
+
+      expect(prompts.first.messages.to_json).to include("hook failed: Permission denied")
+    end
+  end
+
   describe "custom tool resume" do
     it "reconstructs resumed parallel vLLM tool calls as one assistant batch" do
       vllm_model = Fabricate(:vllm_model)

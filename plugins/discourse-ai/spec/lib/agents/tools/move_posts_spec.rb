@@ -21,6 +21,89 @@ RSpec.describe DiscourseAi::Agents::Tools::MovePosts do
 
   let(:context) { DiscourseAi::Agents::BotContext.new }
 
+<<<<<<< refs/backport/target
+=======
+  it "previews the source, destination and selected post numbers" do
+    preview =
+      tool(
+        topic_id: topic.id,
+        post_ids: [post2.id],
+        destination_topic_id: destination_topic.id,
+        reason: "Organizing",
+      )
+
+    expect(preview.approval_title).to include(topic.title, topic.url)
+    expect(preview.approval_changes).to eq(
+      [{ label: "Changing destination:", before: topic.title, after: destination_topic.title }],
+    )
+    expect(preview.approval_parameters).to eq(
+      [{ label: "Posts", value: "Post ##{post2.post_number}" }],
+    )
+  end
+
+  it "previews a new topic and its category" do
+    category = Fabricate(:category)
+    preview =
+      tool(
+        topic_id: topic.id,
+        post_ids: [post2.id],
+        new_title: "A separate discussion",
+        category_id: category.id,
+      )
+
+    expect(preview.approval_changes.first[:after]).to eq("A separate discussion")
+    expect(preview.approval_parameters).to eq(
+      [
+        { label: "Posts", value: "Post ##{post2.post_number}" },
+        { label: "Category", value: category.name, color: category.color },
+      ],
+    )
+  end
+
+  it "omits a category the user can't see from the preview" do
+    private_category = Fabricate(:private_category, group: Fabricate(:group))
+    preview =
+      described_class.new(
+        {
+          topic_id: topic.id,
+          post_ids: [post2.id],
+          new_title: "A separate discussion",
+          category_id: private_category.id,
+        },
+        bot_user: bot_user,
+        llm: llm,
+        context: DiscourseAi::Agents::BotContext.new(user: Fabricate(:user)),
+      )
+
+    expect(preview.approval_parameters).to eq(
+      [{ label: "Posts", value: "Post ##{post2.post_number}" }],
+    )
+  end
+
+  describe "#invoke" do
+    fab!(:user, :trust_level_4)
+    let(:context) { DiscourseAi::Agents::BotContext.new(user: user) }
+
+    it "leaves posts unchanged when the user can only reply in the destination category" do
+      category = Fabricate(:category)
+      category.set_permissions(everyone: :reply)
+      category.save!
+
+      expect do
+        expect do
+          tool(
+            topic_id: topic.id,
+            post_ids: [post2.id],
+            new_title: "A separate discussion",
+            category_id: category.id,
+            reason: "Organizing the discussion",
+          ).invoke
+        end.to raise_error(Discourse::InvalidAccess)
+      end.not_to change { [Topic.count, Post.count, post2.reload.topic_id] }
+    end
+  end
+
+>>>>>>> refs/backport/source
   it "moves posts to an existing topic" do
     result =
       tool(
