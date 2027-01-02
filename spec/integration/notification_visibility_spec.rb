@@ -144,6 +144,43 @@ RSpec.describe "Notification visibility", type: :request do
       expect_no_visible_notification
     end
 
+    it "ignores an older post moved in after the posts a collapsed notification covers" do
+      older = Fabricate(:post, topic: Fabricate(:topic, category:))
+      later = Fabricate(:post, topic:)
+      Notification.where(user:).update_all(data: { original_post_id: later.id }.to_json)
+      older.update!(topic:, post_number: later.post_number + 1)
+      post.update!(hidden: true)
+      later.trash!(admin)
+
+      expect_no_visible_notification
+    end
+
+    context "when the post that triggered a collapsed notification leaves the topic" do
+      fab!(:middle) { Fabricate(:post, topic:) }
+      fab!(:original) { Fabricate(:post, topic:) }
+
+      before do
+        Notification.where(user:).update_all(data: { original_post_id: original.id }.to_json)
+        post.update!(hidden: true)
+        sign_in(user)
+      end
+
+      it "keeps the notification when that post is moved to another topic" do
+        topic.move_posts(admin, [original.id], title: "A new topic for the moved post")
+
+        expect(menu_notifications.size).to eq(1)
+        expect(user.reload.all_unread_notifications_count).to eq(1)
+      end
+
+      it "keeps the notification when that post is permanently deleted" do
+        PostDestroyer.new(admin, original, force_destroy: true).destroy
+
+        expect(Post.with_deleted.exists?(original.id)).to eq(false)
+        expect(menu_notifications.size).to eq(1)
+        expect(user.reload.all_unread_notifications_count).to eq(1)
+      end
+    end
+
     it "hides a notification covering only a hidden post even when a later post is visible" do
       Notification.where(user:).update_all(data: { original_post_id: post.id }.to_json)
       Fabricate(:post, topic:)

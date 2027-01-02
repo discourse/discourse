@@ -174,6 +174,15 @@ class Notification::Feed
       posts.topic_id = topics.id
       AND posts.post_number > notifications.post_number
       AND posts.id <= #{data_id("original_post_id")}
+      AND posts.post_number <= COALESCE(
+        (
+          SELECT original_posts.post_number
+          FROM posts original_posts
+          WHERE original_posts.id = #{data_id("original_post_id")}
+            AND original_posts.topic_id = notifications.topic_id
+        ),
+        topics.highest_staff_post_number
+      )
     SQL
     visible_posts = guardian.filter_visible_posts_without_topic_check(posts)
     visible_covered_posts = guardian.filter_visible_posts_without_topic_check(covered_posts)
