@@ -428,6 +428,44 @@ RSpec.describe CurrentUserSerializer do
     end
   end
 
+  describe "sidebar query deduplication" do
+    fab!(:tag)
+
+    it "fetches sidebar links once and avoids duplicate visible tag queries" do
+      SiteSetting.tagging_enabled = true
+      sidebar_link_query = ->(sql) do
+        sql.include?('FROM "sidebar_section_links"') && sql.include?('"user_id"')
+      end
+      visible_tags_query = ->(sql) do
+        sql.include?('WITH "visible_tag_ids"') && !sql.include?('FROM "tag_users"')
+      end
+
+      queries_without_links =
+        track_sql_queries do
+          payload = described_class.new(user, scope: user.guardian, root: false).as_json
+          expect(payload[:display_sidebar_tags]).to eq(true)
+          expect(payload[:sidebar_tags]).to eq([])
+        end
+
+      expect(queries_without_links.count(&sidebar_link_query)).to eq(1)
+      expect(queries_without_links.count(&visible_tags_query)).to eq(1)
+
+      Fabricate(:tag_sidebar_section_link, user: user, linkable: tag)
+
+      queries_with_links =
+        track_sql_queries do
+          payload = described_class.new(user, scope: user.guardian, root: false).as_json
+          expect(payload[:display_sidebar_tags]).to eq(true)
+          expect(payload[:sidebar_tags].map { |serialized_tag| serialized_tag[:id] }).to eq(
+            [tag.id],
+          )
+        end
+
+      expect(queries_with_links.count(&sidebar_link_query)).to eq(1)
+      expect(queries_with_links.count(&visible_tags_query)).to eq(1)
+    end
+  end
+
   describe "#can_create_category" do
     let(:payload) { serializer.as_json }
 

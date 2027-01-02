@@ -456,19 +456,21 @@ class User < ActiveRecord::Base
       .order("(section_type IS NOT NULL) DESC, (public IS TRUE) DESC")
   end
 
-  def secured_sidebar_category_ids(user_guardian = nil)
-    user_guardian ||= guardian
+  def secured_sidebar_category_ids(user_guardian = nil, category_ids: nil)
+    category_ids ||=
+      SidebarSectionLink.where(user_id: id, linkable_type: "Category").pluck(:linkable_id)
+    return [] if category_ids.empty?
 
-    SidebarSectionLink.where(user_id: id, linkable_type: "Category").pluck(:linkable_id) &
-      user_guardian.allowed_category_ids
+    user_guardian ||= guardian
+    category_ids & user_guardian.allowed_category_ids
   end
 
-  def visible_sidebar_tags(user_guardian = nil)
-    user_guardian ||= guardian
+  def visible_sidebar_tags(user_guardian = nil, tag_ids: nil)
+    tag_ids ||= sidebar_section_links.where(linkable_type: "Tag").pluck(:linkable_id)
+    return Tag.none if tag_ids.empty?
 
-    Tag.browsable(user_guardian).where(
-      id: sidebar_section_links.where(linkable_type: "Tag").select(:linkable_id),
-    )
+    user_guardian ||= guardian
+    Tag.browsable(user_guardian).where(id: tag_ids)
   end
 
   def self.max_password_length

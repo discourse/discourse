@@ -514,6 +514,15 @@ class SiteSerializer < ApplicationSerializer
   end
 
   def used_flag_ids(flag_ids)
-    @used_flag_ids ||= Flag.used_flag_ids(flag_ids)
+    @checked_flag_ids ||= Set.new
+    @used_flag_ids ||= Set.new
+
+    unchecked_ids = flag_ids.reject { |id| @checked_flag_ids.include?(id) }
+    if unchecked_ids.present?
+      @used_flag_ids.merge(Flag.used_flag_ids(unchecked_ids))
+      @checked_flag_ids.merge(unchecked_ids)
+    end
+
+    @used_flag_ids
   end
 end
