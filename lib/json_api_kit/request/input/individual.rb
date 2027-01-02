@@ -4,9 +4,7 @@ module JsonApiKit
   class Request
     class Input
       class Individual < Input
-        private
-
-        def contract_class = Contract::Individual
+        def self.contract_class = Contract::Individual
       end
     end
   end

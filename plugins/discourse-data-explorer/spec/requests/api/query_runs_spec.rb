@@ -176,7 +176,18 @@ RSpec.describe "JSON:API query runs", type: :request do
       end
     end
 
-    context "when the plugin is disabled" do
+    context "when the query returns a SQL null cell" do
+      let(:query) { Fabricate(:query, sql: "SELECT 10 AS value, NULL AS empty_cell", user: admin) }
+
+      before { run_query }
+
+      it "returns null in the result rows" do
+        expect(parsed_body.dig("data", "attributes", "rows")).to eq([[10, nil]])
+      end
+    end
+
+    # PluginDisabled is currently handled by ApplicationController as a legacy 404 JSON error.
+    context "when the plugin is disabled", open_api: false do
       before { SiteSetting.data_explorer_enabled = false }
 
       it "returns not found" do

@@ -13,6 +13,8 @@ module JsonApiKit
           validate :check_filter_values, if: -> { filter.present? }
         end
 
+        class_methods { def local_filters? = true }
+
         def to_hash
           return super if filter.blank?
           super.merge(filter: {}).deep_merge(filter_parameters)
@@ -25,6 +27,10 @@ module JsonApiKit
         end
 
         def check_filter_name(path)
+          if path.local? && !self.class.local_filters?
+            return if errors.of_kind?(:filter, :unknown_parameter)
+            return errors.add(:filter, :unknown_parameter, message: "unknown parameter")
+          end
           return if path.declared?
           errors.add(
             :filter,

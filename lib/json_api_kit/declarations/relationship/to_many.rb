@@ -4,6 +4,8 @@ module JsonApiKit
   module Declarations
     class Relationship
       class ToMany < Relationship
+        def to_many? = true
+
         def parameter_name = "#{name.singularize}_ids"
 
         def parameter_type =

@@ -3,7 +3,11 @@
 module JsonApiKit
   class Operation
     class LinkageWrite < Relationship
+      def document = relationship.linkage_document
+
       def query_input = Request::Input::Empty
+
+      def success_statuses = %w[200 204]
 
       def body = Request::Body::Linkage
 

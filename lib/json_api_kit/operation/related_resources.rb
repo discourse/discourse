@@ -3,7 +3,7 @@
 module JsonApiKit
   class Operation
     class RelatedResources < Relationship
-      def query_input = relationship.related_document.input_class
+      def document = relationship.related_document
     end
   end
 end
