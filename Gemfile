@@ -93,7 +93,6 @@ gem "oj"
 gem "pg"
 gem "mini_sql"
 gem "pry-rails", require: false
-gem "rtlcss", require: false
 gem "messageformat-wrapper", require: false
 gem "rake"
 

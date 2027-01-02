@@ -76,15 +76,12 @@ module Stylesheet
       source_map = engine.source_map
       source_map.force_encoding("UTF-8")
 
-      result, source_map =
-        AssetProcessor.new.post_css(css: result, map: source_map, source_map_file: source_map_file)
-
-      if options[:rtl]
-        require "rtlcss"
-        [Rtlcss.flip_css(result), nil]
-      else
-        [result, source_map]
-      end
+      AssetProcessor.new.post_css(
+        css: result,
+        map: source_map,
+        source_map_file: source_map_file,
+        rtl: options[:rtl],
+      )
     end
   end
 end

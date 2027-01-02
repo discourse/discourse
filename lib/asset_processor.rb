@@ -210,7 +210,7 @@ class AssetProcessor
     self.class.v8_call("rollup", tree, opts)
   end
 
-  def post_css(css:, map:, source_map_file:)
-    self.class.v8_call("postCss", css, map, source_map_file)
+  def post_css(css:, map:, source_map_file:, rtl: false)
+    self.class.v8_call("postCss", css, map, source_map_file, { rtl: })
   end
 end
