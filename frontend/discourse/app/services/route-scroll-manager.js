@@ -55,9 +55,9 @@ export default class RouteScrollManager extends Service {
 
     const scrollLocation = this.historyStore.get(STORE_KEY) || [0, 0];
 
-    schedule("afterRender", () =>
-      this.scrollElement.scrollTo(...scrollLocation)
-    );
+    // Gecko can paint a stale offset if the root element is scrolled while the page shrinks.
+    const scrollTarget = isTesting() ? this.scrollElement : window;
+    schedule("afterRender", () => scrollTarget.scrollTo(...scrollLocation));
   }
 
   #shouldScroll(routeInfo) {
