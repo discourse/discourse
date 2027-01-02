@@ -1,5 +1,6 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import EmptyTopicFilter from "discourse/components/empty-topic-filter";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { i18n } from "discourse-i18n";
@@ -170,5 +171,16 @@ module("Integration | Component | EmptyTopicFilter", function (hooks) {
     assert
       .dom(".empty-state__title")
       .hasText(i18n("topics.none.education.generic"));
+  });
+
+  test("announces its message when the list is empty", async function (assert) {
+    const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+
+    await render(<template><EmptyTopicFilter @newFilter={{true}} /></template>);
+
+    assert.true(
+      announce.calledWith(i18n("topics.none.education.new"), "polite"),
+      "the message on screen is also announced"
+    );
   });
 });

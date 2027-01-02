@@ -1,13 +1,20 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import SvgDocumentsCheckmark from "discourse/components/svg/documents-checkmark";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import { i18n } from "discourse-i18n";
 
 export default class EmptyTopicFilter extends Component {
+  @service a11y;
   @service currentUser;
+
+  // An empty list is otherwise only seen, so its message is read out too.
+  announce = modifier(() => {
+    this.a11y.announce(this.educationText, "polite");
+  });
 
   get educationText() {
     if (this.args.unreadFilter) {
@@ -82,6 +89,7 @@ export default class EmptyTopicFilter extends Component {
       @tipIcon="circle-info"
       @tipText={{trustHTML this.tipText}}
       @title={{this.educationText}}
+      {{this.announce}}
     />
   </template>
 }
