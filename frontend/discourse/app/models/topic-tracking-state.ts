@@ -999,6 +999,11 @@ export default class TopicTrackingState extends EmberObject {
   ) {
     for (let index = list.topics.length - 1; index >= 0; index--) {
       const topic = list.topics[index];
+
+      if (topic.isPrivateMessage) {
+        continue;
+      }
+
       const state = this.findState(topic.id);
       if (
         state &&
@@ -1019,6 +1024,10 @@ export default class TopicTrackingState extends EmberObject {
   /** Updates tracked state from the list's category, read position, and tags. */
   @bind
   _newStateFromListTopic(topic: Topic): TopicTrackingStateRow | undefined {
+    if (topic.isPrivateMessage) {
+      return;
+    }
+
     const state = this.findState(topic.id) || {};
 
     // make a new copy so we aren't modifying the state object directly while

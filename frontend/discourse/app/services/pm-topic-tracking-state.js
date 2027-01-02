@@ -90,6 +90,20 @@ class PrivateMessageTopicTrackingState extends Service {
     }).length;
   }
 
+  countMatching(type, topicIds) {
+    const typeFilterFn = type === "new" ? this._isNew : this._isUnread;
+    let count = 0;
+
+    for (const topicId of topicIds) {
+      const topic = this.states.get(topicId);
+      if (topic && typeFilterFn(topic)) {
+        count++;
+      }
+    }
+
+    return count;
+  }
+
   trackIncoming(inbox, filter, activeGroup) {
     this.inbox = inbox;
     this.filter = filter;
