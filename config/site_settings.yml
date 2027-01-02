@@ -3911,6 +3911,11 @@ search:
       ro: true
       sk: true
       tr_TR: true
+  search_normalize_arabic:
+    default: false
+    locale_default:
+      ar: true
+      fa_IR: true
   category_search_priority_low_weight:
     default: 0.8
     hidden: true

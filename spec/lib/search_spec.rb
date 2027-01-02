@@ -307,6 +307,76 @@ RSpec.describe Search do
       end
     end
 
+    context "with Arabic and Persian spelling variants" do
+      before { SearchIndexer.enable }
+
+      after { SearchIndexer.disable }
+
+      it "matches every spelling of a word when search_normalize_arabic is enabled" do
+        SiteSetting.search_normalize_arabic = true
+        spellings_by_variant = {
+          "hamza above alef" => %w[أحمد احمد],
+          "hamza below alef" => %w[إبراهيم ابراهيم],
+          "alef madda" => %w[القرآن القران],
+          "hamza on waw" => %w[مسؤول مسوول],
+          "teh marbuta" => %w[المدرسة المدرسه],
+          "alef maksura" => %w[مستشفى مستشفي],
+          "vowel marks" => %w[مُحَمَّدٌ محمد],
+          "elongation" => %w[مـــرحبا مرحبا],
+          "Persian kaf and yeh" => %w[کتابی كتابي],
+          "digits" => %w[٢٠٢٦ ۲۰۲۶ 2026],
+        }
+
+        spellings_by_variant.each do |variant, spellings|
+          posts = spellings.map { |spelling| Fabricate(:post, raw: "هذا نص تجريبي عن #{spelling}") }
+
+          spellings.each do |spelling|
+            expect(Search.execute(spelling).posts).to contain_exactly(*posts),
+            "expected #{spelling} to match every #{variant} spelling"
+          end
+        end
+      end
+
+      it "keeps the spellings distinct when search_normalize_arabic is disabled" do
+        SiteSetting.search_normalize_arabic = false
+        with_hamza = Fabricate(:post, raw: "هذا نص تجريبي عن أحمد")
+        without_hamza = Fabricate(:post, raw: "هذا نص تجريبي عن احمد")
+
+        expect(Search.execute("أحمد").posts).to contain_exactly(with_hamza)
+        expect(Search.execute("احمد").posts).to contain_exactly(without_hamza)
+      end
+
+      it "does not match different words when search_normalize_arabic is enabled" do
+        SiteSetting.search_normalize_arabic = true
+        Fabricate(:post, raw: "هذا نص تجريبي عن محمود")
+
+        expect(Search.execute("محمد").posts).to be_empty
+      end
+
+      it "works together with search_ignore_accents" do
+        SiteSetting.search_normalize_arabic = true
+        SiteSetting.search_ignore_accents = true
+        post = Fabricate(:post, raw: "زيارة إلى مقهى Café في المدينة")
+
+        expect(Search.execute("cafe المدينه").posts).to contain_exactly(post)
+      end
+
+      it "finds categories, tags and users" do
+        SiteSetting.search_normalize_arabic = true
+        SiteSetting.tagging_enabled = true
+        category = Fabricate(:category, name: "الأسئلة")
+        tag = Fabricate(:tag, name: "أخبار")
+        user = Fabricate(:user, name: "أسامة")
+        other_tag = Fabricate(:tag, name: "مهم")
+        post = Fabricate(:post, topic: Fabricate(:topic, tags: [tag, other_tag]))
+
+        expect(Search.execute("الاسئله").categories).to contain_exactly(category)
+        expect(Search.execute("اخبار").tags).to contain_exactly(tag)
+        expect(Search.execute("اسامه").users).to contain_exactly(user)
+        expect(Search.execute("tags:اخبار+مهم").posts).to contain_exactly(post)
+      end
+    end
+
     context "when search_ranking_weights site setting has been configured" do
       fab!(:topic) { Fabricate(:topic, title: "Some random topic title start") }
       fab!(:topic2) { Fabricate(:topic, title: "Some random topic title") }
