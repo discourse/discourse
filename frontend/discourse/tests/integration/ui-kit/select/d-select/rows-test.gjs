@@ -1607,6 +1607,65 @@ module("Integration | ui-kit | select | DSelect | icons", function (hooks) {
     assert.dom(".d-icon", label).doesNotExist("the label holds no icon");
   });
 
+  test("a described row's icon and marker sit level with its name, not the row's middle", async function (assert) {
+    const options = [
+      selectOption(
+        { id: 1, name: "Apple" },
+        {
+          icon: "far-heart",
+          description:
+            "Crisp and sweet, picked in autumn, kept through the winter in a cool cellar, and baked into pies when the first frost comes",
+        }
+      ),
+      selectOption({ id: 2, name: "Banana" }, { icon: "far-heart" }),
+    ];
+
+    await render(
+      <template>
+        <div style="width: 220px">
+          <DSelect
+            @multiple={{true}}
+            @onChange={{noop}}
+            @options={{options}}
+            @value={{array 1 2}}
+          />
+        </div>
+      </template>
+    );
+    await dSelect().open();
+
+    const middle = (rect) => (rect.top + rect.bottom) / 2;
+    const nameLine = (row) => {
+      const label = row.getAttribute("aria-labelledby")
+        ? document.getElementById(row.getAttribute("aria-labelledby"))
+        : row;
+      const text = [...label.childNodes].find(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+      );
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return range.getBoundingClientRect();
+    };
+
+    for (const id of [1, 2]) {
+      const row = find(`[role='option'][data-value='${id}']`);
+      const name = nameLine(row);
+      // The test container is scaled, so compare against a fraction of the line's own height.
+      const tolerance = name.height / 10;
+
+      for (const part of [
+        ".d-select__option-icon",
+        ".d-select__option-marker",
+      ]) {
+        const box = row.querySelector(part).getBoundingClientRect();
+        assert.true(
+          Math.abs(middle(box) - middle(name)) <= tolerance,
+          `option ${id}: ${part}'s middle is at ${middle(box)}, the name's at ${middle(name)}`
+        );
+      }
+    }
+  });
+
   test("chips draw each held resolved option's icon and never its description", async function (assert) {
     const options = [
       selectOption(
