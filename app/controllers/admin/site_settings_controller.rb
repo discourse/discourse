@@ -42,6 +42,18 @@ class Admin::SiteSettingsController < Admin::AdminController
       settings = [{ setting_name: id, value: params[id], backfill: }]
     end
 
+    # Derived from the saved markdown, never taken from the request.
+    if settings.any? { |s| s[:setting_name].to_s == "extended_site_description_cooked" }
+      raise Discourse::InvalidParameters.new(:extended_site_description_cooked)
+    end
+
+    if (description = settings.find { |s| s[:setting_name].to_s == "extended_site_description" })
+      settings << {
+        setting_name: "extended_site_description_cooked",
+        value: Admin::Config::AboutController.cooked_description(description[:value]),
+      }
+    end
+
     if SiteSetting.site_archived && settings.any? { |s| s[:setting_name].to_s != "site_archived" }
       raise Discourse::SiteArchived
     end
@@ -52,8 +64,11 @@ class Admin::SiteSettingsController < Admin::AdminController
         settings:,
       },
       options: {
-        # TODO: remove once the site setting is no longer hidden
-        allow_changing_hidden: %i[enable_site_owner_onboarding],
+        # TODO: remove enable_site_owner_onboarding once it's no longer hidden
+        allow_changing_hidden: [
+          :enable_site_owner_onboarding,
+          *Admin::Config::AboutController::HIDDEN_SETTINGS,
+        ],
       },
     ) do
       on_success { head :no_content }

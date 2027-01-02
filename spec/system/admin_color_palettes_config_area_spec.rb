@@ -79,14 +79,14 @@ describe "Admin Color Palettes Config Area Page" do
     config_area.create_button.click
     create_color_palette_modal.select_base("Grey Amber")
     create_color_palette_modal.create_button.click
-    expect(page).to have_current_path(%r{/admin/config/colors/\d+})
+    expect(page).to have_current_path(%r{/admin/features/color-palettes/color-palettes/\d+})
 
     config_area.visit
     config_area.create_button.click
     create_color_palette_modal.select_base("A Test Palette")
     create_color_palette_modal.create_button.click
 
-    expect(page).to have_current_path(%r{/admin/config/colors/\d+})
+    expect(page).to have_current_path(%r{/admin/features/color-palettes/color-palettes/\d+})
     expect(page).to have_no_css(".revert")
   end
 

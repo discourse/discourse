@@ -56,7 +56,7 @@ module PageObjects
       end
 
       def filter_by_tag(query, tag_name)
-        page.find("#{row(query)} .query-tags .d-table-badge", exact_text: tag_name).click
+        page.find("#{row(query)} .admin-list__badges .d-table-badge", exact_text: tag_name).click
         self
       end
 

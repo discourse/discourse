@@ -6,6 +6,91 @@ RSpec.describe Admin::WebHooksController do
   fab!(:moderator)
   fab!(:user)
 
+  describe "#index" do
+    # parity: webhooks.api.list
+    it "lists webhooks with the event types and options the form needs" do
+      sign_in(admin)
+
+      get "/admin/api/web_hooks.json"
+
+      expect(response.status).to eq(200)
+      json = response.parsed_body
+      expect(json["web_hooks"].pluck("id")).to eq([web_hook.id])
+      expect(json["total_rows_web_hooks"]).to eq(1)
+      expect(json["extras"].keys).to include(
+        "grouped_event_types",
+        "default_event_types",
+        "content_types",
+        "delivery_statuses",
+      )
+    end
+
+    # parity: webhooks.api.access
+    it "returns 404 for a moderator and a user" do
+      [moderator, user].each do |who|
+        sign_in(who)
+        get "/admin/api/web_hooks.json"
+        expect(response.status).to eq(404)
+      end
+    end
+  end
+
+  describe "#show" do
+    # parity: webhooks.api.show
+    it "returns the webhook with its extras" do
+      sign_in(admin)
+
+      get "/admin/api/web_hooks/#{web_hook.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["web_hook"]["payload_url"]).to eq(web_hook.payload_url)
+      expect(response.parsed_body).to have_key("extras")
+    end
+  end
+
+  describe "#edit" do
+    # parity: webhooks.api.edit
+    # Today edit.json serializes nothing: the webhook and its categories come back
+    # null. The edit page loads the webhook through #show instead.
+    it "returns null webhook data" do
+      sign_in(admin)
+      category = Fabricate(:category)
+      web_hook.categories << category
+
+      get "/admin/api/web_hooks/#{web_hook.id}/edit.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq("web_hook" => nil, "extras" => { "categories" => nil })
+    end
+  end
+
+  describe "#bulk_events" do
+    # parity: webhooks.events.bulk
+    it "returns only the requested events of this webhook" do
+      sign_in(admin)
+      event1 = Fabricate(:web_hook_event, web_hook:)
+      Fabricate(:web_hook_event, web_hook:)
+      other = Fabricate(:web_hook_event, web_hook: Fabricate(:web_hook))
+
+      get "/admin/api/web_hooks/#{web_hook.id}/events/bulk.json",
+          params: {
+            ids: [event1.id, other.id],
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.pluck("id")).to eq([event1.id])
+    end
+
+    # parity: webhooks.events.bulk.ids-required
+    it "returns 400 without ids" do
+      sign_in(admin)
+
+      get "/admin/api/web_hooks/#{web_hook.id}/events/bulk.json"
+
+      expect(response.status).to eq(400)
+    end
+  end
+
   describe "#create" do
     context "when logged in as admin" do
       before { sign_in(admin) }

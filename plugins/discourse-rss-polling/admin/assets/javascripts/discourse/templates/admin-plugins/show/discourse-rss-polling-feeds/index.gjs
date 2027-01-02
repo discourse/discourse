@@ -13,18 +13,17 @@ export default <template>
   <section class="admin-detail">
     <DPageSubheader
       @descriptionLabel={{i18n "admin.rss_polling.feeds.description"}}
+      @hideActions={{not @controller.feeds.length}}
       @titleLabel={{i18n "admin.rss_polling.feeds.title"}}
     >
       <:actions as |actions|>
-        {{#if @controller.feeds.length}}
-          <actions.Primary
-            class="rss-polling-feeds__add"
-            @icon="plus"
-            @label="admin.rss_polling.feeds.add"
-            @route="adminPlugins.show.discourse-rss-polling-feeds.new"
-            @title="admin.rss_polling.feeds.add"
-          />
-        {{/if}}
+        <actions.Primary
+          class="rss-polling-feeds__add"
+          @icon="plus"
+          @label="admin.rss_polling.feeds.add"
+          @route="adminPlugins.show.discourse-rss-polling-feeds.new"
+          @title="admin.rss_polling.feeds.add"
+        />
       </:actions>
     </DPageSubheader>
 

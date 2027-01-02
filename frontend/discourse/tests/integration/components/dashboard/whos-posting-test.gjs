@@ -1,7 +1,11 @@
-import { render } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import WhosPosting from "discourse/admin/components/dashboard/engagement/whos-posting";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
@@ -104,7 +108,10 @@ module("Integration | Component | Dashboard | WhosPosting", function (hooks) {
     assert
       .dom("a.db-section__row-block-title.--label")
       .hasText("Who's posting?")
-      .hasAttribute("href", /\/admin\/reports\/posters_by_member_type/);
+      .hasAttribute(
+        "href",
+        /\/admin\/features\/reports\/reports\/posters_by_member_type/
+      );
     assert.dom(".multiple-categories-selector").exists();
   });
 
@@ -208,5 +215,67 @@ module("Integration | Component | Dashboard | WhosPosting", function (hooks) {
     assert
       .dom(".db-whos-posting__bar-row:nth-child(3) .db-whos-posting__bar-share")
       .hasText("0%");
+  });
+
+  // parity: dashboard.engagement.whos-posting.refused
+  test("says when the picked categories can't be shown or saved", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+    this.currentUser.admin = true;
+    pretender.get("/admin/reports/posters_by_member_type.json", () =>
+      response(422, { errors: ["No report"] })
+    );
+    pretender.put(
+      "/admin/dashboard/sections/engagement/settings/whos_posting.json",
+      () => response(500, {})
+    );
+    await render(
+      <template>
+        <WhosPosting
+          @endDate={{end}}
+          @posters={{posters}}
+          @startDate={{start}}
+        />
+        <DialogHolder />
+      </template>
+    );
+    const picker = selectKit(".multiple-categories-selector");
+    await picker.expand();
+    await picker.selectRowByValue(3);
+    await picker.collapse();
+
+    assert.dom(".dialog-body").includesText("No report");
+    assert.true(errorToast.calledOnce);
+    assert.dom(".db-whos-posting__bar-row").exists({ count: 3 });
+  });
+
+  // parity: dashboard.engagement.whos-posting.period
+  test("another period keeps the picked groups", async function (assert) {
+    pretender.get(
+      "/admin/reports/posters_by_member_type.json",
+      ({ queryParams }) => {
+        assert.step(
+          `${queryParams.start_date} ${queryParams["filters[groups]"]}`
+        );
+        return response({ report: { data: [], total: 0 } });
+      }
+    );
+    const startDate = tracked(start);
+    const data = tracked({ ...posters, groups: ["staff"] });
+    await render(
+      <template>
+        <WhosPosting
+          @endDate={{end}}
+          @posters={{data.value}}
+          @startDate={{startDate.value}}
+        />
+      </template>
+    );
+    data.value = posters;
+    startDate.value = new Date("2026-03-01");
+    await settled();
+
+    assert.verifySteps(["2026-03-01 staff"]);
   });
 });

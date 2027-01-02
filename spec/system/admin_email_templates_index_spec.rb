@@ -12,15 +12,26 @@ describe "Admin Email Templates Page" do
 
     email_templates_page.template("user_notifications.account_exists").edit_button.click
 
-    expect(page).to have_current_path("/admin/email/templates/user_notifications.account_exists")
+    expect(page).to have_current_path(
+      "/admin/features/email-settings/templates/user_notifications.account_exists",
+    )
   end
 
-  it "navigates to the email template edit page when clicking the template name" do
+  it "opens a template by its name, and Back returns to the same place in the list" do
     email_templates_page.visit
+    email_templates_page.scroll_to_template("user_notifications.user_replied_pm")
+    scroll_position = email_templates_page.scroll_position
+    expect(scroll_position).to be > 0
 
-    email_templates_page.template("user_notifications.account_exists").name_cell.click
+    email_templates_page.template("user_notifications.user_replied_pm").name_cell.click
 
-    expect(page).to have_current_path("/admin/email/templates/user_notifications.account_exists")
+    expect(page).to have_current_path(
+      "/admin/features/email-settings/templates/user_notifications.user_replied_pm",
+    )
+
+    page.go_back
+
+    try_until_success { expect(email_templates_page.scroll_position).to eq(scroll_position) }
   end
 
   describe "filter controls" do
@@ -55,9 +66,7 @@ describe "Admin Email Templates Page" do
       )
       email_templates_page.visit
 
-      expect(email_templates_page.only_overridden_checkbox.checked?).to be_falsey
-
-      email_templates_page.only_overridden_checkbox.click
+      email_templates_page.filter_controls.select_dropdown_value("true")
 
       expect(email_templates_page).to have_exact_count_templates_shown(1)
       expect(email_templates_page.template("user_notifications.user_replied_pm")).to be_overridden

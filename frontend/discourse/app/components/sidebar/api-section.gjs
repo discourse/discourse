@@ -1,12 +1,30 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
+import { service } from "@ember/service";
 import curryComponent from "ember-curry-component";
+import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import MoreSectionLink from "./more-section-link.gjs";
 import MoreSectionLinks from "./more-section-links.gjs";
 import Section from "./section.gjs";
 import SectionLink from "./section-link.gjs";
 
 export default class SidebarApiSection extends Component {
+  @service capabilities;
+
+  /**
+   * A section that sets `linkDropEnabled` takes `moveLink` (a row dropped at a
+   * new index) and `dropLink` (a web link dragged in). Its rows drag like a
+   * custom section's, and not on touch-first devices.
+   */
+  get linkDragEnabled() {
+    return this.args.section.linkDropEnabled && !this.capabilities.touchFirst;
+  }
+
+  // A section can opt out of collapsing in a panel whose sections collapse.
+  get collapsable() {
+    return this.args.section.collapsable ?? this.args.collapsable;
+  }
+
   get moreLinks() {
     return this.args.section.filteredMoreLinks ?? [];
   }
@@ -19,7 +37,7 @@ export default class SidebarApiSection extends Component {
     {{#if @section.filtered}}
       <Section
         @activeLink={{@section.activeLink}}
-        @collapsable={{@collapsable}}
+        @collapsable={{this.collapsable}}
         @collapsedByDefault={{@section.collapsedByDefault}}
         @displaySection={{@section.displaySection}}
         @expandWhenActive={{@expandWhenActive}}
@@ -29,10 +47,14 @@ export default class SidebarApiSection extends Component {
         @headerLinkText={{@section.text}}
         @headerLinkTitle={{@section.title}}
         @hideSectionHeader={{@section.hideSectionHeader}}
+        @linkDropEnabled={{@section.linkDropEnabled}}
+        @onLinkDrop={{@section.dropLink}}
+        @onLinkMove={{@section.moveLink}}
         @persistentActions={{@section.persistentActions}}
         @scrollActiveLinkIntoView={{@scrollActiveLinkIntoView}}
         @sectionName={{@section.sectionKey}}
         @willDestroy={{@section.willDestroy}}
+        as |linkDrop|
       >
         {{#if
           (and @section.emptyStateComponent (not @section.filteredItems.length))
@@ -69,7 +91,7 @@ export default class SidebarApiSection extends Component {
           {{/if}}
         {{/if}}
 
-        {{#each @section.filteredItems key="key" as |item|}}
+        {{#each @section.filteredItems key="key" as |item index|}}
           {{#if (eq item.type "section")}}
             <li class="sidebar-section-nested">
               <SidebarApiSection
@@ -83,6 +105,11 @@ export default class SidebarApiSection extends Component {
           {{else}}
             {{#let item.link as |link|}}
               <SectionLink
+                class={{if
+                  (eq linkDrop.linkDropIndex index)
+                  "is-link-drop-before"
+                }}
+                data-sidebar-custom-link={{if @section.linkDropEnabled "true"}}
                 @badgeText={{link.badgeText}}
                 @content={{link.text}}
                 @contentComponent={{if
@@ -120,8 +147,23 @@ export default class SidebarApiSection extends Component {
                 @suffixCSSClass={{link.suffixCSSClass}}
                 @suffixType={{link.suffixType}}
                 @suffixValue={{link.suffixValue}}
+                @suppressNativeDrag={{this.linkDragEnabled}}
                 @title={{link.title}}
                 @willDestroy={{link.willDestroy}}
+                {{(if
+                  this.linkDragEnabled
+                  (modifier
+                    dDragAndDropSource
+                    type="sidebar-link"
+                    data=(hash
+                      sectionKey=@section.sectionKey
+                      value=link.href
+                      name=link.text
+                      icon=link.prefixValue
+                    )
+                    effectAllowed="move"
+                  )
+                )}}
               />
             {{/let}}
           {{/if}}

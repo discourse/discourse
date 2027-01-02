@@ -30,7 +30,8 @@
     margin-bottom: 1rem;
   }
 
-  .chat-integration-channel-list {
+  .chat-integration-channel-list,
+  .chat-integration-provider-settings {
     margin-top: var(--space-6);
   }
 
@@ -149,8 +150,6 @@
 }
 
 .discourse-chat-integration-providers-empty-list {
-  margin-top: var(--space-6);
-
   .admin-config-area-empty-list__title {
     font-size: var(--font-up-1);
     font-weight: bold;

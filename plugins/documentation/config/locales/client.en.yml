@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            documentation:
+              name: Documentation
+              description: Turn categories into structured docs with their own sidebar and table of contents.
+          tabs:
+            documentation:
+              settings:
+                name: Settings
       dashboard:
         reports:
           filters:
@@ -109,8 +119,6 @@ en:
           automatic_section_placement: "The automatic section stays at the top level and can only contain links."
           select_section: "Select section %{section}"
           select_link: "Select link %{title}"
-          expand_section: "Expand %{section}"
-          collapse_section: "Collapse %{section}"
           invalid_section_destination: "Choose a named section outside the section you’re moving."
           move_link_to_section: "Move this link to a section."
           untitled_section_must_be_first: "The untitled section belongs at the top."

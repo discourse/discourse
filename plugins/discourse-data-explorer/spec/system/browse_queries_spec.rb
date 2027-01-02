@@ -11,7 +11,7 @@ RSpec.describe "Browse queries" do
     sign_in(admin)
   end
 
-  it "lets the admin browse every query, its author, groups and last run" do
+  it "lets the admin turn it on, browse every query, its author, groups and last run, and turn it off" do
     DiscourseDataExplorer::DefaultQuerySync.execute
     recent = Fabricate(:query, user: alice, last_run_at: 1.hour.ago)
     widely_shared = Fabricate(:query, user: alice, last_run_at: 2.hours.ago)
@@ -19,8 +19,15 @@ RSpec.describe "Browse queries" do
     shared_groups.each { |group| Fabricate(:query_group, query: widely_shared, group:) }
     never_run = Fabricate(:query, user: alice, last_run_at: nil)
     default_query = DiscourseDataExplorer::Query.where("id < 0").first
+    SiteSetting.data_explorer_enabled = false
 
-    queries_page.visit
+    visit("/admin/features/data-explorer")
+    toggle =
+      PageObjects::Components::DToggleSwitch.new(
+        ".d-page-header .admin-feature-toggle .d-toggle-switch__checkbox",
+      )
+    toggle.toggle
+    find(".admin-feature-item__tab", text: "Queries").click
 
     expect(queries_page).to have_author(recent, alice)
     expect(queries_page).to have_last_run(recent)
@@ -33,6 +40,11 @@ RSpec.describe "Browse queries" do
     expect(queries_page).to have_query_count(DiscourseDataExplorer::Query.count)
     expect(queries_page).to have_no_last_run(never_run)
     expect(queries_page).to have_view_only(default_query)
+
+    toggle.toggle
+    PageObjects::Components::Dialog.new.click_danger
+    expect(page).to have_no_css(".admin-feature-item__tab", text: "Queries")
+    expect(page).to have_css(".d-page-header .admin-feature-toggle")
   end
 
   it "lets the admin narrow queries by tags and search, and keeps that when they come back" do

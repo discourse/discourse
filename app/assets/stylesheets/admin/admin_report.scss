@@ -34,6 +34,10 @@
     margin-bottom: 0.5em;
   }
 
+  .header .d-page-subheader {
+    flex-grow: 1;
+  }
+
   .header .breadcrumb {
     margin: 0;
     list-style: none;
@@ -165,31 +169,6 @@
   }
 }
 
-.admin-reports-list {
-  display: flex;
-  flex-wrap: wrap;
-  list-style-type: none;
-
-  &.admin-section-landing-wrapper {
-    gap: 1em;
-    padding-top: 0;
-
-    .admin-section-landing-item {
-      border-radius: var(--d-border-radius);
-      border: 1px solid var(--content-border-color);
-      margin-bottom: 0;
-
-      @include viewport.from(sm) {
-        margin-bottom: 0;
-      }
-
-      &:hover {
-        border: 1px solid var(--primary-low-mid);
-      }
-    }
-  }
-}
-
 .mobile-view {
   .admin-report.post-edits {
     .admin-report-table {
@@ -212,8 +191,4 @@
       }
     }
   }
-}
-
-.admin-reports-group {
-  margin-block: var(--space-4) var(--space-8);
 }

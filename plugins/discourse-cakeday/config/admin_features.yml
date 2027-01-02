@@ -1,0 +1,19 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: anniversaries/cake-day
+features:
+- section: engagement
+  after: gamification
+  item:
+    id: anniversaries
+    icon: cake-candles
+    plugin: discourse-cakeday
+  tabs:
+  - id: cake-day
+redirects:
+- from: /admin/plugins/discourse-cakeday
+  to: /admin/features/anniversaries/cake-day
+- from: /admin/plugins/discourse-cakeday/settings
+  to: /admin/features/anniversaries/cake-day
+  settings: true

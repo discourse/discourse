@@ -71,7 +71,6 @@ describe "Admin AI translations" do
     it "shows translation progress, caches and reloads per-target details, and links to core language settings" do
       expect(translations_page).to have_translations_page
       expect(page).to have_content(I18n.t("js.discourse_ai.translations.title"))
-      expect(page).to have_content(I18n.t("js.discourse_ai.translations.description"))
 
       expect(translations_page).to have_locale_selector
       expect(translations_page).to have_toggle
@@ -132,7 +131,7 @@ describe "Admin AI translations" do
       expect(DiscourseAi::Translation::Progress).to have_received(:fetch_detail).with("post").twice
 
       find(".ai-translations__more-settings").click
-      expect(page).to have_current_path("/admin/config/localization")
+      expect(page).to have_current_path("/admin/features/localization/languages")
     end
   end
 

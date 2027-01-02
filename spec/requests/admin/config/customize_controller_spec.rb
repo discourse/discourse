@@ -5,11 +5,41 @@ RSpec.describe Admin::Config::CustomizeController do
 
   before { sign_in(admin) }
 
+  describe "access" do
+    # parity: themes.access.admin-only
+    it "hides the themes and components data from moderators" do
+      sign_in(Fabricate(:moderator))
+
+      %w[
+        /admin/config/customize/themes.json
+        /admin/config/customize/components.json
+        /admin/config/customize/theme-site-settings.json
+      ].each do |path|
+        get path
+        expect(response.status).to eq(404), path
+      end
+    end
+
+    # parity: themes.access.admin
+    it "redirects admins from the old themes, components and theme site settings pages" do
+      {
+        "/admin/customize/themes" => "/admin/features/themes/themes",
+        "/admin/customize/components" => "/admin/features/components/components",
+        "/admin/config/customize/theme-site-settings" =>
+          "/admin/features/themes/theme-site-settings",
+      }.each do |path, target|
+        get path
+        expect(response).to redirect_permanently_to(target)
+      end
+    end
+  end
+
   describe "#themes" do
     fab!(:theme1) { Fabricate(:theme, name: "Theme 1", component: false) }
     fab!(:theme2) { Fabricate(:theme, name: "Theme 2", component: false) }
     fab!(:component) { Fabricate(:theme, name: "Component", component: true) }
 
+    # parity: themes.list
     it "returns only non-component themes" do
       get "/admin/config/customize/themes.json"
 
@@ -55,6 +85,7 @@ RSpec.describe Admin::Config::CustomizeController do
   end
 
   describe "#popular_themes" do
+    # parity: themes.install.popular
     it "lists the popular themes and components" do
       get "/admin/config/customize/popular-themes.json"
 
@@ -68,6 +99,7 @@ RSpec.describe Admin::Config::CustomizeController do
       )
     end
 
+    # parity: themes.install.popular
     it "is only for administrators" do
       sign_in(Fabricate(:moderator))
 
@@ -109,6 +141,7 @@ RSpec.describe Admin::Config::CustomizeController do
       )
     end
     context "when filtering by `used`" do
+      # parity: themes.components.filter
       it "returns components that have a parent theme" do
         get "/admin/config/customize/components.json", params: { status: "used" }
         expect(response.status).to eq(200)
@@ -119,6 +152,7 @@ RSpec.describe Admin::Config::CustomizeController do
     end
 
     context "when filtering by `unused`" do
+      # parity: themes.components.filter
       it "returns components that have no parent theme" do
         get "/admin/config/customize/components.json", params: { status: "unused" }
         expect(response.status).to eq(200)
@@ -131,6 +165,7 @@ RSpec.describe Admin::Config::CustomizeController do
     end
 
     context "when filtering by `updates_available`" do
+      # parity: themes.components.filter
       it "returns components that are behind their remote" do
         get "/admin/config/customize/components.json", params: { status: "updates_available" }
         expect(response.status).to eq(200)
@@ -141,6 +176,7 @@ RSpec.describe Admin::Config::CustomizeController do
     end
 
     context "when filtering by `all`" do
+      # parity: themes.components.filter
       it "returns all components" do
         get "/admin/config/customize/components.json", params: { status: "all" }
         expect(response.status).to eq(200)
@@ -154,6 +190,7 @@ RSpec.describe Admin::Config::CustomizeController do
     end
 
     context "when there's no filter param" do
+      # parity: themes.components.filter
       it "is equivalent to filtering by `all`" do
         get "/admin/config/customize/components.json"
         expect(response.status).to eq(200)
@@ -166,6 +203,7 @@ RSpec.describe Admin::Config::CustomizeController do
       end
     end
 
+    # parity: themes.components.filter
     it "can filter components by a search term" do
       get "/admin/config/customize/components.json", params: { name: "SomE" }
       expect(response.status).to eq(200)
@@ -175,6 +213,7 @@ RSpec.describe Admin::Config::CustomizeController do
       )
     end
 
+    # parity: themes.components.load-more
     it "paginates components with the same name in ID order" do
       tied_components = [
         used_component,
@@ -230,6 +269,7 @@ RSpec.describe Admin::Config::CustomizeController do
       )
     end
 
+    # parity: themes.theme-site-settings.list
     it "gets all theme site settings and the themes which have overridden values for these settings" do
       get "/admin/config/customize/theme-site-settings.json"
 
@@ -268,6 +308,7 @@ RSpec.describe Admin::Config::CustomizeController do
       )
     end
 
+    # parity: themes.theme-site-settings.list
     it "does not count theme site settings with same value as site setting default as overridden" do
       theme_2_theme_site_setting.update!(
         value: SiteSetting.type_supervisor.to_db_value(:enable_welcome_banner, true).first,

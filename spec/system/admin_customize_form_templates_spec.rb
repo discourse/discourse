@@ -36,7 +36,9 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_input_field("input")
 
       form_template_page.find(".d-modal__footer .btn-primary").click
-      expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+      expect(page).to have_current_path(
+        "/admin/features/composer/form-templates/#{form_template.id}",
+      )
 
       form_template_page.visit
       original_template_name = form_template.name
@@ -63,7 +65,9 @@ describe "Admin Customize Form Templates" do
       form_template_page.type_in_template_name("Renamed template")
       form_template_page.click_save_button
       expect(toasts).to have_success(I18n.t("js.saved"))
-      expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+      expect(page).to have_current_path(
+        "/admin/features/composer/form-templates/#{form_template.id}",
+      )
       expect(form_template_page).to have_header_title("Renamed template")
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(output_editor).to have_value(output)
@@ -125,7 +129,7 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_no_preview_modal
 
       form_template_page.click_save_button
-      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(page).to have_current_path(%r{/admin/features/composer/form-templates/\d+\z})
       expect(form_template_page).to have_name_value(sample_name)
     end
 
@@ -210,7 +214,7 @@ describe "Admin Customize Form Templates" do
 
       structure_editor.set_input("- type: input\n  id: name")
       form_template_page.click_save_button
-      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(page).to have_current_path(%r{/admin/features/composer/form-templates/\d+\z})
       expect(form_template_page).to have_name_value(sample_name)
     end
   end
@@ -264,10 +268,10 @@ describe "Admin Customize Form Templates" do
       )
       dialog.click_yes
       expect(toasts).to have_success(I18n.t("js.saved"))
-      expect(page).to have_current_path("/admin/customize/form-templates/#{bug_report.id}")
+      expect(page).to have_current_path("/admin/features/composer/form-templates/#{bug_report.id}")
       form_template_page.click_translate_tab
       expect(page).to have_current_path(
-        "/admin/customize/form-templates/#{bug_report.id}/translations",
+        "/admin/features/composer/form-templates/#{bug_report.id}/translations",
       )
     end
   end

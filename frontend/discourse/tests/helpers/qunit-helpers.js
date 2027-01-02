@@ -40,6 +40,9 @@ import { resetUsernameDecorators } from "discourse/helpers/decorate-username-sel
 import { resetBeforeAuthCompleteCallbacks } from "discourse/instance-initializers/auth-complete";
 import { resetDragAdoptionForTesting } from "discourse/lib/-internals/drag-and-drop/native-drag-adoption";
 import { resetEscapeLayersForTesting } from "discourse/lib/-internals/escape-layer";
+import { resetAdminFeatureTabComponents } from "discourse/lib/admin-feature-tab-components";
+import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+import { resetAdminIaRouter } from "discourse/lib/admin-ia-routes";
 import { resetAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { clearPluginHeaderActionComponents } from "discourse/lib/admin-plugin-header-actions";
 import { resetAdditionalReportModes } from "discourse/lib/admin-report-additional-modes";
@@ -312,7 +315,10 @@ export function testCleanup(app) {
   clearPopupMenuOptions();
   resetComposerPickerTabs();
   clearAdditionalAdminSidebarSectionLinks();
+  resetAdminFeatures();
+  resetAdminIaRouter();
   resetAdminPluginConfigNav();
+  resetAdminFeatureTabComponents();
   resetTransformers();
   clearSelectKitCallbacks();
   rollbackAllPrepends();

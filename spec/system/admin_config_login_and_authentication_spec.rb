@@ -11,9 +11,9 @@ describe "Admin Config Login and Authentication" do
     admin_login_page.visit
 
     admin_login_page.click_tab("authenticators")
-    expect(admin_login_page).to have_setting("enable_google_oauth2_logins")
+    expect(admin_login_page).to have_switch("enable_google_oauth2_logins")
 
     admin_login_page.click_tab("discourseconnect")
-    expect(admin_login_page).to have_setting("enable_discourse_connect")
+    expect(admin_login_page).to have_switch("enable_discourse_connect")
   end
 end

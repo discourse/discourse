@@ -306,6 +306,43 @@ module SvgSprite
         wand-magic
         wrench
         xmark
+        arrow-up-wide-short
+        award
+        bolt
+        book-open
+        cake-candles
+        chart-line
+        check-to-slot
+        coins
+        comment-dots
+        credit-card
+        discord
+        face-grin-beam
+        face-grin-hearts
+        face-smile
+        face-smile-beam
+        file-image
+        file-invoice
+        file-signature
+        gauge-high
+        gears
+        github
+        handshake
+        headset
+        heart-pulse
+        life-ring
+        lightbulb
+        microchip
+        newspaper
+        patreon
+        pen-nib
+        pen-to-square
+        rectangle-ad
+        rss
+        salesforce
+        trophy
+        user-tag
+        wand-magic-sparkles
       ],
     )
 

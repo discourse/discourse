@@ -59,6 +59,22 @@ RSpec.describe Admin::FormTemplatesController do
     end
   end
 
+  describe "#edit" do
+    # parity: form-templates.edit.page
+    it "serves the app shell for any id, while the JSON route checks the template exists" do
+      sign_in(admin)
+
+      get "/admin/customize/form-templates/0/edit"
+      expect(response.status).to eq(200)
+
+      get "/admin/customize/form-templates/#{form_template.id}/edit.json"
+      expect(response.status).to eq(204)
+
+      get "/admin/customize/form-templates/0/edit.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#create" do
     context "when logged in as an admin" do
       before { sign_in(admin) }

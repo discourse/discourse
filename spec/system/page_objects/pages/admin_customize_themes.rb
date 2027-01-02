@@ -5,7 +5,7 @@ module PageObjects
     class AdminCustomizeThemes < PageObjects::Pages::AdminBase
       def visit(theme_or_theme_id)
         page.visit(
-          "/admin/customize/themes/#{theme_or_theme_id.is_a?(Theme) ? theme_or_theme_id.id : theme_or_theme_id}",
+          "/admin/features/themes/themes/#{theme_or_theme_id.is_a?(Theme) ? theme_or_theme_id.id : theme_or_theme_id}",
         )
         self
       end
@@ -23,7 +23,7 @@ module PageObjects
       end
 
       def visit_editor(theme, target: "common", field: "scss")
-        page.visit("/admin/customize/themes/#{theme.id}/#{target}/#{field}/edit")
+        page.visit("/admin/features/themes/themes/#{theme.id}/#{target}/#{field}/edit")
         self
       end
 
@@ -166,7 +166,7 @@ module PageObjects
 
       def has_back_button_to_themes_page?
         has_css?(
-          '.back-to-themes-and-components a[href="/admin/config/customize/themes"]',
+          '.back-to-themes-and-components a[href="/admin/features/themes/themes"]',
           text: I18n.t("admin_js.admin.config_areas.themes_and_components.themes.back"),
         )
       end
@@ -177,13 +177,13 @@ module PageObjects
 
       def has_back_button_to_components_page?
         has_css?(
-          '.back-to-themes-and-components a[href="/admin/config/customize/components"]',
+          '.back-to-themes-and-components a[href="/admin/features/components/components"]',
           text: I18n.t("admin_js.admin.config_areas.themes_and_components.components.back"),
         )
       end
 
       def click_back_to_components
-        find('.back-to-themes-and-components a[href="/admin/config/customize/components"]').click
+        find('.back-to-themes-and-components a[href="/admin/features/components/components"]').click
       end
 
       def fill_in_setting(setting_name, value)

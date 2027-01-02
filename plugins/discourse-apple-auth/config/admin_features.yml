@@ -1,0 +1,24 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+settings_tab: apple-login/settings
+features:
+- section: social-logins
+  before: discord-login
+  item:
+    id: apple-login
+    icon: fab-apple
+    plugin: discourse-apple-auth
+    toggle_setting: sign_in_with_apple_enabled
+    setup_settings:
+    - apple_client_id
+    - apple_team_id
+    - apple_key_id
+    - apple_pem
+  tabs:
+  - id: settings
+redirects:
+- from: /admin/plugins/discourse-apple-auth
+  to: /admin/features/apple-login/settings
+- from: /admin/plugins/discourse-apple-auth/settings
+  to: /admin/features/apple-login/settings
+  settings: true

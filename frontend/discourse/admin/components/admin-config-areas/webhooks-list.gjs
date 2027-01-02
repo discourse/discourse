@@ -72,7 +72,7 @@ export default class AdminConfigAreasWebhooksList extends Component {
         <AdminConfigAreaEmptyList
           @ctaClass="admin-web_hooks__add-web_hook"
           @ctaLabel="admin.web_hooks.add"
-          @ctaRoute="adminWebHooks.new"
+          @ctaRoute="adminWebHookNew"
           @emptyLabel="admin.web_hooks.none"
         />
       {{/if}}

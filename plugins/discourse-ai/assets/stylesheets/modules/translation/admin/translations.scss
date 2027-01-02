@@ -4,7 +4,10 @@
     margin-block: var(--space-2) var(--space-4);
   }
 
+  // The form is as wide as the simple forms on its sibling tabs; the
+  // progress overview below keeps the page's width.
   &__settings-panel {
+    max-width: var(--admin-content-max-width);
     border: 1px solid var(--content-border-color);
     margin-block: var(--space-4);
     padding: var(--space-4);

@@ -1,0 +1,29 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+tabs:
+- section: advanced
+  item: security
+  after: settings
+  tab:
+    id: captcha
+    groups:
+    - id: provider
+      settings:
+      - discourse_captcha_enabled
+      - discourse_captcha_provider
+    - id: credentials
+      settings:
+      - hcaptcha_site_key
+      - hcaptcha_secret_key
+      - recaptcha_v3_site_key
+      - recaptcha_v3_secret_key
+- section: advanced
+  item: security
+  after: captcha
+  tab:
+    id: captcha-test
+    route: adminPlugins.show.discourse-captcha-test
+    route_models:
+    - discourse-captcha
+    plugin: discourse-captcha
+settings_tab: security/captcha

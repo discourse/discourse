@@ -36,7 +36,7 @@ export default class SidebarHamburgerDropdown extends Component {
       // A panel's back link can be hidden, and all sections can be collapsed.
       for (const selector of ["a[href]", "button:enabled"]) {
         for (const control of element.querySelectorAll(selector)) {
-          control.focus();
+          control.focus({ preventScroll: true });
           if (document.activeElement === control) {
             return;
           }

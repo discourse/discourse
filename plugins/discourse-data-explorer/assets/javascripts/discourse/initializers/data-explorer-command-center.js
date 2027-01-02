@@ -15,7 +15,8 @@ export default {
       api.registerCommandCenterProvider({
         id: "data-explorer-actions",
         modes: ["default", "commands", "admin"],
-        priority: 12,
+        // After the admin's own pages, which lead its search.
+        priority: 26,
 
         getItems(_query, context) {
           const items = [];

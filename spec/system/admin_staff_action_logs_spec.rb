@@ -149,7 +149,7 @@ describe "Admin staff action logs" do
       I18n.t("admin_js.admin.user.show_admin_profile_for_user", username: target_user.username),
     )
     expect(page).to have_current_path(
-      "/admin/users/#{target_user.id}/#{target_user.username_lower}",
+      "/admin/features/users/all-users/#{target_user.id}/#{target_user.username_lower}",
     )
 
     filters = { target_user: restricted_user.username }.to_json
@@ -203,6 +203,22 @@ describe "Admin staff action logs" do
     expect(staff_action_logs_page.log_row(history)).to have_css(".context", text: payload)
   end
 
+  it "searches the log" do
+    sign_in(current_user)
+    visit "/admin/logs/staff_action_logs"
+    filters = PageObjects::Components::DFilterControls.new(".d-filter-controls")
+    expect(page).to have_field(
+      placeholder: I18n.t("admin_js.admin.logs.staff_actions.search_placeholder"),
+    )
+
+    filters.type_in_search("flag upd")
+    expect(page).to have_css("[data-user-history-id]", count: 1)
+    expect(staff_action_logs_page.log_row(history_3)).to have_content("flag updated")
+
+    filters.click_reset_button
+    expect(staff_action_logs_page.log_row(history_1)).to have_content("enforce_second_factor")
+  end
+
   it "filters by action, staff user, and date range, displays no results, and exports filtered logs" do
     sign_in(current_user)
 
@@ -221,10 +237,7 @@ describe "Admin staff action logs" do
 
     staff_action_logs_page.filter_by_action(:change_site_setting)
 
-    expect(page).to have_css(
-      ".staff-action-logs-filters .filter",
-      text: I18n.t("admin_js.admin.logs.staff_actions.actions.change_site_setting"),
-    )
+    expect(staff_action_logs_page).to have_action_filter(:change_site_setting)
 
     expect(staff_action_logs_page).to have_log_row(history_1)
     expect(staff_action_logs_page).to have_no_log_row(history_2)
@@ -279,8 +292,7 @@ describe "Admin staff action logs" do
     staff_action_logs_page.clear_filter
     expect(staff_action_logs_page).to have_log_row(dated_histories.first)
 
-    staff_action_logs_page.fill_date_filter_from(7.days.ago)
-    staff_action_logs_page.fill_date_filter_to(2.days.ago)
+    staff_action_logs_page.select_dates(7.days.ago, 3.days.ago)
 
     [1, 2, 8, 9, 10].each do |i|
       expect(staff_action_logs_page).to have_no_log_row(dated_histories[i - 1])

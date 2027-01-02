@@ -1,9 +1,10 @@
 .ai-spam {
   --chart-scanned-color: var(--success);
   --chart-spam-color: var(--danger);
-  padding-top: 15px;
 
+  // As wide as the simple forms on its sibling tabs (Spam › Settings).
   &__settings {
+    max-width: var(--admin-content-max-width);
     margin-bottom: 2em;
   }
 
@@ -69,7 +70,7 @@
 
 .spam-test-modal {
   &__body {
-    min-width: 600px;
+    min-width: min(600px, 100vw);
     max-width: 800px;
   }
 

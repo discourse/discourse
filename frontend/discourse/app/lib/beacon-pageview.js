@@ -7,11 +7,12 @@ export function hasPendingBeaconRequests() {
   return _pendingBeaconRequests > 0;
 }
 
-export function sendBeaconPageview({
+export async function sendBeaconPageview({
   sessionId,
   url,
   referrer,
   topicId,
+  adminPage,
   navigation,
 }) {
   if (!sessionId) {
@@ -35,10 +36,21 @@ export function sendBeaconPageview({
   }
 
   _pendingBeaconRequests++;
-  fetch(getURL("/srv/pv"), {
-    method: "POST",
-    keepalive: true,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  }).finally(() => _pendingBeaconRequests--);
+  try {
+    if (adminPage) {
+      const page = await adminPage;
+      if (page) {
+        body.admin_page = page.i18nKey;
+        body.admin_page_dynamic_title = page.dynamicTitle;
+      }
+    }
+    await fetch(getURL("/srv/pv"), {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } finally {
+    _pendingBeaconRequests--;
+  }
 }

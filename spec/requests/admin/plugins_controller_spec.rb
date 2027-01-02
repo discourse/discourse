@@ -15,6 +15,22 @@ RSpec.describe Admin::PluginsController do
         expect(response.status).to eq(200)
         expect(response.parsed_body.has_key?("plugins")).to eq(true)
       end
+
+      # parity: plugins.list.disabled.json
+      it "includes plugins that are off" do
+        plugin =
+          Plugin::Instance.parse_from_source(
+            Rails.root.join("spec/fixtures/plugins/csp_extension/plugin.rb").to_s,
+          )
+        plugin.stubs(:enabled?).returns(false)
+        Discourse.stubs(:plugins).returns([plugin])
+
+        get "/admin/plugins.json"
+
+        expect(response.parsed_body["plugins"].pluck("name", "enabled")).to eq(
+          [["csp_extension", false]],
+        )
+      end
     end
 
     context "when logged in as a moderator" do
@@ -66,16 +82,7 @@ RSpec.describe Admin::PluginsController do
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["name"]).to eq("csp_extension")
-        expect(response.parsed_body["use_horizontal_settings_form"]).to eq(false)
-      end
-
-      it "returns the horizontal settings form flag when a plugin opts in" do
-        csp_extension.use_horizontal_settings_form true
-
-        get "/admin/plugins/csp_extension.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["use_horizontal_settings_form"]).to eq(true)
+        expect(response.parsed_body).not_to have_key("use_horizontal_settings_form")
       end
 
       it "returns a plugin with the discourse- prefix if the prefixless version is queried" do
@@ -90,6 +97,16 @@ RSpec.describe Admin::PluginsController do
 
         expect(response.status).to eq(404)
         expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
+      end
+
+      # parity: plugins.show.disabled.json
+      it "returns a plugin that is off" do
+        csp_extension.stubs(:enabled?).returns(false)
+
+        get "/admin/plugins/csp_extension.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["enabled"]).to eq(false)
       end
 
       it "404s if the plugin is not visible" do

@@ -22,7 +22,7 @@ describe "Admin Site Setting Topic Selector Component" do
 
     expect(settings_page).to have_css("input.filter-input")
 
-    settings_page.find("input.filter-input").fill_in(with: topic.id)
+    settings_page.find(".select-kit input.filter-input").fill_in(with: topic.id)
     settings_page.find(".topic-row").click
 
     expect(settings_page).to have_css(".selected-name", text: "Moderator guide")

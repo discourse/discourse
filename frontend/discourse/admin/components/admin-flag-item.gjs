@@ -93,7 +93,7 @@ export default class AdminFlagItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminConfig.flags.edit", this.args.flag);
+    this.router.transitionTo("adminFlag", this.args.flag);
   }
 
   @action
@@ -132,7 +132,7 @@ export default class AdminFlagItem extends Component {
           <LinkTo
             class="d-table__overview-link"
             @model={{@flag}}
-            @route="adminConfig.flags.edit"
+            @route="adminFlag"
           >
             <div
               class="d-table__overview-name admin-flag-item__name"

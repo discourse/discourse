@@ -88,4 +88,29 @@ module("Integration | Component | WorkflowVariables", function (hooks) {
 
     assert.dom(".workflows-variables-publish-notice").exists();
   });
+
+  // parity: plugin-workflows.variables.key-beside-label
+  test("shows each variable's key beside its label", async function (assert) {
+    const workflow = buildWorkflow({
+      variables: [
+        {
+          id: 10,
+          key: "priority",
+          label: "Priority",
+          description: "",
+          variable_type: "string",
+          type_options: {},
+          value: "",
+        },
+      ],
+    });
+
+    await render(
+      <template><WorkflowVariables @workflow={{workflow}} /></template>
+    );
+
+    assert
+      .dom("[data-setting='priority'] .workflows-variable-key")
+      .hasText("priority");
+  });
 });

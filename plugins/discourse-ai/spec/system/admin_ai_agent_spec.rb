@@ -54,13 +54,22 @@ RSpec.describe "Admin AI agent configuration" do
 
     agent_editor_page.visit_edit(Fabricate(:ai_agent, tools: ["custom-#{disabled_tool.id}"]))
     expect(agent_editor_page).to have_unavailable_tool_count(1)
+    expect(all(".admin-detail-page__breadcrumbs .d-breadcrumbs__item").map(&:text)).to eq(
+      %w[Admin AI Bot Agents],
+    )
 
     visit "/admin/plugins/discourse-ai/ai-personas"
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents")
     expect(page).to have_css(".d-breadcrumbs")
-    expect(page).to have_css(".d-breadcrumbs__item", count: 4)
-    find(".d-breadcrumbs__item", text: I18n.t("admin_js.admin.plugins.title")).click
-    expect(page).to have_current_path("/admin/plugins")
+    expect(page).to have_css(".admin-feature-item .admin-feature-item__tab.active")
+    # The tab's own page: the trail ends with its feature.
+    expect(page).to have_css(".d-breadcrumbs__item", count: 3)
+    find(
+      ".d-breadcrumbs__item",
+      text: I18n.t("admin_js.admin.new_navigation.registry.sections.ai.name"),
+      exact_text: true,
+    ).click
+    expect(page).to have_current_path("/admin/features/ai")
 
     visit "/admin/plugins/discourse-ai/ai-personas/new"
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new")

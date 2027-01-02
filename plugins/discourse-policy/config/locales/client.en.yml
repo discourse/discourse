@@ -70,3 +70,15 @@ en:
             never: Never
             when_away: Only when away
             always: Always
+  admin_js:
+    admin:
+      new_navigation:
+        registry:
+          items:
+            policies:
+              name: Policies
+              description: Ask members to read and accept policies, and see who has.
+          tabs:
+            policies:
+              settings:
+                name: Settings

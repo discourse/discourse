@@ -94,7 +94,9 @@ export default class AdminCustomizeThemesShowController extends Controller {
         const model = this.model;
         model.destroyRecord().then(() => {
           removeValueFromArray(this.allThemes, model);
-          this.router.transitionTo("adminConfig.customize.themes");
+          this.router.transitionTo(
+            `adminConfig.customize.${model.component ? "components" : "themes"}`
+          );
         });
       },
     });

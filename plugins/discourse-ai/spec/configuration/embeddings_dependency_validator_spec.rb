@@ -7,6 +7,7 @@ describe DiscourseAi::Configuration::EmbeddingsDependencyValidator do
 
   before { enable_current_plugin }
 
+  # parity: plugin-ai.needs-setup.concepts
   it "rejects enabling inferred concepts when embeddings are disabled" do
     SiteSetting.ai_embeddings_selected_model = vector_def.id
     SiteSetting.ai_embeddings_enabled = false
@@ -17,6 +18,7 @@ describe DiscourseAi::Configuration::EmbeddingsDependencyValidator do
     )
   end
 
+  # parity: plugin-ai.needs-setup.concepts.model
   it "rejects enabling inferred concepts when no embedding model is selected" do
     SiteSetting.ai_embeddings_enabled = false
     SiteSetting.ai_embeddings_selected_model = ""

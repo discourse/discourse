@@ -246,7 +246,7 @@ describe "About page" do
       expect(about_page).to have_edit_link
 
       about_page.edit_link.click
-      expect(page).to have_current_path("/admin/config/about")
+      expect(page).to have_current_path("/admin/features/about-your-site/community")
     end
   end
 end

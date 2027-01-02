@@ -5,6 +5,7 @@ import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
+import DCollapseToggle from "discourse/ui-kit/d-collapse-toggle";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -315,20 +316,12 @@ export class IndexEditorSection extends Component {
       }}
     >
       <div class="doc-category-index-editor__section-header">
-        <DButton
-          class="btn-flat btn-small doc-category-index-editor__collapse-btn"
-          @action={{this.toggleCollapsed}}
-          @ariaControls={{concat @sectionUid "-body"}}
-          @ariaExpanded={{not this.collapsed}}
-          @icon={{if this.collapsed "angle-right" "angle-down"}}
-          @translatedAriaLabel={{i18n
-            (if
-              this.collapsed
-              "documentation.category_settings.sidebar_structure_editor.expand_section"
-              "documentation.category_settings.sidebar_structure_editor.collapse_section"
-            )
-            section=(@sectionLabel @section)
-          }}
+        <DCollapseToggle
+          class="doc-category-index-editor__collapse-btn"
+          @collapsed={{this.collapsed}}
+          @controls={{concat @sectionUid "-body"}}
+          @label={{@sectionLabel @section}}
+          @onToggle={{this.toggleCollapsed}}
         />
 
         <div class="doc-category-index-editor__section-title-field">

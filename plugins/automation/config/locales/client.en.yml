@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            automation:
+              name: Automation
+              description: Ready-made scripts that run on triggers, like auto-tagging or closing old topics.
+          tabs:
+            automation:
+              automations:
+                name: Automations
       api:
         scopes:
           descriptions:

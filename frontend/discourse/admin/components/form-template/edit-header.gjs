@@ -27,13 +27,13 @@ export default class FormTemplateEditHeader extends Component {
           <DNavItem
             class="form-templates__tab-template"
             @label="admin.form_templates.tabs.template"
-            @route="adminCustomizeFormTemplates.edit"
+            @route="adminFormTemplateEdit"
             @routeParam={{@template.id}}
           />
           <DNavItem
             class="form-templates__tab-translations"
             @label="admin.form_templates.tabs.translations"
-            @route="adminCustomizeFormTemplates.translations"
+            @route="adminFormTemplateTranslations"
             @routeParam={{@template.id}}
           />
         </:tabs>

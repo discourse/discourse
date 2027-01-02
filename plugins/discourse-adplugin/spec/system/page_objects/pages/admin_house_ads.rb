@@ -14,7 +14,9 @@ module PageObjects
       end
 
       def click_new_ad
-        find(".d-page-subheader__actions .btn-primary").click
+        find(
+          ".d-page-subheader__actions .btn-primary, .admin-config-area-empty-list__cta-button",
+        ).click
         self
       end
 

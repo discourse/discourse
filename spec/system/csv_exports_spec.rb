@@ -187,7 +187,10 @@ RSpec.describe "CSV Exports" do
     )
 
     bookmarks_data =
-      export_and_extract("admin/reports/bookmarks", "[Bookmarks] Data export complete")
+      export_and_extract(
+        "/admin/features/reports/reports/bookmarks",
+        "[Bookmarks] Data export complete",
+      )
     expect(bookmarks_data.length).to be(2)
     expect(bookmarks_data.first).to eq(%w[Day Count])
     expect(bookmarks_data.second).to eq([Time.current.strftime("%Y-%m-%d"), "1"])

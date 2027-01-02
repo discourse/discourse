@@ -1012,7 +1012,7 @@ acceptance("Sidebar - Logged on user - Categories Section", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/site_settings/category/all_results?filter=default_navigation_menu_categories",
+      "/admin/all-settings?filter=default_navigation_menu_categories",
       "it links to the admin site settings page correctly"
     );
   });

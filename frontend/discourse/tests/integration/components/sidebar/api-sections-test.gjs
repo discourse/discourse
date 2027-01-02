@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import Sidebar from "discourse/components/sidebar";
 import ApiSections from "discourse/components/sidebar/api-sections";
+import HamburgerDropdown from "discourse/components/sidebar/hamburger-dropdown";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
@@ -126,6 +127,61 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
       ["Pages", "Create a doc", "Sidebar items", "Reference"],
       "links can appear on either side of a child section"
     );
+  });
+
+  test("a section can opt out of collapsing", async function (assert) {
+    const Resources = section({
+      name: "resources",
+      text: "Resources",
+      links: [link("pages", "Pages")],
+      collapsedByDefault: true,
+    });
+    configurePanel(this.owner, [
+      class extends Resources {
+        collapsable = false;
+      },
+    ]);
+
+    await render(<template><ApiSections @collapsable={{true}} /></template>);
+
+    assert.dom(header("resources")).doesNotExist("no button in its heading");
+    assert.dom(".sidebar-section-link").hasText("Pages");
+  });
+
+  test("the current link stays in view in the menu, which focuses its first link", async function (assert) {
+    const Pages = section({
+      name: "pages",
+      text: "Pages",
+      links: Array.from({ length: 30 }, (_, i) => link(`page-${i}`, "Page")),
+    });
+    const Guides = section({
+      name: "guides",
+      text: "Guides",
+      links: [link("guide", "Guide", true)],
+    });
+    configurePanel(this.owner, [Pages, Guides]);
+    sinon
+      .stub(
+        this.owner.lookup("service:sidebar-state").currentPanel,
+        "scrollActiveLinkIntoView"
+      )
+      .value(true);
+
+    await render(
+      <template>
+        <div
+          class="scroller"
+          style="position: relative; height: 200px; overflow-y: auto"
+        >
+          <HamburgerDropdown @collapsableSections={{true}} />
+        </div>
+      </template>
+    );
+
+    assert.dom(".sidebar-sections__back-to-forum").isFocused();
+    const bottom = (selector) =>
+      Math.floor(find(selector).getBoundingClientRect().bottom);
+    assert.true(bottom(".sidebar-section-link.active") <= bottom(".scroller"));
   });
 
   test("items take precedence over links", async function (assert) {

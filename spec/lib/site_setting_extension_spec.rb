@@ -556,6 +556,76 @@ RSpec.describe SiteSettingExtension do
     end
   end
 
+  describe "a setting placed in the new admin navigation" do
+    before do
+      settings.setting(:test_setting, 1, admin_tab: "posting/general", admin_level: "common")
+      settings.setting(:test_setting2, 2, admin_tab: "posting/general")
+      settings.setting(:test_setting3, 3)
+      settings.refresh!
+    end
+
+    it "groups settings by tab and level, advanced by default" do
+      expect(settings.admin_tab_settings).to eq(
+        "localization/languages" => {
+          "common" => ["default_locale"],
+        },
+        "posting/general" => {
+          "common" => ["test_setting"],
+          "advanced" => ["test_setting2"],
+        },
+      )
+    end
+
+    it "includes the placement in the setting's metadata" do
+      setting = settings.all_settings.find { |s| s[:setting] == :test_setting }
+      expect(setting).to include(admin_tab: "posting/general", admin_level: "common")
+    end
+
+    it "rejects an unknown level, a malformed tab, or a level without a tab" do
+      expect {
+        settings.setting(:x, 1, admin_tab: "posting/general", admin_level: "x")
+      }.to raise_error(Discourse::InvalidParameters)
+      expect { settings.setting(:x, 1, admin_tab: "posting") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { settings.setting(:x, 1, admin_level: "common") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+  end
+
+  describe "a plugin's settings in the new admin navigation" do
+    it "sit on its settings_tab at common unless they say otherwise; hidden ones stay unplaced" do
+      Dir.mktmpdir do |dir|
+        File.write("#{dir}/admin_features.yml", "settings_tab: posting/general\n")
+        File.write("#{dir}/settings.yml", <<~YAML)
+          plugins:
+            plain: 1
+            rare:
+              default: 2
+              admin_level: advanced
+            elsewhere:
+              default: 3
+              admin_tab: email/settings
+            secret:
+              default: 4
+              hidden: true
+        YAML
+        settings.load_settings("#{dir}/settings.yml", plugin: "sample-plugin")
+      end
+
+      expect(settings.admin_tab_settings.except("localization/languages")).to eq(
+        "posting/general" => {
+          "common" => ["plain"],
+          "advanced" => ["rare"],
+        },
+        "email/settings" => {
+          "common" => ["elsewhere"],
+        },
+      )
+    end
+  end
+
   describe "setting with a validator" do
     before do
       settings.setting(:validated_setting, "info@example.com", type: "email")
@@ -727,6 +797,32 @@ RSpec.describe SiteSettingExtension do
 
       it "is present in all_settings" do
         expect(settings.all_settings.find { |s| s[:setting] == :cool_thing_image }).not_to be_blank
+      end
+
+      it "lists the visible dependents on the parent" do
+        settings.setting(:enable_cool_thing, true)
+        settings.setting(:cool_thing_secret_dependent, "", depends_on: [:enable_cool_thing])
+        settings.setting(
+          :cool_thing_scope,
+          "",
+          depends_on: [:enable_cool_thing],
+          depends_on_values: {
+            enable_cool_thing: ["true"],
+          },
+        )
+        settings.refresh!
+        settings.hidden_settings_provider.add_hidden(:cool_thing_secret_dependent)
+
+        parent = settings.all_settings.find { |s| s[:setting] == :enable_cool_thing }
+
+        expect(parent[:dependents]).to contain_exactly(
+          { setting: :cool_thing_image, humanized_name: "Cool thing image" },
+          {
+            setting: :cool_thing_scope,
+            humanized_name: "Cool thing scope",
+            depends_on_values: ["true"],
+          },
+        )
       end
     end
 

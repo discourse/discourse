@@ -2,6 +2,7 @@ import { click, fillIn, render, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -10,6 +11,7 @@ import {
   disableVirtualization,
   enableVirtualization,
 } from "discourse/ui-kit/-internals/windowing/virtualizer";
+import { i18n } from "discourse-i18n";
 import AiConceptEditor from "discourse/plugins/discourse-ai/discourse/components/ai-concept-editor";
 
 module("Integration | Component | AiConceptEditor", function (hooks) {
@@ -638,5 +640,60 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
     assert
       .dom(".ai-concept-editor__hierarchy-card")
       .doesNotExist("hides the card for a top-level concept");
+  });
+
+  module("deleting", function (deleteHooks) {
+    const CONCEPT_URL = "/admin/plugins/discourse-ai/ai-concepts/1.json";
+    const DELETE_BUTTON = ".ai-concept-editor__delete-btn";
+
+    deleteHooks.beforeEach(async function () {
+      const model = {
+        concept: { id: 1, name: "Kubernetes", aliases: [], status: "active" },
+        topics: [],
+        children: [],
+      };
+      await render(
+        <template>
+          <DialogHolder /><AiConceptEditor @model={{model}} />
+        </template>
+      );
+    });
+
+    // parity: plugin-ai.concepts.edit.delete
+    test("deletes the concept once confirmed", async function (assert) {
+      pretender.delete(CONCEPT_URL, () => {
+        assert.step("deleted");
+        return response({});
+      });
+
+      await click(DELETE_BUTTON);
+      assert
+        .dom(".dialog-body")
+        .hasText(
+          i18n("discourse_ai.concepts.confirm_delete", { name: "Kubernetes" })
+        );
+      assert.verifySteps([], "waits for the answer");
+
+      await click(".dialog-footer .btn-danger");
+      assert.verifySteps(["deleted"]);
+      assert.true(
+        this.router.transitionTo.calledOnceWith(
+          "adminPlugins.show.discourse-ai-concepts.index"
+        )
+      );
+    });
+
+    // parity: plugin-ai.concepts.edit.delete-refused
+    test("shows why the concept wasn't deleted", async function (assert) {
+      pretender.delete(CONCEPT_URL, () =>
+        response(422, { errors: ["Still in use"] })
+      );
+
+      await click(DELETE_BUTTON);
+      await click(".dialog-footer .btn-danger");
+
+      assert.dom(".dialog-body").includesText("Still in use");
+      assert.true(this.router.transitionTo.notCalled, "stays on the page");
+    });
   });
 });

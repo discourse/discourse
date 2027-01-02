@@ -250,7 +250,7 @@ describe "Admin Users Page" do
   context "when visiting an admin's page" do
     it "shows active, suspended, and silenced user lists, reveals emails on request, exports CSV, and links to invites" do
       admin_users_page.visit
-      expect(admin_users_page).to have_active_tab("active")
+      expect(admin_users_page).to have_active_list("active")
       expect(page).to have_css(".directory-table__cell.username")
       expect(admin_users_page).to have_users(
         [current_user.id, another_admin.id, user_1.id, user_2.id, user_3.id],
@@ -260,17 +260,16 @@ describe "Admin Users Page" do
       admin_users_page.click_show_emails
       expect(admin_users_page).to have_emails
 
-      admin_users_page.click_tab("suspended")
-      expect(admin_users_page).to have_active_tab("suspended")
+      admin_users_page.click_list("suspended")
+      expect(admin_users_page).to have_active_list("suspended")
       expect(admin_users_page).to have_none_users
 
       user_1.update!(silenced_till: 1.day.from_now)
-      admin_users_page.click_tab("silenced")
-      expect(admin_users_page).to have_active_tab("silenced")
+      admin_users_page.click_list("silenced")
+      expect(admin_users_page).to have_active_list("silenced")
       expect(page).to have_css(".users-list.silenced")
       expect(admin_users_page).to have_users([user_1.id])
 
-      admin_users_page.click_tab("settings")
       admin_users_page.click_export
       expect(page).to have_css(".dialog-body")
       expect(page).to have_content(I18n.t("admin_js.admin.export_csv.success"))

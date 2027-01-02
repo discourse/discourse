@@ -3,8 +3,10 @@
     width: 100%;
   }
 
-  // A menu or tooltip rendered in place sizes itself.
-  .form-kit__control-custom > :not(.fk-d-menu, .fk-d-tooltip__content) {
+  // A menu or tooltip rendered in place sizes itself. Text for screen readers
+  // would stick out of a narrow container.
+  .form-kit__control-custom
+    > :not(.fk-d-menu, .fk-d-tooltip__content, .sr-only) {
     width: 100% !important;
   }
 }

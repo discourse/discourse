@@ -4,7 +4,9 @@ class Admin::ReportsController < Admin::StaffController
   REPORTS_LIMIT = 50
 
   def index
-    render_json_dump(reports: Reports::ListQuery.call(guardian: guardian))
+    reports = Reports::ListQuery.call(guardian: guardian)
+    reports = with_dashboard_state(reports) if guardian.is_admin?
+    render_json_dump(reports: reports)
   end
 
   def bulk
@@ -71,6 +73,24 @@ class Admin::ReportsController < Admin::StaffController
   end
 
   private
+
+  # Whether each report is on the dashboard, or can be added to it (only admins
+  # can change the dashboard's reports).
+  def with_dashboard_state(reports)
+    mounted =
+      AdminDashboardReport
+        .where(source: AdminDashboard::Reports::CoreReportProvider.source_name)
+        .pluck(:identifier)
+        .to_set
+    excluded = Report.dashboard_excluded_report_types
+
+    reports.map do |report|
+      report.merge(
+        dashboard_mounted: mounted.include?(report[:type]),
+        dashboard_mountable: excluded.exclude?(report[:type]),
+      )
+    end
+  end
 
   def parse_params(report_params)
     begin

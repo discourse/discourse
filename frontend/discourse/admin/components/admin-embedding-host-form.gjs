@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { inject as controller } from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
@@ -20,7 +19,6 @@ export default class AdminEmbeddingHostForm extends Component {
   @service router;
   @service siteSettings;
   @service store;
-  @controller adminEmbedding;
 
   get isEditing() {
     return this.args.host;
@@ -57,9 +55,6 @@ export default class AdminEmbeddingHostForm extends Component {
         category_id: data.category,
         tags: data.tags?.map((t) => t.id),
       });
-      if (!this.isEditing) {
-        this.adminEmbedding.embedding.embeddable_hosts.push(host);
-      }
       this.router.transitionTo("adminEmbedding");
     } catch (error) {
       popupAjaxError(error);

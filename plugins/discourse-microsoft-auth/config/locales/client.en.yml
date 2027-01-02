@@ -4,3 +4,15 @@ en:
       microsoft_office365:
         name: "Microsoft"
         title: "Login with Microsoft"
+  admin_js:
+    admin:
+      new_navigation:
+        registry:
+          items:
+            microsoft_login:
+              name: Microsoft
+              description: Let members log in with their Microsoft or Entra ID account.
+          tabs:
+            microsoft_login:
+              settings:
+                name: Settings

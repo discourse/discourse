@@ -9,7 +9,6 @@ export default {
       return;
     }
     withPluginApi((api) => {
-      api.setAdminPluginIcon("blog", "pen-to-square");
       api.registerPluginHeaderActionComponent("blog", BlogAdminPluginActions);
       api.addAdminPluginConfigurationNav("blog", [
         {

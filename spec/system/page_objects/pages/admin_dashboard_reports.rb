@@ -10,7 +10,10 @@ module PageObjects
       end
 
       def card_identifiers
-        within(SECTION_SELECTOR) { all(".db-report__card").map { |el| el["data-identifier"] } }
+        # Placeholder cards have no identifier.
+        within(SECTION_SELECTOR) do
+          all(".db-report__card[data-identifier]", minimum: 1).map { |el| el["data-identifier"] }
+        end
       end
 
       def has_cards_in_order?(identifiers)

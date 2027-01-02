@@ -13,7 +13,7 @@ export default apiInitializer((api) => {
 
   api.addAdminSidebarSectionLink("reports", {
     name: "sentiment_analysis",
-    route: "adminReports.show",
+    route: "adminReport",
     routeModels: ["sentiment_analysis"],
     label: "discourse_ai.sentiments.sidebar.analysis",
     icon: "chart-pie",

@@ -146,7 +146,7 @@ describe "Admin Site Texts Page" do
     site_texts_page.search("resource_intro")
     expect(site_texts_page).to have_translation_value("Esplora le risorse")
     expect(page).to have_current_path(
-      "/admin/customize/site_texts?locale=it&q=resource_intro&theme_id=#{theme.id}",
+      "/admin/features/localization/site-texts?locale=it&q=resource_intro&theme_id=#{theme.id}",
     )
     page.refresh
     expect(site_texts_page).to have_translation_key(key)
@@ -156,7 +156,7 @@ describe "Admin Site Texts Page" do
     site_texts_page.override_translation("Le nostre risorse")
     site_texts_page.back_to_results
     expect(page).to have_current_path(
-      "/admin/customize/site_texts?locale=it&q=resource_intro&theme_id=#{theme.id}",
+      "/admin/features/localization/site-texts?locale=it&q=resource_intro&theme_id=#{theme.id}",
     )
     expect(site_texts_page).to have_translation_value("Le nostre risorse")
     page.refresh
@@ -168,6 +168,8 @@ describe "Admin Site Texts Page" do
     expect(site_texts_page).to have_translation_value("Esplora le risorse")
     site_texts_page.reset_filters
     expect(site_texts_page).to have_all_site_texts_selected
-    expect(page).to have_current_path("/admin/customize/site_texts?locale=it&q=resource_intro")
+    expect(page).to have_current_path(
+      "/admin/features/localization/site-texts?locale=it&q=resource_intro",
+    )
   end
 end

@@ -9,7 +9,7 @@ module PageObjects
       end
 
       def within_new_feature_group(month_and_year, &block)
-        within find(".admin-config-area-card[data-new-features-group='#{month_and_year}']") do
+        within find(".admin-new-features__group[data-new-features-group='#{month_and_year}']") do
           block.call
         end
       end
@@ -22,6 +22,10 @@ module PageObjects
 
       def has_screenshot?
         page.has_css?(".admin-new-feature-item__screenshot")
+      end
+
+      def open_screenshot
+        find(".admin-new-feature-item__screenshot").click
       end
 
       def has_no_screenshot?
@@ -45,7 +49,7 @@ module PageObjects
       end
 
       def has_date?(date)
-        find(".admin-config-area-card__title").has_text?(date)
+        find(".admin-new-features__month").has_text?(date)
       end
 
       def has_experimental_text?

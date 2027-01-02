@@ -1,0 +1,10 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+redirects:
+- from: /admin/plugins/discourse-narrative-bot
+  to: /admin/all-settings?filter=plugin:discourse-narrative-bot
+  note: Narrative bot's settings are Legacy, on All settings only.
+- from: /admin/plugins/discourse-narrative-bot/settings
+  to: /admin/all-settings?filter=plugin:discourse-narrative-bot
+  note: Narrative bot's settings are Legacy, on All settings only.
+settings_tab: sign-up-and-login/settings

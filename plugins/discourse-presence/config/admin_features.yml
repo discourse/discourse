@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: presence/settings
+features:
+- section: engagement
+  after: notifications
+  item:
+    id: presence
+    icon: signal
+    plugin: discourse-presence
+    toggle_setting: presence_enabled
+  tabs:
+  - id: settings

@@ -1,53 +1,26 @@
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
+import AdminSearchLogsFilters from "discourse/admin/components/admin-search-logs-filters";
 import Chart from "discourse/admin/components/chart";
 import HighlightSearch from "discourse/components/highlight-search";
 import TopicStatus from "discourse/components/topic-status";
-import ComboBox from "discourse/select-kit/components/combo-box";
-import PeriodChooser from "discourse/select-kit/components/period-chooser";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dDiscourseTag from "discourse/ui-kit/helpers/d-discourse-tag";
-import DSelect from "discourse/ui-kit/select/d-select";
-import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <div class="admin-title search-logs-title">
-    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-    {{#if @controller.siteSettings.enable_new_select_controls}}
-      <DSelectPeriod
-        @onChange={{fn (mut @controller.period)}}
-        @value={{@controller.period}}
-      />
-    {{else}}
-      <PeriodChooser
-        @onChange={{fn (mut @controller.period)}}
-        @period={{@controller.period}}
-      />
-    {{/if}}
-    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-    {{#if @controller.siteSettings.enable_new_select_controls}}
-      <DSelect
-        class="search-logs-filter"
-        @clearMode="never"
-        @onChange={{fn (mut @controller.searchType)}}
-        @options={{@controller.searchTypeOptions}}
-        @texts={{hash ariaLabel=(i18n "admin.logs.search_logs.search_type")}}
-        @value={{@controller.searchType}}
-        @variant="static"
-      />
-    {{else}}
-      <ComboBox
-        class="search-logs-filter"
-        @content={{@controller.searchTypeOptions}}
-        @onChange={{fn (mut @controller.searchType)}}
-        @value={{@controller.searchType}}
-      />
-    {{/if}}
-  </div>
+  <AdminSearchLogsFilters
+    @clickThrough={{true}}
+    @endDate={{@controller.endDate}}
+    @onChangeDates={{@controller.changeDates}}
+    @onChangeSearchType={{@controller.changeSearchType}}
+    @period={{@controller.period}}
+    @searchType={{@controller.searchType}}
+    @startDate={{@controller.startDate}}
+  />
 
   <h2>
     <LinkTo

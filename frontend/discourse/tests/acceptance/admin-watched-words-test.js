@@ -13,7 +13,10 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  publishToMessageBus,
+} from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
@@ -26,7 +29,7 @@ acceptance("Admin - Watched Words", function (needs) {
   test("list words in groups", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
 
-    assert.dom(".admin-watched-words .alert-error").doesNotExist();
+    assert.dom(".alert-error").doesNotExist();
 
     assert
       .dom(".watched-words-list")
@@ -36,7 +39,13 @@ acceptance("Admin - Watched Words", function (needs) {
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Don't show bad words by default.");
 
-    await fillIn(".admin-controls .controls input[type=text]", "li");
+    await fillIn(
+      ".admin-feature-watched-words .d-filter-controls__input",
+      "li"
+    );
+    assert
+      .dom(".admin-feature-watched-words .d-filter-controls__input")
+      .isFocused("typing can go on as the URL changes");
 
     assert
       .dom(".watched-words-list .watched-word")
@@ -45,11 +54,22 @@ acceptance("Admin - Watched Words", function (needs) {
         "When filtering, show words even if checkbox is unchecked."
       );
 
-    await fillIn(".admin-controls .controls input[type=text]", "");
+    await fillIn(".admin-feature-watched-words .d-filter-controls__input", "");
 
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Clearing the filter hides words again.");
+
+    await fillIn(
+      ".admin-feature-watched-words .d-filter-controls__input",
+      "li"
+    );
+    await click(".admin-feature-watched-words .d-filter-controls__reset");
+
+    assert
+      .dom(".admin-feature-watched-words .d-filter-controls__input")
+      .hasValue("", "the reset button empties the filter");
+    assert.dom(".watched-words-list .watched-word").doesNotExist();
 
     await click(".show-words-checkbox");
 
@@ -57,9 +77,10 @@ acceptance("Admin - Watched Words", function (needs) {
       .dom(".watched-words-list .watched-word")
       .exists("Always show the words when checkbox is checked.");
 
-    await click(".nav-stacked .censor a");
+    await click('a[href="/admin/features/watched-words/censor"]');
 
-    assert.dom(".watched-words-list").exists();
+    // parity: watched-words.empty-action-list
+    assert.dom(".watched-words-list").exists("Show words holds across tabs");
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Empty word list.");
@@ -90,6 +111,32 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.true(words.includes("poutine"), "has word 'poutine'");
     assert.true(words.includes("cheese"), "has word 'cheese'");
     assert.dom(".watched-words-list .case-sensitive").doesNotExist();
+  });
+
+  // parity: watched-words.add.moves-from-other-action
+  test("a word that already has an action moves to the new one", async function (assert) {
+    const list = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    pretender.get("/admin/customize/watched_words.json", () => response(list));
+    pretender.post("/admin/customize/watched_words.json", () => {
+      const word = list.words.find((w) => w.word === "coupon");
+      word.action = "block";
+      return response({ words: [word] });
+    });
+    await visit("/admin/customize/watched_words/action/require_approval");
+    await click(".show-words-checkbox");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click('a[href="/admin/features/watched-words/block"]');
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "coupon");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+    assert.dom(".watched-words-list").includesText("coupon");
+
+    await click('a[href="/admin/features/watched-words/require-approval"]');
+    assert.dom(".watched-words-list").doesNotIncludeText("coupon");
   });
 
   test("disables the form while saving", async function (assert) {
@@ -172,6 +219,57 @@ acceptance("Admin - Watched Words", function (needs) {
       .hasText(i18n("admin.watched_words.case_sensitive"));
   });
 
+  // parity: watched-words.download
+  test("links the download to the current action", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".d-page-actions__more");
+
+    assert
+      .dom(".download-link")
+      .hasAttribute(
+        "href",
+        "/admin/customize/watched_words/action/block/download"
+      );
+  });
+
+  // parity: watched-words.upload.result
+  test("an uploaded file adds its words and says when something went wrong", async function (assert) {
+    await visit("/admin/customize/watched_words/action/flag");
+    await click(".show-words-checkbox");
+    assert.dom(".watched-words-list .watched-word").exists({ count: 2 });
+
+    const words = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    words.words.push({ id: 99, word: "uploaded", action: "flag" });
+    pretender.get("/admin/customize/watched_words.json", () => response(words));
+    await publishToMessageBus("/watched_words/upload", {
+      words_updated: 1,
+      errors: ["Line 2 is too long"],
+    });
+
+    assert.dom(".watched-words-list .watched-word").exists({ count: 3 });
+    assert.dom(".dialog-body").exists();
+  });
+
+  // parity: watched-words.clear-all
+  test("clears all words of an action after confirming", async function (assert) {
+    let cleared = false;
+    pretender.delete("/admin/customize/watched_words/action/block.json", () => {
+      cleared = true;
+      return response({});
+    });
+
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".show-words-checkbox");
+    await click(".d-page-actions__more");
+    await click(".clear-all");
+    await click(".dialog-footer .btn-primary");
+
+    assert.true(cleared);
+    assert.dom(".watched-words-list .watched-word").doesNotExist();
+  });
+
   test("remove words", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     await click(".show-words-checkbox");
@@ -185,7 +283,10 @@ acceptance("Admin - Watched Words", function (needs) {
 
   test("a word the search hides still counts as existing", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
-    await fillIn(".admin-controls .controls input[type=text]", "zzz");
+    await fillIn(
+      ".admin-feature-watched-words .d-filter-controls__input",
+      "zzz"
+    );
 
     await click(".select-kit-header.multi-select-header");
     await fillIn(".select-kit-filter input", "anise");
@@ -332,7 +433,10 @@ acceptance("Admin - Watched Words", function (needs) {
 
     await visit("/admin/customize/watched_words/action/block");
     // The page's search hides the existing word from the list below the form.
-    await fillIn(".admin-controls .controls input[type=text]", "zzz");
+    await fillIn(
+      ".admin-feature-watched-words .d-filter-controls__input",
+      "zzz"
+    );
 
     const words = dSelect(NEW_WORDS);
     await words.search("Liquorice");
@@ -481,7 +585,7 @@ acceptance("Admin - Watched Words - Bad regular expressions", function (needs) {
 
   test("shows an error message if regex is invalid", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
-    assert.dom(".admin-watched-words .alert-error").exists({ count: 1 });
+    assert.dom(".alert-error").exists({ count: 1 });
   });
 });
 
@@ -587,14 +691,14 @@ acceptance(
     });
 
     test("shows error for invalid regex on main page", async function (assert) {
-      await visit("/admin/customize/watched_words/action/block");
+      await visit("/admin/features/watched-words/block");
 
-      assert.dom(".admin-watched-words .alert-error").exists({ count: 1 });
+      assert.dom(".alert-error").exists({ count: 1 });
       assert
-        .dom(".admin-watched-words .alert-error")
+        .dom(".alert-error")
         .containsText("test[[", "Shows the invalid word in error message");
       assert
-        .dom(".admin-watched-words .alert-error")
+        .dom(".alert-error")
         .containsText(
           "Unterminated character class",
           "Shows the error description"
@@ -659,32 +763,48 @@ acceptance("Admin - Watched Words - Unicode flag validation", function (needs) {
     await visit("/admin/customize/watched_words/action/block");
 
     assert
-      .dom(".admin-watched-words .alert-error ul li")
+      .dom(".alert-error ul li")
       .exists(
         { count: 2 },
         "Shows errors for both patterns with unicode validation"
       );
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText("pattern1", "Shows first invalid pattern");
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText("pattern2", "Shows second invalid pattern");
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText(
         "Lone quantifier brackets",
         "Shows error for nested brackets"
       );
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText(
         "Incomplete quantifier",
         "Shows error for incomplete quantifier"
       );
+  });
+});
+
+acceptance("Admin - Watched Words - Regular expressions", function (needs) {
+  needs.user();
+  needs.settings({ watched_words_regular_expressions: true });
+
+  // parity: watched-words.pbc.regex-warning-link
+  test("warns that words are regular expressions and links to the setting", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert
+      .dom(
+        ".admin-feature-watched-words a[href='/admin/site_settings/category/all_results?filter=watched%20words%20regular%20expressions%20']"
+      )
+      .exists("links to the regular expressions setting");
   });
 });

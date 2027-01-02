@@ -30,12 +30,16 @@ module PageObjects
         TemplateRow.new("tr[data-template-id=\"#{id}\"]")
       end
 
-      def filter_controls
-        PageObjects::Components::DFilterControls.new(".d-filter-controls")
+      def scroll_to_template(id)
+        page.scroll_to(template(id).name_cell, align: :center)
       end
 
-      def only_overridden_checkbox
-        find("#toggle-overridden")
+      def scroll_position
+        page.evaluate_script("Math.round(window.scrollY)")
+      end
+
+      def filter_controls
+        PageObjects::Components::DFilterControls.new(".d-filter-controls")
       end
 
       def has_exact_count_templates_shown?(count)

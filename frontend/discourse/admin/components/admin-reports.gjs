@@ -1,8 +1,10 @@
 import Component from "@glimmer/component";
-import AdminSectionLandingItem from "discourse/admin/components/admin-section-landing-item";
-import AdminSectionLandingWrapper from "discourse/admin/components/admin-section-landing-wrapper";
+import { service } from "@ember/service";
+import AdminList from "discourse/admin/components/admin-list";
+import AdminReportDashboardToggle from "discourse/admin/components/admin-report-dashboard-toggle";
 import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
+import { applyQueryParams } from "discourse/lib/url";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import { i18n } from "discourse-i18n";
@@ -64,7 +66,45 @@ const REPORT_GROUPS = {
   other: [],
 };
 
+// A report's group: its REPORT_GROUPS entry, its plugin, or Other.
+function reportGroup(report) {
+  if (report.plugin) {
+    return {
+      key: `plugin-${report.plugin}`,
+      name: report.plugin_display_name || report.plugin,
+    };
+  }
+  const key =
+    Object.keys(REPORT_GROUPS).find((groupKey) =>
+      REPORT_GROUPS[groupKey].includes(report.type)
+    ) ?? "other";
+  return { key, name: i18n(`admin.reports.group_${key}`) };
+}
+
+// The groups in the order of REPORT_GROUPS, then plugins by name.
+function reportGroups(reports) {
+  const groups = new Map(
+    reports.map((report) => {
+      const group = reportGroup(report);
+      return [group.key, group];
+    })
+  );
+  const order = Object.keys(REPORT_GROUPS);
+  return [...groups.values()].sort((a, b) => {
+    const [ia, ib] = [order.indexOf(a.key), order.indexOf(b.key)];
+    if (ia !== -1 || ib !== -1) {
+      return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib);
+    }
+    return a.name.localeCompare(b.name);
+  });
+}
+
+// Reports in the shape of Data Explorer's query list: one table, each
+// report's group as a tag that filters the list.
 export default class AdminReports extends Component {
+  @service currentUser;
+  @service router;
+
   @bind
   async loadReports() {
     const response = await ajax("/admin/reports");
@@ -72,86 +112,26 @@ export default class AdminReports extends Component {
   }
 
   @bind
-  groupReports(reports) {
-    if (!reports) {
-      return [];
-    }
-
-    const groupedReports = [];
-    const assignedReports = new Set();
-
-    const coreReports = reports.filter((report) => !report.plugin);
-    const pluginReports = reports.filter((report) => report.plugin);
-
-    for (const [groupKey, groupReportTypes] of Object.entries(REPORT_GROUPS)) {
-      const groupReports = coreReports.filter((report) =>
-        groupReportTypes.includes(report.type)
-      );
-
-      if (groupReports.length > 0) {
-        groupedReports.push({
-          key: groupKey,
-          name: i18n(`admin.reports.group_${groupKey}`),
-          reports: groupReports,
-        });
-        groupReports.forEach((r) => assignedReports.add(r.type));
-      }
-    }
-
-    const unassignedCoreReports = coreReports.filter(
-      (report) => !assignedReports.has(report.type)
-    );
-    if (unassignedCoreReports.length > 0) {
-      const otherGroup = groupedReports.find((g) => g.key === "other");
-      if (otherGroup) {
-        otherGroup.reports.push(...unassignedCoreReports);
-      } else {
-        groupedReports.push({
-          key: "other",
-          name: i18n("admin.reports.group_other"),
-          reports: unassignedCoreReports,
-        });
-      }
-    }
-
-    const pluginGroups = new Map();
-    for (const report of pluginReports) {
-      const pluginName = report.plugin;
-      if (!pluginGroups.has(pluginName)) {
-        pluginGroups.set(pluginName, []);
-      }
-      pluginGroups.get(pluginName).push(report);
-    }
-
-    const sortedPluginGroups = [...pluginGroups.entries()]
-      .map(([pluginName, pluginReportsList]) => ({
-        key: `plugin-${pluginName}`,
-        name: pluginReportsList[0].plugin_display_name || pluginName,
-        reports: pluginReportsList,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-
-    groupedReports.push(...sortedPluginGroups);
-
-    return groupedReports;
-  }
-
-  @bind
   groupDropdownOptions(reports) {
-    const groups = this.groupReports(reports);
-
     return [
       {
         value: "all",
         label: i18n("admin.reports.all_groups"),
         filterFn: () => true,
       },
-      ...groups.map((group) => ({
+      ...reportGroups(reports).map((group) => ({
         value: group.key,
         label: group.name,
-        filterFn: (report) => group.reports.includes(report),
+        filterFn: (report) => reportGroup(report).key === group.key,
       })),
     ];
+  }
+
+  @bind
+  groupHref(group) {
+    return applyQueryParams(this.router.currentURL || "/admin/reports", {
+      group: group.key,
+    });
   }
 
   <template>
@@ -168,21 +148,43 @@ export default class AdminReports extends Component {
           @textFilterQueryParam="filter"
         >
           <:content as |filteredReports|>
-            {{#each (this.groupReports filteredReports) as |group|}}
-              <section class="admin-reports-group">
-                <h2 class="admin-reports-group__title">{{group.name}}</h2>
-                <AdminSectionLandingWrapper class="admin-reports-list">
-                  {{#each group.reports as |report|}}
-                    <AdminSectionLandingItem
-                      @descriptionLabelTranslated={{report.description}}
-                      @titleLabelTranslated={{report.title}}
-                      @titleRoute="adminReports.show"
-                      @titleRouteModel={{report.type}}
-                    />
-                  {{/each}}
-                </AdminSectionLandingWrapper>
-              </section>
-            {{/each}}
+            <AdminList
+              class="admin-reports-list"
+              @itemKey="type"
+              @items={{filteredReports}}
+              @rowClass="admin-reports-list__row"
+            >
+              <:head as |Header|>
+                <Header>{{i18n "admin.reports.name"}}</Header>
+                {{#if this.currentUser.admin}}
+                  <Header />
+                {{/if}}
+              </:head>
+              <:row as |report cell|>
+                {{#let (reportGroup report) as |group|}}
+                  <cell.Overview
+                    @about={{report.description}}
+                    @model={{report.type}}
+                    @name={{report.title}}
+                    @route="adminReport"
+                  >
+                    <:badges>
+                      <cell.Badge
+                        class="admin-reports-list__group"
+                        data-group={{group.key}}
+                        title={{i18n "admin.reports.filter_by_group"}}
+                        @href={{this.groupHref group}}
+                      >{{group.name}}</cell.Badge>
+                    </:badges>
+                  </cell.Overview>
+                  {{#if this.currentUser.admin}}
+                    <cell.Controls>
+                      <AdminReportDashboardToggle @report={{report}} />
+                    </cell.Controls>
+                  {{/if}}
+                {{/let}}
+              </:row>
+            </AdminList>
           </:content>
         </DFilterControls>
       </:content>

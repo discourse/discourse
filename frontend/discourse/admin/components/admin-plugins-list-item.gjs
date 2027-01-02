@@ -14,6 +14,7 @@ import { i18n } from "discourse-i18n";
 import PluginCommitHash from "./plugin-commit-hash.gjs";
 
 export default class AdminPluginsListItem extends Component {
+  @service adminFeatureToggles;
   @service session;
   @service currentUser;
   @service sidebarState;
@@ -85,6 +86,7 @@ export default class AdminPluginsListItem extends Component {
       plugin.enabled = newValue;
       await SiteSetting.update(plugin.enabledSetting, newValue);
       this.session.requiresRefresh = true;
+      this.adminFeatureToggles.saved({ [plugin.enabledSetting]: newValue });
     } catch (err) {
       plugin.enabled = oldValue;
       popupAjaxError(err);
@@ -189,30 +191,18 @@ export default class AdminPluginsListItem extends Component {
           @outletArgs={{lazyHash plugin=@plugin}}
         >
           {{#if this.showPluginSettingsButton}}
-            {{#if @plugin.useNewShowRoute}}
-              <LinkTo
-                class="btn btn-default btn-text btn-small"
-                data-plugin-setting-button={{@plugin.name}}
-                title={{this.settingsButtonTitle}}
-                @disabled={{this.disablePluginSettingsButton}}
-                @model={{@plugin}}
-                @route="adminPlugins.show"
-              >
-                {{i18n "admin.plugins.change_settings_short"}}
-              </LinkTo>
-            {{else}}
-              <LinkTo
-                class="btn btn-default btn-text btn-small"
-                data-plugin-setting-button={{@plugin.name}}
-                title={{this.settingsButtonTitle}}
-                @disabled={{this.disablePluginSettingsButton}}
-                @model={{@plugin.settingCategoryName}}
-                @query={{hash filter=(concat "plugin:" @plugin.name)}}
-                @route="adminSiteSettingsCategory"
-              >
-                {{i18n "admin.plugins.change_settings_short"}}
-              </LinkTo>
-            {{/if}}
+            {{! The way to a plugin's settings, also for plugins whose pages
+                no feature places. }}
+            <LinkTo
+              class="btn btn-default btn-text btn-small"
+              data-plugin-setting-button={{@plugin.name}}
+              title={{this.settingsButtonTitle}}
+              @disabled={{this.disablePluginSettingsButton}}
+              @model={{@plugin.id}}
+              @route="adminPlugins.show.settings"
+            >
+              {{i18n "admin.plugins.change_settings_short"}}
+            </LinkTo>
           {{/if}}
         </PluginOutlet>
       </td>

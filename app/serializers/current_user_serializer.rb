@@ -94,6 +94,7 @@ class CurrentUserSerializer < BasicUserSerializer
              :admin_onboarding_channel_position,
              :admin_onboarding_agent_available,
              :can_run_design_wizard,
+             :can_run_setup_wizard,
              :can_use_dsa_account_email
 
   delegate :user_stat, to: :object, private: true
@@ -200,6 +201,15 @@ class CurrentUserSerializer < BasicUserSerializer
   end
 
   def can_run_design_wizard
+    true
+  end
+
+  # /wizard raises InvalidAccess while wizard_enabled is off.
+  def include_can_run_setup_wizard?
+    object.admin? && SiteSetting.wizard_enabled?
+  end
+
+  def can_run_setup_wizard
     true
   end
 

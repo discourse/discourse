@@ -5,11 +5,6 @@ import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 export default class AdminPluginNavManager extends Service {
   @tracked currentPlugin;
 
-  // NOTE (martin) This is a temporary solution so we know whether to
-  // show the expanded header / nav on the admin plugin list or not.
-  // This will be removed when all plugins follow the new "show route" pattern.
-  @tracked viewingPluginsList = false;
-
   get currentConfigNav() {
     return this.configNavFor(this.currentPlugin);
   }

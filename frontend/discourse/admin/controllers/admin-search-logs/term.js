@@ -1,47 +1,23 @@
 import Controller from "@ember/controller";
-import { service } from "@ember/service";
-import { DEFAULT_PERIOD } from "discourse/admin/controllers/admin-search-logs/index";
-import { i18n } from "discourse-i18n";
+import { action } from "@ember/object";
+import {
+  DEFAULT_PERIOD,
+  DEFAULT_SEARCH_TYPE,
+} from "discourse/admin/lib/search-logs";
 
 export default class AdminSearchLogsTermController extends Controller {
-  @service siteSettings;
-
   loading = false;
 
   /** @type {string | null} */
   term = null;
   period = DEFAULT_PERIOD;
-  searchType = "all";
 
-  get searchTypeOptions() {
-    return [
-      {
-        id: "all",
-        name: i18n("admin.logs.search_logs.types.all_search_types"),
-      },
-      {
-        id: "non_staff_only",
-        name: i18n("admin.logs.search_logs.types.non_staff_only"),
-      },
-      ...(this.siteSettings.improved_crawler_detection
-        ? [
-            {
-              id: "human_only",
-              name: i18n("admin.logs.search_logs.types.human_only"),
-            },
-          ]
-        : []),
-      { id: "header", name: i18n("admin.logs.search_logs.types.header") },
-      {
-        id: "full_page",
-        name: i18n("admin.logs.search_logs.types.full_page"),
-      },
-      {
-        id: "click_through_only",
-        name: i18n("admin.logs.search_logs.types.click_through_only"),
-      },
-    ];
-  }
+  /** @type {string | null} */
+  startDate = null;
+
+  /** @type {string | null} */
+  endDate = null;
+  searchType = DEFAULT_SEARCH_TYPE;
 
   get chartConfig() {
     return {
@@ -77,5 +53,15 @@ export default class AdminSearchLogsTermController extends Controller {
         },
       },
     };
+  }
+
+  @action
+  changeDates({ period, startDate, endDate }) {
+    this.setProperties({ period, startDate, endDate });
+  }
+
+  @action
+  changeSearchType(searchType) {
+    this.set("searchType", searchType);
   }
 }

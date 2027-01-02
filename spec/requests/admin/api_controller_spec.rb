@@ -671,7 +671,7 @@ RSpec.describe Admin::ApiController do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include(
         "callback_path" => key_path,
-        "redirect_url" => "/admin/api/keys/new",
+        "redirect_url" => "/admin/features/api-keys/api-keys/new",
       )
 
       expect do
@@ -1118,7 +1118,7 @@ RSpec.describe Admin::ApiController do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).not_to have_key("generated_api_key")
       expect(response.parsed_body.fetch("redirect_url")).to eq(
-        "/admin/api/keys?username=#{admin.username}",
+        "/admin/features/api-keys/api-keys?username=#{admin.username}",
       )
       expect(key1.reload.revoked_at).to be_nil
     end

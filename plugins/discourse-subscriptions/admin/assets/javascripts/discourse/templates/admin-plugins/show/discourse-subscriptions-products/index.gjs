@@ -1,6 +1,7 @@
 import { LinkTo } from "@ember/routing";
 import routeAction from "discourse/helpers/route-action";
 import DButton from "discourse/ui-kit/d-button";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import formatUnixDate from "discourse/plugins/discourse-subscriptions/discourse/helpers/format-unix-date";
@@ -10,18 +11,16 @@ export default <template>
   {{#if @controller.model.unconfigured}}
     <SubscriptionsStripeUnconfigured />
   {{else}}
-    <p class="btn-right">
-      <LinkTo
-        class="btn btn-primary"
-        @model="new"
-        @route="adminPlugins.show.discourse-subscriptions-products.show"
-      >
-        {{dIcon "plus"}}
-        <span>
-          {{i18n "discourse_subscriptions.admin.products.operations.new"}}
-        </span>
-      </LinkTo>
-    </p>
+    <DPageSubheader>
+      <:actions as |actions|>
+        <actions.Primary
+          @icon="plus"
+          @label="discourse_subscriptions.admin.products.operations.new"
+          @route="adminPlugins.show.discourse-subscriptions-products.show"
+          @routeModels="new"
+        />
+      </:actions>
+    </DPageSubheader>
 
     {{#if @controller.model}}
       <table class="table discourse-patrons-table">

@@ -1,4 +1,4 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -78,6 +78,49 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
       .doesNotExist();
   });
 
+  // parity: upcoming-changes.filter-options
+  test("each filter option keeps only the changes it names", async function (assert) {
+    await visit("/admin/config/upcoming-changes");
+
+    for (const [dropdown, matches] of Object.entries({
+      status: {
+        experimental: [],
+        alpha: ["alpha_composer"],
+        beta: ["beta_sidebar"],
+        stable: ["stable_defaults"],
+      },
+      type: {
+        feature: ["beta_sidebar"],
+        other: ["alpha_composer"],
+        site_setting_default: ["stable_defaults"],
+      },
+      impactRole: {
+        admins: [],
+        moderators: ["alpha_composer"],
+        staff: ["stable_defaults"],
+        all_members: ["beta_sidebar"],
+        developers: [],
+      },
+      enabled: {
+        enabled_for_specific_groups: [],
+        disabled: ["alpha_composer"],
+      },
+    })) {
+      const select = `.d-filter-controls__dropdown--${dropdown}`;
+      for (const [option, changes] of Object.entries(matches)) {
+        await fillIn(select, option);
+        assert.deepEqual(
+          findAll(".upcoming-change-row").map(
+            (row) => row.dataset.upcomingChange
+          ),
+          changes,
+          `${dropdown}: ${option}`
+        );
+      }
+      await fillIn(select, "all");
+    }
+  });
+
   test("preserves the legacy changeNamesFilter parameter", async function (assert) {
     await visit(
       "/admin/config/upcoming-changes?changeNamesFilter=alpha_composer,beta_sidebar"
@@ -91,7 +134,7 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
     await fillIn(".d-filter-controls__input", "beta_sidebar");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?changeNamesFilter=beta_sidebar"
+      "/admin/features/updates/upcoming-changes?changeNamesFilter=beta_sidebar"
     );
   });
 
@@ -116,7 +159,10 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
     assert.dom(".upcoming-change-row").exists({ count: 1 });
     await click(".d-filter-controls__reset");
 
-    assert.strictEqual(currentURL(), "/admin/config/upcoming-changes");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/updates/upcoming-changes"
+    );
     assert.dom(".d-filter-controls__input").hasValue("");
     assert.dom(".d-filter-controls__dropdown--status").hasValue("all");
     assert.dom(".upcoming-change-row").exists({ count: 3 });
@@ -129,7 +175,7 @@ acceptance("Admin - Upcoming Changes - Site settings", function (needs) {
 
   needs.pretender((server, helper) => {
     let enabled = false;
-    server.get("/admin/site_settings", () =>
+    server.get("/admin/site_settings.json", () =>
       helper.response({
         site_settings: [
           {
@@ -171,7 +217,7 @@ acceptance("Admin - Upcoming Changes - Site settings", function (needs) {
   });
 
   test("refreshes dependent site settings after toggling a rollout", async function (assert) {
-    const settingsPath = "/admin/site_settings";
+    const settingsPath = "/admin/all-settings?filter=mobile_footer";
     const upcomingChangesPath = "/admin/config/upcoming-changes";
     const setting = '[data-setting="mobile_footer_navigation_tabs"]';
     const toggle =
@@ -259,7 +305,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
   });
 
   test("sorts by status and name, keeping the choice in the URL", async function (assert) {
-    await visit("/admin/config/upcoming-changes");
+    await visit("/admin/features/updates/upcoming-changes");
 
     await chooseSort("status");
     assert
@@ -267,7 +313,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
       .hasAttribute("aria-label", "Sort by: Status");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?sort=status"
+      "/admin/features/updates/upcoming-changes?sort=status"
     );
     assert.deepEqual(rowOrder(), [
       "stable_middle",
@@ -285,7 +331,10 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     ]);
 
     await chooseSort("recently_updated");
-    assert.strictEqual(currentURL(), "/admin/config/upcoming-changes");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/updates/upcoming-changes"
+    );
   });
 
   test("keeps the sort when filters are reset", async function (assert) {
@@ -296,7 +345,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?sort=status"
+      "/admin/features/updates/upcoming-changes?sort=status"
     );
     assert.dom(".d-filter-controls__sort-trigger").hasText("Status");
     assert.strictEqual(rowOrder()[0], "stable_middle");
@@ -309,21 +358,21 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?status=beta&sort=name"
+      "/admin/features/updates/upcoming-changes?status=beta&sort=name"
     );
     assert.dom(".d-filter-controls__dropdown--status").hasValue("beta");
     assert.deepEqual(rowOrder(), ["beta_old"]);
   });
 
   test("keeps selected filters when the sort changes", async function (assert) {
-    await visit("/admin/config/upcoming-changes");
+    await visit("/admin/features/updates/upcoming-changes");
     await fillIn(".d-filter-controls__dropdown--status", "beta");
 
     await chooseSort("name");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?status=beta&sort=name"
+      "/admin/features/updates/upcoming-changes?status=beta&sort=name"
     );
     assert.dom(".d-filter-controls__dropdown--status").hasValue("beta");
     assert.deepEqual(rowOrder(), ["beta_old"]);
@@ -336,7 +385,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?sort=name&status=beta"
+      "/admin/features/updates/upcoming-changes?sort=name&status=beta"
     );
     assert.dom(".d-filter-controls__sort-trigger").hasText("Name");
   });

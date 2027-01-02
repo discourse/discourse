@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { compare } from "@ember/utils";
 import linkifySettingLinks from "discourse/admin/modifiers/linkify-setting-links";
+import { extractError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -17,6 +18,9 @@ export default class DashboardSiteAdvice extends Component {
 
   /** @type {number | null} */
   @tracked ignoringId = null;
+
+  /** @type {{ id: number, message: string } | null} */
+  @tracked ignoreError = null;
 
   get sortedProblems() {
     return [...this.args.problems].sort(
@@ -43,8 +47,11 @@ export default class DashboardSiteAdvice extends Component {
   @action
   async ignore(problem) {
     this.ignoringId = problem.id;
+    this.ignoreError = null;
     try {
       await this.args.onIgnore(problem);
+    } catch (error) {
+      this.ignoreError = { id: problem.id, message: extractError(error) };
     } finally {
       this.ignoringId = null;
     }
@@ -81,11 +88,21 @@ export default class DashboardSiteAdvice extends Component {
                 class=(concat "db-site-advice__icon --" problem.priority)
               }}
 
-              <div
-                class="db-site-advice__message"
-                {{linkifySettingLinks problem.message}}
-              >
-                {{trustHTML problem.message}}
+              <div class="db-site-advice__body">
+                <div
+                  class="db-site-advice__message"
+                  {{linkifySettingLinks problem.message}}
+                >
+                  {{trustHTML problem.message}}
+                </div>
+                {{#if (eq this.ignoreError.id problem.id)}}
+                  <div
+                    class="alert alert-error db-site-advice__error"
+                    role="alert"
+                  >
+                    {{this.ignoreError.message}}
+                  </div>
+                {{/if}}
               </div>
 
               {{#if this.currentUser.admin}}

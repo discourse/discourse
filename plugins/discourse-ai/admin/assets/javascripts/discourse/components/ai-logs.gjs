@@ -6,6 +6,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
+import DashboardDateRange from "discourse/admin/components/dashboard/date-range";
 import UserAutocompleteResults from "discourse/components/user-autocomplete-results";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -15,10 +16,8 @@ import KeyValueStore from "discourse/lib/key-value-store";
 import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
 import DiscourseURL from "discourse/lib/url";
 import userSearch, { validateSearchResult } from "discourse/lib/user-search";
-import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
-import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
@@ -34,6 +33,8 @@ import AiLogDetailModal from "./modal/ai-log-detail-modal.gjs";
 import AiLogRetentionModal from "./modal/ai-log-retention-modal.gjs";
 
 const ALL_FILTER_VALUE = "__all__";
+const ALL_TIME = "all";
+const CUSTOM_PERIOD = "custom";
 const CUSTOM_DEFAULT_DAYS = 30;
 const MAX_SEARCH_LENGTH = 200;
 const PERIODS = {
@@ -55,6 +56,7 @@ export default class AiLogs extends Component {
   @service currentUser;
   @service modal;
   @service router;
+  @service site;
   @service siteSettings;
   @service toasts;
 
@@ -118,13 +120,31 @@ export default class AiLogs extends Component {
     }
   }
 
-  get periodOptions() {
+  get periodPresets() {
     return [
-      { id: "hour", name: i18n("discourse_ai.logs.periods.hour") },
-      { id: "day", name: i18n("discourse_ai.logs.periods.day") },
-      { id: "week", name: i18n("discourse_ai.logs.periods.week") },
-      { id: "custom", name: i18n("discourse_ai.logs.periods.custom") },
+      { id: ALL_TIME, label: i18n("discourse_ai.logs.periods.all_time") },
+      { id: "hour", label: i18n("discourse_ai.logs.periods.hour") },
+      { id: "day", label: i18n("discourse_ai.logs.periods.day") },
+      { id: "week", label: i18n("discourse_ai.logs.periods.week") },
     ];
+  }
+
+  get shownPeriod() {
+    return this.selectedPeriod ?? ALL_TIME;
+  }
+
+  /** The dates the calendar marks, none for all time. */
+  get shownDates() {
+    if (this.selectedPeriod === CUSTOM_PERIOD) {
+      return { from: this.startDate, to: this.endDate };
+    }
+    if (this.selectedPeriod) {
+      return {
+        from: moment().subtract(PERIODS[this.selectedPeriod], "hours").toDate(),
+        to: new Date(),
+      };
+    }
+    return {};
   }
 
   get outcomeOptions() {
@@ -254,7 +274,7 @@ export default class AiLogs extends Component {
       params.search = search;
     }
 
-    if (this.selectedPeriod === "custom") {
+    if (this.selectedPeriod === CUSTOM_PERIOD) {
       params.start_date = moment(this.startDate).format("YYYY-MM-DD");
       params.end_date = moment(this.endDate).format("YYYY-MM-DD");
       params.timezone =
@@ -273,11 +293,11 @@ export default class AiLogs extends Component {
     return {
       period: this.selectedPeriod || null,
       start_date:
-        this.selectedPeriod === "custom"
+        this.selectedPeriod === CUSTOM_PERIOD
           ? moment(this.startDate).format("YYYY-MM-DD")
           : null,
       end_date:
-        this.selectedPeriod === "custom"
+        this.selectedPeriod === CUSTOM_PERIOD
           ? moment(this.endDate).format("YYYY-MM-DD")
           : null,
       outcome: this.selectedOutcome || null,
@@ -538,21 +558,16 @@ export default class AiLogs extends Component {
 
   @action
   selectPeriod(period) {
-    this.selectedPeriod = this.selectedPeriod === period ? undefined : period;
-    if (this.selectedPeriod) {
-      this.endDate = new Date();
-      this.startDate =
-        this.selectedPeriod === "custom"
-          ? moment().subtract(CUSTOM_DEFAULT_DAYS, "days").toDate()
-          : moment().subtract(PERIODS[this.selectedPeriod], "hours").toDate();
-    }
+    this.selectedPeriod = period === ALL_TIME ? undefined : period;
     this.refresh();
   }
 
   @action
-  changeDateRange(value) {
-    this.startDate = value.from;
-    this.endDate = value.to;
+  selectDates(from, to) {
+    this.selectedPeriod = CUSTOM_PERIOD;
+    this.startDate = from;
+    this.endDate = to;
+    this.refresh();
   }
 
   @action
@@ -731,20 +746,44 @@ export default class AiLogs extends Component {
     >
       <DPageSubheader
         @descriptionLabel={{i18n "discourse_ai.logs.description"}}
+        @mobile="buttons"
         @titleLabel={{i18n "discourse_ai.logs.short_title"}}
       >
         <:actions as |actions|>
-          <actions.Primary
+          {{! On phones it's in the menu, so there's room for the dates. }}
+          {{#unless this.site.mobileView}}
+            <actions.Default
+              @action={{this.refresh}}
+              @icon="arrows-rotate"
+              @label="discourse_ai.logs.refresh"
+            />
+          {{/unless}}
+          <actions.Wrapped>
+            <DashboardDateRange
+              @compact={{true}}
+              @endDate={{this.shownDates.to}}
+              @period={{this.shownPeriod}}
+              @presets={{this.periodPresets}}
+              @setCustomDateRange={{this.selectDates}}
+              @setPeriod={{this.selectPeriod}}
+              @startDate={{this.shownDates.from}}
+            />
+          </actions.Wrapped>
+        </:actions>
+        <:moreActions as |actions|>
+          {{#if this.site.mobileView}}
+            <actions.Default
+              @action={{this.refresh}}
+              @icon="arrows-rotate"
+              @label="discourse_ai.logs.refresh"
+            />
+          {{/if}}
+          <actions.Default
             @action={{this.configureRetention}}
             @icon="clock"
             @label="discourse_ai.logs.retention.configure"
           />
-          <actions.Default
-            @action={{this.refresh}}
-            @icon="arrows-rotate"
-            @label="discourse_ai.logs.refresh"
-          />
-        </:actions>
+        </:moreActions>
       </DPageSubheader>
 
       <div
@@ -768,39 +807,6 @@ export default class AiLogs extends Component {
           @onTextFilterChange={{this.onTextFilterChange}}
           @showNoResults={{false}}
         >
-          <:aboveFilters>
-            <div class="ai-logs__periods">
-              {{#each this.periodOptions as |period|}}
-                <DButton
-                  class={{if
-                    (eq this.selectedPeriod period.id)
-                    "btn-primary"
-                    "btn-default"
-                  }}
-                  @action={{fn this.selectPeriod period.id}}
-                  @ariaPressed={{eq this.selectedPeriod period.id}}
-                  @translatedLabel={{period.name}}
-                />
-              {{/each}}
-              {{#if (eq this.selectedPeriod "custom")}}
-                <div class="ai-logs__date-range">
-                  <DDateTimeInputRange
-                    @from={{this.startDate}}
-                    @onChange={{this.changeDateRange}}
-                    @showFromTime={{false}}
-                    @showToTime={{false}}
-                    @to={{this.endDate}}
-                  />
-                  <DButton
-                    class="btn-default"
-                    @action={{this.refresh}}
-                    @label="discourse_ai.logs.apply"
-                  />
-                </div>
-              {{/if}}
-            </div>
-          </:aboveFilters>
-
           <:additionalFilters>
             {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
             {{#if this.siteSettings.enable_new_select_controls}}

@@ -8,7 +8,12 @@ class Admin::EmailLogsController < Admin::AdminController
       AND post_reply_keys.user_id = email_logs.user_id
     SQL
 
-    email_logs = filter_logs(email_logs, params)
+    email_logs =
+      filter_logs(
+        email_logs,
+        params,
+        reply_key: "replace(post_reply_keys.reply_key::VARCHAR, '-', '') ILIKE :reply_key",
+      )
 
     if (reply_key = params[:reply_key]).present?
       email_logs =
@@ -54,7 +59,7 @@ class Admin::EmailLogsController < Admin::AdminController
   end
 
   def rejected
-    incoming_emails = filter_incoming_emails(IncomingEmail.errored, params)
+    incoming_emails = filter_incoming_emails(IncomingEmail.errored, params, search_error: true)
     render_serialized(incoming_emails, IncomingEmailSerializer)
   end
 
@@ -102,8 +107,10 @@ class Admin::EmailLogsController < Admin::AdminController
 
   private
 
-  def filter_logs(logs, params)
+  # `filter` searches every field the list shows; the others search one each.
+  def filter_logs(logs, params, reply_key: nil)
     table_name = logs.table_name
+    has_cc_addresses = logs.column_names.include?("cc_addresses")
 
     logs =
       logs
@@ -113,13 +120,31 @@ class Admin::EmailLogsController < Admin::AdminController
         .offset(params[:offset] || 0)
         .limit(50)
 
+    if (filter = params[:filter].to_s.strip).present?
+      conditions = [
+        "users.username ILIKE :filter",
+        "#{table_name}.to_address ILIKE :filter",
+        "#{table_name}.email_type ILIKE :filter",
+      ]
+      conditions << "#{table_name}.cc_addresses ILIKE :filter" if has_cc_addresses
+
+      # A shorter one could be part of a name or an address.
+      key = filter.delete("-")
+      conditions << reply_key if reply_key && key.match?(/\A\h{6,32}\z/)
+
+      logs =
+        logs.where(
+          conditions.join(" OR "),
+          filter: "%#{ActiveRecord::Base.sanitize_sql_like(filter)}%",
+          reply_key: "%#{key}%",
+        )
+    end
+
     logs = logs.where("users.username ILIKE ?", "%#{params[:user]}%") if params[:user].present?
 
     if params[:address].present?
       query = "#{table_name}.to_address ILIKE :address"
-      query += " OR #{table_name}.cc_addresses ILIKE :address" if logs.column_names.include?(
-        "cc_addresses",
-      )
+      query += " OR #{table_name}.cc_addresses ILIKE :address" if has_cc_addresses
 
       logs = logs.where(query, { address: "%#{params[:address]}%" })
     end
@@ -139,13 +164,23 @@ class Admin::EmailLogsController < Admin::AdminController
     logs
   end
 
-  def filter_incoming_emails(incoming_emails, params)
+  def filter_incoming_emails(incoming_emails, params, search_error: false)
     incoming_emails =
       incoming_emails
         .includes(:user, post: :topic)
         .order(created_at: :desc)
         .offset(params[:offset] || 0)
         .limit(50)
+
+    if (filter = params[:filter].to_s.strip).present?
+      columns = %w[from_address to_addresses cc_addresses subject]
+      columns << "error" if search_error
+      incoming_emails =
+        incoming_emails.where(
+          columns.map { |column| "incoming_emails.#{column} ILIKE :filter" }.join(" OR "),
+          filter: "%#{ActiveRecord::Base.sanitize_sql_like(filter)}%",
+        )
+    end
 
     incoming_emails = incoming_emails.where("from_address ILIKE ?", "%#{params[:from]}%") if params[
       :from

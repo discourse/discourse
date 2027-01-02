@@ -55,7 +55,7 @@ describe "Admin editing objects type" do
         .fill_in_field("description", "Learn with your local community")
         .fill_in_field("destination", "/guidelines")
         .save
-      expect(page).to have_current_path("/admin/customize/themes/#{theme.id}")
+      expect(page).to have_current_path("/admin/features/themes/themes/#{theme.id}")
 
       resource_key = "resource_sections.japan.links.academy"
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
@@ -101,7 +101,9 @@ describe "Admin editing objects type" do
       admin_objects_setting_editor_page.click_child_link("Community guidelines")
       expect(admin_objects_setting_editor_page).to have_translation_key(key)
       admin_objects_setting_editor_page.manage_translations
-      expect(page).to have_current_path("/admin/customize/site_texts?theme_id=#{theme.id}")
+      expect(page).to have_current_path(
+        "/admin/features/localization/site-texts?theme_id=#{theme.id}",
+      )
 
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       admin_objects_setting_editor_page.fill_in_field("title", "Unsaved title")
@@ -114,7 +116,9 @@ describe "Admin editing objects type" do
       expect(admin_objects_setting_editor_page).to have_setting_field("title", "Unsaved title")
       admin_objects_setting_editor_page.manage_translations
       click_button(I18n.t("admin_js.admin.customize.theme.discard"))
-      expect(page).to have_current_path("/admin/customize/site_texts?theme_id=#{theme.id}")
+      expect(page).to have_current_path(
+        "/admin/features/localization/site-texts?theme_id=#{theme.id}",
+      )
 
       site_texts_page.select_locale("ja")
       site_texts_page.edit_translation(
@@ -224,12 +228,12 @@ describe "Admin editing objects type" do
         .type_in_field("ratio", "7.5")
         .save
 
-      expect(page).to have_current_path("/admin/customize/themes/#{theme.id}")
+      expect(page).to have_current_path("/admin/features/themes/themes/#{theme.id}")
       expect(theme.reload.settings[:ratios].value).to eq([{ "ratio" => 7.5 }])
     end
 
     it "edits, resets, validates, and updates an objects theme setting via the settings editor" do
-      visit("/admin/customize/themes/#{theme.id}")
+      visit("/admin/features/themes/themes/#{theme.id}")
 
       expect(admin_customize_themes_page).to have_no_overriden_setting("objects_setting")
 
@@ -242,12 +246,12 @@ describe "Admin editing objects type" do
         admin_customize_themes_page.click_edit_objects_setting_button("objects_setting")
 
       expect(page).to have_current_path(
-        "/admin/customize/themes/#{theme.id}/schema/objects_setting",
+        "/admin/features/themes/themes/#{theme.id}/schema/objects_setting",
       )
 
       admin_objects_theme_setting_editor.fill_in_field("name", "some new name").save
 
-      expect(page).to have_current_path("/admin/customize/themes/#{theme.id}")
+      expect(page).to have_current_path("/admin/features/themes/themes/#{theme.id}")
 
       expect(admin_customize_themes_page).to have_overridden_setting("objects_setting")
 
@@ -277,7 +281,7 @@ describe "Admin editing objects type" do
         "The property at JSON Pointer '/0/name' must be present. The property at JSON Pointer '/1/name' must be present. The property at JSON Pointer '/1/links/0/name' must be present.",
       )
 
-      visit "/admin/customize/themes/#{theme.id}"
+      visit "/admin/features/themes/themes/#{theme.id}"
 
       theme_settings_editor = admin_customize_themes_page.click_theme_settings_editor_button
 
@@ -324,11 +328,12 @@ describe "Admin editing objects type" do
       )
     end
 
+    # parity: settings.pbc.objects-schema-editor
     it "allows an admin to edit a site setting of objects type via the settings editor" do
       admin_objects_setting_editor_page.visit_setting("objects_setting")
       admin_objects_setting_editor_page.add_object_in_root.fill_in_field("name", "new section").save
 
-      expect(page).to have_current_path("/admin/site_settings/category/required")
+      expect(page).to have_current_path("/admin/all-settings")
       expect(JSON.parse(SiteSetting.objects_setting)).to eq(
         [{ "links" => [], "name" => "new section" }],
       )

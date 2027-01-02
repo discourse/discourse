@@ -69,4 +69,43 @@ describe Patreon::PatreonAdminController do
       expect(response.status).to eq(200)
     end
   end
+
+  describe "#email" do
+    fab!(:admin)
+    fab!(:moderator)
+    fab!(:patron) do
+      Fabricate(:user).tap do |u|
+        u.custom_fields["patreon_id"] = "111"
+        u.save_custom_fields
+      end
+    end
+
+    before do
+      SiteSetting.patreon_enabled = true
+      SiteSetting.patreon_creator_access_token = "TOKEN"
+      SiteSetting.patreon_creator_refresh_token = "TOKEN"
+      Patreon.set("users", { "111" => "patron@example.com" })
+    end
+
+    # parity: plugin-patreon.user.email
+    it "shows an admin a patron's Patreon email and logs the check" do
+      sign_in(admin)
+
+      get "/u/#{patron.username}/patreon_email.json", params: { context: "profile" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["email"]).to eq("patron@example.com")
+      expect(UserHistory.where(action: UserHistory.actions[:check_email]).count).to eq(1)
+    end
+
+    # parity: plugin-patreon.user.email.access
+    it "returns 403 for a moderator" do
+      sign_in(moderator)
+
+      get "/u/#{patron.username}/patreon_email.json"
+
+      expect(response.status).to eq(403)
+      expect(response.parsed_body).not_to have_key("email")
+    end
+  end
 end

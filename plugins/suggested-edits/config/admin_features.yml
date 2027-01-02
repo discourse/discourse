@@ -1,0 +1,22 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: suggested-edits/settings
+features:
+- section: spaces
+  item:
+    id: suggested-edits
+    icon: suggested-edits
+    plugin: suggested-edits
+    upcoming_change: suggested_edits_enabled
+  tabs:
+  - id: settings
+    groups:
+    - id: who_can_use
+      settings:
+      - suggested_edits_suggest_groups
+      - suggested_edits_review_groups
+    - id: where_people_can_suggest
+      settings:
+      - suggested_edits_included_categories
+      - suggested_edits_included_tags

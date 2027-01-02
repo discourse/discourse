@@ -15,10 +15,28 @@ RSpec.describe Admin::ReportsController do
           *Report::ADMIN_ONLY_REPORTS,
         )
       end
+
+      it "says which reports are on the dashboard" do
+        AdminDashboardReport.create!(source: "core_report", identifier: "signups")
+
+        get "/admin/reports.json"
+
+        reports = response.parsed_body["reports"].index_by { |r| r["type"] }
+        expect(reports["signups"]).to include(
+          "dashboard_mounted" => true,
+          "dashboard_mountable" => true,
+        )
+        expect(reports["posts"]["dashboard_mounted"]).to eq(false)
+      end
     end
 
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
+
+      it "leaves out the dashboard state" do
+        get "/admin/reports.json"
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mounted")
+      end
 
       it "excludes admin-only reports" do
         get "/admin/reports.json"
@@ -95,6 +113,27 @@ RSpec.describe Admin::ReportsController do
 
           expect(response.status).to eq(200)
           expect(response.parsed_body["reports"].count).to eq(2)
+        end
+
+        # parity: reports.bulk.cached
+        it "answers from the cache only when asked to" do
+          count = ->(cache) do
+            get "/admin/reports/bulk.json",
+                params: {
+                  reports: {
+                    topics: {
+                      cache:,
+                      facets: %w[total],
+                    },
+                  },
+                }
+            response.parsed_body["reports"].first["total"]
+          end
+          first = count.(true)
+          Fabricate(:topic)
+
+          expect(count.(true)).to eq(first)
+          expect(count.(nil)).to eq(first + 1)
         end
 
         it "uses the user's locale for report names and descriptions" do

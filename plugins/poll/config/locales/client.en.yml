@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        settings_form:
+          groups:
+            polls: "Polls"
+        registry:
+          tabs:
+            composer:
+              polls:
+                name: Polls
+                description: Let members add polls to their posts.
       site_settings:
         categories:
           poll: "Discourse Poll"

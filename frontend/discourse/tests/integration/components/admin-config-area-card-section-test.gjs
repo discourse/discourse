@@ -24,6 +24,9 @@ module(
         .dom(".admin-config-area-card-section__header-wrapper.collapsable")
         .doesNotExist();
       assert
+        .dom(".admin-config-area-card-section__header-wrapper")
+        .doesNotHaveAttribute("role");
+      assert
         .dom(".admin-config-area-card-section__header-wrapper svg")
         .doesNotExist();
     });
@@ -48,6 +51,9 @@ module(
       assert
         .dom(".admin-config-area-card-section__header-wrapper.collapsable")
         .exists();
+      assert
+        .dom(".admin-config-area-card-section__header-wrapper")
+        .hasAttribute("role", "button");
 
       await click(
         ".admin-config-area-card-section__header-wrapper.collapsable"

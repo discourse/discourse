@@ -9,7 +9,7 @@ module PageObjects
       end
 
       def click_add_host
-        find(".admin-embedding__header-add-host").click
+        find(".admin-embedding__header-add-host, .admin-embedding__add-host").click
         self
       end
 

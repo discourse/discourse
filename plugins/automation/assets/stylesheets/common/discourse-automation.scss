@@ -42,10 +42,6 @@
     }
   }
 
-  .discourse-automations-table {
-    margin-top: 1em;
-  }
-
   .d-table.automations {
     .d-table__row {
       @include viewport.until(md) {

@@ -673,13 +673,12 @@ module("Integration | Component | AiTranslations", function (hooks) {
   test("keeps the switch accessible in the mobile header actions", async function (assert) {
     forceMobile();
     await render(<template><AiTranslations @model={{this.model}} /></template>);
-    await click(".d-page-subheader__actions .btn");
     assert
-      .dom(".d-page-subheader__mobile-actions li [role='switch']")
+      .dom(".d-page-subheader__actions [role='switch']")
       .hasAttribute(
         "aria-checked",
         "true",
-        "the mobile action menu contains the current enabled state"
+        "a lone switch stays in the header, not in a menu"
       );
     assert
       .dom(".d-toggle-switch__checkbox-label")
@@ -699,6 +698,19 @@ module("Integration | Component | AiTranslations", function (hooks) {
         i18n("discourse_ai.translations.credit_limit_warning_no_time"),
         "credit limits still explain why translations are paused"
       );
+  });
+
+  // parity: plugin-ai.translations.credit-limit.reset-time
+  test("says when translations resume after the credit limit", async function (assert) {
+    this.owner.lookup("service:ai-credits").getFeatureCreditStatus =
+      async () => ({
+        hard_limit_reached: true,
+        reset_time_formatted: "tomorrow at noon",
+      });
+    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    assert
+      .dom(".ai-translations__credit-warning")
+      .includesText("tomorrow at noon");
   });
 
   test("renders every setting once, with hidden settings omitted", async function (assert) {

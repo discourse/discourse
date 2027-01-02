@@ -12,7 +12,6 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.setAdminPluginIcon(PLUGIN_ID, "plug");
       api.addAdminPluginConfigurationNav(PLUGIN_ID, [
         {
           label: "chat_integration.nav.providers",

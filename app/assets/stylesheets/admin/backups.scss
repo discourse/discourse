@@ -1,21 +1,9 @@
 @use "lib/viewport";
 
 // Styles for /admin/backups
-.admin-backups {
-  .before-backup-list-outlet {
-    margin-top: 1em;
-  }
-
-  .d-table {
-    .d-table__cell.--overview {
-      max-width: 65%;
-      text-wrap: balance;
-    }
-
-    .backup-size {
-      text-align: right;
-    }
-  }
+.admin-backups-list {
+  // Room for "Download" and the menu on phones
+  --d-table-controls-width: 11.75em;
 }
 
 .admin-backups-logs {
@@ -41,4 +29,12 @@
 label.admin-backups-upload {
   font-weight: 400;
   position: relative;
+
+  .d-page-subheader__actions & {
+    margin-left: var(--space-2);
+
+    @include viewport.until(sm) {
+      margin-left: 0;
+    }
+  }
 }

@@ -1,6 +1,8 @@
 import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - Config areas - Components", function (needs) {
@@ -27,10 +29,10 @@ acceptance("Admin - Config areas - Components", function (needs) {
 
     await visit("/admin/config/customize/components");
     assert
-      .dom(".d-page-subheader .my-custom-button")
+      .dom(".d-page-subheader__actions .my-custom-button")
       .exists("the custom button is rendered in the subheader actions list");
     assert
-      .dom(".d-page-subheader .btn")
+      .dom(".d-page-subheader__actions .btn")
       .exists(
         { count: 1 },
         "the default button is replaced by the custom button"
@@ -150,7 +152,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
   });
 
   test("reflects the search in the URL as the user types", async function (assert) {
-    await visit("/admin/config/customize/components");
+    await visit("/admin/features/components/components");
 
     await fillIn(".d-filter-controls__input", "air");
 
@@ -161,7 +163,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components?filter=air",
+      "/admin/features/components/components?filter=air",
       "reflects the search in the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 1 });
@@ -173,14 +175,14 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components",
+      "/admin/features/components/components",
       "clearing the search removes the param from the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
 
   test("reflects the status dropdown in the URL", async function (assert) {
-    await visit("/admin/config/customize/components");
+    await visit("/admin/features/components/components");
 
     await select(".d-filter-controls__dropdown", "used");
 
@@ -191,7 +193,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components?status=used",
+      "/admin/features/components/components?status=used",
       "reflects the status in the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 1 });
@@ -200,7 +202,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components",
+      "/admin/features/components/components",
       "selecting the default status removes the param from the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
@@ -213,7 +215,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components",
+      "/admin/features/components/components",
       "removes both params in a single URL update"
     );
     assert.dom(".d-filter-controls__input").hasValue("");
@@ -247,5 +249,42 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert
       .dom(".admin-config-area-empty-list")
       .doesNotExist("the no-components-installed empty state is not shown");
+  });
+
+  // parity: themes.components.delete.refused
+  test("a component that can't be deleted stays in the list", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const errorToast = sinon.spy(toasts.error);
+    sinon.replaceGetter(toasts, "error", () => errorToast);
+    pretender.delete("/admin/themes/1", () =>
+      response(422, { errors: ["Still in use"] })
+    );
+
+    await visit("/admin/config/customize/components");
+    await click(".admin-config-components__more-actions");
+    await click(".admin-config-components__delete");
+    await click(".dialog-footer .btn-danger");
+
+    assert.true(errorToast.calledOnce);
+    assert.dom(".admin-config-components__component-row").exists({ count: 2 });
+  });
+
+  // parity: themes.components.delete.last
+  test("deleting the last component offers to install one", async function (assert) {
+    pretender.get("/admin/config/customize/components", () =>
+      response({
+        components: [{ id: 1, name: "Air", parent_themes: [], enabled: true }],
+        has_more: false,
+      })
+    );
+    pretender.delete("/admin/themes/1", () => response({}));
+
+    await visit("/admin/config/customize/components");
+    await click(".admin-config-components__more-actions");
+    await click(".admin-config-components__delete");
+    await click(".dialog-footer .btn-danger");
+
+    assert.dom(".admin-config-components__component-row").doesNotExist();
+    assert.dom(".admin-config-area-empty-list").exists();
   });
 });

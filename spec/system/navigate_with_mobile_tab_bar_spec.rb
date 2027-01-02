@@ -22,6 +22,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     sign_in(current_user)
   end
 
+  # parity: navigation.pbc.admin-menu
   it "navigates sections, remembers tab destinations, shows menus, and keeps standalone and profile pages outside sections" do
     visit("/admin/users")
 
@@ -118,14 +119,14 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     tab_bar.click_tab("admin")
     expect(page).to have_current_path("/admin/menu")
-    find("#{admin_page} .sidebar-section-link", text: "Users").click
-    expect(page).to have_current_path(%r{\A/admin/users})
+    find("#{admin_page} [data-link-name='admin_ia_section_appearance']").click
+    expect(page).to have_current_path("/admin/features/appearance")
 
     tab_bar.click_tab("main")
     expect(page).to have_current_path("/latest")
 
     tab_bar.click_tab("admin")
-    expect(page).to have_current_path(%r{\A/admin/users})
+    expect(page).to have_current_path("/admin/features/appearance")
 
     tab_bar.click_tab("admin")
     expect(page).to have_current_path("/admin/menu")

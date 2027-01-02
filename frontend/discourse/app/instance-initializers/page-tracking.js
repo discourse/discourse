@@ -19,7 +19,9 @@ export default {
     _isErrorPage =
       document.querySelector("meta#discourse-error")?.dataset.discourseError ===
       "true";
-    router.on("routeDidChange", this.handleRouteDidChange);
+    router.on("routeDidChange", (transition) =>
+      this.handleRouteDidChange(transition, owner)
+    );
 
     let appEvents = owner.lookup("service:app-events");
     let documentTitle = owner.lookup("service:document-title");
@@ -85,7 +87,7 @@ export default {
     }
   },
 
-  handleRouteDidChange(transition) {
+  handleRouteDidChange(transition, owner) {
     if (transition.isAborted) {
       return;
     }
@@ -112,7 +114,15 @@ export default {
       topicId = transition.to.parent.params.id;
     }
 
+    let adminPage;
+    if (transition.to.find((route) => route.name === "admin")) {
+      adminPage = owner
+        .lookup("service:admin-features-history")
+        ?.record(transition.to);
+    }
+
     sendBeaconPageview({
+      adminPage,
       sessionId: trackingSessionId,
       url: window.location.href,
       referrer: referrerUrl,

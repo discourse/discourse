@@ -71,7 +71,10 @@ module(
 
       assert
         .dom("a.db-section__row-block-title")
-        .hasAttribute("href", /\/admin\/reports\/trust_level_pipeline/);
+        .hasAttribute(
+          "href",
+          /\/admin\/features\/reports\/reports\/trust_level_pipeline/
+        );
     });
 
     test("shows a stable pill in the label, not a flow, when a level had no movement", async function (assert) {

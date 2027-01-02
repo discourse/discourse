@@ -3,24 +3,26 @@ import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import AdminList from "discourse/admin/components/admin-list";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { availableCategoryType } from "discourse/lib/category-type-utils";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
+import { applyQueryParams } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
-import DLoadMore from "discourse/ui-kit/d-load-more";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const PAGE_SIZE = 50;
+const ALL_TYPES = "all";
 const DESCRIPTION_MAX_LENGTH = 500;
 const VISIBILITY_FILTER_OPTIONS = [
   {
@@ -39,8 +41,19 @@ const VISIBILITY_FILTER_OPTIONS = [
   },
 ];
 
+const ownBadge = (category) => category.badge_chain.at(-1);
+const parentBadges = (category) => category.badge_chain.slice(0, -1);
+
+/**
+ * The categories of a type, in the shape of the admin lists (AdminList).
+ *
+ * @param {Object} categoryType - the type to list, or allCategoriesType()
+ * @param {Array} [types] - the types to filter by
+ * @param {(id: string) => void} [onChangeType]
+ */
 export default class AdminCategoryManagementList extends Component {
-  @service capabilities;
+  @service router;
+  @service siteSettings;
 
   @tracked categories = [];
   @tracked loading = true;
@@ -56,22 +69,25 @@ export default class AdminCategoryManagementList extends Component {
     this.load();
   }
 
-  get titleLabel() {
-    return this.args.categoryType.name;
-  }
-
-  get descriptionLabel() {
-    return this.args.categoryType.description;
-  }
-
   get noResultsMessage() {
-    return i18n("admin.config.category_management.no_results", {
-      type: this.titleLabel,
-    });
+    return this.isAllTypes
+      ? i18n("admin.config.category_management.no_categories")
+      : i18n("admin.config.category_management.no_results", {
+          type: this.args.categoryType.name,
+        });
+  }
+
+  get isAvailable() {
+    return availableCategoryType(this.args.categoryType);
+  }
+
+  get listedCategories() {
+    return this.isAvailable ? this.categories : [];
   }
 
   get showEmptyList() {
     return (
+      this.isAvailable &&
       !this.loading &&
       !this.filter &&
       !this.visibilityFilter &&
@@ -79,8 +95,18 @@ export default class AdminCategoryManagementList extends Component {
     );
   }
 
-  get showCategoryTypeBadges() {
-    return this.args.categoryType.id === "all";
+  get typeOptions() {
+    return [
+      {
+        id: ALL_TYPES,
+        name: i18n("admin.config.category_management.all_types"),
+      },
+      ...this.args.types,
+    ];
+  }
+
+  get isAllTypes() {
+    return this.args.categoryType.id === ALL_TYPES;
   }
 
   @action
@@ -88,8 +114,6 @@ export default class AdminCategoryManagementList extends Component {
     this.categories = [];
     this.loading = true;
     this.loadingMore = false;
-    this.filter = null;
-    this.visibilityFilter = null;
     this.page = 0;
     this.hasMore = false;
     this.load();
@@ -117,7 +141,22 @@ export default class AdminCategoryManagementList extends Component {
     this.filter = null;
     this.visibilityFilter = null;
     this.page = 0;
-    this.load();
+    if (this.isAllTypes) {
+      this.load();
+    } else {
+      this.args.onChangeType?.(ALL_TYPES);
+    }
+  }
+
+  @action
+  filterByType(id, event) {
+    event.preventDefault();
+    this.args.onChangeType?.(id);
+  }
+
+  @action
+  typeHref(type) {
+    return applyQueryParams(this.router.currentURL || "/admin", { type });
   }
 
   @action
@@ -173,14 +212,9 @@ export default class AdminCategoryManagementList extends Component {
 
   <template>
     <div
-      class="admin-category-management-list admin-detail"
+      class="admin-category-management-list"
       {{didUpdate this.typeChanged @categoryType}}
     >
-      <DPageSubheader
-        @descriptionLabel={{this.descriptionLabel}}
-        @titleLabel={{this.titleLabel}}
-      />
-
       <PluginOutlet
         @name="admin-category-management-type-tab"
         @outletArgs={{lazyHash
@@ -189,34 +223,63 @@ export default class AdminCategoryManagementList extends Component {
         }}
       />
 
-      {{#unless (availableCategoryType @categoryType)}}
-        <PluginOutlet
-          @name="admin-category-management-type-unavailable"
-          @outletArgs={{lazyHash type=@categoryType}}
-        >
-          <div class="admin-category-management-list__unavailable">
-            {{i18n
-              "admin.config.category_management.types.unavailable"
-              categoryType=@categoryType.name
-            }}
-          </div>
-        </PluginOutlet>
-      {{/unless}}
+      <DFilterControls
+        @additionalFiltersActive={{not this.isAllTypes}}
+        @array={{this.listedCategories}}
+        @dropdownOptions={{VISIBILITY_FILTER_OPTIONS}}
+        @inputPlaceholder={{i18n
+          "admin.config.category_management.filter_placeholder"
+        }}
+        @loading={{this.loading}}
+        @noResultsMessage={{this.noResultsMessage}}
+        @onDropdownFilterChange={{this.onVisibilityFilterChange}}
+        @onResetFilters={{this.onResetFilters}}
+        @onTextFilterChange={{this.onTextFilterChange}}
+        @showNoResults={{and this.isAvailable (not this.showEmptyList)}}
+      >
+        <:additionalFilters>
+          {{#if @types.length}}
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="d-filter-controls__dropdown admin-category-management-list__type-filter"
+                @clearMode="never"
+                @onChange={{@onChangeType}}
+                @options={{this.typeOptions}}
+                @texts={{hash
+                  ariaLabel=(i18n
+                    "admin.config.category_management.type_filter"
+                  )
+                }}
+                @value={{@categoryType.id}}
+                @variant="static"
+              />
+            {{else}}
+              <DNativeSelect
+                aria-label={{i18n
+                  "admin.config.category_management.type_filter"
+                }}
+                class="d-filter-controls__dropdown admin-category-management-list__type-filter"
+                @includeNone={{false}}
+                @onChange={{@onChangeType}}
+                @value={{@categoryType.id}}
+                as |select|
+              >
+                <select.Option @value={{ALL_TYPES}}>
+                  {{i18n "admin.config.category_management.all_types"}}
+                </select.Option>
+                {{#each @types as |type|}}
+                  <select.Option
+                    @value={{type.id}}
+                  >{{type.name}}</select.Option>
+                {{/each}}
+              </DNativeSelect>
+            {{/if}}
+          {{/if}}
+        </:additionalFilters>
 
-      {{#if (availableCategoryType @categoryType)}}
-        <DFilterControls
-          @array={{this.categories}}
-          @dropdownOptions={{VISIBILITY_FILTER_OPTIONS}}
-          @inputPlaceholder={{i18n
-            "admin.config.category_management.filter_placeholder"
-          }}
-          @loading={{this.loading}}
-          @noResultsMessage={{this.noResultsMessage}}
-          @onDropdownFilterChange={{this.onVisibilityFilterChange}}
-          @onResetFilters={{this.onResetFilters}}
-          @onTextFilterChange={{this.onTextFilterChange}}
-        >
-          <:aboveContent>
+        <:aboveContent>
+          {{#if this.isAvailable}}
             <DConditionalLoadingSpinner @condition={{this.loading}} />
 
             {{#if this.showEmptyList}}
@@ -224,168 +287,114 @@ export default class AdminCategoryManagementList extends Component {
                 {{this.noResultsMessage}}
               </p>
             {{/if}}
-          </:aboveContent>
+          {{else}}
+            <PluginOutlet
+              @name="admin-category-management-type-unavailable"
+              @outletArgs={{lazyHash type=@categoryType}}
+            >
+              <div class="admin-category-management-list__unavailable">
+                {{i18n
+                  "admin.config.category_management.types.unavailable"
+                  categoryType=@categoryType.name
+                }}
+              </div>
+            </PluginOutlet>
+          {{/if}}
+        </:aboveContent>
 
-          <:content as |categories|>
-            {{#if categories.length}}
-              <DLoadMore
-                @action={{this.loadMore}}
-                @enabled={{this.hasMore}}
-                @isLoading={{this.loadingMore}}
-                @rootMargin="0px 0px 250px 0px"
+        <:content as |categories|>
+          <AdminList
+            class="admin-category-management-list__table"
+            @canLoadMore={{this.hasMore}}
+            @itemKey="id"
+            @items={{categories}}
+            @loadingMore={{this.loadingMore}}
+            @loadMore={{this.loadMore}}
+          >
+            <:head as |Header|>
+              <Header>
+                {{i18n "admin.config.category_management.table.category"}}
+              </Header>
+              <Header>
+                {{i18n "admin.config.category_management.table.visibility"}}
+              </Header>
+              <Header>
+                {{i18n "admin.config.category_management.table.topics"}}
+              </Header>
+              <Header />
+            </:head>
+            <:row as |category cell|>
+              <cell.Overview
+                @about={{this.truncatedDescription category}}
+                @model={{concat category.slug "/" category.id}}
+                @route="discovery.category"
               >
-                <table class="d-table admin-category-management-list__table">
-                  <colgroup>
-                    <col
-                      class="admin-category-management-list__overview-column"
-                    />
-                    <col
-                      class="admin-category-management-list__visibility-column"
-                    />
-                    <col
-                      class="admin-category-management-list__topics-column"
-                    />
-                    <col
-                      class="admin-category-management-list__controls-column"
-                    />
-                  </colgroup>
-                  <thead class="d-table__header">
-                    <tr class="d-table__row">
-                      <th
-                        class="d-table__header-cell admin-category-management-list__category-header"
-                      >
-                        {{i18n
-                          "admin.config.category_management.table.category"
+                <:name>
+                  {{#if (ownBadge category)}}
+                    {{dCategoryBadge
+                      (ownBadge category)
+                      (hash allowUncategorized=true hideParent=true)
+                    }}
+                  {{/if}}
+                </:name>
+                <:default>
+                  {{#if (parentBadges category)}}
+                    <div
+                      class="d-table__overview-author admin-category-management-list__parents"
+                    >
+                      {{#each (parentBadges category) as |badge|}}
+                        {{dCategoryBadge badge (hash hideParent=true)}}
+                      {{/each}}
+                    </div>
+                  {{/if}}
+                </:default>
+                <:badges>
+                  {{#if this.isAllTypes}}
+                    {{#each category.category_types as |type|}}
+                      <cell.Badge
+                        class="admin-category-management-list__type-badge"
+                        data-category-type={{type.id}}
+                        title={{i18n
+                          "admin.config.category_management.filter_by_type"
                         }}
-                      </th>
-                      <th
-                        class="d-table__header-cell admin-category-management-list__visibility-header"
-                      >
-                        {{i18n
-                          "admin.config.category_management.table.visibility"
-                        }}
-                      </th>
-                      <th
-                        class="d-table__header-cell admin-category-management-list__topics-header"
-                      >
-                        {{i18n "admin.config.category_management.table.topics"}}
-                      </th>
-                      <th
-                        class="d-table__header-cell admin-category-management-list__controls-header"
-                      ></th>
-                    </tr>
-                  </thead>
-                  <tbody class="d-table__body">
-                    {{#each categories as |category|}}
-                      <tr class="d-table__row" data-category-id={{category.id}}>
-                        <td
-                          class="d-table__cell --overview admin-category-management-list__category"
-                        >
-                          <div
-                            class="admin-category-management-list__category-badges"
-                          >
-                            {{#each category.badge_chain as |badge|}}
-                              <LinkTo
-                                @model={{concat category.slug "/" category.id}}
-                                @route="discovery.category"
-                              >
-                                {{dCategoryBadge
-                                  badge
-                                  (hash link=false hideParent=true)
-                                }}
-                              </LinkTo>
-                            {{/each}}
-                          </div>
-
-                          <div
-                            class="d-table__overview-about admin-category-management-list__description"
-                          >
-                            {{this.truncatedDescription category}}
-                          </div>
-
-                          {{#if this.showCategoryTypeBadges}}
-                            <div
-                              class="d-table__badges admin-category-management-list__type-badges"
-                            >
-                              {{#each
-                                category.category_types
-                                as |categoryType|
-                              }}
-                                <span
-                                  class="d-table-badge admin-category-management-list__type-badge"
-                                  data-category-type={{categoryType.id}}
-                                >
-                                  <span class="d-table-badge__content">
-                                    {{categoryType.name}}
-                                  </span>
-                                </span>
-                              {{/each}}
-                            </div>
-                          {{/if}}
-                        </td>
-                        <td
-                          class="d-table__cell --detail admin-category-management-list__visibility-cell"
-                        >
-                          <div class="d-table__mobile-label">
-                            {{i18n
-                              "admin.config.category_management.table.visibility"
-                            }}
-                          </div>
-
-                          <span
-                            class="admin-category-management-list__visibility"
-                          >
-                            {{#if category.read_restricted}}
-                              {{dIcon "lock"}}
-                              {{i18n
-                                "admin.config.category_management.visibility.restricted"
-                              }}
-                            {{else}}
-                              {{i18n
-                                "admin.config.category_management.visibility.public"
-                              }}
-                            {{/if}}
-                          </span>
-                        </td>
-                        <td
-                          class="d-table__cell --detail admin-category-management-list__topic-count"
-                        >
-                          <div class="d-table__mobile-label">
-                            {{i18n
-                              "admin.config.category_management.table.topics"
-                            }}
-                          </div>
-
-                          {{category.topic_count}}
-                        </td>
-                        <td
-                          class="d-table__cell --controls admin-category-management-list__controls-cell"
-                        >
-                          <div class="d-table__cell-actions">
-                            <DButton
-                              class="btn-default btn-small admin-category-management-list__open-settings"
-                              @href={{category.edit_url}}
-                              @icon={{unless
-                                this.capabilities.viewport.md
-                                "gear"
-                              }}
-                              @label={{if
-                                this.capabilities.viewport.md
-                                "admin.config.category_management.open_settings"
-                              }}
-                              @title="admin.config.category_management.open_settings"
-                            />
-                          </div>
-                        </td>
-                      </tr>
+                        @href={{this.typeHref type.id}}
+                        {{on "click" (fn this.filterByType type.id)}}
+                      >{{type.name}}</cell.Badge>
                     {{/each}}
-                  </tbody>
-                </table>
-              </DLoadMore>
-            {{/if}}
-          </:content>
-        </DFilterControls>
-      {{/if}}
+                  {{/if}}
+                </:badges>
+              </cell.Overview>
+              <cell.Detail
+                class="admin-category-management-list__visibility"
+                @label={{i18n
+                  "admin.config.category_management.table.visibility"
+                }}
+              >
+                {{#if category.read_restricted}}
+                  {{dIcon "lock"}}
+                  {{i18n
+                    "admin.config.category_management.visibility.restricted"
+                  }}
+                {{else}}
+                  {{i18n "admin.config.category_management.visibility.public"}}
+                {{/if}}
+              </cell.Detail>
+              <cell.Detail
+                class="admin-category-management-list__topic-count"
+                @label={{i18n "admin.config.category_management.table.topics"}}
+              >{{category.topic_count}}</cell.Detail>
+              <cell.Controls>
+                <DButton
+                  class="btn-default btn-small admin-category-management-list__open-settings"
+                  @href={{category.edit_url}}
+                  @label="admin.config.category_management.edit"
+                  @title="admin.config.category_management.open_settings"
+                />
+              </cell.Controls>
+            </:row>
+          </AdminList>
+        </:content>
+      </DFilterControls>
     </div>
   </template>
 }

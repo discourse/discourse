@@ -36,6 +36,7 @@ describe "Admin About Config Area Page" do
       SiteSetting.about_page_extra_groups_initial_members = 5
       SiteSetting.about_page_extra_groups_order = "order of creation"
       SiteSetting.about_page_extra_groups_show_description = true
+      SiteSetting.about_page_hidden_groups = extra_group_3.id.to_s
     end
 
     it "populates all input fields correctly and hides language controls when localization is disabled" do
@@ -59,6 +60,19 @@ describe "Admin About Config Area Page" do
       )
       expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
 
+      expect(config_area.group_listing_section.groups_input.value).to eq(
+        "#{extra_group_1.id},#{extra_group_2.id}",
+      )
+      expect(config_area.group_listing_section.initial_members_input.value).to eq("5")
+      expect(config_area.group_listing_section.order_input.value).to eq("order of creation")
+      expect(config_area.group_listing_section.show_description_input.value).to eq(true)
+      expect(config_area.group_listing_section.hidden_groups_input.value).to eq(
+        extra_group_3.id.to_s,
+      )
+      expect(config_area).to have_no_contact_information_section
+
+      config_area.visit_organization
+
       expect(config_area.contact_information_section.community_owner_input.value).to eq("kitty")
       expect(config_area.contact_information_section.contact_email_input.value).to eq(
         "kitty@litterbox.com",
@@ -79,13 +93,7 @@ describe "Admin About Config Area Page" do
       expect(config_area.your_organization_section.company_url_input.value).to eq(
         "https://kitty.company",
       )
-
-      expect(config_area.group_listing_section.groups_input.value).to eq(
-        "#{extra_group_1.id},#{extra_group_2.id}",
-      )
-      expect(config_area.group_listing_section.initial_members_input.value).to eq("5")
-      expect(config_area.group_listing_section.order_input.value).to eq("order of creation")
-      expect(config_area.group_listing_section.show_description_input.value).to eq(true)
+      expect(config_area).to have_no_group_listing_section
     end
   end
 
@@ -111,9 +119,9 @@ describe "Admin About Config Area Page" do
       expect(config_area.general_settings_section.banner_image_uploader).to have_lightbox_preview
       config_area.general_settings_section.banner_image_uploader.close_lightbox_preview
 
-      config_area.general_settings_section.submit
+      config_area.save_changes
 
-      expect(config_area.general_settings_section).to have_saved_successfully
+      expect(config_area).to have_no_unsaved_changes
 
       expect(SiteSetting.title).to eq("my community name")
       expect(SiteSetting.site_description).to eq("here's a bit of a summary")
@@ -125,6 +133,8 @@ describe "Admin About Config Area Page" do
       )
       expect(SiteSetting.short_site_description).to eq("here's a title for my site")
       expect(SiteSetting.about_banner_image.sha1).to eq(Upload.generate_digest(image_file))
+
+      config_area.visit_organization
 
       config_area.contact_information_section.community_owner_input.fill_in("awesome owner")
       config_area.contact_information_section.contact_email_input.fill_in("owneremail@owner.com")
@@ -145,8 +155,8 @@ describe "Admin About Config Area Page" do
       group_select_kit.select_row_by_value(group.id)
       group_select_kit.collapse
 
-      config_area.contact_information_section.submit
-      expect(config_area.contact_information_section).to have_saved_successfully
+      config_area.save_changes
+      expect(config_area).to have_no_unsaved_changes
 
       expect(SiteSetting.community_owner).to eq("awesome owner")
       expect(SiteSetting.contact_email).to eq("owneremail@owner.com")
@@ -157,55 +167,54 @@ describe "Admin About Config Area Page" do
       config_area.your_organization_section.company_name_input.fill_in("lil' company")
       config_area.your_organization_section.company_url_input.fill_in("https://lil.company")
 
-      config_area.your_organization_section.submit
-      expect(config_area.your_organization_section).to have_saved_successfully
+      config_area.save_changes
+      expect(config_area).to have_no_unsaved_changes
 
       expect(SiteSetting.company_name).to eq("lil' company")
       expect(SiteSetting.company_url).to eq("https://lil.company")
+
+      config_area.visit
 
       config_area.group_listing_section.groups_input.select("extra3")
       config_area.group_listing_section.initial_members_input.fill_in("3")
       config_area.group_listing_section.order_input.select("alphabetically")
       config_area.group_listing_section.show_description_input.uncheck
       expect(config_area.group_listing_section.show_description_input.value).to eq(false)
+      config_area.group_listing_section.hidden_groups_input.select("extra2")
 
-      config_area.group_listing_section.submit
-      expect(config_area.group_listing_section).to have_saved_successfully
+      config_area.save_changes
+      expect(config_area).to have_no_unsaved_changes
 
       expect(SiteSetting.about_page_extra_groups).to include(extra_group_3.id.to_s)
       expect(SiteSetting.about_page_extra_groups_initial_members).to eq(3)
       expect(SiteSetting.about_page_extra_groups_order).to eq("alphabetically")
       expect(SiteSetting.about_page_extra_groups_show_description).to eq(false)
+      expect(SiteSetting.about_page_hidden_groups).to eq(extra_group_2.id.to_s)
     end
 
     describe "the banner image field" do
       it "can upload and remove the banner image via mouse and keyboard nav" do
         SiteSetting.about_banner_image = image_upload
-        toasts = PageObjects::Components::Toasts.new
 
         config_area.visit
 
         config_area.general_settings_section.banner_image_uploader.remove_image
-        config_area.general_settings_section.submit
-        expect(config_area.general_settings_section).to have_saved_successfully
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
         expect(SiteSetting.about_banner_image).to eq(nil)
-        toasts.close_button.click
-        expect(toasts).to have_no_message
 
         image_file = file_from_fixtures("logo.png", "images")
         config_area.general_settings_section.banner_image_uploader.select_image_with_keyboard(
           image_file.path,
         )
         expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
-        config_area.general_settings_section.submit
-        expect(config_area.general_settings_section).to have_saved_successfully
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
         expect(SiteSetting.about_banner_image.sha1).to eq(Upload.generate_digest(image_file))
-        toasts.close_button.click
-        expect(toasts).to have_no_message
 
         config_area.general_settings_section.banner_image_uploader.remove_image_with_keyboard
-        config_area.general_settings_section.submit
-        expect(config_area.general_settings_section).to have_saved_successfully
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
         expect(SiteSetting.about_banner_image).to eq(nil)
       end
 
@@ -221,9 +230,9 @@ describe "Admin About Config Area Page" do
           config_area.general_settings_section.banner_image_uploader.select_image(image_file.path)
           expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
 
-          config_area.general_settings_section.submit
+          config_area.save_changes
 
-          expect(config_area.general_settings_section).to have_saved_successfully
+          expect(config_area).to have_no_unsaved_changes
 
           expect(SiteSetting.about_banner_image.secure).to eq(false)
         end
@@ -244,8 +253,8 @@ describe "Admin About Config Area Page" do
         config_area.group_listing_section.show_description_input.uncheck
         expect(config_area.group_listing_section.show_description_input.value).to eq(false)
 
-        config_area.group_listing_section.submit
-        expect(config_area.group_listing_section).to have_saved_successfully
+        config_area.save_changes
+        expect(config_area).to have_no_unsaved_changes
 
         expect(SiteSetting.about_page_extra_groups).to include(extra_group_3.id.to_s)
         expect(SiteSetting.about_page_extra_groups_initial_members).to eq(3)
@@ -278,22 +287,21 @@ describe "Admin About Config Area Page" do
 
       expect(config_area.general_settings_section).to have_no_banner_image_field
       expect(config_area.general_settings_section).to have_no_community_title_field
-      expect(config_area).to have_no_contact_information_section
-      expect(config_area).to have_no_your_organization_section
-      expect(config_area).to have_no_group_listing_section
       expect(config_area).to have_locale_description
 
-      config_area.general_settings_section.community_name_input.fill_in("日本語コミュニティ")
-      config_area.general_settings_section.community_summary_input.fill_in("日本語の概要")
-      config_area.general_settings_section.community_description_editor.fill_in("日本語の **詳細** 説明")
-      config_area.general_settings_section.submit
-      expect(config_area.general_settings_section).to have_saved_successfully
+      translation = config_area.translation_section
+      translation.community_name_input.fill_in("日本語コミュニティ")
+      translation.community_summary_input.fill_in("日本語の概要")
+      translation.community_description_editor.fill_in("日本語の **詳細** 説明")
+      translation.save_translation
+      expect(translation).to have_saved_successfully
+      expect(config_area).to have_no_unsaved_changes
 
       page.refresh
       config_area.select_locale("ja")
 
-      expect(config_area.general_settings_section.community_name_input.value).to eq("日本語コミュニティ")
-      expect(config_area.general_settings_section.community_summary_input.value).to eq("日本語の概要")
+      expect(translation.community_name_input.value).to eq("日本語コミュニティ")
+      expect(translation.community_summary_input.value).to eq("日本語の概要")
 
       sign_in(Fabricate(:user, locale: "ja"))
       about_page.visit
@@ -310,16 +318,17 @@ describe "Admin About Config Area Page" do
         config_area.visit
         config_area.select_locale("ja")
 
-        config_area.general_settings_section.community_name_input.fill_in("日本語コミュニティ")
-        config_area.general_settings_section.community_summary_input.fill_in("日本語の概要")
-        config_area.general_settings_section.submit
-        expect(config_area.general_settings_section).to have_saved_successfully
+        translation = config_area.translation_section
+        translation.community_name_input.fill_in("日本語コミュニティ")
+        translation.community_summary_input.fill_in("日本語の概要")
+        translation.save_translation
+        expect(translation).to have_saved_successfully
 
         page.refresh
         config_area.select_locale("ja")
 
-        expect(config_area.general_settings_section.community_name_input.value).to eq("日本語コミュニティ")
-        expect(config_area.general_settings_section.community_summary_input.value).to eq("日本語の概要")
+        expect(translation.community_name_input.value).to eq("日本語コミュニティ")
+        expect(translation.community_summary_input.value).to eq("日本語の概要")
       end
     end
 
@@ -329,24 +338,25 @@ describe "Admin About Config Area Page" do
       config_area.visit
 
       config_area.general_settings_section.community_name_input.fill_in("")
-      config_area.general_settings_section.submit
 
       expect(config_area.general_settings_section.community_name_input).to have_errors(
         I18n.t("js.form_kit.errors.required"),
       )
+      expect(config_area).to have_no_unsaved_changes
 
       config_area.select_locale("ja")
 
-      expect(config_area.general_settings_section.community_name_input.value).to eq("日本語コミュニティ")
+      translation = config_area.translation_section
+      expect(translation.community_name_input.value).to eq("日本語コミュニティ")
 
-      config_area.general_settings_section.community_name_input.fill_in("")
-      config_area.general_settings_section.submit
-      expect(config_area.general_settings_section).to have_saved_successfully
+      translation.community_name_input.fill_in("")
+      translation.save_translation
+      expect(translation).to have_saved_successfully
 
       page.refresh
       config_area.select_locale("ja")
 
-      expect(config_area.general_settings_section.community_name_input.value).to eq("")
+      expect(translation.community_name_input.value).to eq("")
 
       about_page.visit(locale: "ja")
 

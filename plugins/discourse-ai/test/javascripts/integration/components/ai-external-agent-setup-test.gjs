@@ -278,4 +278,22 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
         "selects the agent by its exact name"
       );
   });
+
+  // parity: plugin-ai.pbc.settings-jumps
+  test("links access to the Bot's settings, which edit the allowed groups", async function (assert) {
+    const agent = agentWithSetup({});
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+        />
+      </template>
+    );
+
+    assert
+      .dom("a[href='/admin/plugins/discourse-ai/ai-features/bot/edit']")
+      .exists();
+  });
 });

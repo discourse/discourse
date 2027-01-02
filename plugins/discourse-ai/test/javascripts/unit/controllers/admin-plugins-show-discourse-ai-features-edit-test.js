@@ -32,6 +32,32 @@ module(
       assert.deepEqual(saved, ["enabled"], "the hidden draft is not submitted");
     });
 
+    test("saving moves the features' switches too", async function (assert) {
+      const controller = this.owner.lookup(
+        "controller:admin-plugins/show/discourse-ai-features/edit"
+      );
+      sinon.stub(this.owner.lookup("service:router"), "refresh");
+      const toggles = this.owner.lookup("service:admin-feature-toggles");
+      toggles.values = { ai_embeddings_enabled: false, ai_bot_enabled: true };
+      pretender.put("/admin/site_settings/:name", ({ params }) =>
+        params.name === "ai_bot_enabled"
+          ? response(422, { errors: ["nope"] })
+          : response({})
+      );
+      controller.settings = [
+        { setting: "ai_embeddings_enabled", value: false },
+        { setting: "ai_bot_enabled", value: true },
+      ];
+
+      await controller.save({
+        ai_embeddings_enabled: true,
+        ai_bot_enabled: false,
+      });
+
+      assert.true(toggles.isOn("ai_embeddings_enabled"));
+      assert.true(toggles.isOn("ai_bot_enabled"), "its save was refused");
+    });
+
     test("findSetting returns correct setting by name", function (assert) {
       const controller = this.owner.lookup(
         "controller:admin-plugins/show/discourse-ai-features/edit"

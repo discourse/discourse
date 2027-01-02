@@ -89,6 +89,46 @@ RSpec.describe UserHistory do
         expect(records.first).to eq(custom_history)
       end
 
+      describe "searching" do
+        fab!(:moderator)
+        fab!(:sam) { Fabricate(:user, username: "sam_smith") }
+
+        def search(term, viewer: admin)
+          described_class.staff_action_records(viewer, search: term)
+        end
+
+        before { change_trust_level.update!(target_user_id: sam.id) }
+
+        it "finds staff users, target users, subjects and details" do
+          expect(search("AM_SM")).to contain_exactly(change_trust_level)
+          expect(search("TITL")).to contain_exactly(change_site_setting)
+          expect(search("happened")).to contain_exactly(change_trust_level)
+          expect(search("old")).to contain_exactly(change_site_setting)
+          expect(search(admin.username)).to contain_exactly(custom_history)
+          expect(search("nothing like it")).to be_empty
+        end
+
+        it "takes wildcards literally" do
+          expect(search("t%e")).to be_empty
+        end
+
+        it "adds to the other filters" do
+          records =
+            described_class.staff_action_records(
+              admin,
+              search: "sam",
+              action_name: "change_site_setting",
+            )
+          expect(records).to be_empty
+        end
+
+        it "doesn't search details or admin-only actions for moderators" do
+          expect(search("sam", viewer: moderator)).to contain_exactly(change_trust_level)
+          expect(search("happened", viewer: moderator)).to be_empty
+          expect(search("title", viewer: moderator)).to be_empty
+        end
+      end
+
       it "filters by start and/or end date" do
         freeze_time
 

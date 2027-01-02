@@ -76,25 +76,29 @@ export default class BlogThemeCard extends Component {
     );
   }
 
+  changed() {
+    this.args.onChange ? this.args.onChange() : this.router.refresh();
+  }
+
   @action
   activate() {
     this.blogThemeActions.activate(this.args.theme, {
       blog: this.args.blog,
-      onActivated: () => this.router.refresh(),
+      onActivated: () => this.changed(),
     });
   }
 
   @action
   pull() {
     this.blogThemeActions.pull(this.args.theme, {
-      onPulled: () => this.router.refresh(),
+      onPulled: () => this.changed(),
     });
   }
 
   @action
   remove() {
     this.blogThemeActions.remove(this.args.theme, {
-      onRemoved: () => this.router.refresh(),
+      onRemoved: () => this.changed(),
     });
   }
 
@@ -133,7 +137,7 @@ export default class BlogThemeCard extends Component {
             {{else}}
               <LinkTo
                 class="theme-card__title"
-                @model={{@theme.id}}
+                @models={{array "blog" @theme.id}}
                 @route="adminPlugins.show.discourse-blog-themes.edit"
               >{{@theme.name}}</LinkTo>
               {{#unless @theme.description}}
@@ -207,6 +211,7 @@ export default class BlogThemeCard extends Component {
                     {{else}}
                       <LinkTo
                         class="btn btn-default btn-text blog-theme-card__button customize"
+                        @model="blog"
                         @query={{hash from=@theme.id}}
                         @route="adminPlugins.show.discourse-blog-themes.new"
                       >{{i18n "blog.admin.edit"}}</LinkTo>
@@ -217,7 +222,7 @@ export default class BlogThemeCard extends Component {
                       @disabled={{this.customLocked}}
                       @preventFocus={{true}}
                       @route="adminPlugins.show.discourse-blog-themes.edit"
-                      @routeModels={{array @theme.id}}
+                      @routeModels={{array "blog" @theme.id}}
                       @translatedLabel={{i18n "blog.admin.edit"}}
                     />
                   {{/if}}

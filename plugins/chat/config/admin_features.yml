@@ -1,0 +1,45 @@
+# Spike: this plugin's features in the admin navigation.
+# See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: chat/settings
+features:
+- section: community
+  after: categories
+  item:
+    id: chat
+    icon: comment
+    plugin: chat
+    toggle_setting: chat_enabled
+  tabs:
+  # A stub until chat channels can be managed from the admin (PM 420271 post
+  # 226).
+  - id: channels
+    keywords:
+    - admin.new_navigation.chat_channels.keywords
+    link_card:
+      href: /chat/browse
+      description: admin.new_navigation.chat_channels.description
+      label: admin.new_navigation.chat_channels.open
+  - id: settings
+    groups:
+    - id: who_can_chat
+      settings:
+      - enable_public_channels
+      - chat_allowed_groups
+      - direct_message_enabled_groups
+      - chat_allow_uploads
+    - id: retention
+      settings:
+      - chat_channel_retention_days
+      - chat_dm_retention_days
+      - chat_allow_archiving_channels
+  - id: incoming-webhooks
+    route: adminPlugins.show.discourse-chat-incoming-webhooks
+    route_models:
+    - chat
+    plugin: chat
+redirects:
+- from: /admin/features/chat-rooms
+  to: /admin/features/chat/channels
+- from: /admin/features/chat-rooms/:tab
+  to: /admin/features/chat/channels

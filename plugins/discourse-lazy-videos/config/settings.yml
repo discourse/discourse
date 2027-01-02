@@ -5,9 +5,12 @@ plugins:
   lazy_youtube_enabled:
     default: true
     client: true
+    admin_level: advanced
   lazy_vimeo_enabled:
     default: true
     client: true
+    admin_level: advanced
   lazy_tiktok_enabled:
     default: false
     client: true
+    admin_level: advanced

@@ -138,7 +138,7 @@ RSpec.describe "Connect an external AI bot" do
 
     visit verification_url
     PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
-    expect(page).to have_current_path("/admin/users/#{bot.id}/#{bot.username}")
+    expect(page).to have_current_path("/admin/features/users/all-users/#{bot.id}/#{bot.username}")
     expect(bot.reload).to be_admin
   end
 

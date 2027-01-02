@@ -39,7 +39,7 @@ RSpec.describe "Managing decision models" do
   it "creates from a preset and tests the model" do
     DiscourseAi::Decisions.with_canned_answers(greeting: 0.97, red_image: 0.99) do
       visit "/admin/plugins/discourse-ai/ai-models"
-      find(".ai-models-list__new-button").click
+      find(".ai-models-list__new-button, .ai-models-list__empty-new-button").click
       find("[data-model-type='decision'] button").click
       find("[data-template-id='vllm-sr-d3'] button").click
       expect(form.field("preset")).to have_value("vllm-sr-d3")

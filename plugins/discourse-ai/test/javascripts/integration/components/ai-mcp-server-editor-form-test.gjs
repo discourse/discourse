@@ -1,10 +1,13 @@
 import Service from "@ember/service";
-import { click, render, settled } from "@ember/test-helpers";
+import { click, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import { i18n } from "discourse-i18n";
 import AiMcpServerEditorForm from "discourse/plugins/discourse-ai/discourse/components/ai-mcp-server-editor-form";
 
 class ToastsStub extends Service {
@@ -152,5 +155,135 @@ module("Integration | Component | AiMcpServerEditorForm", function (hooks) {
       redirectStub.calledOnceWithExactly("https://auth.example.com/authorize"),
       "redirects to the returned authorization URL"
     );
+  });
+
+  module("a saved server", function (savedHooks) {
+    const SERVERS_URL = "/admin/plugins/discourse-ai/ai-mcp-servers";
+    const button = (label) =>
+      findAll(".form-kit__actions .btn").find(
+        (element) =>
+          element.textContent.trim() ===
+          i18n(`discourse_ai.mcp_servers.${label}`)
+      );
+
+    savedHooks.beforeEach(function () {
+      this.transitionTo = sinon.stub(
+        this.owner.lookup("service:router"),
+        "transitionTo"
+      );
+      this.renderServer = async (attributes = {}) => {
+        pretender.get(SERVERS_URL, () =>
+          response({
+            ai_mcp_servers: [
+              {
+                id: 1,
+                name: "Docs",
+                description: "Searches the docs",
+                url: "https://docs.example.com/mcp",
+                auth_type: "none",
+                ...attributes,
+              },
+            ],
+          })
+        );
+        const mcpServers = await this.owner
+          .lookup("service:store")
+          .findAll("ai-mcp-server");
+        const model = mcpServers.content[0];
+        await render(
+          <template>
+            <DialogHolder />
+            <AiMcpServerEditorForm
+              @mcpServers={{mcpServers}}
+              @model={{model}}
+              @secrets={{this.secrets}}
+            />
+          </template>
+        );
+      };
+    });
+
+    // parity: plugin-ai.mcp-servers.test.tools
+    test("tests the values in the form and lists the tools found", async function (assert) {
+      let sent;
+      pretender.post(`${SERVERS_URL}/1/test.json`, (request) => {
+        sent = JSON.parse(request.requestBody).ai_mcp_server;
+        return response({
+          tool_count: 2,
+          protocol_version: "2026-01-01",
+          tool_names: ["search", "fetch"],
+        });
+      });
+      await this.renderServer();
+
+      await formKit().field("url").fillIn("https://draft.example.com/mcp");
+      await click(button("test"));
+
+      assert.strictEqual(sent.url, "https://draft.example.com/mcp");
+      assert.deepEqual(
+        findAll(".ai-mcp-server-editor__test-result li").map((tool) =>
+          tool.textContent.trim()
+        ),
+        ["search", "fetch"]
+      );
+
+      await formKit().field("url").fillIn("https://other.example.com/mcp");
+      assert
+        .dom(".ai-mcp-server-editor__test-result")
+        .doesNotExist("the result was for another URL");
+    });
+
+    // parity: plugin-ai.mcp-servers.test.refused
+    test("shows why the server couldn't be tested", async function (assert) {
+      pretender.post(`${SERVERS_URL}/1/test.json`, () =>
+        response(422, { errors: ["Connection refused"] })
+      );
+      await this.renderServer();
+
+      await click(button("test"));
+
+      assert.dom(".dialog-body").includesText("Connection refused");
+      assert.dom(".ai-mcp-server-editor__test-result").doesNotExist();
+    });
+
+    // parity: plugin-ai.mcp-servers.oauth.invalid-params
+    test("doesn't save OAuth parameters that aren't a JSON object", async function (assert) {
+      await this.renderServer({
+        auth_type: "oauth",
+        oauth_authorization_params: { audience: "docs" },
+      });
+
+      await formKit().field("oauth_authorization_params").fillIn("audience");
+      await formKit().submit();
+
+      assert.dom(".dialog-body").hasText(
+        i18n("discourse_ai.mcp_servers.oauth_json_object_required", {
+          field: i18n("discourse_ai.mcp_servers.oauth_authorization_params"),
+        })
+      );
+    });
+
+    // parity: plugin-ai.mcp-servers.delete.confirm
+    test("deletes the server once confirmed", async function (assert) {
+      pretender.delete(`${SERVERS_URL}/1`, () => {
+        assert.step("deleted");
+        return response({});
+      });
+      await this.renderServer();
+
+      await click(button("delete"));
+      assert
+        .dom(".dialog-body")
+        .hasText(i18n("discourse_ai.mcp_servers.confirm_delete"));
+      assert.verifySteps([], "waits for the answer");
+
+      await click(".dialog-footer .btn-primary");
+      assert.verifySteps(["deleted"]);
+      assert.true(
+        this.transitionTo.calledOnceWith(
+          "adminPlugins.show.discourse-ai-tools.index"
+        )
+      );
+    });
   });
 });

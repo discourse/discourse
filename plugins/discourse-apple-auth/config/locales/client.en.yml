@@ -6,3 +6,15 @@ en:
         title: "Sign in with Apple"
         sr_title: "Sign in with Apple"
         message: "Authenticating with Apple"
+  admin_js:
+    admin:
+      new_navigation:
+        registry:
+          items:
+            apple_login:
+              name: Apple
+              description: Let members log in with their Apple account.
+          tabs:
+            apple_login:
+              settings:
+                name: Settings

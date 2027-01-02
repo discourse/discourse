@@ -2,59 +2,73 @@ ad_plugin:
   discourse_adplugin_enabled:
     client: true
     default: false
+    admin_tab: ads/general
   no_ads_for_personal_messages:
     client: true
     default: true
+    admin_tab: ads/general
   no_ads_for_restricted_categories:
     client: true
     default: false
+    admin_tab: ads/general
   no_ads_for_groups:
     default: ""
     type: group_list
+    admin_tab: ads/general
   no_ads_for_categories:
     client: true
     default: ""
     type: category_list
+    admin_tab: ads/general
   no_ads_for_tags:
     client: true
     default: ""
     type: list
+    admin_tab: ads/general
   house_ads_after_nth_topic:
     client: true
     default: 20
     min: 1
     max: 10000
+    admin_tab: ads/general
   house_ads_after_nth_post:
     client: true
     default: 20
     min: 1
     max: 10000
+    admin_tab: ads/general
   house_ads_after_nth_root:
     client: true
     default: 5
     min: 1
     max: 10000
+    admin_tab: ads/general
   house_ads_frequency:
     client: true
     default: 100
     min: 0
     max: 100
+    admin_tab: ads/general
   ads_txt:
     client: false
     default: ""
     textarea: true
+    admin_tab: ads/general
   ad_plugin_enable_tracking:
     client: true
     default: false
+    admin_tab: ads/general
   ad_plugin_routes_enabled:
     client: true
     default: false
+    admin_tab: ads/general
 
 adsense_plugin:
   adsense_publisher_code:
     client: true
     default: ""
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_through_trust_level:
     client: true
     default: 2
@@ -73,11 +87,13 @@ adsense_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/adsense
   adsense_topic_list_top_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_topic_list_top_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
@@ -101,100 +117,120 @@ adsense_plugin:
       - 300*600 - half page ad
       - 320*100 - large mobile banner
       - 690*250
+    admin_tab: ads/adsense
   adsense_mobile_topic_list_top_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_mobile_topic_list_top_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_above_site_header_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_above_site_header_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_mobile_above_site_header_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_mobile_above_site_header_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_topic_above_post_stream_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_topic_above_post_stream_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_mobile_topic_above_post_stream_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_mobile_topic_above_post_stream_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_topic_above_suggested_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_topic_above_suggested_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_mobile_topic_above_suggested_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_mobile_topic_above_suggested_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_post_bottom_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_post_bottom_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_mobile_post_bottom_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/adsense
   adsense_mobile_post_bottom_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/adsense
   adsense_nth_post_code:
     client: true
     default: ""
     min: 1
+    admin_tab: ads/adsense
 
 dfp_plugin:
   dfp_publisher_id:
@@ -411,108 +447,142 @@ amazon_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/amazon
   amazon_topic_list_top_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_list_top_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_list_top_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_list_top_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_list_top_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_list_top_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_above_site_header_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_above_site_header_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_above_site_header_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_above_site_header_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_above_site_header_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_above_site_header_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_above_post_stream_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_above_post_stream_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_above_post_stream_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_above_post_stream_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_above_post_stream_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_above_post_stream_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_above_suggested_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_above_suggested_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_topic_above_suggested_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_above_suggested_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_above_suggested_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_topic_above_suggested_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_post_bottom_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_nth_post_code:
     client: true
     default: ""
     min: 1
+    admin_tab: ads/amazon
   amazon_post_bottom_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_post_bottom_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_post_bottom_src_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_post_bottom_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
   amazon_mobile_post_bottom_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/amazon
 
 carbonads_plugin:
   carbonads_serve_id:
     client: true
     default: ""
+    admin_tab: ads/carbon-ads
   carbonads_placement:
     client: true
     default: ""
+    admin_tab: ads/carbon-ads
   carbonads_through_trust_level:
     client: true
     default: 2
@@ -532,20 +602,25 @@ carbonads_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/carbon-ads
   carbonads_above_site_header_enabled:
     client: true
     default: false
+    admin_tab: ads/carbon-ads
   carbonads_topic_list_top_enabled:
     client: true
     default: false
+    admin_tab: ads/carbon-ads
   carbonads_above_post_stream_enabled:
     client: true
     default: false
+    admin_tab: ads/carbon-ads
 
 adbutler_plugin:
   adbutler_publisher_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_through_trust_level:
     client: true
     default: 2
@@ -565,40 +640,53 @@ adbutler_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/adbutler
   adbutler_topic_list_top_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_mobile_topic_list_top_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_above_site_header_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_mobile_above_site_header_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_topic_above_post_stream_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_mobile_topic_above_post_stream_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_topic_above_suggested_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_mobile_topic_above_suggested_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_post_bottom_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_mobile_post_bottom_zone_id:
     client: true
     default: ""
+    admin_tab: ads/adbutler
   adbutler_nth_post:
     client: true
     default: 4
     min: 1
+    admin_tab: ads/adbutler
   adbutler_adserver_hostname:
     client: true
     default: "servedbyadbutler.com"
+    admin_tab: ads/adbutler

@@ -602,7 +602,9 @@ export default class AdminCustomizeThemesShowIndexController extends Controller 
             duration: "short",
           });
 
-          this.router.transitionTo("adminConfig.customize.themes");
+          this.router.transitionTo(
+            `adminConfig.customize.${model.component ? "components" : "themes"}`
+          );
         });
       },
     });

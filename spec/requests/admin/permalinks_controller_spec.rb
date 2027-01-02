@@ -194,6 +194,26 @@ RSpec.describe Admin::PermalinksController do
           user_id: user.id,
         )
       end
+
+      # parity: permalinks.create.invalid
+      it "returns the validation errors when the URL is taken" do
+        topic = Fabricate(:topic)
+        Fabricate(:permalink, url: "/topics/771", topic_id: topic.id)
+
+        expect do
+          post "/admin/permalinks.json",
+               params: {
+                 permalink: {
+                   url: "/topics/771",
+                   permalink_type: "topic",
+                   permalink_type_value: topic.id,
+                 },
+               }
+        end.not_to change { Permalink.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["Url has already been taken"])
+      end
     end
 
     shared_examples "permalink creation not allowed" do
@@ -226,6 +246,77 @@ RSpec.describe Admin::PermalinksController do
       before { sign_in(user) }
 
       include_examples "permalink creation not allowed"
+    end
+  end
+
+  describe "#show, #update and #destroy" do
+    fab!(:topic)
+    fab!(:permalink) { Fabricate(:permalink, url: "/old/1", topic_id: topic.id) }
+
+    context "when logged in as an admin" do
+      before { sign_in(admin) }
+
+      # parity: permalinks.show
+      it "returns one permalink" do
+        get "/admin/permalinks/#{permalink.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["permalink"]).to include(
+          "url" => "old/1",
+          "topic_id" => topic.id,
+        )
+      end
+
+      # parity: permalinks.edit.retarget
+      it "retargets a permalink to an external URL" do
+        put "/admin/permalinks/#{permalink.id}.json",
+            params: {
+              permalink: {
+                url: "/old/1",
+                permalink_type: "external_url",
+                permalink_type_value: "https://example.com/new",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(permalink.reload).to have_attributes(
+          topic_id: nil,
+          external_url: "https://example.com/new",
+        )
+      end
+
+      # parity: permalinks.edit.invalid
+      it "returns the validation errors when the URL is taken" do
+        Fabricate(:permalink, url: "/old/2", topic_id: topic.id)
+
+        put "/admin/permalinks/#{permalink.id}.json",
+            params: {
+              permalink: {
+                url: "/old/2",
+                permalink_type: "topic",
+                permalink_type_value: topic.id,
+              },
+            }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to be_present
+        expect(permalink.reload.url).to eq("old/1")
+      end
+
+      # parity: permalinks.delete
+      it "deletes a permalink" do
+        delete "/admin/permalinks/#{permalink.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(Permalink.exists?(permalink.id)).to eq(false)
+      end
+
+      # parity: permalinks.show.missing
+      it "returns 404 for an unknown permalink" do
+        get "/admin/permalinks/0.json"
+
+        expect(response.status).to eq(404)
+      end
     end
   end
 end

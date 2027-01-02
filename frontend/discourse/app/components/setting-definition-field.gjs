@@ -48,6 +48,10 @@ export default class SettingDefinitionField extends Component {
     return this.args.format ?? this.args.definition.format ?? this.entry.format;
   }
 
+  get labelFormat() {
+    return this.args.labelFormat ?? this.entry.labelFormat;
+  }
+
   get name() {
     return this.args.name ?? this.args.definition.key;
   }
@@ -58,10 +62,11 @@ export default class SettingDefinitionField extends Component {
 
   <template>
     <@form.Field
+      ...attributes
       @description={{this.description}}
       @disabled={{@disabled}}
       @format={{this.format}}
-      @labelFormat={{this.entry.labelFormat}}
+      @labelFormat={{this.labelFormat}}
       @name={{this.name}}
       @placeholder={{@definition.placeholder}}
       @showControlTitle={{@showControlTitle}}

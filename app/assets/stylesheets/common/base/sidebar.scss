@@ -571,6 +571,11 @@
   width: calc(
     var(--d-sidebar-width) * var(--d-sidebar-row-horizontal-padding) + 2px
   );
+
+  // As tall as the links below, with or without a button beside it.
+  .sidebar-sections__back-to-forum {
+    min-height: var(--d-sidebar-row-height);
+  }
 }
 
 .sidebar-toggle-all-sections.btn-transparent {

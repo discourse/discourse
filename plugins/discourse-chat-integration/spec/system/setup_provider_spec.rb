@@ -5,7 +5,6 @@ RSpec.describe "Chat integration setup provider" do
 
   let(:setup_page) { PageObjects::Pages::ChatIntegrationSetupProvider.new }
   let(:modal) { PageObjects::Modals::Base.new }
-  let(:dialog) { PageObjects::Components::Dialog.new }
 
   before do
     enable_current_plugin
@@ -24,15 +23,9 @@ RSpec.describe "Chat integration setup provider" do
   end
 
   describe "quick setup when no providers are enabled" do
-    it "sets up Discord" do
+    it "sets up Discord without asking" do
       visit "/admin/plugins/discourse-chat-integration/providers"
       setup_page.setup_popular_provider("discord")
-
-      expect(dialog).to be_open
-      expect(dialog).to have_content(
-        I18n.t("js.chat_integration.confirm_setup_provider", provider: "Discord"),
-      )
-      dialog.click_yes
 
       expect(page).to have_content(
         I18n.t("js.chat_integration.setup_provider_modal.success", provider: "Discord"),
@@ -42,19 +35,31 @@ RSpec.describe "Chat integration setup provider" do
       )
       expect(SiteSetting.chat_integration_discord_enabled).to eq(true)
     end
+
+    it "returns to the providers list when Discord is switched off on its page" do
+      visit "/admin/plugins/discourse-chat-integration/providers"
+      setup_page.setup_popular_provider("discord")
+      expect(page).to have_current_path(
+        "/admin/plugins/discourse-chat-integration/providers/discord",
+      )
+
+      PageObjects::Components::FormKit
+        .new(".chat-integration-provider-settings .admin-settings-form")
+        .field("chat_integration_discord_enabled")
+        .toggle
+      PageObjects::Components::DFloatingControlBar.new.click_save
+
+      expect(page).to have_current_path("/admin/plugins/discourse-chat-integration/providers")
+      expect(page).to have_css(".chat-integration-popular-provider-setup.--discord")
+      expect(SiteSetting.chat_integration_discord_enabled).to eq(false)
+    end
   end
 
   describe "adding more providers when at least one provider is enabled" do
     before { SiteSetting.chat_integration_teams_enabled = true }
 
-    it "sets up Discord" do
+    it "sets up Discord without asking" do
       setup_provider_from_menu("discord")
-
-      expect(dialog).to be_open
-      expect(dialog).to have_content(
-        I18n.t("js.chat_integration.confirm_setup_provider", provider: "Discord"),
-      )
-      dialog.click_yes
 
       expect(page).to have_content(
         I18n.t("js.chat_integration.setup_provider_modal.success", provider: "Discord"),

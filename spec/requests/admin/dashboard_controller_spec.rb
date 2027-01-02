@@ -36,23 +36,6 @@ RSpec.describe Admin::DashboardController do
     DiscourseUpdates.update_new_features(MultiJson.dump(sample_features))
   end
 
-  describe "#show" do
-    it "preloads the same dashboard metadata as the JSON endpoint for staff" do
-      configure_dashboard_sections(%w[traffic highlights])
-
-      [admin, moderator].each do |staff|
-        sign_in(staff)
-        get "/admin"
-        preloaded = JSON.parse(Nokogiri.HTML5(response.body).at_css("#data-preloaded").text)
-        dashboard = JSON.parse(preloaded.fetch("adminDashboard"))
-
-        get "/admin/dashboard.json"
-        expect(dashboard).to eq(response.parsed_body)
-        expect(dashboard.key?("configuration")).to eq(staff.admin?)
-      end
-    end
-  end
-
   describe "#index" do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
@@ -133,6 +116,7 @@ RSpec.describe Admin::DashboardController do
         Fabricate(:admin_notice, identifier: "host_names", priority: "low")
       end
 
+      # parity: dashboard.api.returns-every-active-problem-check
       it "returns every active problem check in a top-level problems key for an admin" do
         sign_in(admin)
 
@@ -157,6 +141,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.returns-every-active-problem-check-2
       it "returns every active problem check in a top-level problems key for a moderator" do
         sign_in(moderator)
 
@@ -2824,6 +2809,60 @@ RSpec.describe Admin::DashboardController do
 
         expect(response.status).to eq(204)
       end
+    end
+  end
+
+  describe "#toggle_feature" do
+    before do
+      mock_upcoming_change_metadata(
+        enable_form_templates: {
+          impact: "feature,all_members",
+          status: :experimental,
+        },
+      )
+    end
+
+    # parity: dashboard.whats-new.toggle
+    it "lets an admin turn an upcoming change on from What's new" do
+      sign_in(admin)
+      SiteSetting.enable_form_templates = false
+
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+
+      expect(response.status).to eq(200)
+      expect(SiteSetting.enable_form_templates).to eq(true)
+    end
+
+    # parity: dashboard.whats-new.toggle.unknown
+    it "returns 403 for a setting that is not an upcoming change" do
+      sign_in(admin)
+
+      post "/admin/toggle-feature.json", params: { setting_name: "title", enabled: true }
+
+      expect(response.status).to eq(403)
+    end
+
+    # parity: dashboard.whats-new.toggle.access
+    it "returns 403 for a moderator and 404 for a user" do
+      sign_in(moderator)
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+      expect(response.status).to eq(403)
+
+      sign_in(user)
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+      expect(response.status).to eq(404)
     end
   end
 end

@@ -103,9 +103,9 @@ module PageObjects
           page.has_no_css?("#{feature_row_selector(feature_name)} .ai-features-feature-row__groups")
       end
 
-      def has_dedicated_configuration_link?
-        page.has_link?(
-          href: "/admin/site_settings/category/all_results?filter=ai_sentiment_model_configs",
+      def has_dedicated_endpoints_setting?
+        page.has_css?(
+          ".ai-feature-editor__dedicated-setting [data-setting='ai_sentiment_model_configs']",
         )
       end
 

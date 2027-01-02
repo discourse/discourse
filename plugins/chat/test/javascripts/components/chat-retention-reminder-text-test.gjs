@@ -97,7 +97,7 @@ module("Component | ChatRetentionReminderText", function (hooks) {
 
     assert
       .dom(".chat-retention-reminder-text a")
-      .hasAttribute("href", "/admin/site_settings/category/chat");
+      .hasAttribute("href", "/admin/features/chat/settings");
   });
 
   test("does not link to chat settings for non-admins", async function (assert) {

@@ -1,0 +1,2 @@
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: composer/formatting

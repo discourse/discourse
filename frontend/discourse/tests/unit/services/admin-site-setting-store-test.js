@@ -2,6 +2,7 @@ import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import SiteSetting from "discourse/admin/models/site-setting";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 function build(attrs) {
   return SiteSetting.create({
@@ -17,6 +18,24 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
 
   hooks.beforeEach(function () {
     this.store = getOwner(this).lookup("service:admin-site-setting-store");
+  });
+
+  test("load fetches settings by filter and registers them", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", (request) => {
+      const { queryParams } = request;
+      assert.deepEqual(
+        [queryParams["filter_names[]"] ?? queryParams.filter_names].flat(),
+        ["title"]
+      );
+      return response({
+        site_settings: [{ setting: "title", value: "Hi", type: "string" }],
+      });
+    });
+
+    const [title] = await this.store.load({ filter_names: ["title"] });
+
+    assert.true(title instanceof SiteSetting);
+    assert.strictEqual(this.store.get("title"), title);
   });
 
   test("list dependencies require at least one choice", function (assert) {
@@ -53,6 +72,17 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
       this.store.dependenciesSatisfied(setting),
       "accepts a true client value"
     );
+  });
+
+  test("a list dependency uses the client value when the parent is absent", function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    const setting = build({ depends_on: ["parent_list"] });
+
+    siteSettings.parent_list = "all";
+    assert.true(this.store.dependenciesSatisfied(setting));
+
+    siteSettings.parent_list = "";
+    assert.false(this.store.dependenciesSatisfied(setting));
   });
 
   module("isVisible", function () {
@@ -192,6 +222,24 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
       assert.false(this.store.isVisible(child));
       assert.false(this.store.isVisible(child, "highlight_categories"));
     });
+  });
+
+  test("a shown setting whose parent is off is not in effect; a hidden one never is", function (assert) {
+    const parent = build({ setting: "parent", type: "bool", value: "false" });
+    const shown = build({ setting: "shown", depends_on: ["parent"] });
+    const hidden = build({
+      setting: "hidden",
+      depends_on: ["parent"],
+      depends_behavior: "hidden",
+    });
+    this.store.register([parent, shown, hidden, build({ setting: "free" })]);
+
+    assert.true(this.store.isNotInEffect(shown));
+    assert.false(this.store.isNotInEffect(hidden));
+    assert.false(this.store.isNotInEffect(this.store.get("free")));
+
+    parent.set("value", "true");
+    assert.false(this.store.isNotInEffect(shown));
   });
 
   module("inlineDependentSettings", function () {

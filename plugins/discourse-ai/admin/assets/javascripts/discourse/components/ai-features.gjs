@@ -3,9 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
-import DButton from "discourse/ui-kit/d-button";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 import AiDefaultLlmSelector from "./ai-default-llm-selector.gjs";
@@ -177,10 +175,9 @@ export default class AiFeatures extends Component {
   }
 
   @action
-  resetAndFocus() {
+  resetFilters() {
     this.filterValue = "";
     this.selectedFeatureGroup = ALL;
-    document.querySelector(".admin-filter__input")?.focus();
   }
 
   @action
@@ -190,55 +187,43 @@ export default class AiFeatures extends Component {
   }
 
   <template>
-    <DBreadcrumbsItem
-      @label={{i18n "discourse_ai.features.short_title"}}
-      @path="/admin/plugins/{{this.adminPluginNavManager.currentPlugin.name}}/ai-features"
-    />
-    <section class="ai-features admin-detail">
-      <DPageSubheader
-        @descriptionLabel={{i18n "discourse_ai.features.description"}}
-        @titleLabel={{i18n "discourse_ai.features.short_title"}}
+    {{! @embedded: in a feature tab (AI › Overview), whose header and
+        breadcrumbs already name the page. }}
+    {{#unless @embedded}}
+      <DBreadcrumbsItem
+        @label={{i18n "discourse_ai.features.short_title"}}
+        @path="/admin/plugins/{{this.adminPluginNavManager.currentPlugin.name}}/ai-features"
       />
+    {{/unless}}
+    <section class="ai-features admin-detail">
+      {{#unless @embedded}}
+        <DPageSubheader
+          @descriptionLabel={{i18n "discourse_ai.features.description"}}
+          @titleLabel={{i18n "discourse_ai.features.short_title"}}
+        />
+      {{/unless}}
 
       <AiDefaultLlmSelector @onChange={{this.refreshFeatures}} />
 
-      <div class="ai-features__controls">
-        <DFilterInput
-          class="admin-filter__input"
-          placeholder={{i18n "discourse_ai.features.filters.text"}}
-          @filterAction={{this.onFilterChange}}
-          @icons={{hash left="magnifying-glass"}}
-          @value={{this.filterValue}}
-        />
-
-        <DFilterControls
-          @dropdownOptions={{this.featureGroupOptions}}
-          @dropdownValue={{this.selectedFeatureGroup}}
-          @onDropdownFilterChange={{this.onFeatureGroupChange}}
-          @showNoResults={{false}}
-          @showResetButton={{false}}
-          @showTextFilter={{false}}
-        />
-      </div>
-
-      {{#if this.filteredFeatures.length}}
-        <AiFeaturesList
-          @expandAll={{this.isSearching}}
-          @modules={{this.filteredFeatures}}
-          @onChange={{this.refreshFeatures}}
-          @targetModule={{@targetModule}}
-        />
-      {{else}}
-        <div class="ai-features__no-results">
-          <h3>{{i18n "discourse_ai.features.filters.no_results"}}</h3>
-          <DButton
-            class="btn-default"
-            @action={{this.resetAndFocus}}
-            @icon="arrow-rotate-left"
-            @label="discourse_ai.features.filters.reset"
+      <DFilterControls
+        @array={{this.filteredFeatures}}
+        @dropdownOptions={{this.featureGroupOptions}}
+        @dropdownValue={{this.selectedFeatureGroup}}
+        @inputPlaceholder={{i18n "discourse_ai.features.filters.text"}}
+        @noResultsMessage={{i18n "discourse_ai.features.filters.no_results"}}
+        @onDropdownFilterChange={{this.onFeatureGroupChange}}
+        @onResetFilters={{this.resetFilters}}
+        @onTextFilterChange={{this.onFilterChange}}
+      >
+        <:content as |modules|>
+          <AiFeaturesList
+            @expandAll={{this.isSearching}}
+            @modules={{modules}}
+            @onChange={{this.refreshFeatures}}
+            @targetModule={{@targetModule}}
           />
-        </div>
-      {{/if}}
+        </:content>
+      </DFilterControls>
     </section>
   </template>
 }

@@ -12,7 +12,6 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.setAdminPluginIcon(PLUGIN_ID, "wand-magic-sparkles");
       api.addAdminPluginConfigurationNav(PLUGIN_ID, [
         {
           label: "discourse_automation.title",

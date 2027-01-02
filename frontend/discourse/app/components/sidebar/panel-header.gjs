@@ -44,7 +44,9 @@ export default class PanelHeader extends Component {
         {{#unless this.emptyState}}
           <div class="sidebar-panel-header__row">
             <BackToForum />
-            <ToggleAllSections @sections={{this.sections}} />
+            {{#if this.panel.canToggleAllSections}}
+              <ToggleAllSections @sections={{this.sections}} />
+            {{/if}}
           </div>
           <div class="sidebar-panel-header__row">
             <Search />

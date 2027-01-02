@@ -12,7 +12,6 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.setAdminPluginIcon(PLUGIN_ID, "microphone-lines");
       api.addAdminPluginConfigurationNav(PLUGIN_ID, [
         {
           label: "live.admin.rooms_title",

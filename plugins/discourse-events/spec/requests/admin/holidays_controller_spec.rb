@@ -14,6 +14,7 @@ module Admin::DiscourseEvents
         context "when an admin is signed in" do
           before { sign_in(admin) }
 
+          # parity: plugin-events.holidays.list.json
           it "returns a list of holidays for a given region" do
             freeze_time DateTime.parse("2022-12-24 12:00")
 
@@ -35,6 +36,7 @@ module Admin::DiscourseEvents
             )
           end
 
+          # parity: plugin-events.holidays.list.invalid-region
           it "returns a 422 and an error message for an invalid region" do
             get "/admin/discourse-calendar/holiday-regions/regionxyz/holidays.json"
 
@@ -45,17 +47,27 @@ module Admin::DiscourseEvents
           end
         end
 
+        # parity: plugin-events.access.non-staff
         it "returns a 404 for a member" do
           sign_in(member)
           get "/admin/discourse-calendar/holiday-regions/mx/holidays.json"
 
           expect(response.status).to eq(404)
         end
+
+        # parity: plugin-events.access.moderator
+        it "returns a 403 for a moderator" do
+          sign_in(Fabricate(:moderator))
+          get "/admin/discourse-calendar/holiday-regions/mx/holidays.json"
+
+          expect(response.status).to eq(403)
+        end
       end
 
       context "when the calendar plugin is not enabled" do
         let(:discourse_events_enabled) { false }
 
+        # parity: plugin-events.access.plugin-disabled
         it "returns a 404 for an admin" do
           sign_in(admin)
           get "/admin/discourse-calendar/holiday-regions/mx/holidays.json"
@@ -82,6 +94,7 @@ module Admin::DiscourseEvents
         context "when an admin is signed in" do
           before { sign_in(admin) }
 
+          # parity: plugin-events.holidays.disable.json
           it "disables the holiday in the specified region and returns a 200 status code" do
             post "/admin/discourse-calendar/holidays/disable.json",
                  params: {
@@ -127,6 +140,7 @@ module Admin::DiscourseEvents
               )
             end
 
+            # parity: plugin-events.holidays.disable.removes-from-calendar
             it "removes disabled holidays from the calendar" do
               post "/admin/discourse-calendar/holidays/disable.json",
                    params: {
@@ -167,6 +181,7 @@ module Admin::DiscourseEvents
 
             before { DiscourseEvents::Holidays::DisabledHoliday.create!(hong_kong_labour_day) }
 
+            # parity: plugin-events.holidays.enable.json
             it "enables a holiday (by deleting its 'disabled' record) and returns a 200 status code" do
               expect(DiscourseEvents::Holidays::DisabledHoliday.count).to eq(1)
 
@@ -180,6 +195,7 @@ module Admin::DiscourseEvents
             end
           end
 
+          # parity: plugin-events.holidays.enable.invalid
           it "returns a 422 (unprocessable entity) status code when a holiday can't be enabled" do
             delete "/admin/discourse-calendar/holidays/enable.json",
                    params: {

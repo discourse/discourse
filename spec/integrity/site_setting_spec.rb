@@ -23,6 +23,42 @@ RSpec.describe "site setting integrity checks" do
     include_examples "validating optional setting flags", property: "client"
   end
 
+  it "places settings only on tabs of the new admin navigation" do
+    # An Advanced tab lists the advanced settings of its feature's other tabs.
+    core_tabs =
+      AdminFeatures.core[:features].flat_map do |feature|
+        (feature[:tabs] || []).reject { _1[:advanced] }.map { "#{feature[:item][:id]}/#{_1[:id]}" }
+      end
+
+    plugin_tabs =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        features = YAML.load_file(file)
+        Array(features["features"]).flat_map do |f|
+          f["tabs"].map { "#{f["item"]["id"]}/#{_1["id"]}" }
+        end + Array(features["tabs"]).map { "#{_1["item"]}/#{_1["tab"]["id"]}" }
+      end
+
+    files = [site_setting_file, *Dir[Rails.root.join("plugins/*/config/settings.yml")]]
+    placed =
+      files
+        .flat_map do |file|
+          YAML
+            .load_file(file, aliases: true)
+            .values
+            .grep(Hash)
+            .flat_map { |category| category.values.grep(Hash).filter_map { _1["admin_tab"] } }
+        end
+        .uniq
+
+    # A plugin's settings without an `admin_tab` sit on its `settings_tab`.
+    placed |=
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].filter_map do
+        AdminFeatures.load(_1)[:settings_tab]
+      end
+
+    expect(placed - core_tabs - plugin_tabs).to be_empty
+  end
+
   it "has no duplicate keys" do
     duplicates = DuplicateKeyFinder.new.find_duplicates(site_setting_file)
     expect(duplicates).to be_empty

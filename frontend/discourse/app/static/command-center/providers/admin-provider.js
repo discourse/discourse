@@ -1,7 +1,8 @@
+import { waitForPromise } from "@ember/test-waiters";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { ajax } from "discourse/lib/ajax";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
-  buildAdminNavIndex,
   formatAdminReportItem,
   formatAdminSettingItem,
   formatAdminThemeOrComponentItem,
@@ -61,15 +62,20 @@ async function loadAdminSearchData(userId, sessionCache) {
   return data;
 }
 
+function featureIndex(context) {
+  return context?.sessionCache?.get("adminFeatureIndex");
+}
+
 function getAsyncCatalog(data, context) {
+  const index = featureIndex(context);
   const cached = context?.sessionCache?.get("adminAsyncCatalog");
-  if (cached?.data === data) {
+  if (cached?.data === data && cached.index === index) {
     return cached;
   }
 
-  const { settingPageMap, pluginsMap } = buildAdminNavIndex(context);
   const catalog = {
     data,
+    index,
     reports: (data?.reports || []).map(formatAdminReportItem),
     themesAndComponents: (data?.themes_and_components || []).map(
       formatAdminThemeOrComponentItem
@@ -78,11 +84,7 @@ function getAsyncCatalog(data, context) {
       formatAdminUpcomingChangeItem
     ),
     settings: (data?.settings || []).map((setting) =>
-      formatAdminSettingItem(setting, {
-        router: context.router,
-        pluginsMap,
-        settingPageMap,
-      })
+      formatAdminSettingItem(setting, { settingTitles: index?.settingTitles })
     ),
   };
 
@@ -158,17 +160,51 @@ export const cachedAdminCatalogProvider = {
   },
 };
 
+// Admin pages are the features, in the navigation's words. The registry is admin-only, so it's
+// loaded on demand rather than bundled here.
+export function preloadAdminFeatureIndex(context) {
+  if (!context?.currentUser?.staff || featureIndex(context)) {
+    return Promise.resolve(null);
+  }
+
+  return waitForPromise(
+    Promise.all([
+      import("discourse/admin/lib/admin-ia-actions"),
+      loadAdminFeatureData(),
+    ])
+      .then(([{ featureSearchIndex }]) => {
+        const index = featureSearchIndex(context.currentUser, context.router);
+        context.sessionCache?.set("adminFeatureIndex", index);
+        return index;
+      })
+      .catch(() => null)
+  );
+}
+
 export const adminNavProvider = {
   id: "core-admin-nav",
   modes: ["default", "admin"],
   priority: 25,
 
-  getItems(_query, context) {
+  getItems(query, context) {
     if (!context?.currentUser?.staff) {
       return [];
     }
 
-    return buildAdminNavIndex(context).pages;
+    const pages = featureIndex(context)?.pages ?? [];
+    const term = query
+      ?.trim()
+      .replace(/^[#@>]\s*/, "")
+      .toLowerCase();
+    const isTerm = (name) => name?.toLowerCase() === term;
+    // In the admin, a page's exact name finds it first. A part's heading finds
+    // its page before the features under it.
+    const inAdmin = context.isAdmin || context.scope === "admin";
+    return pages.map((page) =>
+      page.headings?.some(isTerm) || (inAdmin && isTerm(page.name))
+        ? { ...page, prioritized: true }
+        : page
+    );
   },
 };
 
@@ -204,5 +240,31 @@ export const adminProvider = {
     }
 
     return queryAdminCatalog(data, query, context);
+  },
+};
+
+// "Turn on/off …" and "Search all settings for …". The feature registry is admin-only, so it's
+// loaded on demand rather than bundled here.
+export const adminFeatureActionsProvider = {
+  id: "core-admin-feature-actions",
+  modes: ["default", "admin", "commands"],
+  priority: 20,
+
+  async getItems(query, context) {
+    const term = query?.trim().replace(/^>\s*/, "") || "";
+    if (!context?.currentUser?.admin || term.length < 2) {
+      return [];
+    }
+
+    return waitForPromise(
+      Promise.all([
+        import("discourse/admin/lib/admin-ia-actions"),
+        loadAdminFeatureData(),
+      ]).then(async ([{ actionItems }]) => {
+        const toggles = context.owner.lookup("service:admin-feature-toggles");
+        await toggles.load();
+        return actionItems(term, toggles);
+      })
+    );
   },
 };

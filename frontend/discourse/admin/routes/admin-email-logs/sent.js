@@ -1,8 +1,3 @@
-import AdminEmailLogsRoute from "discourse/admin/routes/admin-email-logs";
-import { i18n } from "discourse-i18n";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminEmailLogsSentRoute extends AdminEmailLogsRoute {
-  titleToken() {
-    return i18n("admin.config.email_logs.sub_pages.sent.title");
-  }
-}
+export default class AdminEmailLogsSentRoute extends FeatureTabRedirectRoute {}

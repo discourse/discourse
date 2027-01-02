@@ -1,9 +1,10 @@
+@use "lib/viewport";
+
 // Styles for admin/badges
 .admin-badges {
   // flex page layout
   .badges {
     display: flex;
-    flex-wrap: wrap;
     flex-direction: column;
 
     .badges-header {
@@ -124,6 +125,12 @@
     .badge-required {
       font-weight: bold;
     }
+
+    .badge-query-actions .form-kit__container-content {
+      @include viewport.until(sm) {
+        flex-wrap: wrap;
+      }
+    }
   }
 
   .current-badge-actions {
@@ -154,32 +161,6 @@
 
     &.failure {
       color: var(--danger);
-    }
-  }
-}
-
-// badge-grouping modal
-.badge-groupings-modal {
-  .badge-groupings {
-    margin-bottom: 10px;
-  }
-
-  .badge-groupings-list {
-    list-style: none;
-    margin: 0;
-
-    .badge-grouping-item {
-      border-bottom: 1px solid var(--content-border-color);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 5px 0;
-    }
-
-    .badge-grouping {
-      .badge-grouping-name-input {
-        margin: 0;
-      }
     }
   }
 }
@@ -254,37 +235,6 @@
 
     .d-icon {
       margin-right: 0;
-    }
-  }
-}
-
-/* The reordering surface behind `enable_new_reordering_controls`.
-   TODO (ui-kit-reorderable-list-cleanup) fold back above once the change
-   ships. */
-
-.badge-groupings-modal {
-  .badge-groupings-list {
-    /* The name takes the slack, so the actions stay against the row's end while
-       the grip stays against its start. */
-
-    .badge-grouping-item.d-reorderable-list__row {
-      justify-content: normal;
-      gap: 0.5em;
-
-      .badge-grouping {
-        flex: 1 1 auto;
-      }
-
-      .badge-grouping-name-input {
-        margin: 0;
-      }
-
-      /* Keeps the row's buttons on one line rather than stacking them. */
-      .actions {
-        display: flex;
-        align-items: center;
-        gap: 0.25em;
-      }
     }
   }
 }

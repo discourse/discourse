@@ -21,7 +21,7 @@ module PageObjects
       end
 
       def click_add_field
-        page.find(".d-page-header__actions .btn-primary").click
+        page.find(".d-page-subheader__actions .btn-primary, .admin-user_fields__add-emoji").click
       end
 
       def click_edit

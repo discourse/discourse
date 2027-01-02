@@ -42,7 +42,6 @@ export default {
 
       const currentUser = api.getCurrentUser();
       if (currentUser?.admin) {
-        api.setAdminPluginIcon("documentation", "folder");
         api.renderInOutlet(
           "after-title-and-category",
           ComposerSidebarPlacement

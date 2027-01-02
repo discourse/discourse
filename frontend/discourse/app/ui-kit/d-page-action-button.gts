@@ -7,6 +7,12 @@ export interface DPageActionButtonArgs {
   /** Called on click. */
   action?: () => void;
 
+  /** Whether the button is disabled. */
+  disabled?: boolean;
+
+  /** A URL the button links to, e.g. a download. */
+  href?: string;
+
   /** The ID of an icon shown in the button. */
   icon?: string;
 
@@ -27,18 +33,21 @@ export interface DPageActionButtonArgs {
 
   /** The label, already translated. */
   translatedLabel?: string;
+
+  /**
+   * Shows only the icon, with the label as the title and the accessible
+   * name. A button without an icon keeps its label.
+   */
+  iconOnly?: boolean;
+
+  /**
+   * Closes the menu the action is listed in. The action runs once it's closed,
+   * so that a dialog it opens isn't left with the menu behind it.
+   */
+  closeMenu?: () => Promise<void>;
 }
 
 interface DPageActionButtonSignature {
-  Args: DPageActionButtonArgs & {
-    /** Whether the button is disabled. */
-    disabled?: boolean;
-  };
-
-  Element: DButtonSignature["Element"];
-}
-
-interface DPageActionListItemSignature {
   Args: DPageActionButtonArgs;
   Element: DButtonSignature["Element"];
 }
@@ -63,19 +72,25 @@ interface WrappedActionListItemSignature {
 }
 
 export const DPageActionButton: TOC<DPageActionButtonSignature> = <template>
-  <DButton
-    class="d-page-action-button btn-small"
-    ...attributes
-    @action={{@action}}
-    @disabled={{@disabled}}
-    @icon={{@icon}}
-    @isLoading={{@isLoading}}
-    @label={{@label}}
-    @route={{@route}}
-    @routeModels={{@routeModels}}
-    @title={{@title}}
-    @translatedLabel={{@translatedLabel}}
-  />
+  {{#let (and @iconOnly @icon) as |bare|}}
+    <DButton
+      class="d-page-action-button btn-small"
+      ...attributes
+      @action={{@action}}
+      @ariaLabel={{if bare @label}}
+      @disabled={{@disabled}}
+      @href={{@href}}
+      @icon={{@icon}}
+      @isLoading={{@isLoading}}
+      @label={{unless bare @label}}
+      @route={{@route}}
+      @routeModels={{@routeModels}}
+      @title={{if bare (or @title @label) @title}}
+      @translatedAriaLabel={{if bare @translatedLabel}}
+      @translatedLabel={{unless bare @translatedLabel}}
+      @translatedTitle={{if bare @translatedLabel}}
+    />
+  {{/let}}
 </template>;
 
 /**
@@ -99,7 +114,9 @@ export const PrimaryButton: TOC<DPageActionButtonSignature> = <template>
     ...attributes
     @action={{@action}}
     @disabled={{@disabled}}
+    @href={{@href}}
     @icon={{@icon}}
+    @iconOnly={{@iconOnly}}
     @isLoading={{@isLoading}}
     @label={{@label}}
     @route={{@route}}
@@ -109,12 +126,15 @@ export const PrimaryButton: TOC<DPageActionButtonSignature> = <template>
   />
 </template>;
 
-export const DangerButton: TOC<DPageActionListItemSignature> = <template>
+export const DangerButton: TOC<DPageActionButtonSignature> = <template>
   <DPageActionButton
     class="btn-danger"
     ...attributes
     @action={{@action}}
+    @disabled={{@disabled}}
+    @href={{@href}}
     @icon={{@icon}}
+    @iconOnly={{@iconOnly}}
     @isLoading={{@isLoading}}
     @label={{@label}}
     @route={{@route}}
@@ -124,12 +144,15 @@ export const DangerButton: TOC<DPageActionListItemSignature> = <template>
   />
 </template>;
 
-export const DefaultButton: TOC<DPageActionListItemSignature> = <template>
+export const DefaultButton: TOC<DPageActionButtonSignature> = <template>
   <DPageActionButton
     class="btn-default"
     ...attributes
     @action={{@action}}
+    @disabled={{@disabled}}
+    @href={{@href}}
     @icon={{@icon}}
+    @iconOnly={{@iconOnly}}
     @isLoading={{@isLoading}}
     @label={{@label}}
     @route={{@route}}
@@ -139,12 +162,28 @@ export const DefaultButton: TOC<DPageActionListItemSignature> = <template>
   />
 </template>;
 
-export const DPageActionListItem: TOC<DPageActionListItemSignature> = <template>
+function afterClosing(
+  closeMenu: DPageActionButtonArgs["closeMenu"],
+  action: DPageActionButtonArgs["action"]
+) {
+  if (!closeMenu || !action) {
+    return action;
+  }
+
+  return async () => {
+    await closeMenu();
+    return action();
+  };
+}
+
+export const DPageActionListItem: TOC<DPageActionButtonSignature> = <template>
   <li class="dropdown-menu__item d-page-action-list-item">
     <DPageActionButton
       class="btn-transparent"
       ...attributes
-      @action={{@action}}
+      @action={{afterClosing @closeMenu @action}}
+      @disabled={{@disabled}}
+      @href={{@href}}
       @icon={{@icon}}
       @isLoading={{@isLoading}}
       @label={{@label}}
@@ -175,37 +214,41 @@ export const WrappedActionListItem: TOC<WrappedActionListItemSignature> =
  * It is not a mistake that there is no PrimaryActionListItem here, in a list
  * there is no need for blue text.
  */
-export const DefaultActionListItem: TOC<DPageActionListItemSignature> =
-  <template>
-    <DPageActionListItem
-      class="btn-default"
-      ...attributes
-      @action={{@action}}
-      @icon={{@icon}}
-      @isLoading={{@isLoading}}
-      @label={{@label}}
-      @route={{@route}}
-      @routeModels={{@routeModels}}
-      @title={{@title}}
-      @translatedLabel={{@translatedLabel}}
-    />
-  </template>;
+export const DefaultActionListItem: TOC<DPageActionButtonSignature> = <template>
+  <DPageActionListItem
+    class="btn-default"
+    ...attributes
+    @action={{@action}}
+    @closeMenu={{@closeMenu}}
+    @disabled={{@disabled}}
+    @href={{@href}}
+    @icon={{@icon}}
+    @isLoading={{@isLoading}}
+    @label={{@label}}
+    @route={{@route}}
+    @routeModels={{@routeModels}}
+    @title={{@title}}
+    @translatedLabel={{@translatedLabel}}
+  />
+</template>;
 
-export const DangerActionListItem: TOC<DPageActionListItemSignature> =
-  <template>
-    <DPageActionListItem
-      class="btn-danger"
-      ...attributes
-      @action={{@action}}
-      @icon={{@icon}}
-      @isLoading={{@isLoading}}
-      @label={{@label}}
-      @route={{@route}}
-      @routeModels={{@routeModels}}
-      @title={{@title}}
-      @translatedLabel={{@translatedLabel}}
-    />
-  </template>;
+export const DangerActionListItem: TOC<DPageActionButtonSignature> = <template>
+  <DPageActionListItem
+    class="btn-danger"
+    ...attributes
+    @action={{@action}}
+    @closeMenu={{@closeMenu}}
+    @disabled={{@disabled}}
+    @href={{@href}}
+    @icon={{@icon}}
+    @isLoading={{@isLoading}}
+    @label={{@label}}
+    @route={{@route}}
+    @routeModels={{@routeModels}}
+    @title={{@title}}
+    @translatedLabel={{@translatedLabel}}
+  />
+</template>;
 
 /**
  * The action components a page header yields. The buttons and the list items
@@ -216,10 +259,10 @@ export interface DPageActions {
   Primary: ComponentLike<DPageActionButtonSignature>;
 
   /** A secondary action. */
-  Default: ComponentLike<DPageActionListItemSignature>;
+  Default: ComponentLike<DPageActionButtonSignature>;
 
   /** A destructive action. */
-  Danger: ComponentLike<DPageActionListItemSignature>;
+  Danger: ComponentLike<DPageActionButtonSignature>;
 
   /** Wraps a button that cannot be one of the others. */
   Wrapped: ComponentLike<{

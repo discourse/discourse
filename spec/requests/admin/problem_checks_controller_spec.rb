@@ -18,6 +18,7 @@ RSpec.describe Admin::ProblemChecksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: problem-checks.list.json
       it "returns problem check trackers" do
         get "/admin/problem_checks.json"
 
@@ -32,7 +33,18 @@ RSpec.describe Admin::ProblemChecksController do
     context "when not logged in as admin" do
       before { sign_in(user) }
 
+      # parity: problem-checks.access.admin-only
       it "returns a not found error" do
+        get "/admin/problem_checks.json"
+        expect(response.status).to eq(404)
+      end
+    end
+
+    context "when logged in as a moderator" do
+      before { sign_in(Fabricate(:moderator)) }
+
+      # parity: problem-checks.access.moderator
+      it "returns a not found error for moderators" do
         get "/admin/problem_checks.json"
         expect(response.status).to eq(404)
       end
@@ -43,6 +55,7 @@ RSpec.describe Admin::ProblemChecksController do
     context "when tracker exists" do
       before { sign_in(admin) }
 
+      # parity: problem-checks.ignore.json
       it "ignores the problem" do
         put "/admin/problem_checks/#{problem_check_tracker.id}/ignore.json"
         expect(response.status).to eq(204)
@@ -52,6 +65,7 @@ RSpec.describe Admin::ProblemChecksController do
     context "when tracker does not exist" do
       before { sign_in(admin) }
 
+      # parity: problem-checks.ignore.not-found
       it "returns a not found error" do
         put "/admin/problem_checks/1337/ignore.json"
         expect(response.status).to eq(404)
@@ -72,6 +86,7 @@ RSpec.describe Admin::ProblemChecksController do
     context "when tracker exists" do
       before { sign_in(admin) }
 
+      # parity: problem-checks.watch.json
       it "watches the problem" do
         put "/admin/problem_checks/#{problem_check_tracker.id}/watch.json"
         expect(response.status).to eq(204)

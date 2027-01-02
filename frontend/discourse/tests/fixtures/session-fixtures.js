@@ -28,6 +28,7 @@ const sessionFixtures = {
       can_ignore_users: true,
       can_mute_users: true,
       can_send_private_messages: true,
+      can_run_setup_wizard: true,
       custom_fields: {},
       muted_category_ids: [],
       dismissed_banner_key: null,

@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            chat_integrations:
+              name: Chat integrations
+              description: Send updates to Slack, Teams, Telegram and more.
+          tabs:
+            chat_integrations:
+              providers:
+                name: Providers
+              settings:
+                name: Settings
       site_settings:
         categories:
           chat_integration: "Chat Integrations"
@@ -12,9 +24,7 @@ en:
         providers: "Providers"
         providers_description: "Configure chat provider integrations"
       add_provider: "Add provider"
-      view_provider_settings: "View provider settings"
       more_providers: "More"
-      confirm_setup_provider: "Are you sure you want to enable the %{provider} provider? It can be disabled later in the Settings tab."
       setup_provider_modal:
         title: "Setup %{provider} provider"
         setup_instructions: "Please provide the following details to setup the %{provider} provider. %{additionalInstructions}"
@@ -38,6 +48,9 @@ en:
         title: "Connect your chat platform"
         body: "Send notifications from Discourse to your team's chat. Choose a provider to get started."
       channels_title: "Channels"
+      provider_settings:
+        title: "Settings"
+        setup: "Connection"
       channels_description: "Configure channels for the %{provider} provider."
       no_channels: "No channels have been configured yet."
       channel_actions: "Channel actions"

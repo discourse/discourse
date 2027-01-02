@@ -10,8 +10,11 @@ describe "AI Tool Management" do
 
   it "saves and tests a new AI tool from a preset" do
     visit "/admin/plugins/discourse-ai/ai-tools"
-    find(".ai-tool-list-editor__new-button").click
-    tool_presets = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
+    find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button").click
+    tool_presets =
+      PageObjects::Components::DMenu.new(
+        find(".ai-tool-list-editor__new-button, .ai-tool-list-editor__empty-new-button"),
+      )
     tool_presets.option(".btn[data-option='exchange_rate']").click
 
     click_button "Test script"

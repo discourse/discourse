@@ -16,7 +16,7 @@ module PageObjects
       end
 
       def visit_theme(theme, setting_name)
-        page.visit "/admin/customize/themes/#{theme.id}/schema/#{setting_name}"
+        page.visit "/admin/features/themes/themes/#{theme.id}/schema/#{setting_name}"
         self
       end
 

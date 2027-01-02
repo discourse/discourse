@@ -440,6 +440,9 @@
 .hamburger-panel {
   .panel-body {
     overflow-y: auto;
+
+    // The footer stays on top of the bottom of the list.
+    scroll-padding-bottom: var(--space-7);
   }
 
   @include viewport.until(sm) {
@@ -483,7 +486,7 @@
 
           .sidebar-section-content {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: var(--d-sidebar-menu-columns, 1fr 1fr);
 
             li {
               min-width: 0;

@@ -7,6 +7,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { clipboardCopy } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DUserLink from "discourse/ui-kit/d-user-link";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import { i18n } from "discourse-i18n";
@@ -91,6 +92,15 @@ export default class VariablesManager extends PaginatedListManager {
   }
 
   <template>
+    <DPageSubheader @hideActions={{not this.items.length}}>
+      <:actions as |actions|>
+        <actions.Primary
+          @action={{this.addVariable}}
+          @icon="plus"
+          @label="discourse_workflows.variables.add"
+        />
+      </:actions>
+    </DPageSubheader>
     <AdminTable
       @canLoadMore={{this.canLoadMore}}
       @isLoading={{this.isLoading}}
@@ -112,14 +122,6 @@ export default class VariablesManager extends PaginatedListManager {
           }}
         />
       </:empty>
-      <:toolbar>
-        <DButton
-          class="btn-primary btn-small"
-          @action={{this.addVariable}}
-          @icon="plus"
-          @label="discourse_workflows.variables.add"
-        />
-      </:toolbar>
       <:head>
         <th class="d-table__header-cell">{{i18n
             "discourse_workflows.variables.key"
@@ -162,7 +164,7 @@ export default class VariablesManager extends PaginatedListManager {
             {{i18n "discourse_workflows.variables.usage_syntax"}}
           </div>
           <DButton
-            class="btn-flat btn-small"
+            class="btn-flat btn-small workflows-variables__syntax"
             @action={{fn this.copySyntax variable.key}}
             @icon="copy"
             @title="discourse_workflows.variables.copy_syntax"

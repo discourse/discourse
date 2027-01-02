@@ -51,11 +51,12 @@ module PageObjects
       end
 
       def toggle_read_only
+        find(".d-page-actions__more").click
         find(".admin-backups__toggle-read-only").click
       end
 
       def has_no_read_only_button?
-        page.has_no_css?(".admin-backups__toggle-read-only")
+        page.has_no_css?(".d-page-actions__more")
       end
 
       def has_no_backup_button?

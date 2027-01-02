@@ -1,9 +1,16 @@
 import Component from "@glimmer/component";
+import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
-import DCookText from "discourse/ui-kit/d-cook-text";
+import NewFeatureDetails from "discourse/admin/components/dashboard-new-feature-details";
+import NewFeatureModal from "discourse/admin/components/modal/new-feature";
 import { i18n } from "discourse-i18n";
 
-export default class DiscourseNewFeatureItem extends Component {
+// One of What's new's rows, laid out like Upcoming changes' (d-table), its
+// screenshot a thumbnail that opens larger in a modal.
+export default class DashboardNewFeatureItem extends Component {
+  @service modal;
+
   get identifier() {
     if (this.args.item.upcoming_change_setting_name) {
       return `upcoming-change-${this.args.item.upcoming_change_setting_name}`;
@@ -14,49 +21,40 @@ export default class DiscourseNewFeatureItem extends Component {
       : null;
   }
 
+  @action
+  showScreenshot() {
+    this.modal.show(NewFeatureModal, { model: { item: this.args.item } });
+  }
+
   <template>
-    <div class="admin-new-feature-item" id={{this.identifier}}>
-      <div class="admin-new-feature-item__content">
-        <div class="admin-new-feature-item__header">
-          {{#if (and @item.emoji (not @item.screenshot_url))}}
-            <div class="admin-new-feature-item__new-feature-emoji">
-              {{@item.emoji}}
-            </div>
+    <tr class="d-table__row admin-new-feature-item" id={{this.identifier}}>
+      <td class="d-table__cell --overview">
+        <h3 class="d-table__overview-name">
+          {{#if @item.emoji}}
+            <span
+              aria-hidden="true"
+              class="admin-new-feature-item__new-feature-emoji"
+            >{{@item.emoji}}</span>
           {{/if}}
-          <h3>
-            {{@item.title}}
-          </h3>
-        </div>
-
-        <div class="admin-new-feature-item__body-wrapper">
-          {{#if @item.screenshot_url}}
-            <div class="admin-new-feature-item__img-container">
-              <img
-                alt={{@item.title}}
-                class="admin-new-feature-item__screenshot"
-                src={{@item.screenshot_url}}
-              />
-            </div>
-          {{/if}}
-
-          <div class="admin-new-feature-item__body">
-            <div class="admin-new-feature-item__feature-description">
-              <DCookText @rawText={{@item.description}} />
-
-              {{#if @item.link}}
-                <a
-                  class="admin-new-feature-item__learn-more"
-                  href={{@item.link}}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  {{i18n "admin.dashboard.new_features.learn_more"}}
-                </a>
-              {{/if}}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          {{@item.title}}
+        </h3>
+        <NewFeatureDetails @item={{@item}} />
+      </td>
+      <td class="d-table__cell admin-new-feature-item__screenshot-cell">
+        {{#if @item.screenshot_url}}
+          <button
+            aria-label={{i18n
+              "admin.dashboard.new_features.view_screenshot"
+              title=@item.title
+            }}
+            class="btn-transparent admin-new-feature-item__screenshot"
+            type="button"
+            {{on "click" this.showScreenshot}}
+          >
+            <img alt="" loading="lazy" src={{@item.screenshot_url}} />
+          </button>
+        {{/if}}
+      </td>
+    </tr>
   </template>
 }

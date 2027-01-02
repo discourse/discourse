@@ -22,6 +22,8 @@ Use `DPageSubheader` from `discourse/ui-kit/d-page-subheader` to introduce a sec
 
 Use `h2`-level subheaders through the component, and keep action labels specific. Primary actions use the yielded primary button; secondary actions use default buttons and usually appear only when a primary action exists.
 
+On a feature page's tab, the actions show in the page header instead, after the on/off switch, the favorite star and the feature's own buttons. Put the main action last, and less used ones in a `<:moreActions as |actions|>` block, which is a menu. Pass `@actionsInPlace={{true}}` when they act on part of the page, like a list's view.
+
 Example to inspect: `plugins/discourse-data-explorer/admin/assets/javascripts/admin/templates/admin-plugins/show/explorer/index.gjs`.
 
 ```gjs
@@ -126,6 +128,8 @@ When an empty list can be resolved by creating a record, use `AdminConfigAreaEmp
   @ctaRoute="admin.example.records.new"
 />
 ```
+
+The CTA is then the list's only add action: pass `@hideActions={{not this.records.length}}` to the `DPageSubheader` above it (or wrap individual add actions in `{{#if}}` when other actions remain).
 
 Do not show an empty-list CTA for filtered search results. In that case show a no-results message and a way to clear/reset filters.
 

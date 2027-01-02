@@ -62,56 +62,37 @@ describe "Admin Logo Page" do
     end
   end
 
-  describe "mobile, email, and social media sections" do
-    let(:mobile_section_logos) { %i[mobile_logo mobile_logo_dark manifest_icon apple_touch_icon] }
-    let(:email_section_logos) { %i[digest_logo] }
-    let(:social_media_section_logos) { %i[opengraph_image] }
-    let(:secondary_section_logos) do
-      mobile_section_logos + email_section_logos + social_media_section_logos
-    end
+  it "can upload and remove images on the mobile and the email and social tabs" do
+    {
+      "mobile" => %i[mobile_logo mobile_logo_dark manifest_icon apple_touch_icon],
+      "email-and-social" => %i[digest_logo opengraph_image x_summary_large_image],
+    }.each do |tab, logos|
+      logo_page.visit(tab)
 
-    it "can upload and remove images across all secondary sections" do
-      logo_page.visit
-      logo_page.form.expand_mobile_section
-
-      expect(logo_page.form).to have_no_form_field(:mobile_logo_dark)
-      logo_page.form.toggle_dark_mode(:mobile_logo_dark_required)
-      expect(logo_page.form).to have_form_field(:mobile_logo_dark)
-
-      mobile_section_logos.each { |image_type| logo_page.form.upload_image(image_type, image_file) }
-
-      logo_page.form.expand_email_section
-      email_section_logos.each { |image_type| logo_page.form.upload_image(image_type, image_file) }
-
-      logo_page.form.expand_social_media_section
-      social_media_section_logos.each do |image_type|
-        logo_page.form.upload_image(image_type, image_file)
+      if tab == "mobile"
+        expect(logo_page.form).to have_no_form_field(:mobile_logo_dark)
+        logo_page.form.toggle_dark_mode(:mobile_logo_dark_required)
       end
 
-      secondary_section_logos.each do |image_type|
+      logos.each { |image_type| logo_page.form.upload_image(image_type, image_file) }
+      logos.each do |image_type|
         expect(logo_page.form.image_uploader(image_type)).to have_uploaded_image
       end
 
       logo_page.form.submit
       expect(logo_page.form).to have_saved_successfully
 
-      logo_page.visit
-      logo_page.form.expand_mobile_section
-      logo_page.form.expand_email_section
-      logo_page.form.expand_social_media_section
+      logo_page.visit(tab)
 
-      expect(logo_page.form).to have_form_field(:mobile_logo_dark)
-
-      secondary_section_logos.each do |image_type|
+      logos.each do |image_type|
         expect(logo_page.form.image_uploader(image_type)).to have_uploaded_image
       end
-
-      secondary_section_logos.each { |image_type| logo_page.form.remove_image(image_type) }
+      logos.each { |image_type| logo_page.form.remove_image(image_type) }
 
       logo_page.form.submit
       expect(logo_page.form).to have_saved_successfully
 
-      secondary_section_logos.each { |image_type| expect(SiteSetting.send(image_type)).to eq(nil) }
+      logos.each { |image_type| expect(SiteSetting.send(image_type)).to eq(nil) }
     end
   end
 end

@@ -1,8 +1,9 @@
-import Route from "@ember/routing/route";
 import { service } from "@ember/service";
+import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
 import SiteSetting from "discourse/admin/models/site-setting";
+import DiscourseRoute from "discourse/routes/discourse";
 
-export default class AdminSchemaRoute extends Route {
+export default class AdminSchemaRoute extends DiscourseRoute {
   @service routeHistory;
 
   async model(params) {
@@ -26,8 +27,12 @@ export default class AdminSchemaRoute extends Route {
     return {
       setting,
       settingName: params.setting_name,
-      goBackUrl:
-        this.routeHistory.lastURL || "/admin/site_settings/category/required",
+      featureId: settingHomes().get(params.setting_name)?.feature,
+      goBackUrl: this.routeHistory.lastURL || "/admin/all-settings",
     };
+  }
+
+  titleToken() {
+    return this.currentModel.setting.humanized_name;
   }
 }

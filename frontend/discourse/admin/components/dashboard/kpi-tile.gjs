@@ -73,7 +73,7 @@ export default class KpiTile extends Component {
         start_date=this.reportQuery.start_date
         end_date=this.reportQuery.end_date
       }}
-      @route="adminReports.show"
+      @route="adminReport"
     >
       <div class="db-kpi__value">{{this.displayValue}}</div>
       <div class="db-kpi__label">

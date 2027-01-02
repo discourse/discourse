@@ -44,13 +44,16 @@ suggested_edits:
     min: 1
     depends_on:
       - suggested_edits_enabled
+    admin_level: advanced
   suggested_edits_max_revisions_per_minute:
     type: integer
     default: 10
     min: 1
     depends_on:
       - suggested_edits_enabled
+    admin_level: advanced
   suggested_edits_silent_accept:
     default: false
     depends_on:
       - suggested_edits_enabled
+    admin_level: advanced

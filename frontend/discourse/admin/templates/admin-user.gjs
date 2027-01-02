@@ -1,3 +1,7 @@
+import AdminDetailPage from "discourse/admin/components/admin-detail-page";
+
 export default <template>
-  <section>{{outlet}}</section>
+  <AdminDetailPage>
+    <section>{{outlet}}</section>
+  </AdminDetailPage>
 </template>

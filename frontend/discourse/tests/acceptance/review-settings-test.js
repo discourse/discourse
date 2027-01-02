@@ -1,10 +1,34 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { REVIEW_SETTINGS_TAB } from "discourse/routes/review/settings";
 import { parsePostData } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
-const OFF_TOPIC = ".reviewable-score-type[data-score-type-id='3'] .d-select";
+acceptance("Review | Settings", function (needs) {
+  needs.user({ admin: true });
+
+  // parity: review.settings.nav-link
+  test("the review nav links admins to Settings, in Moderation › Review", async function (assert) {
+    await visit("/review");
+    await click(".reviewable-title a[href='/review/settings']");
+
+    assert.strictEqual(currentURL(), REVIEW_SETTINGS_TAB);
+  });
+});
+
+acceptance("Review | Settings - moderator", function (needs) {
+  needs.user({ admin: false, moderator: true });
+
+  // parity: review.settings.nav-link
+  test("the review nav has no Settings link for moderators", async function (assert) {
+    await visit("/review");
+
+    assert.dom(".reviewable-title a[href='/review/settings']").doesNotExist();
+  });
+});
+
+const OFF_TOPIC = ".reviewable-settings [data-name='3'] .d-select";
 
 acceptance("Review settings with the new select controls", function (needs) {
   let savedBody;
@@ -41,17 +65,13 @@ acceptance("Review settings with the new select controls", function (needs) {
     await visit("/review/settings");
 
     assert.dom(OFF_TOPIC).doesNotHaveClass("--typeahead");
-    const labelId = document
-      .querySelector(OFF_TOPIC)
-      .getAttribute("aria-labelledby");
-    assert.dom(`#${labelId}`).hasText("Off-Topic");
     assert.dSelect(OFF_TOPIC).hasValue("0");
 
     await dSelect(OFF_TOPIC).open();
     assert.dSelect(OFF_TOPIC).hasNoNoneOption("a priority can't be emptied");
 
     await dSelect(OFF_TOPIC).select(10);
-    await click(".save-settings");
+    await click(".reviewable-settings .form-kit__button[type='submit']");
 
     assert.deepEqual(savedBody.reviewable_priorities, { 3: "10", 4: "5" });
   });

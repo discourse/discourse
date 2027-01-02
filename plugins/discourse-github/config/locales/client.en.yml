@@ -9,6 +9,19 @@ en:
         closed: "Closed"
   admin_js:
     admin:
+      new_navigation:
+        settings_form:
+          groups:
+            badges: "Badges"
+        registry:
+          items:
+            github:
+              name: GitHub
+              description: Link commits, pull requests and issues to your community.
+          tabs:
+            github:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_github: "Discourse GitHub"

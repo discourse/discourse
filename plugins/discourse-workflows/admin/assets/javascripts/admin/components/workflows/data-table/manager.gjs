@@ -5,6 +5,7 @@ import humanSize from "discourse/admin/helpers/human-size";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 import AdminTable from "../admin-table.gjs";
 import EmptyState from "../empty-state.gjs";
@@ -76,6 +77,15 @@ export default class DataTablesManager extends PaginatedListManager {
   }
 
   <template>
+    <DPageSubheader @hideActions={{not this.items.length}}>
+      <:actions as |actions|>
+        <actions.Primary
+          @action={{this.addDataTable}}
+          @icon="plus"
+          @label="discourse_workflows.data_tables.add"
+        />
+      </:actions>
+    </DPageSubheader>
     <AdminTable
       @canLoadMore={{this.canLoadMore}}
       @isLoading={{this.isLoading}}
@@ -97,14 +107,6 @@ export default class DataTablesManager extends PaginatedListManager {
           }}
         />
       </:empty>
-      <:toolbar>
-        <DButton
-          class="btn-primary btn-small"
-          @action={{this.addDataTable}}
-          @icon="plus"
-          @label="discourse_workflows.data_tables.add"
-        />
-      </:toolbar>
       <:head>
         <th class="d-table__header-cell">{{i18n
             "discourse_workflows.data_tables.name"

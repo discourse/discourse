@@ -2,20 +2,30 @@ import {
   click,
   currentURL,
   fillIn,
+  findAll,
+  triggerEvent,
   visit,
+  waitFor,
   waitUntil,
 } from "@ember/test-helpers";
 import { language } from "@codemirror/language";
 import { test } from "qunit";
+import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { capabilities } from "discourse/services/capabilities";
 import {
   codeEditorValue,
   codeEditorView,
+  fillInCodeEditor,
 } from "discourse/tests/helpers/code-editor-helper";
-import pretender from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
+import { acceptance, createFile } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Customize - Themes - Show", function (needs) {
   needs.user();
@@ -189,7 +199,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
     });
 
-    await visit("/admin/customize/themes/-1");
+    await visit("/admin/features/themes/themes/-1");
     assert
       .dom(".included-components-setting .select-kit")
       .doesNotExist(
@@ -216,7 +226,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
     });
 
-    await visit("/admin/customize/themes/-1");
+    await visit("/admin/features/themes/themes/-1");
     assert
       .dom(".translation-selector-container .theme-translation-outlet-test")
       .hasText(
@@ -226,14 +236,14 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
   });
 
   test("controls email theme editing, preview link, and advanced state", async function (assert) {
-    await visit("/admin/customize/themes/43/email/header/edit");
+    await visit("/admin/features/themes/themes/43/email/header/edit");
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/themes/43",
+      "/admin/features/themes/themes/43",
       "disabled email editors redirect back to the theme page"
     );
 
-    await visit("/admin/customize/themes/43/common/scss/edit");
+    await visit("/admin/features/themes/themes/43/common/scss/edit");
     await click(".d-toggle-switch__checkbox");
     assert
       .dom('.edit-main-nav a[href*="/email/"]')
@@ -241,12 +251,12 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
     await click(".d-toggle-switch__checkbox");
 
     this.siteSettings.enable_email_theme_header_and_footer = true;
-    await visit("/admin/customize/themes/-1/common/scss/edit");
+    await visit("/admin/features/themes/themes/-1/common/scss/edit");
     assert
       .dom('.edit-main-nav a[href*="/email/"]')
       .doesNotExist("built-in themes have no editable email tab");
 
-    await visit("/admin/customize/themes/43/email/header/edit");
+    await visit("/admin/features/themes/themes/43/email/header/edit");
     assert.strictEqual(
       codeEditorValue(".theme-editor__code"),
       "<header>Email header content</header>",
@@ -268,7 +278,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
 
     await click(
-      '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer/edit"]'
+      '.theme-editor__fields a[href="/admin/features/themes/themes/43/email/footer/edit"]'
     );
     assert.strictEqual(
       codeEditorValue(".theme-editor__code"),
@@ -285,7 +295,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       .hasClass("code-editor", "keeps code editor styling");
 
     await click(
-      '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer_text/edit"]'
+      '.theme-editor__fields a[href="/admin/features/themes/themes/43/email/footer_text/edit"]'
     );
     assert.strictEqual(
       codeEditorView(".theme-editor__code").state.facet(language),
@@ -295,7 +305,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
 
     await click(".d-toggle-switch__checkbox");
     await click(
-      '.edit-main-nav a[href="/admin/customize/themes/43/common/scss/edit"]'
+      '.edit-main-nav a[href="/admin/features/themes/themes/43/common/scss/edit"]'
     );
     assert
       .dom(".d-toggle-switch__checkbox")
@@ -313,13 +323,13 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
     assert
       .dom(
-        '.edit-main-nav a[href="/admin/customize/themes/43/email/header/edit"]'
+        '.edit-main-nav a[href="/admin/features/themes/themes/43/email/header/edit"]'
       )
       .exists("the email tab remains visible");
   });
 
   test("shows the compatibility-pinned ref for the pending update", async function (assert) {
-    await visit("/admin/customize/themes/42");
+    await visit("/admin/features/themes/themes/42");
 
     assert
       .dom(".status-message")
@@ -397,7 +407,7 @@ acceptance(
     const savedThemes = setupColorPalettes(needs);
 
     test("saves the selected light color palette", async function (assert) {
-      await visit("/admin/customize/themes/7");
+      await visit("/admin/features/themes/themes/7");
 
       assert
         .dom(".submit-light-edit")
@@ -425,7 +435,7 @@ acceptance(
     });
 
     test("saves the selected dark color palette", async function (assert) {
-      await visit("/admin/customize/themes/7");
+      await visit("/admin/features/themes/themes/7");
 
       assert
         .dom(".submit-dark-edit")
@@ -605,7 +615,7 @@ acceptance(
     });
 
     test("keeps an unsaved translation when returning from the object editor", async function (assert) {
-      await visit("/admin/customize/themes/7");
+      await visit("/admin/features/themes/themes/7");
       await fillIn(".theme-translation textarea", "Unsaved greeting");
       await click('[data-setting="cards"] .setting-value-edit-button');
       await click(".customize-show-schema__back");
@@ -616,10 +626,10 @@ acceptance(
 
     test("a delayed response cannot populate another theme after navigation", async function (assert) {
       holdTranslations = true;
-      const firstVisit = visit("/admin/customize/themes/7");
+      const firstVisit = visit("/admin/features/themes/themes/7");
       await waitUntil(() => translationRequest);
-      const secondVisit = visit("/admin/customize/themes/8");
-      await waitUntil(() => currentURL() === "/admin/customize/themes/8");
+      const secondVisit = visit("/admin/features/themes/themes/8");
+      await waitUntil(() => currentURL() === "/admin/features/themes/themes/8");
       pretender.resolve(translationRequest);
       await Promise.all([firstVisit, secondVisit]);
 
@@ -629,7 +639,7 @@ acceptance(
     });
 
     test("returning to a theme keeps its selected locale and translation text in sync", async function (assert) {
-      await visit("/admin/customize/themes/8");
+      await visit("/admin/features/themes/themes/8");
       const selector = selectKit(".translation-selector");
       await selector.expand();
       holdTranslations = true;
@@ -637,13 +647,13 @@ acceptance(
       await waitUntil(() => translationRequest);
       const pendingRequest = translationRequest;
       holdTranslations = false;
-      const otherVisit = visit("/admin/customize/themes/7");
-      await waitUntil(() => currentURL() === "/admin/customize/themes/7");
+      const otherVisit = visit("/admin/features/themes/themes/7");
+      await waitUntil(() => currentURL() === "/admin/features/themes/themes/7");
       pretender.resolve(pendingRequest);
       await Promise.all([localeChange, otherVisit]);
 
       assert.dom(".theme-translation textarea").hasValue("Original greeting");
-      await visit("/admin/customize/themes/8");
+      await visit("/admin/features/themes/themes/8");
       assert.strictEqual(
         selectKit(".translation-selector").header().value(),
         "fr"
@@ -665,16 +675,16 @@ acceptance(
     });
 
     test("theme-card navigation preserves French text with the selected French locale", async function (assert) {
-      await visit("/admin/customize/themes/8");
+      await visit("/admin/features/themes/themes/8");
       const selector = selectKit(".translation-selector");
       await selector.expand();
       await selector.selectRowByValue("fr");
       assert.dom(".theme-translation textarea").hasValue("Bonjour");
 
       await click(".back-to-themes-and-components a");
-      await click('.theme-card__title[href="/admin/customize/themes/7"]');
+      await click('.theme-card__title[href="/admin/features/themes/themes/7"]');
       await click(".back-to-themes-and-components a");
-      await click('.theme-card__title[href="/admin/customize/themes/8"]');
+      await click('.theme-card__title[href="/admin/features/themes/themes/8"]');
 
       assert.true(
         themeCollectionRequests > 1,
@@ -689,7 +699,7 @@ acceptance(
 
     test("theme-card navigation preserves English text when the collection locale is French", async function (assert) {
       collectionLocale = "fr";
-      await visit("/admin/customize/themes/8");
+      await visit("/admin/features/themes/themes/8");
       const selector = selectKit(".translation-selector");
       await selector.expand();
       await selector.selectRowByValue("en");
@@ -698,9 +708,9 @@ acceptance(
         .hasValue("Other theme greeting");
 
       await click(".back-to-themes-and-components a");
-      await click('.theme-card__title[href="/admin/customize/themes/7"]');
+      await click('.theme-card__title[href="/admin/features/themes/themes/7"]');
       await click(".back-to-themes-and-components a");
-      await click('.theme-card__title[href="/admin/customize/themes/8"]');
+      await click('.theme-card__title[href="/admin/features/themes/themes/8"]');
 
       assert.true(
         themeCollectionRequests > 1,
@@ -716,7 +726,7 @@ acceptance(
     });
 
     test("refreshes translations when returning without a draft", async function (assert) {
-      await visit("/admin/customize/themes/7");
+      await visit("/admin/features/themes/themes/7");
       await click('[data-setting="cards"] .setting-value-edit-button');
       greeting = "Updated object greeting";
       await click(".customize-show-schema__back");
@@ -725,6 +735,531 @@ acceptance(
     });
   }
 );
+
+acceptance("Admin - Customize - Themes - Show - Actions", function (needs) {
+  needs.user({ admin: true });
+  needs.pretender((server, helper) => {
+    server.get("/admin/config/customize/themes", () =>
+      helper.response({ themes: [] })
+    );
+  });
+
+  const gitRemote = {
+    id: 1,
+    is_git: true,
+    remote_url: "https://github.com/discourse/sunset.git",
+    commits_behind: 0,
+  };
+  const failure = () => response(422, { errors: ["That didn't work"] });
+  const failureMessage = "An error occurred: That didn't work";
+
+  let theme;
+
+  function visitTheme(properties, { path = "", others = [], extras } = {}) {
+    theme = {
+      id: 7,
+      name: "Sunset",
+      component: false,
+      default: false,
+      enabled: true,
+      supported: true,
+      settings: [],
+      theme_fields: [],
+      child_themes: [],
+      parent_themes: [],
+      user: { id: 1, username: "sam", avatar_template: "/images/avatar.png" },
+      ...properties,
+    };
+    pretender.get("/admin/themes", () =>
+      response({ themes: [theme, ...others], extras })
+    );
+    return visit(`/admin/customize/themes/7${path}`);
+  }
+
+  function stepSaves(assert, result = {}) {
+    pretender.put("/admin/themes/7", ({ requestBody }) => {
+      const saved = JSON.parse(requestBody).theme;
+      assert.step(JSON.stringify(saved));
+      theme = { ...theme, ...saved, ...result };
+      return response({ theme });
+    });
+  }
+
+  function button(label) {
+    return findAll(".admin-customize-themes-show .btn").find(
+      (element) => element.textContent.trim() === i18n(label)
+    );
+  }
+
+  function checkbox(label) {
+    return findAll(".inline-edit").find(
+      (element) => element.textContent.trim() === i18n(label)
+    );
+  }
+
+  // parity: themes.show.check-updates
+  test("checking for updates offers the ones it finds", async function (assert) {
+    stepSaves(assert, { remote_theme: { ...gitRemote, commits_behind: 2 } });
+
+    await visitTheme({ remote_theme: gitRemote });
+    await click(button("admin.customize.theme.check_for_updates"));
+
+    assert.verifySteps(['{"remote_check":true}']);
+    assert
+      .dom(".status-message")
+      .includesText(i18n("admin.customize.theme.commits_behind", { count: 2 }));
+    assert.dom(button("admin.customize.theme.update_to_latest")).exists();
+  });
+
+  // parity: themes.show.update
+  test("updating to the latest version", async function (assert) {
+    stepSaves(assert, { remote_theme: gitRemote });
+
+    await visitTheme({ remote_theme: { ...gitRemote, commits_behind: 2 } });
+    await click(button("admin.customize.theme.update_to_latest"));
+
+    assert.verifySteps(['{"remote_update":true}']);
+    assert
+      .dom(".status-message")
+      .includesText(i18n("admin.customize.theme.up_to_date"));
+  });
+
+  // parity: themes.show.update.failed
+  test("a failed update says why and can be tried again", async function (assert) {
+    pretender.put("/admin/themes/7", failure);
+
+    await visitTheme({ remote_theme: { ...gitRemote, commits_behind: 2 } });
+    await click(button("admin.customize.theme.update_to_latest"));
+
+    assert.dom(".dialog-body").hasText(failureMessage);
+    assert.dom(button("admin.customize.theme.update_to_latest")).exists();
+  });
+
+  // parity: themes.show.repo-unreachable
+  test("shows why the repository could not be reached", async function (assert) {
+    await visitTheme({
+      remote_theme: { ...gitRemote, last_error_text: "Host not found" },
+    });
+
+    assert
+      .dom(".error-message")
+      .hasText(i18n("admin.customize.theme.repo_unreachable"));
+    assert.dom(".raw-error").hasText("Host not found");
+  });
+
+  // parity: themes.show.change-source.ssh-key
+  test("a new source over SSH comes with a key to grant access", async function (assert) {
+    pretender.put("/admin/themes/7/source", ({ requestBody }) => {
+      const { remote_url, public_key } = parsePostData(requestBody);
+      assert.step(`${remote_url} ${public_key}`);
+      return response({ theme });
+    });
+
+    await visitTheme({ remote_theme: gitRemote });
+    await click(button("admin.customize.theme.change_source.button"));
+    await fillIn(".repo-url", "git@example.com:sunset.git");
+    assert.dom(".public-key-value").hasValue("publicKey");
+
+    await click(
+      ".admin-change-theme-source-modal .d-modal__footer .btn-primary"
+    );
+    assert.verifySteps(["git@example.com:sunset.git publicKey"]);
+    assert.dom(".admin-change-theme-source-modal").doesNotExist();
+  });
+
+  // parity: themes.show.change-source.keep-key
+  test("the existing SSH key is kept unless a new one is asked for", async function (assert) {
+    await visitTheme({
+      remote_theme: {
+        ...gitRemote,
+        remote_url: "git@example.com:sunset.git",
+        has_private_key: true,
+      },
+    });
+    await click(button("admin.customize.theme.change_source.button"));
+    assert.dom(".existing-key-notice").exists();
+    assert.dom(".public-key-value").doesNotExist();
+
+    await click(".ssh-key-section .btn");
+    assert.dom(".public-key-value").hasValue("publicKey");
+
+    await click(".ssh-key-section .btn");
+    assert.dom(".public-key-value").doesNotExist();
+  });
+
+  // parity: themes.show.change-source.failed
+  test("a source that can't be used says why and keeps the modal open", async function (assert) {
+    pretender.put("/admin/themes/7/source", failure);
+
+    await visitTheme({ remote_theme: gitRemote });
+    await click(button("admin.customize.theme.change_source.button"));
+    await click(
+      ".admin-change-theme-source-modal .d-modal__footer .btn-primary"
+    );
+
+    assert.dom(".dialog-body").hasText(failureMessage);
+    assert.dom(".admin-change-theme-source-modal").exists();
+  });
+
+  // parity: themes.show.rename
+  test("renaming, and cancelling a rename", async function (assert) {
+    stepSaves(assert);
+
+    await visitTheme();
+    await click(".title-button");
+    await fillIn(".container-edit-title input", "Sunrise");
+    await click(".container-edit-title .cancel-edit");
+    assert.dom(".title-button").hasText("Sunset");
+
+    await click(".title-button");
+    await fillIn(".container-edit-title input", "Sunrise");
+    await click(".container-edit-title .submit-edit");
+    assert.dom(".title-button").hasText("Sunrise");
+    assert.verifySteps(['{"name":"Sunrise"}']);
+  });
+
+  // parity: themes.show.set-default
+  test("making it the default theme, which can't be deleted", async function (assert) {
+    stepSaves(assert);
+
+    await visitTheme();
+    assert.dom(".theme-controls .delete").exists();
+
+    const setting = checkbox("admin.customize.theme.is_default");
+    await click(setting.querySelector("input"));
+    await click(setting.querySelector(".submit-edit"));
+
+    assert.verifySteps(['{"default":true}']);
+    assert.dom(".theme-controls .delete").doesNotExist();
+  });
+
+  // parity: themes.show.user-selectable
+  test("letting users select it", async function (assert) {
+    stepSaves(assert);
+
+    await visitTheme();
+    const setting = checkbox("admin.customize.theme.user_selectable");
+    await click(setting.querySelector("input"));
+    await click(setting.querySelector(".submit-edit"));
+
+    assert.verifySteps(['{"user_selectable":true}']);
+    assert.dom(".submit-edit", setting).doesNotExist();
+  });
+
+  // parity: themes.show.auto-update
+  test("turning off automatic updates", async function (assert) {
+    stepSaves(assert);
+
+    await visitTheme({ remote_theme: gitRemote, auto_update: true });
+    const setting = checkbox("admin.customize.theme.auto_update");
+    await click(setting.querySelector("input"));
+    await click(setting.querySelector(".submit-edit"));
+
+    assert.verifySteps(['{"auto_update":false}']);
+    assert.dom(".submit-edit", setting).doesNotExist();
+  });
+
+  // parity: themes.show.color-palettes.cancel
+  test("cancelling a palette change goes back to the saved one", async function (assert) {
+    await visitTheme(
+      { color_scheme_id: 1, dark_color_scheme_id: 1 },
+      {
+        extras: {
+          color_schemes: [
+            { id: 1, name: "Morning" },
+            { id: 2, name: "Night" },
+          ],
+        },
+      }
+    );
+
+    for (const mode of ["light", "dark"]) {
+      const palette = selectKit(
+        `.theme-settings__${mode}-color-scheme .color-palette-picker`
+      );
+      await palette.expand();
+      await palette.selectRowByValue(2);
+      await click(`.cancel-${mode}-edit`);
+      assert.strictEqual(palette.header().value(), "1", mode);
+    }
+  });
+
+  // parity: themes.show.color-palettes.own-only
+  test("a theme limited to its own palettes offers only those", async function (assert) {
+    await visitTheme(
+      { only_theme_color_schemes: true, color_scheme_id: 1 },
+      {
+        extras: {
+          color_schemes: [
+            { id: 1, name: "Sunset light", theme_id: 7 },
+            { id: 2, name: "Sunset pale", theme_id: 7 },
+            { id: 3, name: "Another theme's" },
+          ],
+        },
+      }
+    );
+
+    const palette = selectKit(
+      ".theme-settings__light-color-scheme .color-palette-picker"
+    );
+    await palette.expand();
+    assert.true(palette.rowByValue(2).exists());
+    assert.false(palette.rowByValue(3).exists());
+  });
+
+  // parity: themes.show.uploads.add
+  test("adding an upload", async function (assert) {
+    pretender.post("/admin/themes/upload_asset", () =>
+      response({ upload_id: 12 })
+    );
+    pretender.put("/admin/themes/7", ({ requestBody }) => {
+      const [{ name, upload_id }] = JSON.parse(requestBody).theme.theme_fields;
+      assert.step(`${name} ${upload_id}`);
+      return response({ theme });
+    });
+
+    await visitTheme();
+    await click(".btn.upload");
+    await triggerEvent("#file-input", "change", {
+      files: [createFile("logo.png")],
+    });
+    assert
+      .dom("#theme-variable-name")
+      .hasValue("logo", "suggests a name from the file");
+
+    await click(".add-upload-modal .btn-primary");
+    assert.verifySteps(["logo 12"]);
+    assert.dom(".add-upload-modal").doesNotExist();
+  });
+
+  // parity: themes.show.uploads.name
+  test("an upload needs a valid name nothing else uses", async function (assert) {
+    await visitTheme({
+      theme_fields: [
+        { target: "common", name: "logo", type_id: 2, filename: "logo.png" },
+      ],
+    });
+    await click(".btn.upload");
+    await triggerEvent("#file-input", "change", {
+      files: [createFile("logo.png")],
+    });
+    assert
+      .dom(".add-upload-modal .alert-error")
+      .hasText(
+        i18n("admin.customize.theme.variable_name_error.must_be_unique")
+      );
+
+    await fillIn("#theme-variable-name", "2 logos");
+    assert
+      .dom(".add-upload-modal .alert-error")
+      .hasText(
+        i18n("admin.customize.theme.variable_name_error.invalid_syntax")
+      );
+    assert.dom(".add-upload-modal .btn-primary").isDisabled();
+  });
+
+  // parity: themes.show.uploads.failed
+  test("a failed upload says why and keeps the modal open", async function (assert) {
+    pretender.post("/admin/themes/upload_asset", failure);
+
+    await visitTheme();
+    await click(".btn.upload");
+    await triggerEvent("#file-input", "change", {
+      files: [createFile("logo.png")],
+    });
+    await click(".add-upload-modal .btn-primary");
+
+    assert.dom(".add-upload-modal .alert").hasText(failureMessage);
+  });
+
+  // parity: themes.show.uploads.remove
+  test("removing an upload asks first", async function (assert) {
+    pretender.put("/admin/themes/7", ({ requestBody }) => {
+      const [{ name, upload_id }] = JSON.parse(requestBody).theme.theme_fields;
+      assert.step(`${name} ${upload_id}`);
+      return response({ theme: { ...theme, theme_fields: [] } });
+    });
+
+    await visitTheme({
+      theme_fields: [
+        {
+          target: "common",
+          name: "logo",
+          type_id: 2,
+          upload_id: 12,
+          filename: "logo.png",
+        },
+      ],
+    });
+    await click(".removable-list .cancel-edit");
+    assert
+      .dom("#dialog-title")
+      .hasText(i18n("admin.customize.theme.delete_upload_confirm"));
+
+    await click(".dialog-footer .btn-danger");
+    assert.verifySteps(["logo null"]);
+    assert.dom(".removable-list").doesNotExist();
+  });
+
+  // parity: themes.show.custom-sections
+  test("lists the code that was customized", async function (assert) {
+    await visitTheme({
+      theme_fields: [
+        { target: "common", name: "scss", type_id: 1, value: "a {}" },
+        { target: "mobile", name: "header", type_id: 0, value: "<p></p>" },
+      ],
+    });
+
+    assert.deepEqual(
+      findAll(".control-unit li").map((item) => item.textContent.trim()),
+      ["Common: CSS", "Mobile: Before Header"]
+    );
+  });
+
+  // parity: themes.settings.editor
+  test("editing all settings as text saves the changed ones", async function (assert) {
+    pretender.put("/admin/themes/7/setting", ({ requestBody }) => {
+      const { name, value } = parsePostData(requestBody);
+      assert.step(`${name} ${value}`);
+      return response({ [name]: value });
+    });
+
+    await visitTheme({
+      settings: [
+        { setting: "color", type: "string", value: "red", default: "red" },
+        { setting: "size", type: "string", value: "big", default: "big" },
+      ],
+    });
+    await click(button("admin.customize.theme.settings_editor"));
+    await fillInCodeEditor(
+      ".settings-editor .code-editor",
+      JSON.stringify([
+        { setting: "color", value: "blue" },
+        { setting: "size", value: "big" },
+      ])
+    );
+    await click(".settings-editor .save");
+
+    assert.verifySteps(["color blue"]);
+    assert.dom(".settings-editor").doesNotExist();
+  });
+
+  // parity: themes.show.convert
+  test("converting to a component asks first and names what it's taken off", async function (assert) {
+    stepSaves(assert);
+
+    await visitTheme(
+      { child_themes: [{ id: 8 }] },
+      { others: [{ id: 8, name: "Clouds", component: true }] }
+    );
+    await click(button("admin.customize.theme.convert"));
+    assert.dom(".dialog-body").hasText(
+      i18n("admin.customize.theme.convert_theme_alert", {
+        relatives: "Clouds",
+      })
+    );
+    await click(".dialog-footer .btn-default");
+    assert.verifySteps([], "nothing is saved without confirmation");
+
+    await click(button("admin.customize.theme.convert"));
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(['{"component":true}']);
+    assert.dom(".parent-themes-setting").exists();
+  });
+
+  // parity: themes.components.show.toggle
+  test("disabling a component, and enabling it from the warning", async function (assert) {
+    stepSaves(assert);
+
+    await visitTheme({ component: true });
+    await click(button("admin.customize.theme.disable"));
+    assert
+      .dom(".alert-error")
+      .includesText(i18n("admin.customize.theme.disabled"));
+
+    await click(".alert-error .btn");
+    assert.dom(".alert-error").doesNotExist();
+    assert.verifySteps(['{"enabled":false}', '{"enabled":true}']);
+  });
+
+  // parity: themes.show.export.failed
+  test("says so when an export fails in the installed app", async function (assert) {
+    sinon.stub(capabilities, "isPwa").value(true);
+    pretender.get("/admin/customize/themes/7/export", () => response(500, {}));
+
+    await visitTheme();
+    await click(".theme-controls .export");
+    await waitFor(".dialog-body");
+
+    assert.dom(".dialog-body").hasText(i18n("generic_error"));
+  });
+
+  // parity: themes.install.placeholder.delete
+  test("deleting a theme whose installation never finished", async function (assert) {
+    pretender.delete("/admin/themes/7", () => {
+      assert.step("deleted");
+      return response(204, "");
+    });
+
+    await visitTheme({ remote_theme: { ...gitRemote, placeholder: true } });
+    await click(button("admin.customize.delete"));
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n("admin.customize.delete_confirm", { theme_name: "Sunset" })
+      );
+
+    await click(".dialog-footer .btn-primary");
+    assert.verifySteps(["deleted"]);
+    assert.strictEqual(currentURL(), "/admin/features/themes/themes");
+  });
+
+  // parity: themes.edit.unsaved-changes
+  test("leaving the code editor with unsaved changes asks first", async function (assert) {
+    await visitTheme({}, { path: "/common/scss/edit" });
+    await fillInCodeEditor(".theme-editor__code", "a { color: red; }");
+    await click(".editor-back-button");
+
+    assert
+      .dom(".dialog-body")
+      .hasText(i18n("admin.customize.theme.unsaved_changes_alert"));
+    await click(".dialog-footer .btn-default");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/themes/themes/7/common/scss/edit"
+    );
+
+    await click(".editor-back-button");
+    await click(".dialog-footer .btn-danger");
+    assert.strictEqual(currentURL(), "/admin/features/themes/themes/7");
+  });
+
+  // parity: themes.edit.maximize
+  test("the code editor can fill the screen", async function (assert) {
+    await visitTheme({}, { path: "/common/scss/edit" });
+
+    await click(".theme-editor-maximize");
+    assert.dom(".current-style").hasClass("maximized");
+
+    await click(".theme-editor-maximize");
+    assert.dom(".current-style").doesNotHaveClass("maximized");
+  });
+
+  // parity: themes.edit.git
+  test("a theme from Git has no code editor", async function (assert) {
+    await visitTheme(
+      { remote_theme: gitRemote },
+      { path: "/common/scss/edit" }
+    );
+    assert.strictEqual(currentURL(), "/admin/features/themes/themes");
+  });
+
+  // parity: themes.show.missing
+  test("a theme that doesn't exist leads to the list", async function (assert) {
+    await visitTheme({ id: 8 });
+    assert.strictEqual(currentURL(), "/admin/features/themes/themes");
+  });
+});
 
 acceptance(
   "Admin - Customize - Themes - Show - Color palettes with the new select controls",

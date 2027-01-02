@@ -1,52 +1,55 @@
-.admin-category-management-list {
-  &__visibility {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25em;
+@use "lib/viewport";
 
-    .d-icon {
-      font-size: var(--font-down-2);
-      color: var(--primary-high);
+.admin-category-management-list {
+  // The name reads like the other lists' names
+  .admin-list__name {
+    // Beside the Edit button: a badge can't wrap around it
+    &.d-table__overview-name {
+      @include viewport.until(md) {
+        max-width: calc(100% - 4.5em);
+      }
+    }
+
+    .badge-category__wrapper {
+      font-size: inherit;
+      max-width: 100%;
+    }
+
+    :is(.badge-category__wrapper, .badge-category, .badge-category__name) {
+      color: inherit;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   }
 
-  &__visibility-cell {
-    font-size: var(--font-down-1);
+  // Two dropdowns don't fit beside the search on phones
+  .d-filter-controls {
+    @include viewport.until(sm) {
+      flex-wrap: wrap;
+    }
+
+    &__inputs {
+      @include viewport.until(sm) {
+        flex-basis: 100%;
+      }
+    }
+
+    &__dropdowns {
+      @include viewport.until(sm) {
+        flex: 1;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
   }
 
-  &__category-badges {
-    margin-bottom: var(--space-1);
+  &__parents {
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--space-2);
   }
 
-  &__topic-count {
-    font-size: var(--font-down-1);
-  }
-
-  &__description {
-    font-size: var(--font-down-1);
+  &__visibility .d-icon {
+    font-size: var(--font-down-2);
     color: var(--primary-high);
-    max-width: 70ch;
-
-    @include line-clamp(4);
-  }
-
-  &__type-badges {
-    margin-top: var(--space-1);
-  }
-
-  &__controls-cell {
-    .btn .d-icon {
-      margin: 0;
-    }
-  }
-
-  &__visibility-header,
-  &__visibility-cell,
-  &__topics-header,
-  &__topic-count {
-    text-align: center;
   }
 }

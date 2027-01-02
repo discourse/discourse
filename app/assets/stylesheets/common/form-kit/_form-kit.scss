@@ -31,21 +31,14 @@
         --space-9
       ); // to make sure action buttons won't make the row height jump
       border-top: 0.5px solid var(--content-border-color);
-
-      &:has(.form-kit__field-checkbox) {
-        align-items: center;
-      }
     }
 
     @include viewport.until(sm) {
       grid-template-areas:
-        "title title"
-        "content actions"
+        "title actions"
+        "content content"
         "description description";
-      grid-template-columns: minmax(0, 1fr) calc(
-          2 * (2.3em + 2px) + var(--space-2)
-        );
-      padding-inline-start: var(--space-4);
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: var(--space-1);
       column-gap: var(--space-2);
       padding-block: var(--space-2);
@@ -64,6 +57,7 @@
 
       .form-kit__actions {
         grid-area: actions;
+        align-self: start;
 
         .setting-controls {
           display: flex;

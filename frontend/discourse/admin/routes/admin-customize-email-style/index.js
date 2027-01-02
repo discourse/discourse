@@ -1,10 +1,3 @@
-import Route from "@ember/routing/route";
-import { service } from "@ember/service";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminCustomizeEmailStyleIndexRoute extends Route {
-  @service router;
-
-  beforeModel() {
-    this.router.replaceWith("adminCustomizeEmailStyle.edit", "html");
-  }
-}
+export default class AdminCustomizeEmailStyleIndexRoute extends FeatureTabRedirectRoute {}

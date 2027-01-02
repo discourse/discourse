@@ -21,7 +21,7 @@ module PageObjects
       end
 
       def click_add
-        page.find(header_actions_selector, text: I18n.t("admin_js.admin.web_hooks.add")).click
+        page.find(add_action_selector, text: I18n.t("admin_js.admin.web_hooks.add")).click
         self
       end
 
@@ -81,7 +81,12 @@ module PageObjects
       end
 
       def header_actions_selector
-        ".d-page-header__actions"
+        ".d-page-subheader__actions"
+      end
+
+      # An empty list's call to action replaces the header's add action.
+      def add_action_selector
+        "#{header_actions_selector} .btn, .admin-config-area-empty-list__cta-button"
       end
 
       def payload_url_field_selector

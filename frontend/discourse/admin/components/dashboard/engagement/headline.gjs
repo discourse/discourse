@@ -79,7 +79,7 @@ class MetricItem extends Component {
         <LinkTo
           @model={{@metric.report_type}}
           @query={{@metric.report_query}}
-          @route="adminReports.show"
+          @route="adminReport"
         >
           {{i18n
             (concat

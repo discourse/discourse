@@ -3,10 +3,6 @@
 }
 
 #discourse-subscriptions-admin {
-  .btn-right {
-    text-align: right;
-  }
-
   .align-buttons {
     display: flex;
     justify-content: flex-end;
@@ -14,10 +10,6 @@
     .btn {
       margin-right: 5px;
     }
-  }
-
-  .btn-primary.create-coupon {
-    margin-top: 1em;
   }
 }
 

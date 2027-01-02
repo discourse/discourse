@@ -40,7 +40,6 @@ export default {
           route: "adminPlugins.show.discourse-workflows-templates",
         },
       ]);
-      api.setAdminPluginIcon(PLUGIN_ID, "code-branch");
     });
   },
 };

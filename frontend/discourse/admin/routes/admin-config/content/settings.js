@@ -1,14 +1,4 @@
-import { service } from "@ember/service";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminConfigContentSettingsRoute extends DiscourseRoute {
-  @service router;
-
-  beforeModel(transition) {
-    let { queryParams } = transition.to;
-
-    if (transition.to.name !== "adminConfig.content") {
-      this.router.replaceWith("adminConfig.content", { queryParams });
-    }
-  }
-}
+// The settings live in the feature tab that covers this page.
+export default class AdminConfigContentSettingsRoute extends FeatureTabRedirectRoute {}

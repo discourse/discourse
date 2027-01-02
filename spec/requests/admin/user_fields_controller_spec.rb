@@ -91,6 +91,23 @@ RSpec.describe Admin::UserFieldsController do
 
         expect(UserFieldOption.count).to eq(3)
       end
+
+      # parity: user-fields.create.invalid
+      it "returns the validation errors when the description is missing" do
+        expect do
+          post "/admin/config/user_fields.json",
+               params: {
+                 user_field: {
+                   name: "hello",
+                   field_type: "text",
+                   requirement: "on_signup",
+                 },
+               }
+        end.not_to change { UserField.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["Description can't be blank"])
+      end
     end
 
     shared_examples "user field creation not allowed" do
@@ -158,6 +175,25 @@ RSpec.describe Admin::UserFieldsController do
       before { sign_in(user) }
 
       include_examples "user fields inaccessible"
+    end
+  end
+
+  describe "#show" do
+    fab!(:user_field)
+
+    # parity: user-fields.api.show
+    it "returns one user field to an admin and 404s for others" do
+      sign_in(admin)
+      get "/admin/config/user-fields/#{user_field.id}.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_field"]["name"]).to eq(user_field.name)
+
+      get "/admin/config/user-fields/0.json"
+      expect(response.status).to eq(404)
+
+      sign_in(user)
+      get "/admin/config/user-fields/#{user_field.id}.json"
+      expect(response.status).to eq(404)
     end
   end
 

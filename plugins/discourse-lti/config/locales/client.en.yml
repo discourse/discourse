@@ -4,3 +4,15 @@ en:
       lti:
         name: "LTI"
         title: "with LTI"
+  admin_js:
+    admin:
+      new_navigation:
+        registry:
+          items:
+            lti:
+              name: LTI
+              description: Launch Discourse from your learning platform.
+          tabs:
+            lti:
+              settings:
+                name: Settings

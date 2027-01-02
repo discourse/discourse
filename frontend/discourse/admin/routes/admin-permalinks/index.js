@@ -1,8 +1,3 @@
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminPermalinksIndexRoute extends DiscourseRoute {
-  setupController(controller, model) {
-    super.setupController(...arguments);
-    controller.set("hasPermalinks", model.length > 0);
-  }
-}
+export default class AdminPermalinksIndexRoute extends FeatureTabRedirectRoute {}

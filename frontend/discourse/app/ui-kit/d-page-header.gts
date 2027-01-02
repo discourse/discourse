@@ -6,24 +6,13 @@ import type RouterService from "@ember/routing/router-service";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import type { ComponentLike } from "@glint/template";
-import DMenu from "discourse/float-kit/components/d-menu";
-import type Site from "discourse/models/site";
 import DBreadcrumbsContainer from "discourse/ui-kit/d-breadcrumbs-container";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
-import {
-  DangerActionListItem,
-  DangerButton,
-  DefaultActionListItem,
-  DefaultButton,
-  type DPageActions,
-  PrimaryButton,
-  WrappedActionListItem,
-  WrappedButton,
-} from "discourse/ui-kit/d-page-action-button";
+import type { DPageActions } from "discourse/ui-kit/d-page-action-button";
+import DPageActionsBar from "discourse/ui-kit/d-page-actions";
 import { i18n } from "discourse-i18n";
 
-const HEADLESS_ACTIONS = ["new", "edit"];
+export const HEADLESS_ACTIONS = ["new", "edit"];
 
 interface DPageHeaderSignature {
   Args: {
@@ -48,7 +37,10 @@ interface DPageHeaderSignature {
      */
     shouldDisplay?: boolean;
 
-    /** Whether to collapse the actions into a menu on mobile. Defaults to `true`. */
+    /**
+     * Whether actions with an icon show only the icon on mobile. Defaults to
+     * `true`. The header never folds its actions into a menu.
+     */
     collapseActionsOnMobile?: boolean;
 
     /** A component rendered with the actions, when there is no `actions` block. */
@@ -76,7 +68,6 @@ interface DPageHeaderSignature {
 }
 
 export default class DPageHeader extends Component<DPageHeaderSignature> {
-  @service declare site: Site;
   @service declare router: RouterService;
 
   @tracked shouldDisplay = true;
@@ -98,8 +89,8 @@ export default class DPageHeader extends Component<DPageHeaderSignature> {
     this.router.off("routeDidChange", this, this.#checkIfShouldDisplay);
   }
 
-  get shouldCollapseActionsOnMobile() {
-    return this.site.mobileView && this.args.collapseActionsOnMobile !== false;
+  get collapsesOnMobile() {
+    return this.args.collapseActionsOnMobile !== false;
   }
 
   #checkIfShouldDisplay() {
@@ -153,52 +144,19 @@ export default class DPageHeader extends Component<DPageHeaderSignature> {
             {{/if}}
 
             {{#if (or (has-block "actions") @headerActionComponent)}}
-              <div class="d-page-header__actions">
-                {{#if this.shouldCollapseActionsOnMobile}}
-                  <DMenu
-                    class="btn-small btn-default"
-                    @icon="ellipsis-vertical"
-                    @identifier="d-page-header-mobile-actions"
-                    @title={{i18n "more_options"}}
-                  >
-                    <:content>
-                      <DDropdownMenu class="d-page-header__mobile-actions">
-                        {{#let
-                          (hash
-                            Primary=DefaultActionListItem
-                            Default=DefaultActionListItem
-                            Danger=DangerActionListItem
-                            Wrapped=WrappedActionListItem
-                          )
-                          as |actions|
-                        }}
-                          {{#if (has-block "actions")}}
-                            {{yield actions to="actions"}}
-                          {{else}}
-                            <@headerActionComponent @actions={{actions}} />
-                          {{/if}}
-                        {{/let}}
-                      </DDropdownMenu>
-                    </:content>
-                  </DMenu>
+              <DPageActionsBar
+                class="d-page-header__actions"
+                @identifier="d-page-header-mobile-actions"
+                @menuClass="d-page-header__mobile-actions"
+                @mobile={{if this.collapsesOnMobile "icons" "buttons"}}
+                as |actions|
+              >
+                {{#if (has-block "actions")}}
+                  {{yield actions to="actions"}}
                 {{else}}
-                  {{#let
-                    (hash
-                      Primary=PrimaryButton
-                      Default=DefaultButton
-                      Danger=DangerButton
-                      Wrapped=WrappedButton
-                    )
-                    as |actions|
-                  }}
-                    {{#if (has-block "actions")}}
-                      {{yield actions to="actions"}}
-                    {{else}}
-                      <@headerActionComponent @actions={{actions}} />
-                    {{/if}}
-                  {{/let}}
+                  <@headerActionComponent @actions={{actions}} />
                 {{/if}}
-              </div>
+              </DPageActionsBar>
             {{/if}}
           </div>
         {{/if}}

@@ -170,6 +170,46 @@ class Admin::SiteTextsController < Admin::AdminController
     render_serialized(site_text, SiteTextSerializer, root: "site_text", rest_serializer: true)
   end
 
+  # Spike: a form's texts in one request, all or nothing (the welcome banner
+  # saves six). A blank value reverts a text to its default. Theme texts and
+  # badge titles keep their own endpoints.
+  def bulk_update
+    locale = fetch_locale(params[:locale])
+    texts = params.require(:site_texts)
+    raise Discourse::InvalidParameters.new(:site_texts) if !texts.respond_to?(:to_unsafe_h)
+
+    changes =
+      texts.to_unsafe_h.map do |id, value|
+        if !value.is_a?(String) || ThemeTranslationManager::SITE_TEXT_ID_PATTERN.match?(id) ||
+             is_badge_title?(id)
+          raise Discourse::InvalidParameters.new(:site_texts)
+        end
+        [find_site_text(locale, id)[:id], value]
+      end
+
+    errors = []
+    TranslationOverride.transaction do
+      changes.each do |id, value|
+        old_value = I18n.with_locale(locale) { I18n.t(id) }
+        if value.blank?
+          TranslationOverride.revert!(locale, id)
+          value = I18n.overrides_disabled { I18n.t(id, locale:) }
+        else
+          override = TranslationOverride.upsert!(locale, id, value)
+          next errors.concat(override.errors.full_messages) if override.errors.present?
+        end
+        StaffActionLogger.new(current_user).log_site_text_change(id, value, old_value)
+      end
+      raise ActiveRecord::Rollback if errors.present?
+    end
+
+    if errors.present?
+      render json: failed_json.merge(message: errors.join("\n\n")), status: :unprocessable_entity
+    else
+      render json: success_json
+    end
+  end
+
   def dismiss_outdated
     locale = fetch_locale(params[:locale])
     override =
@@ -259,8 +299,8 @@ class Admin::SiteTextsController < Admin::AdminController
 
   PLURALIZED_REGEX = /(.*)\.(zero|one|two|few|many|other)\z/
 
-  def find_site_text(locale)
-    if RESTRICTED_KEYS.include?(params[:id])
+  def find_site_text(locale, id = params[:id])
+    if RESTRICTED_KEYS.include?(id)
       raise Discourse::InvalidAccess.new(
               nil,
               nil,
@@ -268,14 +308,13 @@ class Admin::SiteTextsController < Admin::AdminController
             )
     end
 
-    if I18n.exists?(params[:id], locale) ||
-         TranslationOverride.exists?(locale: locale, translation_key: params[:id])
-      return record_for(key: params[:id], locale: locale)
+    if I18n.exists?(id, locale) || TranslationOverride.exists?(locale: locale, translation_key: id)
+      return record_for(key: id, locale: locale)
     end
 
-    if PLURALIZED_REGEX.match(params[:id])
+    if PLURALIZED_REGEX.match(id)
       value = fix_plural_keys($1, {}, locale).detect { |plural| plural[0] == $2.to_sym }
-      return record_for(key: params[:id], value: value[1], locale: value[2]) if value
+      return record_for(key: id, value: value[1], locale: value[2]) if value
     end
 
     raise Discourse::NotFound

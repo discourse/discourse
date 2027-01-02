@@ -75,6 +75,7 @@ describe DiscourseAutomation::AdminAutomationsController do
         expect(response.status).to eq(200)
       end
 
+      # parity: plugin-automation.api.create.staff-log
       it "logs a staff action" do
         expect {
           post "/admin/plugins/automation/automations.json", params: { automation: { script: } }
@@ -256,6 +257,7 @@ describe DiscourseAutomation::AdminAutomationsController do
       end
 
       context "when changing trigger and script of an enabled automation" do
+        # parity: plugin-automation.api.update.disables-on-trigger-change
         it "forces the automation to be disabled" do
           expect(automation.enabled).to eq(true)
 
@@ -394,6 +396,7 @@ describe DiscourseAutomation::AdminAutomationsController do
 
       before { sign_in(admin) }
 
+      # parity: plugin-automation.api.index
       it "returns a list of automations" do
         get "/admin/plugins/automation/automations.json"
 
@@ -439,6 +442,7 @@ describe DiscourseAutomation::AdminAutomationsController do
           freeze_time DateTime.parse("2023-01-01")
         end
 
+        # parity: plugin-automation.api.index.stats
         it "includes stats in the response" do
           get "/admin/plugins/automation/automations.json"
 
@@ -489,6 +493,7 @@ describe DiscourseAutomation::AdminAutomationsController do
             }.to raise_error(RuntimeError)
           end
 
+          # parity: plugin-automation.api.index.errors
           it "includes error counts in the response" do
             get "/admin/plugins/automation/automations.json"
 
@@ -508,6 +513,17 @@ describe DiscourseAutomation::AdminAutomationsController do
     context "when logged in as a regular user" do
       before { sign_in(Fabricate(:user)) }
 
+      # parity: plugin-automation.access.non-staff
+      it "raises a 404" do
+        get "/admin/plugins/automation/automations.json"
+        expect(response.status).to eq(404)
+      end
+    end
+
+    context "when logged in as a moderator" do
+      before { sign_in(Fabricate(:moderator)) }
+
+      # parity: plugin-automation.access.moderator
       it "raises a 404" do
         get "/admin/plugins/automation/automations.json"
         expect(response.status).to eq(404)
@@ -523,6 +539,7 @@ describe DiscourseAutomation::AdminAutomationsController do
 
       before { sign_in(admin) }
 
+      # parity: plugin-automation.api.destroy
       it "destroys the automation" do
         delete "/admin/plugins/automation/automations/#{automation.id}.json"
         expect(DiscourseAutomation::Automation.find_by(id: automation.id)).to eq(nil)

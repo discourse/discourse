@@ -105,7 +105,7 @@ export default class AdminConfigAreasUserFieldsList extends Component {
         <AdminConfigAreaEmptyList
           @ctaClass="admin-user_fields__add-emoji"
           @ctaLabel="admin.user_fields.add"
-          @ctaRoute="adminUserFields.new"
+          @ctaRoute="adminUserFieldNew"
           @emptyLabel="admin.user_fields.no_user_fields"
         />
       {{/if}}

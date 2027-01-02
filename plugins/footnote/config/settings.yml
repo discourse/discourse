@@ -5,3 +5,4 @@ plugins:
   display_footnotes_inline:
     default: true
     client: true
+    admin_level: advanced

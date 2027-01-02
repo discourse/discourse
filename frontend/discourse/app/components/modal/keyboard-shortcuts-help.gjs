@@ -86,8 +86,8 @@ function buildShortcut(
 }
 
 export default class KeyboardShortcutsHelp extends Component {
+  @service commandCenter;
   @service currentUser;
-  @service siteSettings;
 
   @tracked searchTerm = "";
 
@@ -114,8 +114,7 @@ export default class KeyboardShortcutsHelp extends Component {
           filter_sidebar: buildShortcut("application.filter_sidebar", {
             keys1: [META, "/"],
           }),
-          ...(this.siteSettings.enable_command_center &&
-          (this.currentUser || !this.siteSettings.login_required)
+          ...(this.commandCenter.enabled
             ? {
                 command_center: buildShortcut("application.command_center", {
                   keys1: [META, "k"],
@@ -328,10 +327,8 @@ export default class KeyboardShortcutsHelp extends Component {
     shortcuts.admin = {
       shortcuts: {
         admin_search_open: buildShortcut("admin.search_open", {
-          keys1: this.siteSettings.enable_command_center
-            ? [META, "k"]
-            : [META, "/"],
-          ...(this.siteSettings.enable_command_center
+          keys1: this.commandCenter.enabled ? [META, "k"] : [META, "/"],
+          ...(this.commandCenter.enabled
             ? { keys2: [META, "/"], shortcutsDelimiter: "or" }
             : {}),
         }),
@@ -339,9 +336,6 @@ export default class KeyboardShortcutsHelp extends Component {
           keys1: ["up"],
           keys2: ["down"],
           shortcutsDelimiter: "slash",
-        }),
-        admin_search_full_page: buildShortcut("admin.search_full_page", {
-          keys1: [ENTER],
         }),
       },
     };

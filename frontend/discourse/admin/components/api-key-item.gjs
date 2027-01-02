@@ -53,23 +53,15 @@ export default class ApiKeyItem extends Component {
 
   @action
   async revokeKey(key) {
-    const indexRoute = "adminApiKeys.index";
-
     try {
       await key.revoke();
       await this.dMenu.close();
 
-      if (
-        !this.isDestroying &&
-        this.router.currentRouteName === indexRoute &&
-        this.args.filters?.uses_default
-      ) {
-        await this.router.refresh(indexRoute);
+      if (!this.isDestroying && this.args.filters?.uses_default) {
+        await this.args.onRevoked?.();
       }
     } catch (error) {
-      if (error?.name !== "TransitionAborted") {
-        popupAjaxError(error);
-      }
+      popupAjaxError(error);
     }
   }
 
@@ -88,7 +80,7 @@ export default class ApiKeyItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminApiKeys.show", this.args.apiKey.id);
+    this.router.transitionTo("adminApiKey", this.args.apiKey.id);
   }
 
   <template>
@@ -98,7 +90,7 @@ export default class ApiKeyItem extends Component {
           <LinkTo
             class="d-table__overview-name key-description"
             @model={{@apiKey.id}}
-            @route="adminApiKeys.show"
+            @route="adminApiKey"
           >
             {{@apiKey.shortDescription}}
           </LinkTo>

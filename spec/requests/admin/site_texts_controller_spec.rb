@@ -20,6 +20,16 @@ RSpec.describe Admin::SiteTextsController do
         )
       end
 
+      # parity: site-texts.recommended.json
+      it "suggests the texts most sites change when nothing is searched" do
+        get "/admin/customize/site_texts.json", params: { locale: }
+
+        expect(response.parsed_body["extras"]["recommended"]).to eq(true)
+        expect(response.parsed_body["site_texts"].pluck("id")).to eq(
+          described_class::PREFERRED_KEYS.first(50),
+        )
+      end
+
       it "orders search results alphabetically by key rather than text value" do
         I18n.backend.store_translations(
           :en,
@@ -199,6 +209,38 @@ RSpec.describe Admin::SiteTextsController do
 
         value = site_texts.find { |text| text["id"] == "login_required.welcome_message" }["value"]
         expect(value).to eq("login_required.welcome_message override")
+      end
+
+      # parity: site-texts.filter.outdated.json
+      it "returns only texts whose default changed after they were edited" do
+        outdated = TranslationOverride.upsert!(:en, "login_required.welcome_message", "Welcome")
+        outdated.update_columns(status: TranslationOverride.statuses[:outdated])
+        TranslationOverride.upsert!(:en, "js.yes_value", "Yep")
+
+        get "/admin/customize/site_texts.json", params: { locale: "en", outdated: true }
+
+        expect(response.parsed_body["site_texts"].pluck("id")).to eq(
+          %w[login_required.welcome_message],
+        )
+      end
+
+      # parity: site-texts.filter.only-selected-locale.json
+      it "shows texts found in another language in the chosen one" do
+        I18n.backend.store_translations(:en, { shrubbery: "Knights who say ni" })
+        I18n.backend.store_translations(:de, { shrubbery: "Ritter" })
+        value = ->(**extra) do
+          get "/admin/customize/site_texts.json",
+              params: {
+                q: "Knights who",
+                locale: "de",
+                **extra,
+              }
+          response.parsed_body["site_texts"].map { |text| text["value"] }
+        end
+
+        expect([value.(), value.(only_selected_locale: true)]).to eq(
+          [["Knights who say ni"], ["Ritter"]],
+        )
       end
 
       it "returns only untranslated (english) strings" do
@@ -889,6 +931,66 @@ RSpec.describe Admin::SiteTextsController do
       before { sign_in(user) }
 
       include_examples "site text update not allowed"
+    end
+  end
+
+  describe "#bulk_update" do
+    before { sign_in(admin) }
+
+    it "writes and reverts several texts in one request, logging each" do
+      TranslationOverride.upsert!(locale, "js.welcome_banner.search_placeholder", "Look")
+
+      expect {
+        put "/admin/customize/site_texts/bulk.json",
+            params: {
+              locale:,
+              site_texts: {
+                "js.welcome_banner.header.new_members" => "Hi",
+                "js.welcome_banner.search_placeholder" => "",
+              },
+            }
+      }.to change { UserHistory.where(action: UserHistory.actions[:change_site_text]).count }.by(2)
+
+      expect(response.status).to eq(200)
+      expect(TranslationOverride.where(locale:).pluck(:translation_key, :value)).to eq(
+        [%w[js.welcome_banner.header.new_members Hi]],
+      )
+    end
+
+    it "writes nothing when one text is invalid" do
+      put "/admin/customize/site_texts/bulk.json",
+          params: {
+            locale:,
+            site_texts: {
+              "js.welcome_banner.search_placeholder" => "Look",
+              "js.welcome_banner.header.new_members" => "Hi %{omg}",
+            },
+          }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["message"]).to include("omg")
+      expect(TranslationOverride.count).to eq(0)
+      expect(UserHistory.where(action: UserHistory.actions[:change_site_text])).to be_empty
+    end
+
+    it "refuses restricted keys and theme texts" do
+      put "/admin/customize/site_texts/bulk.json",
+          params: {
+            locale:,
+            site_texts: {
+              Admin::SiteTextsController::RESTRICTED_KEYS.first => "foo",
+            },
+          }
+      expect(response.status).to eq(403)
+
+      put "/admin/customize/site_texts/bulk.json",
+          params: {
+            locale:,
+            site_texts: {
+              "js.theme_translations.1.foo" => "foo",
+            },
+          }
+      expect(response.status).to eq(400)
     end
   end
 

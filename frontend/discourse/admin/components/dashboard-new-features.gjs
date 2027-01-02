@@ -2,10 +2,9 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { schedule } from "@ember/runloop";
-import { service } from "@ember/service";
-import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import DashboardNewFeatureItem from "discourse/admin/components/dashboard-new-feature-item";
+import { newFeatureDate } from "discourse/admin/lib/new-feature-date";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
@@ -14,8 +13,6 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import { i18n } from "discourse-i18n";
 
 export default class DashboardNewFeatures extends Component {
-  @service currentUser;
-
   @tracked newFeatures = {};
   @tracked isLoading = true;
   @tracked feedError = false;
@@ -37,9 +34,7 @@ export default class DashboardNewFeatures extends Component {
         }
 
         return {
-          date: moment
-            .tz(date, this.currentUser.user_option.timezone)
-            .format("MMMM YYYY"),
+          date: moment.utc(date).format("MMMM YYYY"),
           features: visibleFeatures,
         };
       })
@@ -78,9 +73,7 @@ export default class DashboardNewFeatures extends Component {
       }
 
       this.newFeatures = json.new_features.reduce((acc, feature) => {
-        const key = moment(feature.released_at || feature.created_at).format(
-          "YYYY-MM"
-        );
+        const key = newFeatureDate(feature).format("YYYY-MM");
         acc[key] = acc[key] || [];
         acc[key].push(feature);
         return acc;
@@ -118,25 +111,22 @@ export default class DashboardNewFeatures extends Component {
   }
 
   <template>
-    <div
-      class="admin-config-area__primary-content"
-      {{didInsert this.loadNewFeatures}}
-    >
+    <div class="admin-new-features" {{didInsert this.loadNewFeatures}}>
       <DConditionalLoadingSpinner @condition={{this.isLoading}}>
         {{#each this.groupedNewFeatures as |groupedFeatures|}}
-          <AdminConfigAreaCard
+          <section
             class="admin-new-features__group"
             data-new-features-group={{groupedFeatures.date}}
           >
-            <:header>
-              <h2>{{groupedFeatures.date}}</h2>
-            </:header>
-            <:content>
-              {{#each groupedFeatures.features as |feature|}}
-                <DashboardNewFeatureItem @item={{feature}} />
-              {{/each}}
-            </:content>
-          </AdminConfigAreaCard>
+            <h2 class="admin-new-features__month">{{groupedFeatures.date}}</h2>
+            <table class="d-table admin-new-features__table">
+              <tbody class="d-table__body">
+                {{#each groupedFeatures.features as |feature|}}
+                  <DashboardNewFeatureItem @item={{feature}} />
+                {{/each}}
+              </tbody>
+            </table>
+          </section>
         {{else}}
           <AdminConfigAreaEmptyList @emptyLabelTranslated={{this.emptyLabel}} />
         {{/each}}

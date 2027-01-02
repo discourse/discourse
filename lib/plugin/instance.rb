@@ -155,14 +155,12 @@ class Plugin::Instance
       end
   end
 
-  # NOTE (martin): This is only temporary for us to roll out this settings
-  # form one plugin at a time, we can remove it soonish
-  def use_horizontal_settings_form(enabled)
-    @use_horizontal_settings_form = enabled
-  end
-
-  def use_horizontal_settings_form?
-    @use_horizontal_settings_form == true
+  # Deprecated: plugin settings always use horizontal rows now.
+  def use_horizontal_settings_form(_enabled)
+    Discourse.deprecate(
+      "use_horizontal_settings_form is deprecated and does nothing: plugin settings always use horizontal rows. Remove the call.",
+      since: "2026.12.0",
+    )
   end
 
   def any_settings?
@@ -766,6 +764,54 @@ class Plugin::Instance
 
   def directory
     File.dirname(path)
+  end
+
+  # Spike: the features and tabs this plugin adds to
+  # the new admin navigation, from config/admin_features.yml. Read whether or
+  # not the plugin is enabled, so a disabled feature can be switched back on.
+  #
+  #   sections:                    # sections of its own, after core's, for
+  #   - { id: polls-manage, icon: chart-bar } # a core group's page (`groups:`)
+  #   features:                    # features of their own
+  #   - section: spaces            # an admin IA section id
+  #     after: tags                # or `before:`; last if neither
+  #     item: { id: polls, icon: chart-bar, plugin: poll, toggle_setting: poll_enabled }
+  #                                # what the switch can't be turned on without
+  #                                # leads the first tab in a Set up card:
+  #                                # `setup_settings: []`, or `setup_feature:`,
+  #                                # a feature that has to be on first;
+  #                                # a shortcut to a tab takes a `status_setting`
+  #                                # instead: its card says Off, the tab switches it;
+  #                                # `stats: true` shows its summary's numbers above its
+  #                                # page of cards; `tiles: [{ heading:, tabs: [] }]`
+  #                                # groups the cards (`registry.headings`);
+  #                                # `heading:` puts the feature's own card under one
+  #     tabs:
+  #     - id: overview             # when register_admin_feature_summary is used
+  #       overview: true
+  #     - id: settings             # shows the settings placed on it (`admin_tab`)
+  #     - id: reports              # or opens one of the plugin's admin routes
+  #       route: adminPlugins.show.poll-reports
+  #       route_models: [poll]
+  #       moderator: true          # moderators can use it too
+  #   tabs:                        # tabs on an existing feature
+  #   - { section: writing, item: composer, after: formatting, tab: { id: polls } }
+  #   settings_tab: composer/polls # where config/settings.yml's settings sit
+  #                                # (at `common`) unless they name an admin_tab
+  #   redirects:                   # old admin URLs → their new page
+  #   - { from: /admin/plugins/poll, to: /admin/features/polls/settings }
+  #
+  # Names and descriptions are strings looked up by id:
+  # `admin_js.admin.new_navigation.registry.items.<item_id>.{name,description}`
+  # and `…registry.tabs.<item_id>.<tab_id>.name` (`-` becomes `_`).
+  def admin_features
+    @admin_features ||= AdminFeatures.load(File.join(directory, "config", "admin_features.yml"))
+  end
+
+  # Spike: what the Overview tab of one of this plugin's features shows (see
+  # AdminFeatureSummaries); `class_name` names an AdminFeatureSummaries::Base.
+  def register_admin_feature_summary(feature, class_name)
+    AdminFeatureSummaries.register(feature, class_name)
   end
 
   def auto_generated_path

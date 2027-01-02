@@ -7,17 +7,15 @@ RSpec.describe "Translated Chat setting options" do
 
   it "shows translated options and defaults for the preferred index and archive status" do
     sign_in(admin)
-    visit("/admin/plugins/chat/settings")
+    visit("/admin/features/chat/advanced")
 
-    within("[data-setting='chat_preferred_index'] .form-kit.--horizontal") do
-      expect(page).to have_select(
-        "Chat preferred index",
-        options: ["Channels", "Direct messages", "My threads"],
-        selected: "Channels",
-      )
-    end
     expect(page).to have_select(
-      "Chat archive destination topic status",
+      "chat_preferred_index",
+      options: ["Channels", "Direct messages", "My threads"],
+      selected: "Channels",
+    )
+    expect(page).to have_select(
+      "chat_archive_destination_topic_status",
       options: %w[Archived Open Closed],
       selected: "Archived",
     )

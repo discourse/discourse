@@ -204,7 +204,7 @@ export default <template>
               {{#if @controller.colorSchemeId}}
                 <LinkTo
                   @model={{@controller.colorSchemeId}}
-                  @route="adminConfig.colorPalettes.show"
+                  @route="adminColorPalette"
                 >
                   {{i18n "admin.customize.theme.edit_colors"}}
                 </LinkTo>
@@ -284,7 +284,7 @@ export default <template>
               {{#if @controller.darkColorSchemeId}}
                 <LinkTo
                   @model={{@controller.darkColorSchemeId}}
-                  @route="adminConfig.colorPalettes.show"
+                  @route="adminColorPalette"
                 >
                   {{i18n "admin.customize.theme.edit_colors"}}
                 </LinkTo>

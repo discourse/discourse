@@ -9,7 +9,11 @@
   &-code,
   &-image {
     .form-kit__container-content {
-      min-width: var(--form-kit-large-input);
+      min-width: min(100%, var(--form-kit-large-input));
+
+      @include viewport.from(sm) {
+        min-width: var(--form-kit-large-input);
+      }
     }
   }
 

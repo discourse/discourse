@@ -160,15 +160,18 @@ class SearchLog < ActiveRecord::Base
     SQL
   end
 
-  def self.term_details(term, period = :weekly, search_type = :all)
+  def self.term_details(term, period = :weekly, search_type = :all, start_date: nil, end_date: nil)
     details = []
+    period = :custom if start_date
+    start_date ||= start_of(period)
 
     result =
       SearchLog.select("COUNT(*) AS count, search_logs.created_at::date AS date").where(
         "lower(search_logs.term) = ? AND search_logs.created_at > ?",
         term.downcase,
-        start_of(period),
+        start_date,
       )
+    result = result.where("search_logs.created_at < ?", end_date + 1.day) if end_date
 
     result = result.where("search_type = ?", search_types[search_type]) if search_type == :header ||
       search_type == :full_page
@@ -184,15 +187,19 @@ class SearchLog < ActiveRecord::Base
     {
       type: "search_log_term",
       title: I18n.t("search_logs.graph_title"),
-      start_date: start_of(period),
-      end_date: Time.zone.now,
+      start_date:,
+      end_date: end_date || Time.zone.now,
       data: details,
       period: period.to_s,
     }
   end
 
-  def self.trending(period = :all, search_type = :all)
-    SearchLog.trending_from(start_of(period), search_type: search_type)
+  def self.trending(period = :all, search_type = :all, start_date: nil, end_date: nil)
+    SearchLog.trending_from(
+      start_date || start_of(period),
+      search_type: search_type,
+      end_date: end_date && end_date + 1.day,
+    )
   end
 
   def self.trending_from(start_date, options = {})

@@ -9,11 +9,11 @@ module PageObjects
       end
 
       def has_tabs?(*labels)
-        labels.all? { |label| has_css?(".admin-plugin-config-page__top-nav-item", text: label) }
+        labels.all? { |label| has_css?(".admin-feature-item__tab", text: label) }
       end
 
       def click_tab(label)
-        find(".admin-plugin-config-page__top-nav-item", text: label).click
+        find(".admin-feature-item__tab a", text: label).click
       end
 
       def has_stripe_unconfigured_notice?

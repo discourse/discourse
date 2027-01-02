@@ -1,6 +1,7 @@
 import { get } from "@ember/object";
 import AdminUser from "discourse/admin/models/admin-user";
 import DiscourseRoute from "discourse/routes/discourse";
+import { i18n } from "discourse-i18n";
 
 export default class AdminUserRoute extends DiscourseRoute {
   serialize(model) {
@@ -23,5 +24,9 @@ export default class AdminUserRoute extends DiscourseRoute {
       adminUser.setOriginalTrustLevel();
       return adminUser;
     });
+  }
+
+  titleToken() {
+    return i18n("admin.config.users.title");
   }
 }

@@ -458,7 +458,7 @@ function isFullyScrolledIntoView(element) {
   let scrolled = false;
 
   while (node && node !== document.body) {
-    const { overflowY } = getComputedStyle(node);
+    const { overflowY, scrollPaddingBottom } = getComputedStyle(node);
 
     if (
       (overflowY === "auto" || overflowY === "scroll") &&
@@ -466,8 +466,9 @@ function isFullyScrolledIntoView(element) {
     ) {
       scrolled = true;
       const bounds = node.getBoundingClientRect();
+      const bottom = bounds.bottom - (parseFloat(scrollPaddingBottom) || 0);
 
-      if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
+      if (rect.top < bounds.top || rect.bottom > bottom) {
         return false;
       }
     }

@@ -7,9 +7,11 @@ discourse_subscriptions:
   discourse_subscriptions_pricing_table_id:
     default: ''
     client: true
+    admin_level: advanced
   discourse_subscriptions_pricing_table_enabled:
     default: false
     client: true
+    admin_level: advanced
   discourse_subscriptions_public_key:
     default: ''
     client: true
@@ -88,5 +90,7 @@ discourse_subscriptions:
     hidden: true
   discourse_subscriptions_enable_automatic_tax:
     default: false
+    admin_level: advanced
   discourse_subscriptions_enable_verbose_logging:
     default: false
+    admin_level: advanced

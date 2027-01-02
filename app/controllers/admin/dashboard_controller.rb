@@ -5,8 +5,6 @@ class Admin::DashboardController < Admin::StaffController
 
   allow_in_readonly_mode :bulk_reports
 
-  skip_before_action :check_xhr, only: :show
-
   before_action :ensure_admin,
                 only: %i[
                   available_reports
@@ -18,11 +16,6 @@ class Admin::DashboardController < Admin::StaffController
                   update_configuration
                   update_section_settings
                 ]
-
-  def show
-    store_preloaded("adminDashboard", MultiJson.dump(dashboard_sections_payload))
-    render "default/empty"
-  end
 
   def index
     render json: dashboard_sections_payload

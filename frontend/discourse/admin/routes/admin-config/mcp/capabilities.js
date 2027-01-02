@@ -1,8 +1,3 @@
-import { ajax } from "discourse/lib/ajax";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminConfigMcpCapabilitiesRoute extends DiscourseRoute {
-  model() {
-    return ajax("/admin/mcp/capabilities.json");
-  }
-}
+export default class AdminConfigMcpCapabilitiesRoute extends FeatureTabRedirectRoute {}

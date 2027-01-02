@@ -20,7 +20,10 @@ describe "Admin Customize Themes" do
   describe "when visiting the page to customize a single theme" do
     it "keeps the sidebar link active and lets admins update both color schemes" do
       theme_page.visit(theme)
-      expect(sidebar).to have_active_link("admin_themes_and_components")
+      expect(sidebar).to have_active_link("admin_ia_section_appearance")
+      expect(page).to have_css(
+        ".admin-detail-page__breadcrumbs .d-breadcrumbs__item a[href='/admin/features/themes']",
+      )
 
       light_settings = find(".theme-settings__light-color-scheme")
       dark_settings = find(".theme-settings__dark-color-scheme")
@@ -36,7 +39,7 @@ describe "Admin Customize Themes" do
       expect(light_settings).to have_no_css(".submit-light-edit, .cancel-light-edit")
       expect(light_settings).to have_link(
         I18n.t("admin_js.admin.customize.theme.edit_colors"),
-        href: "/admin/config/colors/#{color_scheme.id}",
+        href: "/admin/features/color-palettes/color-palettes/#{color_scheme.id}",
       )
 
       dark_settings.find(".color-palette-picker").click
@@ -47,7 +50,7 @@ describe "Admin Customize Themes" do
       expect(dark_settings).to have_no_css(".submit-dark-edit, .cancel-dark-edit")
       expect(dark_settings).to have_link(
         I18n.t("admin_js.admin.customize.theme.edit_colors"),
-        href: "/admin/config/colors/#{color_scheme.id}",
+        href: "/admin/features/color-palettes/color-palettes/#{color_scheme.id}",
       )
     end
 
@@ -62,7 +65,7 @@ describe "Admin Customize Themes" do
         I18n.t("admin_js.admin.customize.theme.delete_success", theme: theme.name),
       )
 
-      expect(page).to have_current_path("/admin/config/customize/themes")
+      expect(page).to have_current_path("/admin/features/themes/themes")
       expect(themes_page).to have_no_theme(theme.name)
     end
   end
@@ -72,7 +75,7 @@ describe "Admin Customize Themes" do
       theme.set_field(target: "common", name: "head_tag", value: "console.log('test')", type_id: 0)
       theme.save!
 
-      visit("/admin/customize/themes/#{theme.id}/common/head_tag/edit")
+      visit("/admin/features/themes/themes/#{theme.id}/common/head_tag/edit")
 
       expect(code_editor).to have_value_including("console.log('test')")
 
@@ -84,7 +87,7 @@ describe "Admin Customize Themes" do
 
       expect(theme_page).to have_editor_field_description("head_tag")
 
-      visit("/admin/customize/themes/#{theme.id}/common/js/edit")
+      visit("/admin/features/themes/themes/#{theme.id}/common/js/edit")
 
       expect(code_editor).to have_value_including("// Your code here")
       code_editor.set_input("console.log('test')\n")
@@ -99,7 +102,7 @@ describe "Admin Customize Themes" do
         .theme_fields
         .find_by(target_id: Theme.targets[:extra_js])
         .update!(value: "console.log('second test')")
-      visit("/admin/customize/themes/#{theme.id}/common/js/edit")
+      visit("/admin/features/themes/themes/#{theme.id}/common/js/edit")
 
       expect(code_editor).to have_value_including("console.log('second test')")
     end
@@ -245,7 +248,7 @@ describe "Admin Customize Themes" do
     fab!(:component) { Fabricate(:theme, component: true, name: "Cool component 493") }
 
     it "links back to components and lets the admin select all themes" do
-      visit("/admin/customize/themes/#{component.id}")
+      visit("/admin/features/themes/themes/#{component.id}")
       expect(theme_page).to have_back_button_to_components_page
 
       expect(page.find(".relative-theme-selector .formatted-selection").text).to eq(
@@ -264,26 +267,26 @@ describe "Admin Customize Themes" do
         theme_page.visit(component)
         theme_page.click_edit_code
         expect(page).to have_current_path(
-          "/admin/customize/themes/#{component.id}/common/scss/edit",
+          "/admin/features/themes/themes/#{component.id}/common/scss/edit",
         )
         expect(dialog).to be_closed
 
         page.go_back
-        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(page).to have_current_path("/admin/features/themes/themes/#{component.id}")
         expect(theme_page).to have_back_button_to_components_page
 
         theme_page.click_back_to_components
         expect(dialog).to have_content(unassigned_warning)
 
         dialog.click_no
-        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(page).to have_current_path("/admin/features/themes/themes/#{component.id}")
         expect(page).to have_css(".parent-themes-setting .select-kit-header:focus")
 
         theme_page.click_back_to_components
         expect(dialog).to have_content(unassigned_warning)
 
         dialog.click_yes
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path("/admin/features/components/components")
       end
 
       it "lets admins leave an assigned component and leave again after saving an empty selection" do
@@ -291,11 +294,11 @@ describe "Admin Customize Themes" do
 
         theme_page.visit(component)
         theme_page.click_back_to_components
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path("/admin/features/components/components")
         expect(dialog).to be_closed
 
         page.go_back
-        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(page).to have_current_path("/admin/features/themes/themes/#{component.id}")
         expect(theme_page).to have_back_button_to_components_page
 
         theme_page.parent_themes_selector.expand
@@ -307,7 +310,7 @@ describe "Admin Customize Themes" do
 
         theme_page.click_back_to_components
 
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path("/admin/features/components/components")
         expect(dialog).to be_closed
       end
 
@@ -317,7 +320,7 @@ describe "Admin Customize Themes" do
         theme_page.visit(component)
         theme_page.click_back_to_components
 
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path("/admin/features/components/components")
         expect(dialog).to be_closed
 
         component.update!(enabled: true)
@@ -336,7 +339,7 @@ describe "Admin Customize Themes" do
         theme_page.visit(component)
         theme_page.click_delete_button_and_confirm
 
-        expect(page).to have_current_path("/admin/config/customize/themes")
+        expect(page).to have_current_path("/admin/features/components/components")
         expect(dialog).to be_closed
       end
 
@@ -355,14 +358,14 @@ describe "Admin Customize Themes" do
           expect(dialog).to have_content(unsaved_warning)
 
           dialog.click_no
-          expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+          expect(page).to have_current_path("/admin/features/themes/themes/#{component.id}")
           expect(theme_page).to have_setting_value("greeting", "howdy")
 
           theme_page.click_back_to_components
           expect(dialog).to have_content(unsaved_warning)
 
           dialog.click_danger
-          expect(page).to have_current_path("/admin/config/customize/components")
+          expect(page).to have_current_path("/admin/features/components/components")
 
           page.go_back
           expect(theme_page).to have_setting_value("greeting", "hello")
@@ -448,6 +451,10 @@ describe "Admin Customize Themes" do
   describe "editing theme site settings" do
     it "shows all themeable site settings and allows editing and resetting values" do
       theme_page.visit(theme.id)
+      # parity: themes.pbc.theme-site-settings-link
+      expect(page).to have_css(
+        ".control-unit a[href='/admin/config/customize/theme-site-settings']",
+      )
       SiteSetting.themeable_site_settings.each do |setting_name|
         expect(theme_page).to have_theme_site_setting(setting_name)
       end

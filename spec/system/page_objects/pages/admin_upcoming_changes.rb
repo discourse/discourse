@@ -26,7 +26,7 @@ module PageObjects
 
       def filter_controls
         PageObjects::Components::DFilterControls.new(
-          ".upcoming-changes",
+          ".admin-feature-tab",
           has_multiple_dropdowns: true,
         )
       end

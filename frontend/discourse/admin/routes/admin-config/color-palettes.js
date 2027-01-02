@@ -1,3 +1,5 @@
 import Route from "@ember/routing/route";
 
-export default class extends Route {}
+// The list is the Color palettes feature; the children are
+// its redirect (a palette's page is under the tab, adminColorPalette).
+export default class AdminConfigColorPalettesRoute extends Route {}

@@ -12,6 +12,7 @@ discourse_patreon:
     choices:
       - "1"
       - "2"
+    admin_level: advanced
   patreon_client_id:
     default: ''
   patreon_client_secret:
@@ -20,6 +21,7 @@ discourse_patreon:
   patreon_webhook_secret:
     default: ''
     secret: true
+    admin_level: advanced
   patreon_creator_discourse_username:
     default: ''
     type: username
@@ -29,14 +31,19 @@ discourse_patreon:
   patreon_creator_refresh_token:
     default: ''
     secret: true
+    admin_level: advanced
   patreon_declined_pledges_grace_period_days:
     default: 7
+    admin_level: advanced
   max_patreon_api_reqs_per_hr:
     default: 100
+    admin_level: advanced
   max_patreon_api_reqs_per_day:
     default: 1000
+    admin_level: advanced
   patreon_verbose_log:
     default: false
+    admin_level: advanced
   patreon_login_ignore_state:
     default: false
     hidden: true
@@ -47,7 +54,9 @@ discourse_patreon:
     default: 20
     client: true
     min: 0
+    admin_level: advanced
   patreon_donation_prompt_campaign_url:
     default: ""
     client: true
     regex: "^https?:\\/\\/.+[^\\/]$"
+    admin_level: advanced

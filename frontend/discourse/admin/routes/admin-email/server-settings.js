@@ -1,8 +1,3 @@
-import EmailSettings from "discourse/admin/models/email-settings";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminEmailIndexRoute extends DiscourseRoute {
-  model() {
-    return EmailSettings.find();
-  }
-}
+export default class AdminEmailServerSettingsRoute extends FeatureTabRedirectRoute {}

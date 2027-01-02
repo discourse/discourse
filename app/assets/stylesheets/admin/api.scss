@@ -433,6 +433,10 @@
 
 .admin-webhooks__summary {
   margin-bottom: 1rem;
+
+  h1 {
+    overflow-wrap: anywhere;
+  }
 }
 
 .admin-webhooks__edit-button,
@@ -502,17 +506,6 @@
 
   &.content-list {
     width: 100%;
-  }
-}
-
-.web-hook-events-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-
-  .d-select {
-    min-width: max-content; // keeps the status on one line beside the buttons on phones
   }
 }
 

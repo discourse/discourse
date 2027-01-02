@@ -1,12 +1,42 @@
 .admin-area .sidebar-wrapper .admin-panel {
-  --d-sidebar-admin-background: var(--token-color-surface-hovered);
   --d-sidebar-active-background: var(--token-color-background-accent-subtler);
   --d-sidebar-highlight-background: var(--token-color-surface-pressed);
   --d-sidebar-link-color: var(--token-color-text-default);
   --scrollbarThumbBg: var(--token-color-surface-pressed);
-  background-color: var(--d-sidebar-admin-background);
+}
+
+.admin-panel {
+  --d-sidebar-header-text-transform: none;
+  --d-sidebar-header-font-weight: var(--token-font-weight-regular);
+  --d-sidebar-menu-columns: 1fr;
+
+  .sidebar-section-wrapper {
+    border-bottom: 0;
+  }
+
+  > .sidebar-section-wrapper:not(:first-child) {
+    padding-block: 0;
+    margin-top: var(--space-4);
+  }
+
+  .sidebar-section-header {
+    font-size: var(--font-down-1-rem);
+    letter-spacing: normal;
+  }
 }
 
 .admin-sidebar-nav-link__dot {
   color: var(--d-sidebar-suffix-color);
+}
+
+// Favorites before anything is starred.
+.admin-favorites-empty-state {
+  margin: 0;
+  padding: var(--space-1) var(--d-sidebar-row-horizontal-padding, 1.25em);
+  font-size: var(--font-down-1);
+  color: var(--token-color-text-subtle);
+
+  .d-icon {
+    margin-right: var(--space-1);
+  }
 }

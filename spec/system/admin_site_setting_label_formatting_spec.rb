@@ -40,6 +40,8 @@ describe "Admin Site Setting Formatting" do
   end
 
   def setting_label(setting_name)
-    settings_page.find(settings_page.setting_row_selector(setting_name) + " h3").text
+    settings_page.find(
+      settings_page.setting_row_selector(setting_name) + " .form-kit__container-title",
+    ).text
   end
 end

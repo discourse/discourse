@@ -1,4 +1,4 @@
-import { LinkTo } from "@ember/routing";
+import BackButton from "discourse/components/back-button";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DButton from "discourse/ui-kit/d-button";
@@ -12,22 +12,18 @@ import { i18n } from "discourse-i18n";
 export default <template>
   <div class="show-current-style admin-customize-themes-show">
     <div class="back-to-themes-and-components">
-      <LinkTo
-        @route={{if
+      <BackButton
+        @label={{if
           @controller.model.component
-          "adminConfig.customize.components"
-          "adminConfig.customize.themes"
+          "admin.config_areas.themes_and_components.components.back"
+          "admin.config_areas.themes_and_components.themes.back"
         }}
-      >
-        {{dIcon "angle-left"}}
-        {{i18n
-          (if
-            @controller.model.component
-            "admin.config_areas.themes_and_components.components.back"
-            "admin.config_areas.themes_and_components.themes.back"
-          )
+        @models={{array
+          (if @controller.model.component "components" "themes")
+          (if @controller.model.component "components" "themes")
         }}
-      </LinkTo>
+        @route="adminFeatures.item.tab"
+      />
     </div>
 
     <span>

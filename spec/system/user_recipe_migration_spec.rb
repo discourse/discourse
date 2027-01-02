@@ -63,9 +63,9 @@ describe "User and group recipe migration" do
 
   it "saves the picked site contact user and group" do
     config_area = PageObjects::Pages::AdminAboutConfigArea.new
-    config_area.visit
+    config_area.visit_organization
 
-    section = ".admin-config-area-about__contact-information-section"
+    section = ".admin-settings-form__card[data-group='contact']"
     user = PageObjects::Components::UiKit::DSelect.at("#{section} .d-select-user")
     user.search(recipient.username)
     user.select(recipient.username)
@@ -75,8 +75,8 @@ describe "User and group recipe migration" do
     group.select(team.id)
     screenshot_marker(label: "d-select-user-group-triggers", only: :desktop)
 
-    config_area.contact_information_section.submit
-    expect(config_area.contact_information_section).to have_saved_successfully
+    config_area.save_changes
+    expect(config_area).to have_no_unsaved_changes
 
     expect(SiteSetting.site_contact_username).to eq(recipient.username)
     expect(SiteSetting.site_contact_group_name).to eq(team.id.to_s)

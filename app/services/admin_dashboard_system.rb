@@ -12,17 +12,14 @@ class AdminDashboardSystem
     @guardian = guardian
   end
 
+  # The version and the last update are Updates'.
   def build
-    { version: version, storage: storage, discourse_updated_at: Discourse.last_commit_date }
+    { storage: storage }
   end
 
   private
 
   attr_reader :guardian
-
-  def version
-    DiscourseUpdates.check_version.as_json
-  end
 
   def storage
     stats = storage_stats

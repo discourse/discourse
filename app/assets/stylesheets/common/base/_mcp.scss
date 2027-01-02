@@ -1,24 +1,6 @@
 @use "lib/viewport";
 
 .admin-mcp {
-  &__overview-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: var(--space-4);
-  }
-
-  &__endpoint {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
-
-    code {
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__summary-list,
   &__detail-list {
     display: grid;
     gap: var(--space-2);
@@ -58,36 +40,6 @@
     }
   }
 
-  &__checklist {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding-inline-start: 0;
-    list-style: none;
-
-    li {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-    }
-
-    .is-complete {
-      color: var(--success);
-    }
-  }
-
-  &__warnings {
-    margin-top: var(--space-4);
-    padding: var(--space-4);
-    border: 1px solid var(--danger);
-    background: var(--danger-low);
-
-    h2 {
-      margin-top: 0;
-      font-size: var(--font-up-1);
-    }
-  }
-
   &__scope-select {
     width: min(100%, 50rem);
 
@@ -110,6 +62,8 @@
   }
 
   &__access-table {
+    // The buttons sit at the foot of the card, not on top of the name
+    --d-table-controls-width: 0;
     width: 100%;
     margin-bottom: var(--space-4);
 
@@ -118,8 +72,16 @@
     }
 
     .--controls {
-      width: 1%;
-      white-space: nowrap;
+      @include viewport.from(md) {
+        width: 1%;
+        white-space: nowrap;
+      }
+
+      // Below md each row is a card; Edit and Delete sit side by side at its foot.
+      @include viewport.until(md) {
+        position: static;
+        display: inline-block;
+      }
     }
 
     .d-table__overview-name {
@@ -152,48 +114,9 @@
     gap: var(--space-2);
   }
 
-  &__primitive-filters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
-
-    .form-kit__field {
-      min-width: 0;
-      margin: 0;
-    }
-
-    .form-kit__control-select {
-      width: 100%;
-    }
-  }
-
-  &__activity-filters {
-    display: flex;
-    flex-flow: row wrap;
-    align-items: end;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-
-    .form-kit__field {
-      flex: 0 1 auto;
-      margin: 0;
-    }
-
-    .admin-mcp__filter-search {
-      flex: 1 1 24rem;
-      min-width: 0;
-    }
-
-    .form-kit__field-select {
-      flex: 0 1 10rem;
-      min-width: 0;
-    }
-
-    .form-kit__control-input,
-    .form-kit__control-select {
-      width: 100%;
-    }
+  // Leads the Capabilities tab, whose layout owns the space above it.
+  &__primitives-description {
+    margin-top: 0;
   }
 
   &__uri-list {
@@ -335,6 +258,7 @@
 
   &__primitive-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     gap: var(--space-2);
     margin-top: var(--space-4);
@@ -380,6 +304,7 @@
 
     dd {
       margin: 0;
+      overflow-wrap: anywhere;
     }
   }
 
@@ -434,15 +359,6 @@
     margin-block: var(--space-2) 0;
     margin-inline: 2rem 0;
     color: var(--danger);
-  }
-
-  &__table-filter {
-    width: min(100%, 24rem);
-    margin-bottom: var(--space-4);
-
-    .form-kit__field {
-      margin: 0;
-    }
   }
 
   &__table {
@@ -508,10 +424,6 @@
       text-align: start;
       overflow-wrap: anywhere;
     }
-  }
-
-  &__activity-filters {
-    margin-bottom: var(--space-4);
   }
 
   &__activity-metrics {
@@ -626,21 +538,6 @@
 
 @media (max-width: $mobile-breakpoint) {
   .admin-mcp {
-    &__activity-filters {
-      flex-direction: column;
-      align-items: stretch;
-
-      > *,
-      .form-kit__field {
-        flex: 0 0 auto;
-        width: 100%;
-      }
-
-      .admin-mcp__filter-search {
-        max-width: 100%;
-      }
-    }
-
     &__table .d-table__cell.--detail {
       gap: var(--space-2);
     }

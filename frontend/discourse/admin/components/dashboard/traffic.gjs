@@ -64,11 +64,7 @@ class TrafficCard extends Component {
       data-card-id={{@card.id}}
     >
       <h3 class="db-section__row-block-title">
-        <LinkTo
-          @model={{@card.report}}
-          @query={{@query}}
-          @route="adminReports.show"
-        >
+        <LinkTo @model={{@card.report}} @query={{@query}} @route="adminReport">
           {{this.title}}
         </LinkTo>
         {{#if (and @loading @result.rows (not @result.error) (not @failed))}}
@@ -610,7 +606,7 @@ export default class DashboardTraffic extends Component {
                 start_date=this.reportQuery.start_date
                 end_date=this.reportQuery.end_date
               }}
-              @route="adminReports.show"
+              @route="adminReport"
             >
               {{i18n "admin.dashboard.site_traffic.see_details"}}
             </LinkTo>

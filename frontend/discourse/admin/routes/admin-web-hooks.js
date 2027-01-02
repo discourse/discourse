@@ -1,3 +1,3 @@
-import Route from "@ember/routing/route";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminWebHooksRoute extends Route {}
+export default class AdminWebHooksRoute extends FeatureTabRedirectRoute {}

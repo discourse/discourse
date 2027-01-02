@@ -3,29 +3,49 @@
 module PageObjects
   module Pages
     class AdminLoginAndAuthentication < PageObjects::Pages::Base
+      FEATURES = "/admin/features"
+
+      # Today's tab names → [feature, tab] in the admin navigation.
+      TABS = {
+        "authenticators" => %w[google-login settings],
+        "discourseconnect" => %w[discourseconnect settings],
+        "oauth2" => %w[oauth2 settings],
+        "oidc" => %w[openid-connect settings],
+      }
+
       def visit(tab = nil)
-        if tab.present?
-          page.visit("/admin/config/login-and-authentication/#{tab}")
-        else
-          page.visit("/admin/config/login-and-authentication")
-        end
+        page.visit(tab ? tab_path(tab) : "#{FEATURES}/sign-up-and-login")
         self
       end
 
       def click_tab(tab)
-        find(
-          ".admin-config.login .nav-pills li a[href='/admin/config/login-and-authentication/#{tab}']",
-        ).click
+        feature, tab_id = TABS.fetch(tab)
+        visit(tab) if !page.current_path.include?("/#{feature}")
+        # A feature that is one page has no tabs: it opens on that page.
+        find(".d-page-header")
+        tab_link = ".admin-feature-item__tab[data-tab-id='#{tab_id}'] a"
+        find(tab_link).click if has_css?(tab_link, wait: 0)
         expect_page_to_be_active(tab)
         self
       end
 
       def expect_page_to_be_active(tab)
-        expect(page).to have_current_path("/admin/config/login-and-authentication/#{tab}")
+        expect(page).to have_current_path(tab_path(tab))
       end
 
       def has_setting?(setting_name)
-        has_css?(".row.setting[data-setting=\"#{setting_name}\"]")
+        has_css?(PageObjects::Pages::AdminSiteSettings.new.setting_selector(setting_name))
+      end
+
+      # A provider turns on with its card's switch, in its page's header.
+      def has_switch?(setting_name)
+        has_css?(".d-page-header .admin-feature-toggle[data-setting='#{setting_name}']")
+      end
+
+      private
+
+      def tab_path(tab)
+        "#{FEATURES}/#{TABS.fetch(tab).join("/")}"
       end
     end
   end

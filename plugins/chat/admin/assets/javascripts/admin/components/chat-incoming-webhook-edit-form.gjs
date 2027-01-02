@@ -180,7 +180,7 @@ export default class ChatIncomingWebhookEditForm extends Component {
           @subtitle={{i18n "chat.incoming_webhooks.url_instructions"}}
           @title={{i18n "chat.incoming_webhooks.url"}}
         >
-          <code>{{@webhook.url}}</code>
+          <code class="incoming-chat-webhooks-url">{{@webhook.url}}</code>
         </form.Container>
       {{/if}}
 

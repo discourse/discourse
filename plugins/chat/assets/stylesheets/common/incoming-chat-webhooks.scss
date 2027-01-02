@@ -35,6 +35,10 @@
   padding-left: 0.5em;
 }
 
+.incoming-chat-webhooks-url {
+  overflow-wrap: anywhere;
+}
+
 .new-incoming-webhook-container {
   display: flex;
   align-items: center;

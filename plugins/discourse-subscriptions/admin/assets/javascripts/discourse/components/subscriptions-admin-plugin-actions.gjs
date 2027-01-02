@@ -67,8 +67,9 @@ export default class SubscriptionsAdminPluginActions extends Component {
 
   showSettings() {
     this.router.transitionTo(
-      "adminPlugins.show.settings",
-      "discourse-subscriptions"
+      "adminFeatures.item.tab",
+      "subscriptions",
+      "settings"
     );
   }
 
