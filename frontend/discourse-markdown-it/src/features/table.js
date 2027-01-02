@@ -1,6 +1,6 @@
-// Table rows are split before inline Markdown is parsed, so pipes inside links
-// need a same-length placeholder until block parsing has finished. Normalize
-// has already replaced source NULs before this rule runs.
+// Table rows are split before inline Markdown is parsed, so pipes inside
+// supported inline syntax need a same-length placeholder until block parsing
+// has finished. Normalize has already replaced source NULs.
 const PIPE_PLACEHOLDER = "\0";
 
 function linkEndWithPipe(inlineState, start, isImage) {
@@ -36,7 +36,15 @@ function linkEndWithPipe(inlineState, start, isImage) {
 }
 
 function protectLinePipes(md, env, line) {
-  if (!line.includes("|") || !line.includes("[")) {
+  if (!line.includes("|")) {
+    return line;
+  }
+
+  const protectors = (md.discourseTablePipeProtectors ?? []).filter(
+    (protector) => protector.matches(line)
+  );
+
+  if (!line.includes("[") && !protectors.length) {
     return line;
   }
 
@@ -47,26 +55,55 @@ function protectLinePipes(md, env, line) {
   while (inlineState.pos < line.length) {
     const start = inlineState.pos;
     const isImage = line.startsWith("![", start);
-    md.inline.skipToken(inlineState);
+    let end;
+    let protectedContent;
 
-    if (!isImage && line[start] !== "[") {
-      continue;
+    if (protectors.some((protector) => protector.skip(inlineState))) {
+      end = inlineState.pos;
+      const content = line.slice(start, end);
+
+      // Leave escaped pipes for the table splitter to unescape.
+      protectedContent = content.replaceAll("|", (pipe, offset) =>
+        content[offset - 1] === "\\" ? pipe : PIPE_PLACEHOLDER
+      );
+    } else {
+      md.inline.skipToken(inlineState);
+
+      if (!isImage && line[start] !== "[") {
+        continue;
+      }
+
+      end = linkEndWithPipe(inlineState, start, isImage);
+
+      if (end === undefined) {
+        continue;
+      }
+
+      protectedContent = line
+        .slice(start, end)
+        .replaceAll("|", PIPE_PLACEHOLDER);
     }
 
-    const end = linkEndWithPipe(inlineState, start, isImage);
-    if (end !== undefined) {
-      output += line.slice(copiedUntil, start);
-      output += line.slice(start, end).replaceAll("|", PIPE_PLACEHOLDER);
-      copiedUntil = end;
-      inlineState.pos = end;
-    }
+    output += line.slice(copiedUntil, start);
+    output += protectedContent;
+    copiedUntil = end;
+    inlineState.pos = end;
   }
 
   return copiedUntil ? output + line.slice(copiedUntil) : line;
 }
 
-function protectLinkPipes(state) {
-  if (!state.src.includes("|") || !state.src.includes("[")) {
+function protectTablePipes(state) {
+  if (!state.src.includes("|")) {
+    return;
+  }
+
+  if (
+    !state.src.includes("[") &&
+    !(state.md.discourseTablePipeProtectors ?? []).some((protector) =>
+      protector.matches(state.src)
+    )
+  ) {
     return;
   }
 
@@ -76,7 +113,7 @@ function protectLinkPipes(state) {
     .join("\n");
 }
 
-function restoreLinkPipes(state) {
+function restoreTablePipes(state) {
   if (!state.src.includes(PIPE_PLACEHOLDER)) {
     return;
   }
@@ -95,8 +132,8 @@ function restoreLinkPipes(state) {
 
 export function setup(helper) {
   helper.registerPlugin((md) => {
-    md.core.ruler.after("normalize", "protect_link_pipes", protectLinkPipes);
-    md.core.ruler.after("block", "restore_link_pipes", restoreLinkPipes);
+    md.core.ruler.after("normalize", "protect_table_pipes", protectTablePipes);
+    md.core.ruler.after("block", "restore_table_pipes", restoreTablePipes);
 
     md.renderer.rules.table_open = function () {
       return '<div class="md-table">\n<table>\n';
