@@ -4,6 +4,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import PreloadStore from "discourse/lib/preload-store";
+import Site from "discourse/models/site";
 import User from "discourse/models/user";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -237,6 +238,49 @@ module("Unit | Model | user", function (hooks) {
       bodies.map((body) => body.get("featured_topic_id")),
       [null, null, "280"],
       "a pick waiting on the user goes out only with a save that names it"
+    );
+  });
+
+  test("save() keeps the held categories the site hasn't loaded", async function (assert) {
+    const site = Site.current();
+    site.set("lazy_load_categories", true);
+    pretender.get("/categories/find", () => response({ categories: [] }));
+    let body;
+    pretender.put("/u/eviltrout.json", (request) => {
+      body = new URLSearchParams(request.requestBody);
+      return response({ user: {} });
+    });
+    const loaded = site.categories[0].id;
+    const store = getOwner(this).lookup("service:store");
+    const user = store.createRecord("user", {
+      id: 1,
+      username: "eviltrout",
+      watched_category_ids: [loaded, 9990],
+      tracked_category_ids: [],
+      muted_category_ids: [9991],
+    });
+
+    await user.save();
+
+    assert.deepEqual(body.getAll("watched_category_ids[]"), [
+      String(loaded),
+      "9990",
+    ]);
+    assert.deepEqual(body.getAll("muted_category_ids[]"), ["9991"]);
+    assert.deepEqual(
+      body.getAll("tracked_category_ids[]"),
+      ["-1"],
+      "an empty list clears"
+    );
+    assert.deepEqual(
+      body.getAll("regular_category_ids[]"),
+      [],
+      "a list the user doesn't have is left out"
+    );
+    assert.deepEqual(
+      user.watched_category_ids,
+      [loaded, 9990],
+      "the user keeps its ids"
     );
   });
 

@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 module("Unit | Model | group", function (hooks) {
@@ -132,5 +133,29 @@ module("Unit | Model | group", function (hooks) {
     assert.deepEqual(json.watching_tags, ["art", "music"]);
     assert.deepEqual(json.tracking_tags, ["books"]);
     assert.deepEqual(json.muted_tags, [""]);
+  });
+
+  test("asJSON keeps the held categories the site hasn't loaded", function (assert) {
+    const site = Site.current();
+    site.set("lazy_load_categories", true);
+    pretender.get("/categories/find", () => response({ categories: [] }));
+    const loaded = site.categories[0].id;
+    const store = getOwner(this).lookup("service:store");
+    const group = store.createRecord("group", {
+      name: "test",
+      watching_category_ids: [loaded, 9990],
+      tracking_category_ids: [],
+      muted_category_ids: [9991],
+    });
+
+    const json = group.asJSON();
+
+    assert.deepEqual(json.watching_category_ids, [loaded, 9990]);
+    assert.deepEqual(json.muted_category_ids, [9991]);
+    assert.deepEqual(json.tracking_category_ids, [-1], "an empty list clears");
+    assert.false(
+      Object.hasOwn(json, "regular_category_ids"),
+      "a list the group doesn't have is left out"
+    );
   });
 });
