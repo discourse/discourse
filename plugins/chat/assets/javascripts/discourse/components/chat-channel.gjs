@@ -31,6 +31,7 @@ import ChatPaneState from "discourse/plugins/chat/discourse/lib/chat-pane-state"
 import { checkMessageTopVisibility } from "discourse/plugins/chat/discourse/lib/check-message-visibility";
 import DatesSeparatorsPositioner from "discourse/plugins/chat/discourse/lib/dates-separators-positioner";
 import { extractCurrentTopicInfo } from "discourse/plugins/chat/discourse/lib/extract-current-topic-info";
+import handleSendError from "discourse/plugins/chat/discourse/lib/handle-send-error";
 import {
   maintainScrollPosition,
   scrollListToBottom,
@@ -838,7 +839,12 @@ export default class ChatChannel extends Component {
     this.chatApi
       .sendMessage(this.args.channel.id, data)
       .catch((error) => {
-        this._onSendError(data.staged_id, error);
+        handleSendError(
+          stagedMessage.channel,
+          stagedMessage,
+          error,
+          this.dialog
+        );
       })
       .finally(() => {
         this.pane.sending = false;
@@ -892,7 +898,7 @@ export default class ChatChannel extends Component {
 
       this.scrollToLatestMessage();
     } catch (error) {
-      this._onSendError(message.id, error);
+      handleSendError(message.channel, message, error, this.dialog);
     }
   }
 
@@ -930,14 +936,6 @@ export default class ChatChannel extends Component {
 
   #isActive() {
     return !this.isDestroying && !!this.scroller;
-  }
-
-  _onSendError(id, error) {
-    const stagedMessage =
-      this.args.channel.messagesManager.findStagedMessage(id);
-    stagedMessage?.setSendError(error);
-
-    this.resetComposerMessage();
   }
 
   @bind
