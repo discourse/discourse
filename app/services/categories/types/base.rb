@@ -423,8 +423,10 @@ module Categories
         end
 
         # Used when serializing the category configuration schema to the client.
-        def metadata(guardian: nil)
-          summary(guardian:).merge(configuration_schema: resolved_configuration_schema)
+        def metadata(guardian: nil, overridden_site_settings: nil)
+          summary(guardian:).merge(
+            configuration_schema: resolved_configuration_schema(overridden_site_settings:),
+          )
         end
 
         def most_recently_active_admin
@@ -433,13 +435,18 @@ module Categories
 
         private
 
-        def site_setting_overridden?(setting_name)
-          SiteSetting.provider.find(setting_name.to_sym).present?
-        end
-
-        def resolved_configuration_schema
+        def resolved_configuration_schema(overridden_site_settings: nil)
           schema = configuration_schema
           return {} if schema.blank?
+          overridden_site_settings ||=
+            if schema[:site_settings].present?
+              SiteSetting
+                .provider
+                .all
+                .each_with_object({}) { |setting, result| result[setting.name.to_sym] = true }
+            else
+              {}
+            end
 
           entries = {
             general_category_settings: [],
@@ -469,7 +476,7 @@ module Categories
               key: setting_name.to_s,
               default: config[:default],
               current: SiteSetting.public_send(setting_name),
-              overridden: site_setting_overridden?(setting_name),
+              overridden: overridden_site_settings.key?(setting_name.to_sym),
               type: config[:type] || meta[:type],
               label: config[:label] || meta[:humanized_name],
               choices: config[:choices] || meta[:choices],
