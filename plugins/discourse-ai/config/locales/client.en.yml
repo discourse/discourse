@@ -2298,6 +2298,11 @@ en:
           open_router-moonshotai-kimi-k3-1-pro: "For agents that compare long discussions and images to write detailed reports"
           open_router-tencent-hy4-flash: "Low-cost option for tagging posts, translating replies, and describing images"
           open_router-minimax-minimax-m3-1-flash: "For summarizing long discussions and drafting replies with information from multiple tools"
+          trusted_router-z-ai-glm-5-3-flash: "Low-cost option for summarizing long topics and describing images"
+          trusted_router-deepseek-deepseek-v4-1-flash-1214: "For agents that search topics, interpret screenshots, and use several tools to answer a question"
+          trusted_router-moonshotai-kimi-k3-1-pro: "For agents that compare long discussions and images to write detailed reports"
+          trusted_router-tencent-hy4-flash: "Low-cost option for tagging posts, translating replies, and describing images"
+          trusted_router-minimax-minimax-m3-1-flash: "For summarizing long discussions and drafting replies with information from multiple tools"
 
         preseeded_model_description: "Pre-configured open-source model utilizing %{model}"
 
@@ -2351,6 +2356,7 @@ en:
           samba_nova: "SambaNova"
           mistral: "Mistral"
           open_router: "OpenRouter"
+          trusted_router: "TrustedRouter"
           groq: "Groq"
           fake: "Custom"
 

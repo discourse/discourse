@@ -48,6 +48,7 @@ class AiApiAuditLog < ActiveRecord::Base
     SystemOne = 12
     OpenAiDecisions = 13
     GeminiDecisions = 14
+    TrustedRouter = 15
   end
 
   def self.token_and_spending_stats(scope)

@@ -57,6 +57,7 @@ module DiscourseAi
               DiscourseAi::Completions::Endpoints::SambaNova,
               DiscourseAi::Completions::Endpoints::Mistral,
               DiscourseAi::Completions::Endpoints::OpenRouter,
+              DiscourseAi::Completions::Endpoints::TrustedRouter,
             ]
 
             endpoints << DiscourseAi::Completions::Endpoints::Ollama if !Rails.env.production?

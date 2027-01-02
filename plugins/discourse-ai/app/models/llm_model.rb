@@ -474,6 +474,12 @@ class LlmModel < ActiveRecord::Base
         disable_temperature: :checkbox,
         disable_top_p: :checkbox,
       },
+      trusted_router: {
+        disable_native_tools: :checkbox,
+        disable_streaming: :checkbox,
+        disable_temperature: :checkbox,
+        disable_top_p: :checkbox,
+      },
     }
 
     unless SiteSetting.ai_llm_temperature_top_p_enabled

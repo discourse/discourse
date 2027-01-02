@@ -18,6 +18,7 @@ module DiscourseAi
         AiApiAuditLog::Provider::SystemOne => "System One",
         AiApiAuditLog::Provider::OpenAiDecisions => "OpenAI Decisions",
         AiApiAuditLog::Provider::GeminiDecisions => "Gemini Decisions",
+        AiApiAuditLog::Provider::TrustedRouter => "TrustedRouter",
       }.freeze
 
       def self.outcome(log)

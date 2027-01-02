@@ -19,7 +19,7 @@ Discourse AI ships a curated set of LLM model presets in `plugins/discourse-ai/l
 
 | Path | What lives there |
 | --- | --- |
-| `plugins/discourse-ai/lib/completions/llm_presets.rb` | The four provider preset blocks: `anthropic_preset`, `google_preset`, `open_ai_preset`, `open_router_preset`. |
+| `plugins/discourse-ai/lib/completions/llm_presets.rb` | The provider preset blocks: `anthropic_preset`, `google_preset`, `open_ai_preset`, `open_router_preset`, `trusted_router_preset`. |
 | `plugins/discourse-ai/config/locales/client.en.yml` | One-line `model_description` strings keyed by `<provider_id>-<model_name>` with `.`/`/`/`:` replaced by `-`. Every preset model needs a matching key. |
 
 **Out of scope for this skill:**
@@ -82,6 +82,10 @@ Notes:
 - **Skip router/`~latest` aliases** (slug starts with `~`, e.g. `~anthropic/claude-sonnet-latest`) — those redirect and the underlying model can change.
 - **Skip first-party Anthropic, Google, and OpenAI models** — they belong in their own provider blocks. The OpenRouter preset is for everything else (DeepSeek, Moonshot, MiniMax, Z.AI, xAI, Qwen, Arcee, etc.).
 - Prefer models with vision and a sane cached-input price when ranking is close.
+
+### TrustedRouter
+
+- Same selection as OpenRouter. Limits, prices (multiply by 1_000_000) and vision support come from `https://api.trustedrouter.com/v1/models`, which needs no key.
 
 ## i18n Keys
 

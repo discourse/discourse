@@ -38,6 +38,7 @@ module DiscourseAi
             samba_nova
             mistral
             open_router
+            trusted_router
             groq
           ]
           if !Rails.env.production?

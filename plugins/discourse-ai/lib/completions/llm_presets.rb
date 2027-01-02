@@ -31,6 +31,7 @@ module DiscourseAi
             google_vertex_ai_preset,
             open_ai_preset,
             open_router_preset,
+            trusted_router_preset,
           ].freeze
         end
 
@@ -285,6 +286,68 @@ module DiscourseAi
             tokenizer: DiscourseAi::Tokenizer::OpenAiTokenizer,
             endpoint: "https://openrouter.ai/api/v1/chat/completions",
             provider: "open_router",
+          }
+        end
+
+        # TrustedRouter's public /v1/models quotes (2026-12-28).
+        def trusted_router_preset
+          {
+            id: "trusted_router",
+            models: [
+              model(
+                name: "z-ai/glm-5.3-flash",
+                tokens: 1_048_576,
+                display_name: "Z.AI GLM 5.3 Flash",
+                max_output_tokens: 131_072,
+                input_cost: 0.0264,
+                cached_input_cost: 0.0264,
+                output_cost: 0.0739,
+                vision_enabled: true,
+              ),
+              model(
+                name: "deepseek/deepseek-v4.1-flash-1214",
+                tokens: 1_048_576,
+                display_name: "DeepSeek V4.1 Flash 1214",
+                max_output_tokens: 393_216,
+                input_cost: 0.0306,
+                cached_input_cost: 0.01,
+                output_cost: 0.1804,
+                vision_enabled: true,
+              ),
+              model(
+                name: "moonshotai/kimi-k3.1-pro",
+                tokens: 1_048_576,
+                display_name: "Moonshot Kimi K3.1 Pro",
+                max_output_tokens: 943_718,
+                input_cost: 0.2532,
+                cached_input_cost: 0.1266,
+                output_cost: 4.1567,
+                vision_enabled: true,
+              ),
+              model(
+                name: "tencent/hy4-flash",
+                tokens: 1_048_576,
+                display_name: "Tencent Hy4 Flash",
+                max_output_tokens: 65_536,
+                input_cost: 0.0422,
+                cached_input_cost: 0.01,
+                output_cost: 0.1688,
+                vision_enabled: true,
+              ),
+              model(
+                name: "minimax/minimax-m3.1-flash",
+                tokens: 1_048_576,
+                display_name: "MiniMax M3.1 Flash",
+                max_output_tokens: 524_288,
+                input_cost: 0.1583,
+                cached_input_cost: 0.0158,
+                output_cost: 0.633,
+                vision_enabled: true,
+              ),
+            ],
+            tokenizer: DiscourseAi::Tokenizer::OpenAiTokenizer,
+            endpoint: "https://api.trustedrouter.com/v1/chat/completions",
+            provider: "trusted_router",
           }
         end
 
