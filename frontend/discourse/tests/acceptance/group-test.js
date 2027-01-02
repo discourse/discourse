@@ -2,6 +2,7 @@ import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import GroupFixtures from "discourse/tests/fixtures/group-fixtures";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance, paste } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -125,6 +126,23 @@ acceptance(
 
       await dSelect(SWITCHER).selectByText(i18n("groups.index.all"));
       assert.strictEqual(currentURL(), "/g");
+    });
+
+    test("names and lists the group shown when its list leaves that group out", async function (assert) {
+      pretender.get("/groups/discourse.json", () => {
+        const json = cloneJSON(GroupFixtures["/groups/discourse.json"]);
+        json.extras.visible_group_names = ["support"];
+        return response(json);
+      });
+      await visit("/g/discourse");
+
+      assert
+        .dSelect(SWITCHER)
+        .hasName("discourse", "it doesn't call the group shown unknown");
+      await dSelect(SWITCHER).open();
+      assert
+        .dSelect(SWITCHER)
+        .hasOptionLabels([i18n("groups.index.all"), "discourse", "support"]);
     });
 
     test("offers all groups only with the group directory, or to staff", async function (assert) {
