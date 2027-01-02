@@ -1,4 +1,4 @@
-import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
+import { click, find, render, settled, triggerEvent, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -433,8 +433,7 @@ module("Integration | Component | UnindexedTopicsModal", function (hooks) {
       .hasAttribute("maxlength", "200", "typing stops at the cap");
 
     input.value = "x".repeat(250);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    await settled();
+    await triggerEvent(input, "input");
 
     assert.strictEqual(input.value.length, 200, "and so does the value");
     assert.strictEqual(

@@ -1730,8 +1730,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
       for (let step = 1; step <= 30; step++) {
         find(".scaled").style.transform = `scale(${0.7 + step / 100})`;
-        window.dispatchEvent(new Event("resize"));
-        await settled();
+        await triggerEvent(window, "resize");
         await nextFrame();
       }
       observer.disconnect();
@@ -1768,8 +1767,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
     await open();
     find(".fk-d-menu.-content").style.width = "200%";
-    window.dispatchEvent(new Event("resize"));
-    await settled();
+    await triggerEvent(window, "resize");
 
     assert.dom(".fk-d-menu.-content").hasStyle({ width: "200px" });
   });

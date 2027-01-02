@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { find, render, settled } from "@ember/test-helpers";
+import { find, render, settled, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
@@ -400,11 +400,8 @@ module("Component | ChatChannelRow", function (hooks) {
       </template>
     );
 
-    const event = new Event("touchstart", { bubbles: true });
-    event.touches = [{}];
     const row = find(".chat-channel-row");
-    row.dispatchEvent(event);
-    await settled();
+    await triggerEvent(row, "touchstart", { touches: [{}] });
 
     assert
       .dom('.fk-d-menu[data-identifier="chat-direct-message-channel-menu"]')

@@ -1,4 +1,4 @@
-import { click, settled, visit } from "@ember/test-helpers";
+import { click, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { cloneJSON } from "discourse/lib/object";
@@ -88,9 +88,7 @@ acceptance("Post Helper Menu", function (needs) {
     const selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    const event = new PointerEvent("pointerup");
-    document.dispatchEvent(event);
-    await settled();
+    await triggerEvent(document, "pointerup");
   }
 
   test("adds explained text as footnote to post", async function (assert) {

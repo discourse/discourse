@@ -48,7 +48,7 @@ module("Integration | Component | DPageSubheader", function (hooks) {
 
 ## Interacting with the component
 
-The helpers in `@ember/test-helpers` (`click`, `fillIn`, `triggerKeyEvent`, ...) dispatch real DOM events and wait for the resulting render. Always `await` them.
+The helpers in `@ember/test-helpers` (`click`, `fillIn`, `triggerKeyEvent`, `triggerEvent`, ...) dispatch real DOM events and wait for the resulting render. Always `await` them.
 
 To check what the component reports back, pass a function that records its calls with `assert.step`:
 

@@ -1,6 +1,13 @@
 import { tracked } from "@glimmer/tracking";
 import { trackedArray } from "@ember/reactive/collections";
-import { click, find, focus, render, settled } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  focus,
+  render,
+  settled,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
@@ -140,17 +147,12 @@ module("Integration | ui-kit | DReorderableList | repairs", function (hooks) {
       </template>
     );
 
-    // Dispatched directly, then settled: `settled()` drains the run's settle
+    // `triggerKeyEvent` settles, which drains the run's settle
     // timer, which is where the duplicate custom sentence comes from.
     find(handleSelector("alpha")).focus();
-    document.activeElement.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "ArrowDown",
-        altKey: true,
-        bubbles: true,
-      })
-    );
-    await settled();
+    await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown", {
+      altKey: true,
+    });
 
     assert.strictEqual(
       announce.callCount,
@@ -178,17 +180,12 @@ module("Integration | ui-kit | DReorderableList | repairs", function (hooks) {
       <template><List @items={{items}} @onMove={{handleMove}} /></template>
     );
 
-    // Dispatched directly, then settled: `settled()` drains the run's settle
+    // `triggerKeyEvent` settles, which drains the run's settle
     // timer, which must not speak for a move the DOM never showed.
     find(handleSelector("alpha")).focus();
-    document.activeElement.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "ArrowDown",
-        altKey: true,
-        bubbles: true,
-      })
-    );
-    await settled();
+    await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown", {
+      altKey: true,
+    });
 
     assert.strictEqual(
       moves.length,

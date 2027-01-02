@@ -8,6 +8,7 @@ import {
   focus,
   getSettledState,
   settled,
+  triggerEvent,
   triggerKeyEvent,
   visit,
   waitFor,
@@ -1103,16 +1104,10 @@ acceptance("AI Discoveries - header search", function (needs) {
     assert.dom(".ai-discobot-discoveries").exists("the answer is showing");
 
     await fillIn("#icon-search-input", "");
-    find("#icon-search-input").dispatchEvent(
-      new KeyboardEvent("keyup", { key: "Backspace", bubbles: true })
-    );
-    await settled();
+    await triggerEvent("#icon-search-input", "keyup", { key: "Backspace" });
 
     await fillIn("#icon-search-input", "dev");
-    find("#icon-search-input").dispatchEvent(
-      new KeyboardEvent("keyup", { key: "v", bubbles: true })
-    );
-    await settled();
+    await triggerEvent("#icon-search-input", "keyup", { key: "v" });
 
     assert
       .dom(".ai-discobot-discoveries")

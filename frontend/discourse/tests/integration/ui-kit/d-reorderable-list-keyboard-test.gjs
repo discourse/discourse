@@ -1611,17 +1611,12 @@ module(
         </template>
       );
 
-      // Dispatched directly, then settled: `settled()` drains the run's
+      // `triggerKeyEvent` settles, which drains the run's
       // settle timer, which is what lands the full sentence.
       find(handleSelector("0")).focus();
-      document.activeElement.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          altKey: true,
-          bubbles: true,
-        })
-      );
-      await settled();
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown", {
+        altKey: true,
+      });
 
       assert.deepEqual(
         renderedItemOrder(),
@@ -1660,17 +1655,12 @@ module(
         </template>
       );
 
-      // Dispatched directly, then settled: `settled()` drains the run's
+      // `triggerKeyEvent` settles, which drains the run's
       // settle timer, which is where the leaked default sentence comes from.
       find(handleSelector("alpha")).focus();
-      document.activeElement.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          altKey: true,
-          bubbles: true,
-        })
-      );
-      await settled();
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown", {
+        altKey: true,
+      });
 
       assert.strictEqual(
         announce.callCount,
@@ -1688,17 +1678,12 @@ module(
         <template><List @items={{items}} @onMove={{handleMove}} /></template>
       );
 
-      // Dispatched directly, then settled: `settled()` drains the run's
+      // `triggerKeyEvent` settles, which drains the run's
       // settle timer, which must not speak for a move that never happened.
       find(handleSelector("alpha")).focus();
-      document.activeElement.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          altKey: true,
-          bubbles: true,
-        })
-      );
-      await settled();
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown", {
+        altKey: true,
+      });
 
       assert.strictEqual(
         announce.callCount,

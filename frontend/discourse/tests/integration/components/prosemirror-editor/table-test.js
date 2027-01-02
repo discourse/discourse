@@ -3,6 +3,7 @@ import {
   find,
   findAll,
   settled,
+  triggerEvent,
   waitFor,
   waitUntil,
 } from "@ember/test-helpers";
@@ -72,14 +73,10 @@ async function apply(view, command) {
 
 async function hoverCell(cell) {
   const rect = cell.getBoundingClientRect();
-  cell.dispatchEvent(
-    new MouseEvent("mousemove", {
-      bubbles: true,
-      clientX: rect.left + 2,
-      clientY: rect.top + 2,
-    })
-  );
-  await settled();
+  await triggerEvent(cell, "mousemove", {
+    clientX: rect.left + 2,
+    clientY: rect.top + 2,
+  });
 }
 
 async function pressKey(view, key, modifiers = {}) {
@@ -1513,14 +1510,9 @@ module(
           )
         )
       );
-      view.dom.dispatchEvent(
-        new InputEvent("beforeinput", {
-          bubbles: true,
-          cancelable: true,
-          inputType: "deleteContentBackward",
-        })
-      );
-      await settled();
+      await triggerEvent(view.dom, "beforeinput", {
+        inputType: "deleteContentBackward",
+      });
 
       assert.strictEqual(
         editor.value,
@@ -1672,8 +1664,7 @@ module(
       await selectCell(view, 2, 0);
       view.focus();
       window.getSelection().collapse(find(".composer-table__inner"), 0);
-      document.dispatchEvent(new Event("selectionchange"));
-      await settled();
+      await triggerEvent(document, "selectionchange");
 
       const selection = window.getSelection();
       const element =
@@ -1852,16 +1843,11 @@ module(
           )
         )
       );
-      view.dom.dispatchEvent(
-        new KeyboardEvent("keypress", {
-          bubbles: true,
-          cancelable: true,
-          charCode: 88,
-          key: "X",
-          keyCode: 88,
-        })
-      );
-      await settled();
+      await triggerEvent(view.dom, "keypress", {
+        charCode: 88,
+        key: "X",
+        keyCode: 88,
+      });
 
       assert.strictEqual(
         editor.value,
@@ -1915,14 +1901,7 @@ module(
           )
         )
       );
-      view.dom.dispatchEvent(
-        new ClipboardEvent("cut", {
-          bubbles: true,
-          cancelable: true,
-          clipboardData,
-        })
-      );
-      await settled();
+      await triggerEvent(view.dom, "cut", { clipboardData });
 
       assert.strictEqual(clipboardData.getData("text/plain"), "1\n\na");
       assert.strictEqual(

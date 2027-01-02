@@ -1,9 +1,8 @@
 import { getOwner } from "@ember/owner";
 import {
   clearRender,
-  find,
   render,
-  settled,
+  triggerEvent,
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -21,10 +20,7 @@ import { dragPointer } from "discourse/tests/helpers/ui-kit/pointer-gesture-help
  * reason to build.
  */
 async function releaseKey(selector, key) {
-  find(selector).dispatchEvent(
-    new KeyboardEvent("keyup", { key, bubbles: false })
-  );
-  await settled();
+  await triggerEvent(selector, "keyup", { key, bubbles: false });
 }
 
 module("Integration | Component | ComposerContainer", function (hooks) {
