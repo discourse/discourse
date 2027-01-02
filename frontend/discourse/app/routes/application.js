@@ -19,6 +19,7 @@ export default class ApplicationRoute extends DiscourseRoute {
   @service composer;
   @service currentUser;
   @service dialog;
+  @service discourseConnectLoginPopup;
   @service exception;
   @service documentTitle;
   @service embedAuthFlow;
@@ -160,6 +161,13 @@ export default class ApplicationRoute extends DiscourseRoute {
       } else {
         window.open(getURL("/login"), "_blank");
       }
+      return;
+    }
+
+    if (
+      Object.keys(props).length === 0 &&
+      this.discourseConnectLoginPopup.start()
+    ) {
       return;
     }
 
