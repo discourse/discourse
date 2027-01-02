@@ -28,17 +28,21 @@ export default class AdminReportTable extends Component {
   }
 
   get showTotalForSample() {
+    if (
+      !this.args.options?.total ||
+      !get(this.args.model, "dates_filtering") ||
+      get(this.args.model, "totals_for_sample") === false
+    ) {
+      return false;
+    }
+
     // check if we have at least one cell which contains a value
     const sum = this.totalsForSample
       .map((t) => t.value)
       .filter((item) => item != null)
       .reduce((s, v) => s + v, 0);
 
-    return (
-      sum >= 1 &&
-      this.args.options?.total &&
-      get(this.args.model, "dates_filtering")
-    );
+    return sum >= 1;
   }
 
   get showTotal() {

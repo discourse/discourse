@@ -7,6 +7,7 @@ import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
 import OnboardingStep from "discourse/components/admin-onboarding/step";
+import OnboardingChecklistCard from "discourse/components/onboarding-checklist/card";
 import {
   CREATE_CATEGORY_STEP,
   isOnboardingStepCompleted,
@@ -20,8 +21,6 @@ import { showCreateInviteModal } from "discourse/lib/invite-modal";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { defaultHomepage } from "discourse/lib/utilities";
 import Site from "discourse/models/site";
-import DButton from "discourse/ui-kit/d-button";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 
@@ -286,54 +285,40 @@ export default class AdminOnboardingBanner extends Component {
         {{willDestroy this.clearHeight}}
         {{didInsert this.checkIfOnboardingIsComplete}}
       >
-        <div class="admin-onboarding-banner__wrap">
-          <div class="admin-onboarding-banner__header">
-            <div class="admin-onboarding-banner__header-text">
-              <span class="admin-onboarding-banner__title">
-                {{dIcon "list" class="admin-onboarding-banner__title-icon"}}
-                {{i18n "admin_onboarding_banner.launch_in_easy_steps"}}
-              </span>
-              {{#if this.minimized}}
-                <span class="admin-onboarding-banner__subtitle">
-                  {{i18n
-                    "admin_onboarding_banner.launch_in_easy_steps_subtitle"
-                    (hash
-                      completed_steps=this.completedSteps
-                      step_count=this.steps.length
-                    )
-                  }}
-                </span>
-              {{/if}}
-            </div>
-            <div class="admin-onboarding-banner__header-actions">
-              <DButton
-                class="btn no-text btn-transparent btn-minimize"
-                @action={{this.minimize}}
-                @ariaLabel={{if
-                  this.minimized
-                  "admin_onboarding_banner.expand"
-                  "admin_onboarding_banner.collapse"
+        <OnboardingChecklistCard
+          class="admin-onboarding-banner__wrap"
+          @dismissLabel={{i18n "admin_onboarding_banner.dismiss"}}
+          @minimized={{this.minimized}}
+          @onDismiss={{this.endOnboarding}}
+          @onToggle={{this.minimize}}
+          @title={{i18n "admin_onboarding_banner.launch_in_easy_steps"}}
+          @toggleLabel={{i18n
+            (if
+              this.minimized
+              "admin_onboarding_banner.expand"
+              "admin_onboarding_banner.collapse"
+            )
+          }}
+        >
+          <:subtitle>
+            {{#if this.minimized}}
+              <span class="admin-onboarding-banner__subtitle">
+                {{i18n
+                  "admin_onboarding_banner.launch_in_easy_steps_subtitle"
+                  (hash
+                    completed_steps=this.completedSteps
+                    step_count=this.steps.length
+                  )
                 }}
-                @icon={{if this.minimized "angle-down" "angle-up"}}
-              />
-              <DButton
-                class="btn no-text btn-transparent btn-close"
-                @action={{this.endOnboarding}}
-                @ariaLabel="admin_onboarding_banner.dismiss"
-                @icon="xmark"
-              />
-            </div>
-          </div>
-          {{#unless this.minimized}}
-            <div class="admin-onboarding-banner__content">
-              <div class="admin-onboarding-banner__steps">
-                {{#each this.steps as |Step|}}
-                  <Step @onCompleted={{this.checkIfOnboardingIsComplete}} />
-                {{/each}}
-              </div>
-            </div>
-          {{/unless}}
-        </div>
+              </span>
+            {{/if}}
+          </:subtitle>
+          <:default>
+            {{#each this.steps as |Step|}}
+              <Step @onCompleted={{this.checkIfOnboardingIsComplete}} />
+            {{/each}}
+          </:default>
+        </OnboardingChecklistCard>
       </div>
     {{/if}}
   </template>

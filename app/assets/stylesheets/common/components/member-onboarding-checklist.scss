@@ -1,0 +1,69 @@
+@use "lib/viewport";
+
+.member-onboarding-checklist {
+  position: relative;
+  overflow-x: clip;
+
+  &.--above-content {
+    padding-block: var(--d-main-content-gap);
+
+    @include viewport.until(sm) {
+      padding-block: 0 var(--space-4);
+    }
+  }
+
+  .admin-onboarding-banner + &.--above-content {
+    padding-block-start: 0;
+  }
+
+  &.--dismissing {
+    pointer-events: none;
+  }
+
+  &__progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-down-2);
+    font-weight: normal;
+    color: var(--primary-700);
+  }
+
+  &__progress-bar {
+    flex: 0 1 10em;
+    inline-size: 10em;
+    min-width: 0;
+    height: 0.35em;
+    accent-color: var(--tertiary);
+  }
+
+  &__celebration {
+    padding-inline: var(--space-4);
+  }
+
+  &__completion-actions {
+    display: inline-grid;
+    align-self: start;
+    gap: var(--space-2);
+    margin-inline: var(--space-4);
+    margin-block-end: var(--space-4);
+  }
+
+  &__countdown {
+    height: 2px;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--primary-200);
+  }
+
+  &__countdown-bar {
+    height: 100%;
+    background: var(--success);
+    transform-origin: 0 50%;
+
+    &:dir(rtl) {
+      transform-origin: 100% 50%;
+    }
+  }
+}

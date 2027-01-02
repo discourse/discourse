@@ -252,6 +252,7 @@ expectTypeOf(report.end_date).toEqualTypeOf<string>();
 expectTypeOf(report.prev_start_date).toEqualTypeOf<string>();
 expectTypeOf(report.prev_end_date).toEqualTypeOf<string>();
 expectTypeOf(report.dates_filtering).toEqualTypeOf<boolean>();
+expectTypeOf(report.totals_for_sample).toEqualTypeOf<boolean>();
 expectTypeOf(report.report_key).toEqualTypeOf<string>();
 expectTypeOf(report.primary_color).toEqualTypeOf<string>();
 expectTypeOf(report.secondary_color).toEqualTypeOf<string>();

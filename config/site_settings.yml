@@ -4825,6 +4825,13 @@ dashboard:
     client: true
 
 experimental:
+  enable_member_onboarding:
+    default: false
+    client: true
+    hidden: true
+    upcoming_change:
+      status: "conceptual"
+      impact: "feature,all_members"
   enable_user_menu_mentions_tab:
     default: false
     client: true
