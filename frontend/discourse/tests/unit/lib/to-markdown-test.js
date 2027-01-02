@@ -434,6 +434,71 @@ helloWorld();</code>consectetur.`;
     );
   });
 
+  test("returns markdown source verbatim when pasting from a code editor", async function (assert) {
+    // VS Code / Monaco style clipboard HTML: a `white-space: pre` container,
+    // one div per line, token spans. The HTML is only a highlighted rendering
+    // of the source, so the source's own markup must survive untouched.
+    const source =
+      "# Title\n\nSome **bold** text.\n\n| a | b |\n|---|---|\n| 1 | 2 |";
+    const html = `<div style="color: #d4d4d4;background-color: #1e1e1e;font-family: Consolas, 'Courier New', monospace;font-size: 14px;line-height: 19px;white-space: pre;">${source
+      .split("\n")
+      .map((line) =>
+        line
+          ? `<div><span style="color: #d4d4d4;">${line
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")}</span></div>`
+          : "<div></div>"
+      )
+      .join("")}<br></div>`;
+
+    assert.strictEqual(
+      await toMarkdown(html),
+      source,
+      "headings, emphasis and tables are not escaped or turned into paragraphs"
+    );
+  });
+
+  test("returns code editor source without escaping or fencing", async function (assert) {
+    const html = `<div style="white-space: pre;"><div><span style="color: #c586c0;">#include</span><span style="color: #ce9178;"> &lt;stdio.h&gt;</span></div><div><span style="color: #569cd6;">int</span><span> </span><span style="color: #dcdcaa;">main</span><span>() {</span></div><div><span>    </span><span style="color: #dcdcaa;">printf</span><span>(</span><span style="color: #ce9178;">"hello"</span><span>);</span></div><div><span>    </span><span style="color: #569cd6;">return</span><span> </span><span style="color: #b5cea8;">0</span><span>;</span></div><div><span>}</span></div><br></div>`;
+
+    assert.strictEqual(
+      await toMarkdown(html),
+      '#include <stdio.h>\nint main() {\n    printf("hello");\n    return 0;\n}',
+      "indentation and line breaks survive as plain source text"
+    );
+  });
+
+  test("reconstructs break-separated code editor lines", async function (assert) {
+    const html = `<div style="white-space: pre-wrap;"><span>first line</span><br><span>  second line</span><br></div>`;
+
+    assert.strictEqual(
+      await toMarkdown(html),
+      "first line\n  second line",
+      "pre-wrap containers with br-separated lines keep their line breaks"
+    );
+  });
+
+  test("leaves single-line code editor copies inline", async function (assert) {
+    const html = `<div style="white-space: pre;"><span style="color: #569cd6;">int</span><span> x = </span><span style="color: #b5cea8;">1</span><span>;</span></div>`;
+
+    assert.strictEqual(
+      await toMarkdown(html),
+      "int x = 1;",
+      "a single line stays inline text"
+    );
+  });
+
+  test("still converts preformatted containers with rich content", async function (assert) {
+    const html = `<div style="white-space: pre;"><div>see <a href="https://example.com">docs</a></div><div>for details</div></div>`;
+
+    assert.strictEqual(
+      await toMarkdown(html),
+      "see [docs](https://example.com)\n\nfor details",
+      "rich content is not treated as editor source"
+    );
+  });
+
   test("converts blockquote tag", async function (assert) {
     let html = "<blockquote>Lorem ipsum</blockquote>";
     let output = "> Lorem ipsum";
