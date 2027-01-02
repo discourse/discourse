@@ -2,6 +2,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import TopicList from "discourse/components/topic-list/list";
 import BulkSelectHelper from "discourse/lib/bulk-select-helper";
+import { forceMobile } from "discourse/lib/mobile";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
@@ -104,5 +105,31 @@ module("Integration | Component | TopicListItem", function (hooks) {
     assert
       .dom(".topic-list-item[data-topic-id='1235'] .unread-indicator")
       .exists();
+  });
+
+  test("topic title is a heading in the mobile layout", async function (assert) {
+    forceMobile();
+
+    const store = this.owner.lookup("service:store");
+    const topics = [
+      store.createRecord("topic", {
+        id: 1234,
+        fancy_title: "Accessible topic",
+        excerpt: "Pinned excerpt",
+        pinned: true,
+      }),
+    ];
+
+    await render(
+      <template>
+        <TopicList @expandAllPinned={{true}} @topics={{topics}} />
+      </template>
+    );
+
+    assert
+      .dom(".main-link [role='heading'][aria-level='2']")
+      .hasText("Accessible topic");
+    assert.dom(".main-link .topic-excerpt").exists();
+    assert.dom("[role='heading'] .topic-excerpt").doesNotExist();
   });
 });
