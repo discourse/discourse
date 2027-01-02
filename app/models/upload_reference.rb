@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class UploadReference < ActiveRecord::Base
+  # Composer Draft references precede the post's own reference (see #26627 revert).
+  IGNORED_TARGET_TYPES = %w[Draft ReviewableQueuedPost Upload].freeze
+
   belongs_to :upload
   belongs_to :target, polymorphic: true
 

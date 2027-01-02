@@ -112,6 +112,28 @@ RSpec.describe HasPostUploadReferences do
             expect(upload1.reload.access_control_post_id).to eq(nil)
           end
         end
+
+        it "does not set an access control post when the upload was referenced elsewhere first" do
+          FileStore::S3Store.any_instance.stubs(:has_been_uploaded?).returns(true)
+          UploadReference.ensure_exist!(upload_ids: [upload1.id], target: Fabricate(:post))
+
+          subject.link_post_uploads
+
+          expect(upload1.reload.access_control_post_id).to eq(nil)
+        end
+
+        it "sets an access control post when the upload was only referenced by a draft first" do
+          FileStore::S3Store.any_instance.stubs(:has_been_uploaded?).returns(true)
+          UploadReference.ensure_exist!(
+            upload_ids: [upload1.id],
+            target_type: "Draft",
+            target_id: Fabricate(:draft).id,
+          )
+
+          subject.link_post_uploads
+
+          expect(upload1.reload.access_control_post_id).to eq(expected_access_control_post_id)
+        end
       end
     end
 
@@ -185,6 +207,32 @@ RSpec.describe HasPostUploadReferences do
     let(:expected_access_control_post_id) { post.id }
 
     include_examples "has upload references"
+
+    context "when the upload is an optimized video of another upload" do
+      before do
+        setup_s3
+        SiteSetting.secure_uploads = true
+        FileStore::S3Store.any_instance.stubs(:has_been_uploaded?).returns(true)
+      end
+
+      it "sets an access control post on the optimized upload" do
+        optimized_upload = Fabricate(:upload)
+        UploadReference.ensure_exist!(upload_ids: [optimized_upload.id], target: Fabricate(:upload))
+        upload_url = "https://test.localhost/#{optimized_upload.url}"
+        video_post =
+          Fabricate(
+            :post,
+            raw: "![video](#{upload_url})",
+            cooked: "<p><img src=\"#{upload_url}\"></p>",
+            user:,
+            skip_validation: true,
+          )
+
+        video_post.link_post_uploads
+
+        expect(optimized_upload.reload.access_control_post_id).to eq(video_post.id)
+      end
+    end
 
     context "when handling video thumbnails" do
       fab!(:thumbnail_upload, :image_upload)

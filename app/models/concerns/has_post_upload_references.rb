@@ -28,6 +28,7 @@ module HasPostUploadReferences
         Upload
           .where(id: upload_ids, access_control_post_id: nil)
           .where("id NOT IN (SELECT upload_id FROM custom_emojis)")
+          .first_referenced_by(self)
           .update_all(access_control_post_id: access_control_post_id_for_upload)
       end
     end
