@@ -979,15 +979,24 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
       response({
         second_factor_required: true,
         totp_enabled: true,
-        backup_codes_enabled: false,
+        backup_codes_enabled: true,
       })
     );
 
     await goToCodeStep();
     await fillIn(".d-otp-input", "123456");
 
-    assert.dom(".code-login-form__second-factor-step").exists();
-    assert.dom("#second-factor").exists();
+    assert.dom("#second-factor h3").hasText(i18n("login.second_factor_title"));
+
+    await fillIn(".second-factor-token-input", "123");
+    await click(".toggle-second-factor-method");
+
+    assert
+      .dom("#second-factor h3")
+      .hasText(i18n("login.second_factor_backup_title"));
+    assert
+      .dom(".second-factor-token-input")
+      .hasValue("", "does not carry the typed code over");
   });
 
   test("sends prefilled user fields with the code, skipping the extra step", async function (assert) {

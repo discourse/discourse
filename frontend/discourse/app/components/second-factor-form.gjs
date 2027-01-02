@@ -1,16 +1,11 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
-import { action, computed } from "@ember/object";
-import { trustHTML } from "@ember/template";
-import { tagName } from "@ember-decorators/component";
+import Component from "@glimmer/component";
+import { action } from "@ember/object";
 import { SECOND_FACTOR_METHODS } from "discourse/models/user";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class SecondFactorForm extends Component {
-  @computed("secondFactorMethod")
   get secondFactorTitle() {
-    switch (this.secondFactorMethod) {
+    switch (this.args.secondFactorMethod) {
       case SECOND_FACTOR_METHODS.TOTP:
         return i18n("login.second_factor_title");
       case SECOND_FACTOR_METHODS.SECURITY_KEY:
@@ -22,9 +17,8 @@ export default class SecondFactorForm extends Component {
     }
   }
 
-  @computed("secondFactorMethod")
   get secondFactorDescription() {
-    switch (this.secondFactorMethod) {
+    switch (this.args.secondFactorMethod) {
       case SECOND_FACTOR_METHODS.TOTP:
         return i18n("login.second_factor_description");
       case SECOND_FACTOR_METHODS.SECURITY_KEY:
@@ -36,47 +30,40 @@ export default class SecondFactorForm extends Component {
     }
   }
 
-  @computed("secondFactorMethod", "isLogin")
   get linkText() {
-    if (this.isLogin) {
-      return this.secondFactorMethod === SECOND_FACTOR_METHODS.TOTP
+    if (this.args.isLogin) {
+      return this.args.secondFactorMethod === SECOND_FACTOR_METHODS.TOTP
         ? "login.second_factor_backup"
         : "login.second_factor";
     } else {
-      return this.secondFactorMethod === SECOND_FACTOR_METHODS.TOTP
+      return this.args.secondFactorMethod === SECOND_FACTOR_METHODS.TOTP
         ? "user.second_factor_backup.use"
         : "user.second_factor.use";
     }
   }
 
-  @computed("backupEnabled", "totpEnabled", "secondFactorMethod")
   get showToggleMethodLink() {
     return (
-      this.backupEnabled &&
-      this.totpEnabled &&
-      this.secondFactorMethod !== SECOND_FACTOR_METHODS.SECURITY_KEY
+      this.args.backupEnabled &&
+      this.args.totpEnabled &&
+      this.args.secondFactorMethod !== SECOND_FACTOR_METHODS.SECURITY_KEY
     );
   }
 
   @action
   toggleSecondFactorMethod(event) {
-    event?.preventDefault();
-    const secondFactorMethod = this.secondFactorMethod;
-    this.set("secondFactorToken", "");
-    if (secondFactorMethod === SECOND_FACTOR_METHODS.TOTP) {
-      this.set("secondFactorMethod", SECOND_FACTOR_METHODS.BACKUP_CODE);
-    } else {
-      this.set("secondFactorMethod", SECOND_FACTOR_METHODS.TOTP);
-    }
+    event.preventDefault();
+    this.args.setSecondFactorToken("");
+    this.args.setSecondFactorMethod(
+      this.args.secondFactorMethod === SECOND_FACTOR_METHODS.TOTP
+        ? SECOND_FACTOR_METHODS.BACKUP_CODE
+        : SECOND_FACTOR_METHODS.TOTP
+    );
   }
 
   <template>
     <div id="second-factor" ...attributes>
       <h3>{{this.secondFactorTitle}}</h3>
-
-      {{#if this.optionalText}}
-        <p>{{trustHTML this.optionalText}}</p>
-      {{/if}}
 
       <p class="second-factor__description">{{this.secondFactorDescription}}</p>
 

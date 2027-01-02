@@ -237,7 +237,8 @@ export default class LocalLoginForm extends Component {
           @backupEnabled={{@backupEnabled}}
           @isLogin={{true}}
           @secondFactorMethod={{@secondFactorMethod}}
-          @secondFactorToken={{@secondFactorToken}}
+          @setSecondFactorMethod={{fn (mut @secondFactorMethod)}}
+          @setSecondFactorToken={{@secondFactorTokenChanged}}
           @totpEnabled={{@totpEnabled}}
         >
           {{#if @showSecurityKey}}

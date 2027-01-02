@@ -61,7 +61,10 @@ export default <template>
               @backupEnabled={{@controller.backupEnabled}}
               @isLogin={{false}}
               @secondFactorMethod={{@controller.selectedSecondFactorMethod}}
-              @secondFactorToken={{@controller.secondFactorToken}}
+              @setSecondFactorMethod={{fn
+                (mut @controller.selectedSecondFactorMethod)
+              }}
+              @setSecondFactorToken={{fn (mut @controller.secondFactorToken)}}
               @totpEnabled={{@controller.secondFactorRequired}}
             >
               <DSecondFactorInput
