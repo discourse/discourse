@@ -76,6 +76,29 @@ def asset_paths
   Set.new(assets.map { |_, asset_path| asset_path })
 end
 
+def stale_asset_grace_period
+  7.days
+end
+
+def stale_assets_object
+  helper.object("stale-assets.json")
+end
+
+def read_stale_assets
+  JSON.parse(stale_assets_object.get.body.read)
+rescue Aws::S3::Errors::NoSuchKey
+  {}
+end
+
+# Holds only public asset paths and dates, so being readable on a public bucket is harmless.
+def write_stale_assets(stale_since)
+  stale_assets_object.put(
+    body: stale_since.to_json,
+    content_type: "application/json",
+    **FileStore::S3Store.default_s3_options(secure: true),
+  )
+end
+
 def ensure_s3_configured!
   unless GlobalSetting.use_s3? || use_db_s3_config
     STDERR.puts "ERROR: Ensure S3 is configured in site settings or DISCOURSE_S3_* environment vars"
@@ -133,35 +156,42 @@ task "s3:expire_missing_assets" => :environment do
     exit 0
   end
 
-  assets_to_delete = existing_assets.dup
+  stale_assets = existing_assets.dup
 
-  # Check that all current assets are uploaded, and remove them from the to_delete list
+  # Check that all current assets are uploaded, and remove them from the stale list
   asset_paths.each do |current_asset_path|
-    uploaded = assets_to_delete.delete?(prefix_s3_path(current_asset_path))
+    uploaded = stale_assets.delete?(prefix_s3_path(current_asset_path))
     if !uploaded
       puts "A current asset does not exist on S3 (#{current_asset_path}). Aborting cleanup task."
       exit 1
     end
   end
 
-  if assets_to_delete.size > 0
-    puts "Found #{assets_to_delete.size} assets to delete..."
+  now = Time.now.utc
+  previous_stale_since = read_stale_assets
+  stale_since = stale_assets.to_h { |key| [key, previous_stale_since[key] || now.iso8601] }
 
-    assets_to_delete.each do |to_delete|
-      if !to_delete.start_with?(prefix_s3_path("assets/"))
-        # Sanity check, this should never happen
-        raise "Attempted to delete a non-/asset S3 path (#{to_delete}). Aborting"
-      end
+  assets_to_delete =
+    stale_since.filter_map do |key, since|
+      key if Time.iso8601(since) <= now - stale_asset_grace_period
     end
 
-    assets_to_delete.each_slice(500) do |slice|
-      message = "Deleting #{slice.size} assets...\n"
-      message += slice.join("\n").indent(2)
-      puts message
-      helper.delete_objects(slice)
-      puts "... done"
+  assets_to_delete.each do |to_delete|
+    if !to_delete.start_with?(prefix_s3_path("assets/"))
+      # Sanity check, this should never happen
+      raise "Attempted to delete a non-/asset S3 path (#{to_delete}). Aborting"
     end
-  else
-    puts "No stale assets found"
+  end
+
+  write_stale_assets(stale_since.except(*assets_to_delete))
+
+  puts "Found #{stale_since.size} stale assets, #{assets_to_delete.size} of them stale for more than #{stale_asset_grace_period.inspect}"
+
+  assets_to_delete.each_slice(500) do |slice|
+    message = "Deleting #{slice.size} assets...\n"
+    message += slice.join("\n").indent(2)
+    puts message
+    helper.delete_objects(slice)
+    puts "... done"
   end
 end
