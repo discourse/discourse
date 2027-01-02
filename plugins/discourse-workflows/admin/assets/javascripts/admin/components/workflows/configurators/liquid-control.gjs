@@ -176,11 +176,13 @@ export default class LiquidControl extends Component {
           class="form-kit__control-code workflows-liquid-control__editor"
           name={{@field.name}}
           style={{this.style}}
+          @ariaLabel={{unless @field.showTitle @field.title}}
           @describedBy={{@field.describedBy}}
           @disabled={{@field.disabled}}
           @extensions={{this.buildExtensions}}
           @inputId={{@field.id}}
           @invalid={{if @field.error true false}}
+          @labelledBy={{if @field.showTitle @field.labelId}}
           @language="liquid"
           @languageOptions={{this.languageOptions}}
           @lineWrapping={{true}}

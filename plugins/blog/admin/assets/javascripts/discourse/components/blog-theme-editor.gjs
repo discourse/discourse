@@ -782,6 +782,7 @@ export default class BlogThemeEditor extends Component {
                     <CodeEditor
                       class="blog-theme-editor__template-control"
                       name={{field.name}}
+                      @ariaLabel={{template.label}}
                       @describedBy={{field.describedBy}}
                       @disabled={{field.disabled}}
                       @extensions={{this.templateExtensions}}

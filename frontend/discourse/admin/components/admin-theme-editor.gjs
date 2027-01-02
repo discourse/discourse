@@ -326,6 +326,7 @@ export default class AdminThemeEditor extends Component {
 
       <CodeEditor
         class="theme-editor__code"
+        @ariaLabel={{this.currentField.translatedName}}
         @autofocus={{true}}
         @language={{this.activeSectionMode}}
         @lineWarnings={{this.colorVariableWarnings}}

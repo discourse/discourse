@@ -40,7 +40,7 @@ export interface CodeEditorSignature {
      * built-in `sql` takes `{ schema }`. Watched by identity, so pass a stable
      * reference rather than an inline hash.
      */
-    languageOptions?: object;
+    languageOptions?: object | null;
     /** Words to offer at the cursor, beside whatever the language completes. */
     completions?: readonly string[];
     /**
@@ -72,6 +72,8 @@ export interface CodeEditorSignature {
     lineWarnings?: readonly LineWarning[];
     /** Id for the editable area, so a field's errors can refer to it. */
     inputId?: string;
+    /** Accessible name when there is no visible label. */
+    ariaLabel?: string;
     /** Ids of the elements that name the field, such as its label. */
     labelledBy?: string;
     /** Ids of the elements that describe the field, such as help and errors. */
@@ -126,6 +128,7 @@ export default class CodeEditor extends Component<CodeEditorSignature> {
         </:loading>
         <:content as |Editor|>
           <Editor
+            @ariaLabel={{@ariaLabel}}
             @autofocus={{@autofocus}}
             @codeMode={{true}}
             @completions={{@completions}}

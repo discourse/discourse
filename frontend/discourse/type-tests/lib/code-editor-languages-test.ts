@@ -1,5 +1,9 @@
 import type { Extension } from "@codemirror/state";
 import { expectTypeOf } from "expect-type";
+import type {
+  CodeEditorSignature,
+  LineWarning,
+} from "discourse/components/code-editor";
 import {
   type CodeEditorExtensionBuilder,
   type CodeEditorLanguageBuilder,
@@ -35,4 +39,18 @@ expectTypeOf<CodeEditorParams["lezerLr"]["LRParser"]>().toEqualTypeOf<
 >();
 expectTypeOf<CodeEditorParams["lezerCommon"]["parseMixed"]>().toEqualTypeOf<
   typeof import("@lezer/common").parseMixed
+>();
+
+type EditorArgs = CodeEditorSignature["Args"];
+expectTypeOf<EditorArgs["languageOptions"]>().toEqualTypeOf<
+  object | null | undefined
+>();
+expectTypeOf<EditorArgs["onChange"]>().toEqualTypeOf<
+  ((value: string) => void) | undefined
+>();
+expectTypeOf<EditorArgs["lineWarnings"]>().toEqualTypeOf<
+  readonly LineWarning[] | undefined
+>();
+expectTypeOf<EditorArgs["extensions"]>().toEqualTypeOf<
+  CodeEditorExtensionBuilder | undefined
 >();

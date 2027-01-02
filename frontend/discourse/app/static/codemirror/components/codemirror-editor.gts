@@ -78,7 +78,7 @@ export interface CodemirrorEditorSignature {
     value?: string;
     onChange?: (value: string) => void;
     language?: string;
-    languageOptions?: object;
+    languageOptions?: object | null;
     completions?: readonly string[];
     extensions?: CodeEditorExtensionBuilder;
     onSetup?: (view: EditorView) => void;
@@ -93,6 +93,7 @@ export interface CodemirrorEditorSignature {
     placeholder?: string | TrustedHTML;
     lineWarnings?: readonly LineWarning[];
     inputId?: string;
+    ariaLabel?: string;
     labelledBy?: string;
     describedBy?: string;
     invalid?: boolean;
@@ -176,7 +177,7 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
   #history = new Compartment();
   #container: HandleElement | null = null;
   #warnings = new Compartment();
-  #lastWarningsKey = "[]";
+  #warningRanges: StateField<Diagnostic[]> | null = null;
 
   get #commandKeymap(): KeyBinding[] {
     const bindings: KeyBinding[] = [];
@@ -283,6 +284,7 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
           ? { "aria-description": i18n("code_editor.tab_hint") }
           : {}),
         ...(this.args.inputId ? { id: this.args.inputId } : {}),
+        ...(this.args.ariaLabel ? { "aria-label": this.args.ariaLabel } : {}),
         ...(this.args.labelledBy
           ? { "aria-labelledby": this.args.labelledBy }
           : {}),
@@ -452,7 +454,10 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
       // bring their own.
       const extension: Extension = support
         ? [
-            support(buildCodeEditorParams(), this.args.languageOptions),
+            support(
+              buildCodeEditorParams(),
+              this.args.languageOptions ?? undefined
+            ),
             defaultHighlighting(),
             autocompletion(),
           ]
@@ -470,48 +475,9 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
 
   @action
   updateWarnings() {
-    if (!this.view) {
-      return;
+    if (this.view && this.#syncWarnings(this.view)) {
+      forceLinting(this.view);
     }
-
-    const doc = this.view.state.doc;
-    const diagnostics: Diagnostic[] = (this.args.lineWarnings ?? [])
-      .filter(({ line }) => line >= 1 && line <= doc.lines)
-      .map(({ line, message }) => {
-        const { from, to } = doc.line(line);
-        return { from, to, severity: "warning", message };
-      });
-    const key = JSON.stringify(diagnostics);
-    if (key === this.#lastWarningsKey) {
-      return;
-    }
-    this.#lastWarningsKey = key;
-
-    // Keep the warnings anchored to their original text between caller updates.
-    const ranges = StateField.define<Diagnostic[]>({
-      create: () => diagnostics,
-      update(current, { changes }) {
-        if (changes.empty) {
-          return current;
-        }
-        const mapped: Diagnostic[] = [];
-        for (const warning of current) {
-          const from = changes.mapPos(warning.from, 1);
-          const to = changes.mapPos(warning.to, -1);
-          if (from < to || (from === to && warning.from === warning.to)) {
-            mapped.push({ ...warning, from, to });
-          }
-        }
-        return mapped;
-      },
-    });
-    this.view.dispatch({
-      effects: this.#warnings.reconfigure([
-        ranges,
-        linter(({ state }) => state.field(ranges)),
-      ]),
-    });
-    forceLinting(this.view);
   }
 
   @action
@@ -543,12 +509,8 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
       this.view.dispatch({ effects: this.#history.reconfigure(history()) });
       this.#lastValue = value;
 
-      if (this.args.lineWarnings?.length || this.#lastWarningsKey !== "[]") {
-        this.#lastWarningsKey = "";
-        this.updateWarnings();
-      } else {
-        forceLinting(this.view);
-      }
+      this.#syncWarnings(this.view);
+      forceLinting(this.view);
     } finally {
       this.#suppressChange = false;
     }
@@ -565,6 +527,65 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
     }
   }
 
+  #syncWarnings(view: EditorView): boolean {
+    const doc = view.state.doc;
+    const diagnostics: Diagnostic[] = (this.args.lineWarnings ?? [])
+      .filter(({ line }) => line >= 1 && line <= doc.lines)
+      .map(({ line, message }) => {
+        const { from, to } = doc.line(line);
+        return { from, to, severity: "warning", message };
+      });
+    const active = this.#warningRanges
+      ? view.state.field(this.#warningRanges, false)
+      : undefined;
+    // A deleted range can leave a gutter marker until the next lint pass.
+    if (!diagnostics.length) {
+      return active !== undefined && this.#replaceWarnings(view, null);
+    }
+    if (
+      active?.length === diagnostics.length &&
+      active.every(({ from, to, message }, index) => {
+        const next = diagnostics[index];
+        return from === next.from && to === next.to && message === next.message;
+      })
+    ) {
+      return false;
+    }
+
+    // Keep the warnings anchored to their original text between caller updates.
+    const ranges = StateField.define<Diagnostic[]>({
+      create: () => diagnostics,
+      update(current, { changes }) {
+        if (changes.empty) {
+          return current;
+        }
+        const mapped: Diagnostic[] = [];
+        for (const warning of current) {
+          const from = changes.mapPos(warning.from, 1);
+          const to = changes.mapPos(warning.to, -1);
+          if (from < to || (from === to && warning.from === warning.to)) {
+            mapped.push({ ...warning, from, to });
+          }
+        }
+        return mapped;
+      },
+    });
+    return this.#replaceWarnings(view, ranges);
+  }
+
+  #replaceWarnings(view: EditorView, ranges: StateField<Diagnostic[]> | null) {
+    const extensions = ranges
+      ? [ranges, linter(({ state }) => state.field(ranges))]
+      : [];
+    view.dispatch({ effects: this.#warnings.reconfigure(extensions) });
+    // A caller's transaction filter can reject the reconfiguration.
+    if (this.#warnings.get(view.state) !== extensions) {
+      return false;
+    }
+    this.#warningRanges = ranges;
+    return true;
+  }
+
   #replaceLanguage(view: EditorView, extension: Extension) {
     view.dispatch({ effects: this.#language.reconfigure(extension) });
     forceLinting(view);
@@ -578,13 +599,13 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
       {{didUpdate this.updateValue @value}}
       {{didUpdate
         this.updateContentAttributes
+        @ariaLabel
         @inputId
         @labelledBy
         @describedBy
         @invalid
       }}
-      {{didUpdate this.updateLanguage @language}}
-      {{didUpdate this.updateLanguage @languageOptions}}
+      {{didUpdate this.updateLanguage @language @languageOptions}}
       {{didUpdate this.updateReadOnly @readOnly}}
       {{didUpdate this.updatePlaceholder @placeholder}}
       {{didUpdate this.updateCompletions @completions}}

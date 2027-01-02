@@ -60,10 +60,12 @@ export default class CodeControl extends Component {
         class="form-kit__control-code"
         name={{@field.name}}
         style={{this.style}}
+        @ariaLabel={{unless @field.showTitle @field.title}}
         @describedBy={{@field.describedBy}}
         @disabled={{@field.disabled}}
         @inputId={{@field.id}}
         @invalid={{if @field.error true}}
+        @labelledBy={{if @field.showTitle @field.labelId}}
         @language={{this.lang}}
         @onChange={{this.handleInput}}
         @resizable={{true}}

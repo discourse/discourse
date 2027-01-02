@@ -46,6 +46,33 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
     );
   });
 
+  test("keeps the inline warning when replacing a stylesheet at the same offsets", async function (assert) {
+    const theme = createTheme(this.owner, [
+      { target: "common", name: "scss", value: "a {\n  color: $primary;\n}" },
+    ]);
+
+    await render(
+      <template>
+        <AdminThemeEditor
+          @currentTargetName="common"
+          @fieldName="scss"
+          @theme={{theme}}
+        />
+      </template>
+    );
+    await waitFor(".cm-lint-marker-warning");
+
+    await fillInCodeEditor(".code-editor", "b {\n  color: $success;\n}");
+
+    assert.dom(".field-warning").exists("the summary remains visible");
+    assert
+      .dom(".cm-lint-marker-warning")
+      .exists({ count: 1 }, "the gutter still marks the line");
+    assert
+      .dom(".cm-lintRange-warning")
+      .includesText("$success", "the replacement is underlined");
+  });
+
   test("shows the saved field after switching back to it", async function (assert) {
     const theme = createTheme(this.owner, [
       { target: "common", name: "scss", value: "a {}" },
