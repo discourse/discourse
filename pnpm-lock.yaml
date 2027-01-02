@@ -345,8 +345,8 @@ importers:
         specifier: 1.5.1
         version: 1.5.1
       rtlcss:
-        specifier: 4.0.0
-        version: 4.0.0
+        specifier: 4.6.0
+        version: 4.6.0
       source-map-js:
         specifier: ^1.2.4
         version: 1.2.4
@@ -7232,8 +7232,8 @@ packages:
     resolution: {integrity: sha512-nfMOlASu9OnRJo1mbEk2cz0D56a1MBNrJ7orjRZQG10XDyuvwksKbuXNp6qa+kbn839HwjwhBzhFmdsaEAfauA==}
     engines: {node: 6.* || >= 7.*}
 
-  rtlcss@4.0.0:
-    resolution: {integrity: sha512-j6oypPP+mgFwDXL1JkLCtm6U/DQntMUqlv5SOhpgHhdIE+PmBcjrtAHIpXfbIup47kD5Sgja9JDsDF1NNOsBwQ==}
+  rtlcss@4.6.0:
+    resolution: {integrity: sha512-VDlguCDevsmypU9NHOcO0pLEkKJ+tFgAI73BU4zVg+dSGkxNHOtgpVbW0hUxLofmoVS/rM4W6/ap+9OqYxK+2w==}
     engines: {node: '>=12.0.0'}
     hasBin: true
 
@@ -15683,7 +15683,7 @@ snapshots:
 
   rsvp@4.8.5: {}
 
-  rtlcss@4.0.0:
+  rtlcss@4.6.0:
     dependencies:
       escalade: 3.2.0
       picocolors: 1.1.1

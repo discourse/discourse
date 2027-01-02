@@ -4,7 +4,6 @@ import autoprefixer from "autoprefixer";
 import postcss from "postcss";
 import postcssNesting from "postcss-nesting";
 import rtlcss from "rtlcss";
-import rtlcssState from "rtlcss/lib/state.js";
 import { browsers } from "../discourse/config/targets.js";
 import postcssVariablePrefixer from "./postcss-variable-prefixer.js";
 import postcssVariableRenamer from "./postcss-variable-renamer.js";
@@ -36,8 +35,6 @@ globalThis.postCss = async function (css, map, sourcemapFile, { rtl }) {
   });
 
   if (rtl) {
-    // Unclosed directives leak into the next stylesheet until rtlcss 4.6.0.
-    rtlcssState.stack.length = 0;
     const { css: rtlCss } = rtlProcessor.process(result.root, {
       from: "input.css",
       map: false,

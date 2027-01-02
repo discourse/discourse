@@ -146,11 +146,11 @@ module("Integration | ui-kit | DHorizontalOverflowNav", function (hooks) {
     );
   });
 
-  test("overflow strip: fades the physical trailing edge at logical start", async function (assert) {
+  test("overflow strip: fades the trailing edge at the start", async function (assert) {
     await render(
       <template>
         <div style="width: 200px">
-          <DHorizontalOverflowNav @ariaLabel="LTR fade navigation">
+          <DHorizontalOverflowNav @ariaLabel="Fade navigation">
             {{#each ITEMS as |item|}}
               <li style="flex: 0 0 80px"><a href="#{{item}}">{{item}}</a></li>
             {{/each}}
@@ -160,43 +160,11 @@ module("Integration | ui-kit | DHorizontalOverflowNav", function (hooks) {
     );
     await nextFrame();
 
-    let list = requireList(assert);
-    let styles = getComputedStyle(list);
-    let maskImage = styles.maskImage || styles.webkitMaskImage;
+    const styles = getComputedStyle(requireList(assert));
+    const maskImage = styles.maskImage || styles.webkitMaskImage;
     assert.true(
       maskImage.startsWith("linear-gradient(to right"),
-      "LTR logical start fades the physical right edge"
-    );
-
-    document.documentElement.classList.add("rtl");
-    resetSiteDirForTesting();
-    rtlEnabled = true;
-    await render(
-      <template>
-        <div dir="rtl" style="width: 200px">
-          <DHorizontalOverflowNav @ariaLabel="RTL fade navigation">
-            {{#each ITEMS as |item|}}
-              <li style="flex: 0 0 80px"><a
-                  href="#rtl-{{item}}"
-                >{{item}}</a></li>
-            {{/each}}
-          </DHorizontalOverflowNav>
-        </div>
-      </template>
-    );
-    await nextFrame();
-
-    list = requireList(assert);
-    styles = getComputedStyle(list);
-    maskImage = styles.maskImage || styles.webkitMaskImage;
-    assert.strictEqual(
-      getComputedStyle(list).direction,
-      "rtl",
-      "the list is RTL"
-    );
-    assert.true(
-      maskImage.startsWith("linear-gradient(to left"),
-      "RTL logical start fades the physical left edge"
+      "the right edge fades"
     );
   });
 

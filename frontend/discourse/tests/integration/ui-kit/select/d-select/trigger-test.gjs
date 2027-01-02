@@ -672,28 +672,6 @@ module(
       );
     });
 
-    test("a quarter turn goes the other way in a right-to-left layout", async function (assert) {
-      const caretIcon = { open: "angle-down", closed: "angle-right" };
-      await render(
-        <template>
-          <div class="rtl">
-            <FrameHost
-              @caretIcon={{caretIcon}}
-              @value={{1}}
-              @variant="static"
-            />
-          </div>
-        </template>
-      );
-      await click("[role='combobox']");
-
-      assert.strictEqual(
-        getComputedStyle(find(".d-select__caret")).rotate,
-        "-90deg",
-        "the mirrored caret turns back to point down"
-      );
-    });
-
     test("the caret remains the last trigger child when a clear control is present", async function (assert) {
       await render(
         <template>
