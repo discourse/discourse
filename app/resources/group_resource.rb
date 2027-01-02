@@ -2,4 +2,7 @@
 
 class GroupResource < JsonApiKit::Resource
   attribute :name
+
+  filter :name
+  sort :name
 end
