@@ -1,9 +1,5 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
 import { concat } from "@ember/helper";
-import { computed, set } from "@ember/object";
 import { compare } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
 import PinnedButton from "discourse/components/pinned-button";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import TopicAdminMenu from "discourse/components/topic-admin-menu";
@@ -14,6 +10,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import { getTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
 import { getTopicFooterDropdowns } from "discourse/lib/register-topic-footer-dropdown";
+import TopicFooterButtonsBase from "discourse/lib/topic-footer-buttons-base";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import TopicNotificationsButton from "discourse/select-kit/components/topic-notifications-button";
 import DButton from "discourse/ui-kit/d-button";
@@ -22,31 +19,15 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-function bind(fn, context) {
-  return fn.bind(context);
-}
-
-@tagName("")
-export default class TopicFooterButtons extends Component {
-  @computed("currentUser.can_send_private_messages")
+export default class TopicFooterButtons extends TopicFooterButtonsBase {
   get canSendPms() {
     return this.currentUser?.can_send_private_messages;
   }
 
-  set canSendPms(value) {
-    set(this, "currentUser.can_send_private_messages", value);
-  }
-
-  @computed("topic.details.can_invite_to")
   get canInviteTo() {
     return this.topic?.details?.can_invite_to;
   }
 
-  set canInviteTo(value) {
-    set(this, "topic.details.can_invite_to", value);
-  }
-
-  @computed("topic.archived", "topic.closed", "topic.deleted")
   get inviteDisabled() {
     return this.topic?.archived || this.topic?.closed || this.topic?.deleted;
   }
@@ -59,7 +40,6 @@ export default class TopicFooterButtons extends Component {
     return getTopicFooterDropdowns(this);
   }
 
-  @computed("canSendPms", "topic.isPrivateMessage")
   get canArchive() {
     return this.canSendPms && this.topic?.isPrivateMessage;
   }
@@ -87,45 +67,40 @@ export default class TopicFooterButtons extends Component {
     return this.dropdownButtons.length === 1 ? this.dropdownButtons[0] : null;
   }
 
-  @computed("topic.isPrivateMessage")
   get showNotificationsButton() {
     return !this.topic?.isPrivateMessage || this.canSendPms;
   }
 
-  @computed("topic.details.notification_level")
   get showNotificationUserTip() {
     return (
       this.topic?.details?.notification_level >= NotificationLevels.TRACKING
     );
   }
 
-  @computed("topic.message_archived")
   get archiveIcon() {
     return this.topic?.message_archived ? "envelope" : "folder";
   }
 
-  @computed("topic.message_archived")
   get archiveTitle() {
     return this.topic?.message_archived
       ? "topic.move_to_inbox.help"
       : "topic.archive_message.help";
   }
 
-  @computed("topic.message_archived")
   get archiveLabel() {
     return this.topic?.message_archived
       ? "topic.move_to_inbox.title"
       : "topic.archive_message.title";
   }
 
-  @computed("topic.isPrivateMessage")
   get showBookmarkLabel() {
     return !this.topic?.isPrivateMessage;
   }
 
-  @computed("showCreate", "topic.details.can_create_post")
   get showCreateButton() {
-    return this.showCreate !== false && this.topic?.details?.can_create_post;
+    return (
+      this.args.showCreate !== false && this.topic?.details?.can_create_post
+    );
   }
 
   <template>
@@ -139,21 +114,21 @@ export default class TopicFooterButtons extends Component {
         <div class="topic-footer-main-buttons__actions">
           <TopicAdminMenu
             @buttonClasses="topic-footer-button"
-            @convertToPrivateMessage={{this.convertToPrivateMessage}}
-            @convertToPublicTopic={{this.convertToPublicTopic}}
-            @deleteTopic={{this.deleteTopic}}
-            @recoverTopic={{this.recoverTopic}}
-            @resetBumpDate={{this.resetBumpDate}}
-            @showChangeTimestamp={{this.showChangeTimestamp}}
-            @showFeatureTopic={{this.showFeatureTopic}}
-            @showTopicSlowModeUpdate={{this.showTopicSlowModeUpdate}}
-            @showTopicTimerModal={{this.showTopicTimerModal}}
-            @toggleArchived={{this.toggleArchived}}
-            @toggleClosed={{this.toggleClosed}}
-            @toggleFeaturedOnProfile={{this.toggleFeaturedOnProfile}}
-            @toggleMultiSelect={{this.toggleMultiSelect}}
-            @toggleVisibility={{this.toggleVisibility}}
-            @topic={{this.topic}}
+            @convertToPrivateMessage={{@convertToPrivateMessage}}
+            @convertToPublicTopic={{@convertToPublicTopic}}
+            @deleteTopic={{@deleteTopic}}
+            @recoverTopic={{@recoverTopic}}
+            @resetBumpDate={{@resetBumpDate}}
+            @showChangeTimestamp={{@showChangeTimestamp}}
+            @showFeatureTopic={{@showFeatureTopic}}
+            @showTopicSlowModeUpdate={{@showTopicSlowModeUpdate}}
+            @showTopicTimerModal={{@showTopicTimerModal}}
+            @toggleArchived={{@toggleArchived}}
+            @toggleClosed={{@toggleClosed}}
+            @toggleFeaturedOnProfile={{@toggleFeaturedOnProfile}}
+            @toggleMultiSelect={{@toggleMultiSelect}}
+            @toggleVisibility={{@toggleVisibility}}
+            @topic={{@topic}}
           />
 
           {{#each this.inlineActionables key="id" as |actionable|}}
@@ -162,7 +137,7 @@ export default class TopicFooterButtons extends Component {
                 <TopicBookmarksMenu
                   @buttonClasses="btn-default topic-footer-button"
                   @showLabel={{this.showBookmarkLabel}}
-                  @topic={{this.topic}}
+                  @topic={{@topic}}
                 />
               {{else}}
                 <DButton
@@ -188,7 +163,7 @@ export default class TopicFooterButtons extends Component {
                 }}
                 @content={{actionable.content}}
                 @id={{concat "topic-footer-dropdown-" actionable.id}}
-                @onChange={{bind actionable.action this}}
+                @onChange={{actionable.action}}
                 @options={{hash
                   icon=actionable.icon
                   none=actionable.noneItem
@@ -250,14 +225,14 @@ export default class TopicFooterButtons extends Component {
 
             <PinnedButton
               @appendReason={{false}}
-              @pinned={{this.topic.pinned}}
-              @topic={{this.topic}}
+              @pinned={{@topic.pinned}}
+              @topic={{@topic}}
             />
 
             {{#if this.showNotificationsButton}}
               <TopicNotificationsButton
                 @appendReason={{false}}
-                @topic={{this.topic}}
+                @topic={{@topic}}
               />
             {{/if}}
           {{/if}}
@@ -265,13 +240,13 @@ export default class TopicFooterButtons extends Component {
 
         <PluginOutlet
           @name="topic-footer-main-buttons-before-create"
-          @outletArgs={{lazyHash topic=this.topic}}
+          @outletArgs={{lazyHash topic=@topic}}
         />
 
         {{#if this.showCreateButton}}
           <DButton
             class="btn-primary create topic-footer-button"
-            @action={{this.replyToPost}}
+            @action={{@replyToPost}}
             @icon="reply"
             @label="topic.reply.title"
             @title="topic.reply.help"
@@ -280,22 +255,22 @@ export default class TopicFooterButtons extends Component {
 
         <PluginOutlet
           @name="after-topic-footer-main-buttons"
-          @outletArgs={{lazyHash topic=this.topic}}
+          @outletArgs={{lazyHash topic=@topic}}
         />
       </div>
 
       {{#if this.site.desktopView}}
         <PinnedButton
           @appendReason={{true}}
-          @pinned={{this.topic.pinned}}
-          @topic={{this.topic}}
+          @pinned={{@topic.pinned}}
+          @topic={{@topic}}
         />
 
         {{#if this.showNotificationsButton}}
           <TopicNotificationsButton
             class="notifications-button-footer"
             @expanded={{true}}
-            @topic={{this.topic}}
+            @topic={{@topic}}
           />
 
           {{#if this.showNotificationUserTip}}
@@ -314,7 +289,7 @@ export default class TopicFooterButtons extends Component {
 
       <PluginOutlet
         @name="after-topic-footer-buttons"
-        @outletArgs={{lazyHash topic=this.topic}}
+        @outletArgs={{lazyHash topic=@topic}}
       />
     </div>
   </template>

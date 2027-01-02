@@ -56,14 +56,15 @@ export default {
       }
       default: {
         if (id.startsWith("unassign-from-post-")) {
+          const { topic } = this;
           const postId = extractPostId(id);
           await taskActions.unassign(postId, "Post");
 
-          delete this.topic.indirectly_assigned_to[postId];
+          delete topic.indirectly_assigned_to[postId];
 
           // force the components tracking `topic.indirectly_assigned_to` to update
           // eslint-disable-next-line no-self-assign
-          this.topic.indirectly_assigned_to = this.topic.indirectly_assigned_to;
+          topic.indirectly_assigned_to = topic.indirectly_assigned_to;
         }
       }
     }

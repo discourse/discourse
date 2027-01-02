@@ -25,6 +25,12 @@ acceptance("Personal Message", function (needs) {
       .hasText(i18n("suggested_topics.pm_title"));
   });
 
+  test("updates the archive button when the message is archived elsewhere", async function (assert) {
+    await visit("/t/pm-for-testing/12");
+    await publishToMessageBus("/topic/12", { type: "archived" });
+    assert.dom(".archive-topic").hasText(i18n("topic.move_to_inbox.title"));
+  });
+
   test("redirects to inbox after topic is archived and clears topicList cache", async function (assert) {
     const session = getOwner(this).lookup("service:session");
     setCachedTopicList(session, {});

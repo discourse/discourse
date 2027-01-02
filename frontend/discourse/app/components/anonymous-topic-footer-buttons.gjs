@@ -1,15 +1,12 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
 import { concat } from "@ember/helper";
 import { compare } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
 import routeAction from "discourse/helpers/route-action";
 import { getTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
+import TopicFooterButtonsBase from "discourse/lib/topic-footer-buttons-base";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
-@tagName("")
-export default class AnonymousTopicFooterButtons extends Component {
+export default class AnonymousTopicFooterButtons extends TopicFooterButtonsBase {
   get allButtons() {
     return getTopicFooterButtons(this);
   }

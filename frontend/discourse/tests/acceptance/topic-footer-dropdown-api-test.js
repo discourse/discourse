@@ -18,7 +18,7 @@ acceptance(
             return [{ id: 1, name: "foo" }];
           },
           action(itemId) {
-            assert.step(`action ${itemId} called`);
+            assert.step(`action ${itemId} called for topic ${this.topic.id}`);
             done();
           },
         });
@@ -30,7 +30,7 @@ acceptance(
       await subject.expand();
       await subject.selectRowByValue(1);
 
-      assert.verifySteps(["action 1 called"]);
+      assert.verifySteps(["action 1 called for topic 280"]);
     });
   }
 );

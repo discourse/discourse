@@ -15,7 +15,7 @@ acceptance(
           id: "my-button",
           icon: "gear",
           action() {
-            assert.step("action called");
+            assert.step(`action called for topic ${this.topic.id}`);
             done();
           },
         });
@@ -24,7 +24,7 @@ acceptance(
       await visit("/t/internationalization-localization/280");
       await click("#topic-footer-button-my-button");
 
-      assert.verifySteps(["action called"]);
+      assert.verifySteps(["action called for topic 280"]);
     });
 
     test("doesn't show footer button if anonymousOnly is true", async function (assert) {
@@ -53,7 +53,7 @@ acceptance(
           id: "my-button",
           icon: "gear",
           action() {
-            assert.step("action called");
+            assert.step(`action called for topic ${this.topic.id}`);
             done();
           },
           anonymousOnly: true,
@@ -63,7 +63,7 @@ acceptance(
       await visit("/t/internationalization-localization/280");
       await click("#topic-footer-button-my-button");
 
-      assert.verifySteps(["action called"]);
+      assert.verifySteps(["action called for topic 280"]);
     });
 
     test("doesn't show footer button if anonymousOnly is false/unset", async function (assert) {
