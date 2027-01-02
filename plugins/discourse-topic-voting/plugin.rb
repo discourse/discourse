@@ -170,9 +170,9 @@ after_initialize do
     results
   end
 
-  add_to_serializer(:current_user, :votes_exceeded) { object.reached_voting_limit? }
-  add_to_serializer(:current_user, :votes_count) { object.vote_count }
-  add_to_serializer(:current_user, :votes_left) { object.votes_left }
+  add_to_serializer(:current_user, :votes_exceeded) { object.reached_voting_limit?(votes_count:) }
+  add_to_serializer(:current_user, :votes_count) { @topic_voting_votes_count ||= object.vote_count }
+  add_to_serializer(:current_user, :votes_left) { object.votes_left(votes_count:) }
   add_to_serializer(:current_user, :vote_limit) { object.vote_limit }
 
   topic_votes_value_from = ->(values) do

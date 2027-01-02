@@ -75,4 +75,31 @@ RSpec.describe CurrentUserSerializer do
       expect(json[:votes_left]).to eq(0)
     end
   end
+
+  it "queries user votes once when serializing voting attributes" do
+    SiteSetting.topic_voting_enabled = true
+    SiteSetting.topic_voting_tl3_vote_limit = 3
+
+    zero_vote_queries =
+      track_sql_queries do
+        json = described_class.new(user1, scope: guardian, root: false).as_json
+        expect(json[:votes_count]).to eq(0)
+        expect(json[:votes_left]).to eq(3)
+        expect(json[:votes_exceeded]).to eq(false)
+      end
+
+    expect(zero_vote_queries.count { |sql| sql.include?('FROM "topic_voting_votes"') }).to eq(1)
+
+    Fabricate(:topic_voting_votes, user: user1, topic: topic1)
+
+    queries =
+      track_sql_queries do
+        json = described_class.new(user1, scope: guardian, root: false).as_json
+        expect(json[:votes_count]).to eq(1)
+        expect(json[:votes_left]).to eq(2)
+        expect(json[:votes_exceeded]).to eq(false)
+      end
+
+    expect(queries.count { |sql| sql.include?('FROM "topic_voting_votes"') }).to eq(1)
+  end
 end

@@ -134,5 +134,14 @@ RSpec.describe CurrentUserSerializer do
 
       expect(payload).to include(can_edit_any_boards: false, can_see_any_boards: false)
     end
+
+    it "queries boards once when the user cannot see any boards" do
+      queries =
+        track_sql_queries do
+          expect(payload).to include(can_edit_any_boards: false, can_see_any_boards: false)
+        end
+
+      expect(queries.count { |sql| sql.include?('FROM "discourse_kanban_boards"') }).to eq(1)
+    end
   end
 end
