@@ -27163,6 +27163,20 @@ CREATE INDEX index_user_warnings_on_user_id ON public.user_warnings USING btree 
 
 
 --
+-- Name: index_users_on_created_at_month_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_users_on_created_at_month_day ON public.users USING btree ((((EXTRACT(month FROM created_at) * (100)::numeric) + EXTRACT(day FROM created_at))));
+
+
+--
+-- Name: index_users_on_date_of_birth_month_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_users_on_date_of_birth_month_day ON public.users USING btree ((((EXTRACT(month FROM date_of_birth) * (100)::numeric) + EXTRACT(day FROM date_of_birth)))) WHERE (date_of_birth IS NOT NULL);
+
+
+--
 -- Name: index_users_on_last_posted_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27922,6 +27936,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261029021723'),
 ('20261028093149'),
 ('20261028093146'),
+('20261027163032'),
 ('20261026214816'),
 ('20261022152814'),
 ('20261021180718'),
