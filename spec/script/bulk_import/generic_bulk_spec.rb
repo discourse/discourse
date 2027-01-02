@@ -263,6 +263,130 @@ if generic_import_dependencies_available
       end
     end
 
+    describe "importing read positions" do
+      fab!(:topic_author, :user)
+      fab!(:replier, :user)
+      fab!(:reader, :user)
+      fab!(:topic) { Fabricate(:topic, user: topic_author) }
+      fab!(:first_post) { Fabricate(:post, topic: topic, user: topic_author) }
+      fab!(:reply) { Fabricate(:post, topic: topic, user: replier) }
+      fab!(:last_post) { Fabricate(:post, topic: topic, user: Discourse.system_user) }
+
+      let(:source_db) { SQLite3::Database.new(":memory:", results_as_hash: true) }
+      let(:importer) do
+        described_class.allocate.tap do |instance|
+          instance.instance_variable_set(:@source_db, source_db)
+          instance.instance_variable_set(:@users, { 10 => reader.id })
+          instance.instance_variable_set(:@topics, { 20 => topic.id })
+          instance.instance_variable_set(
+            :@raw_connection,
+            ActiveRecord::Base.connection.raw_connection,
+          )
+          instance.instance_variable_set(:@encoder, PG::TextEncoder::CopyRow.new)
+        end
+      end
+
+      before do
+        TopicUser.where(topic: topic).delete_all
+        source_db.execute(<<~SQL)
+          CREATE TABLE topic_users (
+            user_id INTEGER, topic_id INTEGER, notification_level INTEGER, last_read_post_number INTEGER
+          )
+        SQL
+      end
+
+      after { source_db.close }
+
+      def import_read_positions
+        importer.import_topic_users
+        importer.update_topic_users
+      end
+
+      def last_read(user)
+        TopicUser.find_by!(user: user, topic: topic).last_read_post_number
+      end
+
+      it "treats the whole topic as read for users who posted or liked a post" do
+        PostActionCreator.like(reader, first_post)
+        TopicUser.where(topic: topic).delete_all
+
+        import_read_positions
+
+        expect([topic_author, replier, reader].map { |user| last_read(user) }).to all(
+          eq(last_post.post_number),
+        )
+        expect(TopicUser.find_by!(user: replier, topic: topic)).to have_attributes(
+          posted: true,
+          notification_level: NotificationLevels.topic_levels[:tracking],
+        )
+      end
+
+      it "treats the whole topic as read for subscribers without a read position" do
+        %i[tracking watching].each do |level|
+          TopicUser.where(topic: topic).delete_all
+          source_db.execute("DELETE FROM topic_users")
+          source_db.execute(
+            "INSERT INTO topic_users VALUES (10, 20, ?, NULL)",
+            [NotificationLevels.topic_levels[level]],
+          )
+
+          import_read_positions
+
+          expect(last_read(reader)).to eq(last_post.post_number)
+        end
+      end
+
+      it "keeps a read position from the source" do
+        source_db.execute("INSERT INTO topic_users VALUES (10, 20, 3, 2)")
+
+        import_read_positions
+
+        expect(last_read(reader)).to eq(2)
+      end
+
+      it "caps a read position from the source at the last post" do
+        source_db.execute("INSERT INTO topic_users VALUES (10, 20, 3, 99)")
+
+        import_read_positions
+
+        expect(last_read(reader)).to eq(last_post.post_number)
+      end
+
+      it "keeps existing read positions when more posts are imported later" do
+        import_read_positions
+        Fabricate(:post, topic: topic)
+
+        import_read_positions
+
+        expect(last_read(replier)).to eq(last_post.post_number)
+      end
+    end
+
+    describe "#start" do
+      fab!(:topic)
+      fab!(:post) { Fabricate(:post, topic: topic) }
+
+      after { ENV.delete("SKIP_USER_STATS") }
+
+      it "sets the highest post numbers of imported topics" do
+        topic.update_columns(highest_post_number: 0, highest_staff_post_number: 0)
+        importer = described_class.allocate
+        allow(importer).to receive(:run)
+        allow(importer).to receive(:refresh_directory_items)
+        allow(Discourse::Application).to receive(:load_tasks)
+        allow(Rake::Task).to receive(:[]).with("import:ensure_consistency").and_return(
+          instance_double(Rake::Task, invoke: nil),
+        )
+
+        importer.start
+
+        expect(topic.reload).to have_attributes(
+          highest_post_number: post.post_number,
+          highest_staff_post_number: post.post_number,
+        )
+      end
+    end
+
     describe "#import_user_notes" do
       fab!(:note_owner, :user)
       fab!(:note_author, :user)
