@@ -524,6 +524,23 @@ acceptance("User Preferences - Account", function (needs) {
     );
   });
 
+  test("a cleared title shows no title with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    customUserProps = {
+      title: "",
+      groups: [
+        { id: 44, name: "ubuntu", automatic: false, title: "Ubuntu fan" },
+      ],
+    };
+
+    await visit("/u/eviltrout/preferences/account");
+
+    assert
+      .dSelect(".pref-title .d-select")
+      .hasNoClear("an empty title isn't held as a value")
+      .hasPlaceholder(i18n("user.title.none"));
+  });
+
   test("saves the selected primary group", async function (assert) {
     this.siteSettings.user_selected_primary_groups = true;
     customUserProps = {
