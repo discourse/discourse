@@ -3,6 +3,8 @@ import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { trackedSet } from "@ember/reactive/collections";
 import { cancel } from "@ember/runloop";
+import { buildWaiter } from "@ember/test-waiters";
+import { bind } from "discourse/lib/decorators";
 import discourseLater from "discourse/lib/later";
 import { engineKey } from "discourse/ui-kit/select/-internals/engine/row-keys";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
@@ -11,7 +13,17 @@ import type SelectEngine from "discourse/ui-kit/select/select-engine";
  * A wait shorter than this gets no feedback, so a quick source or update never flashes a
  * placeholder or an announcement; only a wait long enough to read as stuck is shown.
  */
-export const LOADING_FEEDBACK_DELAY = 250;
+export const LOADING_FEEDBACK_DELAY = 400;
+/**
+ * Once a skeleton replaces rows, it stays at least this long, so an answer that lands just after
+ * the delay doesn't blink it in and out between two sets of rows.
+ */
+const MIN_REPLACING_SKELETON_TIME = 300;
+/** A skeleton that fills an empty list reads as loading sooner, so it needs less time. */
+const MIN_FILLING_SKELETON_TIME = 200;
+
+/** Tracks the frame that confirms a skeleton was painted, so tests can wait for it. */
+const PAINT_WAITER = buildWaiter("d-select:skeleton-paint");
 /** Placeholder rows appended at the loading frontier while a server page is in flight. */
 const FRONTIER_SKELETON_COUNT = 3;
 /** Placeholders for a load with nothing on screen to size it. */
@@ -49,6 +61,16 @@ export default class LoadFeedbackTracker {
   #getSkeletonCountArg: () => number | undefined;
   #loadFeedbackTimer?: ReturnType<typeof discourseLater>;
 
+  /** When the skeleton on screen was first painted, and how long it stays at least. */
+  #skeletonShown: { at: number; minimum: number } | null = null;
+
+  /** The frame that will confirm the skeleton was painted, with its test waiter token. */
+  #paintCheck?: { frame: number; token: unknown };
+
+  /** Ends the wait for the skeleton's minimum time, letting a held answer through. */
+  #releaseHeldAnswer?: () => void;
+  #heldAnswerTimer?: ReturnType<typeof discourseLater>;
+
   /** The load the panel last reported, and the panel that reported it. */
   #trackedLoad?: {
     panel: HTMLElement;
@@ -72,7 +94,11 @@ export default class LoadFeedbackTracker {
   constructor({ engine, getSkeletonCountArg }: LoadFeedbackTrackerInit) {
     this.#engine = engine;
     this.#getSkeletonCountArg = getSkeletonCountArg;
-    registerDestructor(this, () => cancel(this.#loadFeedbackTimer));
+    registerDestructor(this, () => {
+      cancel(this.#loadFeedbackTimer);
+      this.#cancelPaintCheck();
+      this.#releaseAnswer();
+    });
   }
 
   /** The placeholder rows shown below the loaded options while the next page loads. */
@@ -201,6 +227,7 @@ export default class LoadFeedbackTracker {
    */
   loadStarted(signal?: AbortSignal): void {
     cancel(this.#loadFeedbackTimer);
+    this.#releaseAnswer();
     const timer = discourseLater(
       this,
       () => (this.#loadFeedbackDue.value = true),
@@ -230,6 +257,7 @@ export default class LoadFeedbackTracker {
     }
     this.#trackedLoad = undefined;
     cancel(this.#loadFeedbackTimer);
+    this.#releaseAnswer();
     this.#loadFeedbackDue.value = false;
     // Reset here rather than in `releaseListbox`: the listbox also unmounts mid-session when a
     // reload swaps in the skeleton, which is precisely when the outgoing count is needed.
@@ -239,6 +267,13 @@ export default class LoadFeedbackTracker {
   /** Notes that the loading list is on screen. Runs after render. */
   @action
   loadingListShown(element: HTMLElement): void {
+    if (this.#loadingLists.size === 0) {
+      this.#awaitPaint(
+        this.#replaceRowsWhileReloading
+          ? MIN_REPLACING_SKELETON_TIME
+          : MIN_FILLING_SKELETON_TIME
+      );
+    }
     this.#loadingLists.add(element);
   }
 
@@ -246,11 +281,74 @@ export default class LoadFeedbackTracker {
   @action
   loadingListGone(element: HTMLElement): void {
     this.#loadingLists.delete(element);
+    if (this.#loadingLists.size === 0) {
+      this.#cancelPaintCheck();
+      this.#skeletonShown = null;
+    }
+  }
+
+  /**
+   * Holds a server answer until the skeleton on screen has shown for its minimum time, so it
+   * never blinks in and out. A later load, or the panel closing, ends the wait at once, since
+   * that answer is superseded anyway.
+   *
+   * @returns A promise that ends the wait, or `undefined` when there is nothing to wait for.
+   */
+  @bind
+  holdForSkeleton(): Promise<void> | undefined {
+    const shown = this.#skeletonShown;
+    const remaining =
+      shown == null ? 0 : shown.minimum - (performance.now() - shown.at);
+    if (remaining <= 0) {
+      return;
+    }
+    this.#releaseAnswer();
+    return new Promise((resolve) => {
+      this.#releaseHeldAnswer = resolve;
+      this.#heldAnswerTimer = discourseLater(
+        this,
+        () => this.#releaseAnswer(),
+        remaining
+      );
+    });
   }
 
   /** Records how many rows the list shows, so a reload's skeleton matches. Runs after render. */
   @action
   recordRowCount(_element: HTMLElement, [count]: [number]): void {
     this.#lastRenderedRowCount.value = count;
+  }
+
+  /**
+   * Starts the skeleton's minimum time once a frame confirms it was painted. A skeleton that
+   * mounts and leaves before any paint, as for a source that answers at once, never counts.
+   *
+   * @param minimum - How long the skeleton stays at least, once painted.
+   */
+  #awaitPaint(minimum: number): void {
+    this.#cancelPaintCheck();
+    const token = PAINT_WAITER.beginAsync();
+    const frame = requestAnimationFrame(() => {
+      this.#paintCheck = undefined;
+      PAINT_WAITER.endAsync(token);
+      this.#skeletonShown = { at: performance.now(), minimum };
+    });
+    this.#paintCheck = { frame, token };
+  }
+
+  #cancelPaintCheck(): void {
+    if (this.#paintCheck) {
+      cancelAnimationFrame(this.#paintCheck.frame);
+      PAINT_WAITER.endAsync(this.#paintCheck.token);
+      this.#paintCheck = undefined;
+    }
+  }
+
+  /** Hands any held answer to the list now. */
+  #releaseAnswer(): void {
+    cancel(this.#heldAnswerTimer);
+    const release = this.#releaseHeldAnswer;
+    this.#releaseHeldAnswer = undefined;
+    release?.();
   }
 }

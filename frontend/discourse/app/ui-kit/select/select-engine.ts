@@ -897,18 +897,24 @@ export default class SelectEngine {
    *
    * @param _context - Reactivity trigger only; unused.
    * @param opts - The page request.
+   * @param settle - Awaited after a server page answers and before it is stored, so the page
+   * lands later, as from a slower server.
    * @returns Options, or a promise of options.
    */
   @bind
   loadOptions(
     _context: unknown,
-    opts: SelectLoadRequest = {}
+    opts: SelectLoadRequest = {},
+    settle?: () => Promise<void> | undefined
   ): SelectOption[] | Promise<SelectOption[]> {
     if (DEBUG) {
       this.#warnDualSource();
     }
     // A client list hands back every option; the query narrows them when rows are built.
-    return this.#paged?.rows(opts) ?? (this.#localOptions() as SelectOption[]);
+    return (
+      this.#paged?.rows(opts, settle) ??
+      (this.#localOptions() as SelectOption[])
+    );
   }
 
   /**

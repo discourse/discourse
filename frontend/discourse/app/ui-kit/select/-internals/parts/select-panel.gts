@@ -785,7 +785,9 @@ export default class SelectPanel<State> extends Component<
             }}
               {{! Every loaded row is hidden, as held values are with hideSelected, but more can
                 load. With no list to scroll, this asks for the next page. The reveal limit stops
-                a run of pages that add nothing. }}
+                a run of pages that add nothing. A new search after one that found nothing also
+                shows loading rows at once. Keeping the message would claim the new search found
+                nothing too. }}
               <LoadingList
                 @fill={{@holdsLoading}}
                 @hasSkeletonBlock={{@blocks.skeleton}}

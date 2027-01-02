@@ -277,7 +277,11 @@ export default class SelectHost {
   ): SelectListContent | Promise<SelectListContent> {
     // Called once any debounce has passed, so the placeholder's delay starts with the request.
     this.feedback.loadStarted(opts?.signal);
-    const options = this.engine.loadOptions(context, opts);
+    const options = this.engine.loadOptions(
+      context,
+      opts,
+      this.feedback.holdForSkeleton
+    );
     const report = (content: SelectListContent): SelectListContent => {
       if (!isDestroying(this) && !opts?.signal?.aborted) {
         this.#loadedFilter.value = content.filter;
