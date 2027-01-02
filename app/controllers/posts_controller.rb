@@ -527,7 +527,7 @@ class PostsController < ApplicationController
 
     post = find_post_from_params
     post.public_version -= 1
-    post.save
+    post.save(validate: false)
 
     post.publish_change_to_clients!(:revised)
 
@@ -581,7 +581,7 @@ class PostsController < ApplicationController
 
     post = find_post_from_params
     post.public_version += 1
-    post.save
+    post.save(validate: false)
 
     post.publish_change_to_clients!(:revised)
 
