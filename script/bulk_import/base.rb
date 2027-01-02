@@ -1162,6 +1162,16 @@ class BulkImport::Base
 
   def create_categories(rows, &block)
     create_records(rows, "category", CATEGORY_COLUMNS, &block)
+    create_missing_category_settings
+  end
+
+  def create_missing_category_settings
+    @raw_connection.exec <<~SQL
+      INSERT INTO category_settings (category_id, created_at, updated_at)
+      SELECT c.id, NOW(), NOW()
+        FROM categories c
+       WHERE NOT EXISTS (SELECT 1 FROM category_settings cs WHERE cs.category_id = c.id)
+    SQL
   end
 
   def create_category_custom_fields(rows, &block)

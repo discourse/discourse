@@ -88,7 +88,7 @@ module CategoryGuardian
   def posting_review_required?(category, post_type)
     return false if category.nil?
 
-    mode = category.category_setting.public_send(:"#{post_type}_posting_review_mode")
+    mode = category.category_setting&.public_send(:"#{post_type}_posting_review_mode")
     case mode
     when "no_one"
       false
