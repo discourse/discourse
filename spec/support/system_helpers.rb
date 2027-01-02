@@ -94,7 +94,7 @@ module SystemHelpers
     SiteSetting.login_required = false
     SiteSetting.has_login_hint = false
     SiteSetting.global_notice = ""
-    SiteSetting.external_system_avatars_url = ""
+    SiteSetting.external_system_avatars_url = "/images/avatar.png"
     SiteSetting.enable_user_tips = false
 
     # Runs system specs with the site and the spec process in another language,

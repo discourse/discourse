@@ -9,6 +9,8 @@ describe "User preferences | Account" do
 
   describe "avatar-selector modal" do
     it "saves custom and system pictures, respects gravatar setting, and hides editor when authentication controls avatars" do
+      SiteSetting.external_system_avatars_url = ""
+
       user_account_preferences_page.open_avatar_selector_modal(user)
       expect(avatar_selector_modal).to be_open
       expect(avatar_selector_modal).to have_avatar_options("system", "gravatar", "upload")
