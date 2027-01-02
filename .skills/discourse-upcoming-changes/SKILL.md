@@ -28,7 +28,7 @@ Use when:
 | ----------- | -------- | ------------------------------------------------------------------------------- |
 | Status      | "Status" | "conceptual" (Planned, hidden) / "experimental" (Very early) / "alpha" (Internal) / "beta" (Broader) |
 | Impact Type | "Impact" | "feature" (New functionality) / "other" (Non-feature change)                    |
-| Audience    | "Audience" | "all_members" / "staff" / "moderators" / "admin"                              |
+| Audience    | "Audience" | "all_members" / "staff" / "moderators" / "admins"                             |
 | Image       | "Image"  | "No image needed" / "I'll provide the path later"                               |
 
 Note: For Status, "stable" and "permanent" are available via "Other". For Audience, "developers" is available via "Other".
@@ -60,7 +60,7 @@ enable_your_feature_name:
 **Impact format:** `<type>,<audience>`
 
 - Type: `feature` or `other`
-- Audience: `admin`, `moderators`, `staff`, `all_members`, `developers`
+- Audience: `admins`, `moderators`, `staff`, `all_members`, `developers`
 
 **Learn more URL:** Add `learn_more_url: "https://..."` for documentation link. This should generally be a Discourse Meta URL in the format https://meta.discourse.org/t/-/999999 . If the user pastes a topic URL with a slug, remove the slug and replace with a `-` as shown.
 
@@ -83,13 +83,13 @@ upcoming_change:
 | `[specific_groups]` | No one, Specific group(s) |
 | `[staff, specific_groups]` | No one, Staff, Specific group(s) |
 
-**Optional:** Add `include_css: true` if you need to scope CSS to this change. When enabled for a user, a `uc-<dasherized-setting-name>` class is added to `<body>` so stylesheets can gate visuals on the change (e.g. `enable_your_feature_name` → `body.uc-enable-your-feature-name`). Omit it (the default) when the change has no CSS keyed on the body class — body classes are opt-in, not emitted for every change. Always scope this CSS as `:where(.uc-<dasherized-setting-name>)`, never a bare `.uc-<name>`, so the transitional class adds zero specificity and stays safe to remove later — enforced by the `discourse/uc-classes-in-where` stylelint rule. Put the styles in dedicated files imported from `app/assets/stylesheets/common/upcoming-changes/_index.scss`.
+**Optional:** Add `body_class: true` if you need to scope CSS to this change. When enabled for a user, a `uc-<dasherized-setting-name>` class is added to `<body>` so stylesheets can gate visuals on the change (e.g. `enable_your_feature_name` → `body.uc-enable-your-feature-name`). Omit it (the default) when the change has no CSS keyed on the body class — body classes are opt-in, not emitted for every change. Always scope this CSS as `:where(.uc-<dasherized-setting-name>)`, never a bare `.uc-<name>`, so the transitional class adds zero specificity and stays safe to remove later — enforced by the `discourse/uc-classes-in-where` stylelint rule. Put the styles in dedicated files imported from `app/assets/stylesheets/common/upcoming-changes/_index.scss`.
 
 ```yaml
 upcoming_change:
   status: "experimental"
   impact: "feature,all_members"
-  include_css: true
+  body_class: true
 ```
 
 **Optional:** Add `permanent_warning: false` to suppress the "This change will become permanent soon. You will no longer be able to opt-out." notice that is shown on the admin page once the change reaches `stable`. The notice is shown by default for every change; opt out only when it is misleading — typically changes that just flip the default value of another site setting (`impact: "site_setting_default,..."`), which admins can always set back afterwards.
@@ -186,15 +186,15 @@ en:
 
 ### 3. Image
 
-Images still go in core: `public/images/upcoming_changes/enable_your_feature_name.png`
+Images go in the plugin, not in core: `plugins/your-plugin/public/images/upcoming_changes/enable_your_feature_name.png`
 
 ## Quick Reference
 
-| Item         | Core Location                               | Plugin Location                               |
-| ------------ | ------------------------------------------- | --------------------------------------------- |
-| Site setting | `config/site_settings.yml`                  | `plugins/<name>/config/settings.yml`          |
-| Translation  | `config/locales/server.en.yml`              | `plugins/<name>/config/locales/server.en.yml` |
-| Image        | `public/images/upcoming_changes/<name>.png` | Same as core                                  |
+| Item         | Core Location                               | Plugin Location                                            |
+| ------------ | ------------------------------------------- | ---------------------------------------------------------- |
+| Site setting | `config/site_settings.yml`                  | `plugins/<name>/config/settings.yml`                       |
+| Translation  | `config/locales/server.en.yml`              | `plugins/<name>/config/locales/server.en.yml`              |
+| Image        | `public/images/upcoming_changes/<name>.png` | `plugins/<name>/public/images/upcoming_changes/<name>.png` |
 
 | Status       | Value | Description                              |
 | ------------ | ----- | ---------------------------------------- |
