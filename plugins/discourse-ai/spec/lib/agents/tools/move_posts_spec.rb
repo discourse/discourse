@@ -55,6 +55,26 @@ RSpec.describe DiscourseAi::Agents::Tools::MovePosts do
     )
   end
 
+  it "omits a category the user can't see from the preview" do
+    private_category = Fabricate(:private_category, group: Fabricate(:group))
+    preview =
+      described_class.new(
+        {
+          topic_id: topic.id,
+          post_ids: [post2.id],
+          new_title: "A separate discussion",
+          category_id: private_category.id,
+        },
+        bot_user: bot_user,
+        llm: llm,
+        context: DiscourseAi::Agents::BotContext.new(user: Fabricate(:user)),
+      )
+
+    expect(preview.approval_parameters).to eq(
+      [{ label: "Posts", value: "Post ##{post2.post_number}" }],
+    )
+  end
+
   describe "#invoke" do
     fab!(:user, :trust_level_4)
     let(:context) { DiscourseAi::Agents::BotContext.new(user: user) }

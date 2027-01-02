@@ -704,7 +704,7 @@ RSpec.describe DiscourseAi::AiBot::BotController do
       end
     end
 
-    it "uses the retrying user's permissions when reading private topics" do
+    it "withholds private topics from every requester in a shared topic" do
       moderator = Fabricate(:moderator, refresh_auto_groups: true)
       private_topic = Fabricate(:private_message_topic, user: moderator)
       private_post =
@@ -738,9 +738,9 @@ RSpec.describe DiscourseAi::AiBot::BotController do
       ) do |_, _, prompts|
         reply_post = DiscourseAi::AiBot::Playground.new(bot).reply_to(trigger_post)
 
-        expect(prompts.flat_map(&:messages).map { |message| message[:content] }.join).to include(
-          private_post.raw,
-        )
+        tool_output = prompts.flat_map(&:messages).map { |message| message[:content] }.join
+        expect(tool_output).to include("Topic not found")
+        expect(tool_output).not_to include(private_post.raw)
       end
 
       post "/discourse-ai/ai-bot/post/#{reply_post.id}/retry"
@@ -761,9 +761,9 @@ RSpec.describe DiscourseAi::AiBot::BotController do
         Jobs::CreateAiReply.new.execute(job_args)
 
         tool_output = prompts.flat_map(&:messages).map { |message| message[:content] }.join
-        expect(tool_output).not_to include(private_post.raw)
         expect(tool_output).to include("Topic not found")
-        expect(tool_output).to include(user_private_post.raw)
+        expect(tool_output).not_to include(private_post.raw)
+        expect(tool_output).not_to include(user_private_post.raw)
       end
 
       expect(reply_post.reload.raw).to eq("Retry response")

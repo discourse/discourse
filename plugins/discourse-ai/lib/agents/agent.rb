@@ -470,7 +470,7 @@ module DiscourseAi
 
       def spawn_agent_tool_class(context)
         return if self.class.subagent_ids.blank?
-        return if context&.server_owned_tools == false || context&.user.nil?
+        return if context&.server_owned_tools == false || context&.requester.nil?
         return if context.subagent_depth.to_i >= SubagentRunner::MAX_SUBAGENT_DEPTH
 
         state = context.subagent_execution_state
@@ -482,7 +482,7 @@ module DiscourseAi
           self.class.subagent_ids.filter_map do |subagent_id|
             record = records_by_id[subagent_id]
             next if !record
-            next if !context.user.in_any_groups?(record.allowed_group_ids)
+            next if !context.requester.in_any_groups?(record.allowed_group_ids)
             next if !models_by_agent_id[subagent_id]
             if record.system?
               required_tools = record.class_instance.new.required_tools
@@ -716,7 +716,7 @@ module DiscourseAi
 
         return replaced if !context.format_dates
 
-        DiscourseAi::AiHelper::DateFormatter.process_date_placeholders(replaced, context.user)
+        DiscourseAi::AiHelper::DateFormatter.process_date_placeholders(replaced, context.requester)
       end
 
       def tool_instance(tool_call, bot_user:, llm:, context:, existing_tools:)

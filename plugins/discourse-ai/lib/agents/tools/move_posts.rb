@@ -152,7 +152,7 @@ module DiscourseAi
           ]
           if parameters[:destination_topic_id].blank? && parameters[:category_id].present?
             category = Category.find_by(id: parameters[:category_id])
-            if category
+            if previewable?(category)
               details << {
                 label: I18n.t("discourse_ai.ai_bot.chat_tool_approval.category_label"),
                 value: category.name,

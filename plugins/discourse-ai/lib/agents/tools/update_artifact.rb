@@ -70,7 +70,7 @@ module DiscourseAi
         end
 
         def self.artifacts_for_reply(context)
-          guardian = context.guardian || Guardian.new(context.user)
+          guardian = context.visibility_guardian || Guardian.new(context.requester)
           topic = Topic.find_by(id: context.topic_id)
           posts = guardian.filter_visible_posts(Post.where(hidden: false), topic:)
           # The reply can have a wider audience than the user who requested it.

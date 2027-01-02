@@ -46,6 +46,17 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
       end
     end
 
+    it "echoes artifacts from a shared private message" do
+      private_post = Fabricate(:private_message_post)
+      source = Fabricate(:ai_artifact, post: private_post)
+      context = DiscourseAi::Agents::BotContext.new(post: private_post)
+      context.shared_conversation = true
+
+      artifacts = described_class.artifacts_for_reply(context)
+
+      expect(artifacts).to contain_exactly(source)
+    end
+
     it "includes whisper artifacts for staff only when replying to a whisper" do
       source = Fabricate(:ai_artifact, post: Fabricate(:whisper, topic: post.topic))
       context.guardian = bot_user.guardian

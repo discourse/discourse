@@ -34,6 +34,9 @@ module DiscourseAi
       def self.private_conversation?(context)
         return false if !context&.user
 
+        visibility_guardian = context.visibility_guardian
+        return false if visibility_guardian && visibility_guardian.user != context.user
+
         member_ids = Tools::FindCategory.conversation_member_ids(context)
         return false if member_ids.nil?
 
