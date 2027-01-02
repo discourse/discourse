@@ -44,6 +44,12 @@ module DiscourseEvents
                     current.fetch(:events_calendar_display_weekends, true)
                   end,
                 ),
+              central_calendar:
+                ActiveModel::Type::Boolean.new.cast(
+                  configuration_values.fetch(:events_calendar_centralized) do
+                    current.fetch(:events_calendar_centralized, false)
+                  end,
+                ),
             )
           end
 
@@ -76,6 +82,7 @@ module DiscourseEvents
             {
               events_calendar_default_view: parts["defaultView"] || "month",
               events_calendar_display_weekends: parts["weekends"] != "false",
+              events_calendar_centralized: parts["centralCalendar"] == "true",
             }
           end
 
@@ -124,6 +131,13 @@ module DiscourseEvents
                   default: true,
                   type: :bool,
                   label: I18n.t("discourse_events.category_type.display_weekends.label"),
+                },
+                events_calendar_centralized: {
+                  default: false,
+                  type: :bool,
+                  label: I18n.t("discourse_events.category_type.central_calendar.label"),
+                  description:
+                    I18n.t("discourse_events.category_type.central_calendar.description"),
                 },
               },
               site_settings: {
@@ -212,9 +226,15 @@ module DiscourseEvents
             SiteSetting.events_calendar_categories = ids.join("|")
           end
 
-          def update_calendar_categories_entry(category, default_view:, display_weekends:)
+          def update_calendar_categories_entry(
+            category,
+            default_view:,
+            display_weekends:,
+            central_calendar:
+          )
             entry =
               "categoryId=#{category.id};weekends=#{display_weekends};defaultView=#{default_view}"
+            entry += ";centralCalendar=true" if central_calendar
 
             entries = SiteSetting.calendar_categories.split("|")
             existing_index =

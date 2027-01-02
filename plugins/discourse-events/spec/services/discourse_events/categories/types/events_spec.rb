@@ -70,6 +70,46 @@ RSpec.describe DiscourseEvents::Categories::Types::Events do
       )
     end
 
+    it "persists central calendar mode and preserves it during partial updates" do
+      described_class.configure_category(
+        category,
+        guardian: admin.guardian,
+        configuration_values: {
+          events_calendar_centralized: true,
+        },
+      )
+
+      expect(SiteSetting.calendar_categories).to include("centralCalendar=true")
+      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(
+        true,
+      )
+
+      described_class.configure_category(
+        category,
+        guardian: admin.guardian,
+        configuration_values: {
+          events_calendar_display_weekends: false,
+        },
+      )
+
+      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(
+        true,
+      )
+
+      described_class.configure_category(
+        category,
+        guardian: admin.guardian,
+        configuration_values: {
+          events_calendar_centralized: false,
+        },
+      )
+
+      expect(SiteSetting.calendar_categories).not_to include("centralCalendar")
+      expect(described_class.read_category_settings(category)[:events_calendar_centralized]).to eq(
+        false,
+      )
+    end
+
     it "uses defaults when configuration values are not provided" do
       described_class.configure_category(category, guardian: admin.guardian)
 
@@ -139,6 +179,7 @@ RSpec.describe DiscourseEvents::Categories::Types::Events do
       expect(described_class.read_category_settings(category)).to eq(
         events_calendar_default_view: "year",
         events_calendar_display_weekends: false,
+        events_calendar_centralized: false,
       )
     end
 
