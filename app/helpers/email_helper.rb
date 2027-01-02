@@ -63,11 +63,13 @@ module EmailHelper
   end
 
   def dark_mode_styles
+    palette = Email::DarkModePalette.colors(user: @user.is_a?(User) ? @user : nil)
+
     "
     <style>
       @media (prefers-color-scheme: dark) {
         html {
-          background: #151515 !important;
+          background: ##{palette[:page]} !important;
         }
 
         h1,
@@ -83,46 +85,54 @@ module EmailHelper
         }
 
         [data-stripped-secure-media] {
-          border-color: #454545 !important;
+          border-color: ##{palette[:border]} !important;
         }
 
         [data-stripped-secure-upload] {
-          border-color: #454545 !important;
+          border-color: ##{palette[:border]} !important;
         }
 
         [dm='text-color'] {
-          color: #dddddd;
+          color: ##{palette[:text]};
         }
 
         [dm='header'] {
-          background: #151515 !important;
+          background: ##{palette[:page]} !important;
         }
 
         [dm='topic-body'] {
-          background: #151515 !important;
-          border-bottom: 1px solid #454545 !important;
+          background: ##{palette[:page]} !important;
+          border-bottom: 1px solid ##{palette[:border]} !important;
         }
 
         [dm='triangle'] {
-          border-top-color: #151515 !important;
+          border-top-color: ##{palette[:page]} !important;
         }
 
         [dm='body'] {
-          background: #222222 !important;
-          color: #dddddd !important;
+          background: ##{palette[:body]} !important;
+          color: ##{palette[:text]} !important;
         }
 
         [dm='body_primary'] {
-          background: #062e3d !important;
-          color: #dddddd !important;
+          background: ##{palette[:accent]} !important;
+          color: ##{palette[:text]} !important;
         }
 
         code,
         pre code,
         blockquote {
-          background: #323232 !important;
-          border-color: #454545 !important;
-          color: #dddddd !important;
+          background: ##{palette[:surface]} !important;
+          border-color: ##{palette[:border]} !important;
+          color: ##{palette[:text]} !important;
+        }
+
+        a {
+          color: ##{palette[:link]} !important;
+        }
+
+        [dm='accent-link'] {
+          color: #{SiteSetting.email_accent_fg_color} !important;
         }
       }
     </style>
