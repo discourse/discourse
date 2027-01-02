@@ -114,16 +114,16 @@ export default class UserDraftsStream extends RestModel {
                     Category.findById(draft.data.categoryId) || null;
                 }
 
-                this.content!.push(
-                  UserDraft.create(
-                    draft as UserDraftFields & Record<string, unknown>
-                  )
+                return UserDraft.create(
+                  draft as UserDraftFields & Record<string, unknown>
                 );
               });
             }
           );
 
-          return Promise.all(promises);
+          return Promise.all(promises).then((userDrafts) => {
+            this.content!.push(...userDrafts);
+          });
         }
       )
       .finally(() => {
