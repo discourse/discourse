@@ -72,6 +72,41 @@ acceptance("Keyboard Shortcuts - Anonymous Users", function (needs) {
       .exists("pressing k moves selection to previous post");
   });
 
+  test("Up and Down move like k and j once an item has focus", async function (assert) {
+    await visit("/t/this-is-a-test-topic/9");
+
+    await triggerKeyEvent(document, "keydown", "ArrowDown");
+    assert
+      .dom(".post-stream .topic-post.selected")
+      .doesNotExist("with nothing selected, Down leaves the page alone");
+
+    await triggerKeyEvent(document, "keypress", "J");
+    await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+    assert
+      .dom(".post-stream .topic-post.selected #post_2")
+      .exists("Down moves to the next post");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "ArrowUp");
+    assert
+      .dom(".post-stream .topic-post.selected #post_1")
+      .exists("Up moves to the previous post");
+  });
+
+  test("j moves on from the post that has focus, not from an older selection", async function (assert) {
+    await visit("/t/this-is-a-test-topic/9");
+
+    await triggerKeyEvent(document, "keypress", "J");
+    await triggerKeyEvent(document, "keypress", "J");
+    assert.dom(".post-stream .topic-post.selected #post_2").exists();
+
+    // Focus something inside the first post, as Tab would.
+    document.querySelector("#post_1 a, #post_1 button").focus();
+    await triggerKeyEvent(document, "keypress", "J");
+    assert
+      .dom(".post-stream .topic-post.selected #post_2")
+      .exists("j moves from the first post, where focus is");
+  });
+
   // FIXME: For reasons unknown this test is flaky on firefox
   chromeTest("j/k navigation skips hidden elements", async function (assert) {
     await visit("/t/internationalization-localization/280");
