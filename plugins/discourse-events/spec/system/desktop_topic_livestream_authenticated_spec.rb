@@ -32,6 +32,26 @@ describe "Discourse Livestream - Topic Livestream - Desktop - Authenticated" do
       expect(topic_page).to have_text(I18n.t("js.discourse_events.livestream.chat.rsvp_to_event"))
     end
 
+    it "prompts users who disabled chat to enable it and then shows the chat" do
+      current_user.user_option.update!(chat_enabled: false)
+
+      topic_livestream.create_livestream_event_topic(composer, topic_page)
+
+      expect(page).to have_css("body.livestream-chat-disabled-in-preferences")
+      expect(page).to have_css("#custom-chat-container.livestream-chat-disabled")
+      expect(page).to have_no_css("body.chat-enabled")
+      expect(page).to have_no_css(".chat-header-icon")
+
+      find("#custom-chat-container.livestream-chat-disabled .empty-state__cta button").click
+
+      expect(page).to have_css("body.chat-enabled")
+      expect(page).to have_no_css("body.livestream-chat-disabled-in-preferences")
+      expect(page).to have_no_css("#custom-chat-container.livestream-chat-disabled")
+      expect(topic_page).to have_css("#custom-chat-container .chat-channel-preview-card")
+      expect(page).to have_no_css(".chat-header-icon")
+      expect(current_user.user_option.reload.chat_enabled).to eq(true)
+    end
+
     it "does not create a chat channel for regular topics" do
       topic_livestream.create_regular_topic(composer, topic_page)
 

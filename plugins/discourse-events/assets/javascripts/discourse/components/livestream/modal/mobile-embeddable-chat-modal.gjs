@@ -5,6 +5,7 @@ import { modifier } from "ember-modifier";
 import bodyClass from "discourse/helpers/body-class";
 import { lock, unlock } from "discourse/lib/body-scroll-lock";
 import DModal from "discourse/ui-kit/d-modal";
+import LivestreamChatDisabled from "../chat-disabled.gjs";
 import EmbeddableChatChannel from "../embeddable-chat-channel.gjs";
 
 export default class MobileEmbeddableChatModal extends Component {
@@ -67,6 +68,12 @@ export default class MobileEmbeddableChatModal extends Component {
     );
   }
 
+  get shouldRenderChatDisabledPrompt() {
+    return this.embeddableChat.canRenderChatDisabledPrompt(
+      this.embeddableChat.isMobileViewport
+    );
+  }
+
   <template>
     {{bodyClass "livestream-chat-modal-active"}}
 
@@ -83,6 +90,8 @@ export default class MobileEmbeddableChatModal extends Component {
             @chatChannelId={{this.embeddableChat.chatChannelId}}
             @onClose={{@closeModal}}
           />
+        {{else if this.shouldRenderChatDisabledPrompt}}
+          <LivestreamChatDisabled @onClose={{@closeModal}} />
         {{/if}}
       </:body>
     </DModal>

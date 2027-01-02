@@ -1,6 +1,9 @@
 @use "lib/viewport";
 
-body.chat-enabled.livestream-topic.confirmed-event-assistance {
+body.livestream-topic.confirmed-event-assistance:is(
+    .chat-enabled,
+    .livestream-chat-disabled-in-preferences
+  ) {
   .topic-navigation {
     display: none;
   }
@@ -255,6 +258,24 @@ body.discourse-calendar-livestream-zoom-full {
   .chat-channel {
     width: 100%;
     height: 100%;
+  }
+}
+
+.livestream-chat-disabled {
+  &__content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: var(--space-4);
+    box-sizing: border-box;
+  }
+
+  &:not(.inline) .livestream-chat-disabled__content {
+    @include viewport.from(lg) {
+      width: 400px;
+    }
   }
 }
 

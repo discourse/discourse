@@ -34,6 +34,43 @@ describe "Discourse Livestream - Topic Livestream - Mobile - Authenticated", mob
       expect(topic_page).to have_css(".chat-channel-preview-card")
     end
 
+    context "when the user has disabled chat in their preferences" do
+      let(:prompt) { "#custom-chat-container.livestream-chat-disabled" }
+
+      before { admin.user_option.update!(chat_enabled: false) }
+
+      it "shows a closable prompt that enables chat" do
+        topic_livestream.create_livestream_event_topic(composer, topic_page)
+
+        expect(page).to have_css(".search-dropdown + .livestream-header-icon")
+
+        find(".livestream-header-icon").click
+        expect(page).to have_css(prompt)
+
+        find("#{prompt} .livestream-chat-close button").click
+        expect(page).to have_no_css(".livestream-chat-modal")
+
+        find(".livestream-header-icon").click
+        find("#{prompt} .empty-state__cta button").click
+
+        expect(page).to have_css(".livestream-chat-modal .chat-channel-preview-card")
+        expect(admin.user_option.reload.chat_enabled).to eq(true)
+      end
+
+      it "shows a closable prompt in the drawer when modal chat is off" do
+        SiteSetting.livestream_enable_modal_chat_on_mobile = false
+        topic_livestream.create_livestream_event_topic(composer, topic_page)
+
+        find(".livestream-header-icon").click
+        find("#{prompt}.mobile .livestream-chat-close button").click
+        expect(page).to have_no_css("#{prompt}.mobile")
+
+        find(".livestream-header-icon").click
+        find("#{prompt} .empty-state__cta button").click
+        expect(page).to have_css("#custom-chat-container .chat-channel-preview-card")
+      end
+    end
+
     context "when the user is going to the event" do
       it "opens the chat channel and allows chatting after clicking the header icon" do
         topic_livestream.create_livestream_event_topic(composer, topic_page)
