@@ -141,7 +141,7 @@ class DirectoryItemsQuery
     direction = ascending ? :asc : :desc
 
     if DirectoryColumn.active_column_names.include?(order.to_sym)
-      items.order(order => direction, :id => :asc)
+      items.order(order => direction, :id => direction)
     elsif order == "username"
       items.joins(:user).order(users: { username: direction }, id: :asc)
     else
@@ -153,7 +153,7 @@ class DirectoryItemsQuery
     user_field_scope = guardian.is_staff? ? UserField.all : UserField.public_fields
     user_field = user_field_scope.find_by(name: order)
     if user_field.blank? || !guardian.public_can_see_profiles?
-      return items.order(default_order => direction, :id => :asc)
+      return items.order(default_order => direction, :id => direction)
     end
 
     field_name = "#{User::USER_FIELD_PREFIX}#{user_field.id}"
