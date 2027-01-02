@@ -545,7 +545,7 @@ export default <template>
       <DButton
         class="btn-default export"
         @action={{@controller.exportAction}}
-        @href={{@controller.downloadUrl}}
+        @href={{unless @controller.exportAction @controller.downloadUrl}}
         @icon="download"
         @label="admin.export_json.button_text"
       />

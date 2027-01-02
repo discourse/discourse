@@ -17,8 +17,12 @@ import I18n, { i18n } from "discourse-i18n";
  * Clicks the button without settling, so a test can observe what has and has
  * not run while the dispatch is still on the stack.
  */
-function dispatchClick() {
-  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+function dispatchClick(options) {
+  const event = new MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+    ...options,
+  });
   document.querySelector(".btn").dispatchEvent(event);
   return event;
 }
@@ -409,6 +413,76 @@ module("Integration | ui-kit | DButton", function (hooks) {
 
       assert.deepEqual(this.calls, [[undefined]], "runs the action");
       assert.false(transitionTo.called, "does not navigate");
+    });
+
+    for (const modifier of ["metaKey", "ctrlKey", "shiftKey"]) {
+      test(`leaves a ${modifier} click on an @href button to the browser`, async function (assert) {
+        const record = this.record;
+        let interceptedByButton;
+        // Stops the browser opening a tab during the test run.
+        const preventNavigation = (event) => {
+          interceptedByButton = event.defaultPrevented;
+          event.preventDefault();
+        };
+
+        await render(
+          <template>
+            <div class="container">
+              <DButton @action={{record}} @href="/chat" />
+            </div>
+          </template>
+        );
+
+        document
+          .querySelector(".container")
+          .addEventListener("click", preventNavigation);
+        dispatchClick({ [modifier]: true });
+        await settled();
+
+        assert.false(interceptedByButton, "the browser can follow the link");
+        assert.deepEqual(this.calls, [], "does not run the action");
+      });
+    }
+
+    test("leaves Ctrl+Enter on an @href button to the browser", async function (assert) {
+      const record = this.record;
+
+      await render(
+        <template><DButton @action={{record}} @href="/chat" /></template>
+      );
+      const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.querySelector(".btn").dispatchEvent(event);
+      await settled();
+
+      assert.false(event.defaultPrevented, "the browser can follow the link");
+      assert.deepEqual(this.calls, [], "does not run the action");
+    });
+
+    test("runs the action for a plain click on an @href button", async function (assert) {
+      const record = this.record;
+
+      await render(
+        <template><DButton @action={{record}} @href="/chat" /></template>
+      );
+      const event = dispatchClick();
+      await settled();
+
+      assert.true(event.defaultPrevented, "the link is not followed");
+      assert.deepEqual(this.calls, [[undefined]]);
+    });
+
+    test("runs the action for a modified click without @href", async function (assert) {
+      const record = this.record;
+
+      await render(<template><DButton @action={{record}} /></template>);
+      await click(".btn", { ctrlKey: true });
+
+      assert.deepEqual(this.calls, [[undefined]]);
     });
 
     test("dispatches after the click on most platforms", async function (assert) {

@@ -26,7 +26,7 @@ export default <template>
     <DButton
       class="btn-default download-link"
       @action={{@controller.downloadAction}}
-      @href={{@controller.downloadLink}}
+      @href={{unless @controller.downloadAction @controller.downloadLink}}
       @icon="download"
       @label="admin.watched_words.download"
     />

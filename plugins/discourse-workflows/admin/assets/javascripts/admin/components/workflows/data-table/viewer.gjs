@@ -86,6 +86,14 @@ export default class DataTableViewer extends Component {
     );
   }
 
+  // Keyed on the download strategy rather than `exportAction`: a pending save
+  // must not swap the link for a button in the middle of a click.
+  get exportHref() {
+    return attachmentDownloadStrategy() === "native"
+      ? this.exportUrl
+      : undefined;
+  }
+
   get currentView() {
     return this.pendingView ?? this.view;
   }
@@ -574,7 +582,7 @@ export default class DataTableViewer extends Component {
               class="btn-default btn-small raw-link workflows-data-table-viewer__export"
               download
               @action={{this.exportAction}}
-              @href={{this.exportUrl}}
+              @href={{this.exportHref}}
               @icon="download"
               @immediate={{true}}
               @label={{if

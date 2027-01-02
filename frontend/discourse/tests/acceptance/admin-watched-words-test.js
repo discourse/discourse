@@ -7,7 +7,9 @@ import {
   waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
+import { capabilities } from "discourse/services/capabilities";
 import pretender, {
   fixturesByUrl,
   parsePostData,
@@ -221,6 +223,22 @@ acceptance("Admin - Watched Words", function (needs) {
         i18n("admin.watched_words.form.exists"),
         "the server stores a run of wildcards as one"
       );
+  });
+
+  test("a modified click still downloads through the action in a PWA", async function (assert) {
+    sinon.stub(capabilities, "isPwa").value(true);
+    sinon.stub(HTMLAnchorElement.prototype, "click");
+    const download = sinon.stub(window, "fetch").resolves(new Response("li"));
+
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".download-link", { shiftKey: true });
+
+    assert.true(
+      download.calledOnceWith(
+        "/admin/customize/watched_words/action/block/download"
+      ),
+      "fetches the file instead of following the link"
+    );
   });
 
   test("test modal - replace", async function (assert) {
