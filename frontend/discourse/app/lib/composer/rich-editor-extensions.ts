@@ -341,6 +341,8 @@ export interface RichEditorExtension {
   markdownFeatures?: string[];
   /** markdown-it rules the extension's markup needs; see `MarkdownOptions.markdownItRules`. */
   markdownItRules?: string[];
+  /** Clipboard HTML selectors that take precedence over the plain-text length heuristic. */
+  preferHtmlPasteSelectors?: string[];
 }
 
 const registeredExtensions: RichEditorExtension[] = [];
@@ -386,6 +388,19 @@ export async function resetRichEditorExtensions() {
  */
 export function getExtensions(): RichEditorExtension[] {
   return registeredExtensions;
+}
+
+export function shouldPreferHtmlPaste(html: string): boolean {
+  const selectors = getExtensions().flatMap(
+    (extension) => extension.preferHtmlPasteSelectors ?? []
+  );
+
+  if (!selectors.length) {
+    return false;
+  }
+
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return !!doc.body.querySelector(selectors.join(", "));
 }
 
 /**

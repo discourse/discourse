@@ -159,7 +159,16 @@ class MathNodeView {
   }
 }
 
+const CLIPBOARD_INLINE_MATH_SELECTOR =
+  'span[data-math-source][data-math-display="false"]';
+const CLIPBOARD_BLOCK_MATH_SELECTOR =
+  'span[data-math-source][data-math-display="true"]';
+
 const extension = {
+  preferHtmlPasteSelectors: [
+    CLIPBOARD_INLINE_MATH_SELECTOR,
+    CLIPBOARD_BLOCK_MATH_SELECTOR,
+  ],
   markdownFeatures: ["discourse-math"],
   nodeViews: {
     math_inline: createMathNodeView,
@@ -183,6 +192,13 @@ const extension = {
       parseDOM: [
         // MathJax renders next to the source it hides, so only the source is kept
         { tag: "span.mathjax-math", ignore: true, priority: 60 },
+        {
+          tag: CLIPBOARD_INLINE_MATH_SELECTOR,
+          getAttrs: (dom) => ({
+            text: dom.getAttribute("data-math-source"),
+            mathType: "tex",
+          }),
+        },
         {
           tag: "span.math",
           getAttrs: (dom) => ({
@@ -213,6 +229,18 @@ const extension = {
       createGapCursor: true,
       parseDOM: [
         { tag: "div.mathjax-math", ignore: true, priority: 60 },
+        {
+          tag: CLIPBOARD_BLOCK_MATH_SELECTOR,
+          getContent: (dom, schema) =>
+            schema.nodes.math_block.create(
+              null,
+              previewSourceNode(
+                schema,
+                dom.getAttribute("data-math-source"),
+                LANGUAGE
+              )
+            ).content,
+        },
         {
           tag: "div.math",
           // cooked source is plain text the parser would otherwise collapse

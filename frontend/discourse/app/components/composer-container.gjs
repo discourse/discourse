@@ -4,7 +4,7 @@ import { Input } from "@ember/component";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { cancel } from "@ember/runloop";
+import { cancel, later } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
@@ -137,6 +137,73 @@ const PmUserSelector = <template>
       </label>
     {{/if}}
   </div>
+</template>;
+
+const autoDismissComposerPasteStatus = modifier((element, [reply]) => {
+  if (typeof reply !== "string") {
+    return;
+  }
+
+  let dismissTimer;
+  let hideTimer;
+
+  const pause = () => {
+    cancel(dismissTimer);
+    cancel(hideTimer);
+    element.classList.remove("is-dismissing");
+  };
+
+  const resume = () => {
+    pause();
+
+    dismissTimer = later(() => {
+      if (element.matches(":hover, :focus-within")) {
+        return;
+      }
+
+      element.classList.add("is-dismissing");
+      hideTimer = later(() => {
+        element.hidden = true;
+      }, 200);
+    }, 8000);
+  };
+
+  element.hidden = false;
+
+  element.addEventListener("mouseenter", pause);
+  element.addEventListener("mouseleave", resume);
+  element.addEventListener("focusin", pause);
+  element.addEventListener("focusout", resume);
+
+  resume();
+
+  return () => {
+    pause();
+    element.removeEventListener("mouseenter", pause);
+    element.removeEventListener("mouseleave", resume);
+    element.removeEventListener("focusin", pause);
+    element.removeEventListener("focusout", resume);
+  };
+});
+
+const ComposerPasteStatus = <template>
+  {{#if @composer.canUndoPreferredHtmlPaste}}
+    <div
+      class="composer-paste-status"
+      {{autoDismissComposerPasteStatus @composer.model.reply}}
+    >
+      <span class="composer-paste-status__label" role="status">
+        {{dIcon "check"}}
+        {{i18n "composer.paste_formatting_preserved"}}
+      </span>
+      <DButton
+        class="btn-transparent composer-paste-status__undo"
+        @action={{@composer.undoPreferredHtmlPaste}}
+        @label="composer.paste_formatting_undo"
+        @title="composer.paste_formatting_undo_title"
+      />
+    </div>
+  {{/if}}
 </template>;
 
 export default class ComposerContainer extends Component {
@@ -720,6 +787,8 @@ export default class ComposerContainer extends Component {
                     {{/if}}
                   {{/if}}
 
+                  <ComposerPasteStatus @composer={{this.composer}} />
+
                   {{#if this.composer.model.draftStatus}}
                     <div
                       class={{if this.composer.isUploading "hidden"}}
@@ -897,6 +966,8 @@ export default class ComposerContainer extends Component {
                     {{/if}}
                   </div>
                 {{/if}}
+
+                <ComposerPasteStatus @composer={{this.composer}} />
 
                 {{#if this.composer.model.draftStatus}}
                   <div

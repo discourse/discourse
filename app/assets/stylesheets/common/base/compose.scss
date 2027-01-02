@@ -553,6 +553,68 @@ html.composer-open:not(.has-full-page-chat) {
     }
   }
 
+  .submit-panel:has(> .composer-paste-status:not([hidden])) {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .composer-paste-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    min-width: 0;
+    max-width: 10rem;
+    font-size: var(--font-down-2);
+    line-height: 1.2;
+    color: var(--success);
+    animation: composer-paste-status-enter 180ms ease-out;
+    transition: opacity 200ms ease-in;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &.is-dismissing {
+      opacity: 0;
+    }
+
+    &__label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      min-width: 0;
+      overflow-wrap: anywhere;
+
+      .d-icon {
+        flex-shrink: 0;
+        color: var(--success);
+      }
+    }
+
+    &__undo {
+      padding: var(--space-1);
+      font-size: inherit;
+      color: var(--success);
+      text-decoration: underline;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      transition: none;
+    }
+  }
+
+  @keyframes composer-paste-status-enter {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
   .save-or-cancel {
     align-items: center;
     display: flex;

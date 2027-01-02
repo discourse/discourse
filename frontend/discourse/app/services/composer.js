@@ -167,6 +167,8 @@ export default class ComposerService extends Service {
   #onSaved = null;
   #textManipulation = null;
 
+  @tracked _preferredHtmlPasteEditor = null;
+
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
   @tracked _showPreview;
@@ -813,6 +815,19 @@ export default class ComposerService extends Service {
   @computed("model.composeState")
   get visible() {
     return this.model?.composeState && this.model?.composeState !== "closed";
+  }
+
+  get canUndoPreferredHtmlPaste() {
+    const editor = this._preferredHtmlPasteEditor;
+    const undo = editor?.preferredHtmlPasteUndo;
+
+    return !!(
+      editor === this.#textManipulation &&
+      undo &&
+      this.model &&
+      undo.draft === this.model &&
+      undo.value === this.model.reply
+    );
   }
 
   @observes("showPreview", "allowPreview")
@@ -1999,11 +2014,26 @@ export default class ComposerService extends Service {
 
   registerEditor(textManipulation) {
     this.#textManipulation = textManipulation;
+    this._schedulePreferredHtmlPasteCleanup();
   }
 
   unregisterEditor(textManipulation) {
     if (this.#textManipulation === textManipulation) {
       this.#textManipulation = null;
+      this._schedulePreferredHtmlPasteCleanup();
+    }
+  }
+
+  registerPreferredHtmlPasteUndo(textManipulation) {
+    if (this.#textManipulation === textManipulation) {
+      this._preferredHtmlPasteEditor = textManipulation;
+    }
+  }
+
+  @action
+  undoPreferredHtmlPaste() {
+    if (this.canUndoPreferredHtmlPaste) {
+      this.#textManipulation.undoPreferredHtmlPaste();
     }
   }
 
@@ -2044,6 +2074,26 @@ export default class ComposerService extends Service {
   clearLastValidatedAt() {
     this.set("lastValidatedAt", null);
     this.appEvents.trigger("composer-service:last-validated-at-cleared");
+  }
+
+  _schedulePreferredHtmlPasteCleanup() {
+    if (
+      this._preferredHtmlPasteEditor &&
+      this._preferredHtmlPasteEditor !== this.#textManipulation
+    ) {
+      // Editor registration and teardown can occur during rendering.
+      scheduleOnce(
+        "afterRender",
+        this,
+        this._clearStalePreferredHtmlPasteEditor
+      );
+    }
+  }
+
+  _clearStalePreferredHtmlPasteEditor() {
+    if (this._preferredHtmlPasteEditor !== this.#textManipulation) {
+      this._preferredHtmlPasteEditor = null;
+    }
   }
 
   @bind

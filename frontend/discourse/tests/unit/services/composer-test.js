@@ -1,3 +1,4 @@
+import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
@@ -127,6 +128,21 @@ module("Unit | Service | composer", function (hooks) {
       bodies[3].includes("/g/research &amp; development/members"),
       "escapes the mentioned group link"
     );
+  });
+
+  test("editor lifecycle is safe inside a tracked computation", function (assert) {
+    const editor = {};
+
+    const registration = createCache(() => {
+      assert.false(this.composer.canUndoPreferredHtmlPaste);
+
+      this.composer.registerEditor(editor);
+      this.composer.unregisterEditor(editor);
+
+      return this.composer.canUndoPreferredHtmlPaste;
+    });
+
+    assert.false(getValue(registration));
   });
 
   test("closing clears the mounted editor override", function (assert) {
