@@ -217,6 +217,7 @@ export default class PostCookedHtml extends Component {
         quoteHighlight=@quoteHighlight
       }}
       @html={{trustHTML this.cooked}}
+      @id={{@id}}
       @model={{@post}}
       @preservePointerTarget={{true}}
     />
