@@ -10,7 +10,7 @@ module Jobs
 
         Discourse.redis.setex(
           ::Chat::Thread.replies_count_cache_updated_at_redis_key(thread.id),
-          5.minutes.from_now.to_i,
+          5.minutes.to_i,
           Time.zone.now.to_i,
         )
         thread.set_replies_count_cache(thread.replies.count, update_db: true)

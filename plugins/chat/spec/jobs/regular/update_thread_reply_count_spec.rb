@@ -28,4 +28,11 @@ RSpec.describe Jobs::Chat::UpdateThreadReplyCount do
       Time.at(Time.zone.now.to_i, in: Time.zone),
     )
   end
+
+  it "sets a 5-minute TTL on the updated_at cache key" do
+    described_class.new.execute(thread_id: thread.id)
+
+    ttl = Discourse.redis.ttl(Chat::Thread.replies_count_cache_updated_at_redis_key(thread.id))
+    expect(ttl).to be_between(1, 5.minutes.to_i)
+  end
 end
