@@ -151,6 +151,10 @@ export default class AdminUsersListShowController extends Controller {
     return this.query === "new";
   }
 
+  get showSuspendedIcon() {
+    return this.query !== "suspended";
+  }
+
   get showEmptyState() {
     return (
       !this.refreshing &&
@@ -390,6 +394,7 @@ export default class AdminUsersListShowController extends Controller {
       order: this.order,
       asc: this.asc,
       activation: this.activation,
+      exclude_suspended: this.query === "active" ? true : undefined,
       account_type: this.showAccountTypeFilter ? this.accountType : undefined,
       page,
     })

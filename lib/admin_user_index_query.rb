@@ -91,6 +91,10 @@ class AdminUserIndexQuery
     end
   end
 
+  def filter_by_suspension
+    @query.not_suspended if params[:exclude_suspended].to_s == "true"
+  end
+
   def filter_by_account_type
     return unless params[:query] == "staff"
 
@@ -287,6 +291,7 @@ class AdminUserIndexQuery
     append filter_by_query_classification
     append filter_by_account_type
     append filter_by_activation
+    append filter_by_suspension
     append filter_by_ip
     append filter_by_same_ip_user
     append filter_exclude
