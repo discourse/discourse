@@ -8,6 +8,6 @@
     "@codemirror/state": "^6.7.6",
     "@ember/test-waiters": "^4.1.2",
     "@lezer/common": "^1.5.7",
-    "@lezer/lr": "^1.4.13"
+    "@lezer/lr": "^1.4.14"
   }
 }
