@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "tmpdir"
+
 class LetterAvatar
   class Identity
     attr_accessor :color, :letter
@@ -36,53 +38,59 @@ class LetterAvatar
       "tmp/letter_avatars/#{version}"
     end
 
+    def cached_file(username, size, opts = nil)
+      identity = (opts && opts[:identity]) || LetterAvatar::Identity.from_username(username)
+      size = FULLSIZE if size > FULLSIZE
+      filename = cached_path(identity, size)
+
+      filename if File.exist?(filename)
+    end
+
     # Run `script/letter_avatar_pixel_diff` to inspect rendering changes.
     def generate(username, size, opts = nil)
-      DistributedMutex.synchronize("letter_avatar_#{version}_#{username}") do
-        identity = (opts && opts[:identity]) || LetterAvatar::Identity.from_username(username)
+      identity = (opts && opts[:identity]) || LetterAvatar::Identity.from_username(username)
+      cache = !(opts && opts[:cache] == false)
+      size = FULLSIZE if size > FULLSIZE
+      filename = cached_path(identity, size)
 
-        cache = true
-        cache = false if opts && opts[:cache] == false
+      return filename if cache && File.exist?(filename)
 
-        size = FULLSIZE if size > FULLSIZE
-        filename = cached_path(identity, size)
-
+      DistributedMutex.synchronize(
+        "letter_avatar_#{version}_#{identity.letter}_#{identity.color.join("_")}",
+      ) do
         return filename if cache && File.exist?(filename)
 
         fullsize = fullsize_path(identity)
-        generate_fullsize(identity) if !cache || !File.exist?(fullsize)
+        generate_fullsize(identity) if size < FULLSIZE && (!cache || !File.exist?(fullsize))
 
-        # Optimizing here is dubious, it can save up to 2x for large images (eg 359px)
-        # BUT... we are talking 2400 bytes down to 1200 bytes, both fit in one packet
-        # The cost of this is huge, its a 40% perf hit
-        OptimizedImage.resize(fullsize, filename, size, size)
+        publish(filename) do |staged_path, staging_dir|
+          source =
+            if size == FULLSIZE
+              File.join(staging_dir, "fullsize.png").tap { |path| render_fullsize(identity, path) }
+            else
+              fullsize
+            end
 
-        filename
+          # Optimizing here is dubious, it can save up to 2x for large images (eg 359px)
+          # BUT... we are talking 2400 bytes down to 1200 bytes, both fit in one packet
+          # The cost of this is huge, its a 40% perf hit
+          unless OptimizedImage.resize(source, staged_path, size, size)
+            raise "Failed to resize letter avatar"
+          end
+        end
       end
     end
 
     def cached_path(identity, size)
-      dir = "#{cache_path}/#{identity.letter}/#{identity.color.join("_")}"
-      FileUtils.mkdir_p(dir)
-      File.expand_path "#{dir}/#{size}.png"
+      File.expand_path("#{cache_path}/#{identity.letter}/#{identity.color.join("_")}/#{size}.png")
     end
 
     def fullsize_path(identity)
-      File.expand_path cached_path(identity, FULLSIZE)
+      cached_path(identity, FULLSIZE)
     end
 
     def generate_fullsize(identity)
-      filename = fullsize_path(identity)
-
-      DiscourseVips.letter_avatar(
-        letter: ERB::Util.html_escape(identity.letter),
-        output_path: filename,
-        background_color: format("%02X%02X%02X", *identity.color),
-        font: "#{font_family} #{POINTSIZE}",
-        font_path:,
-      )
-
-      filename
+      publish(fullsize_path(identity)) { |staged_path| render_fullsize(identity, staged_path) }
     end
 
     def vips_version
@@ -104,6 +112,27 @@ class LetterAvatar
     end
 
     private
+
+    def publish(filename)
+      dir = File.dirname(filename)
+      FileUtils.mkdir_p(dir)
+      Dir.mktmpdir(nil, dir) do |staging_dir|
+        staged_path = File.join(staging_dir, File.basename(filename))
+        yield staged_path, staging_dir
+        File.rename(staged_path, filename)
+      end
+      filename
+    end
+
+    def render_fullsize(identity, output_path)
+      DiscourseVips.letter_avatar(
+        letter: ERB::Util.html_escape(identity.letter),
+        output_path:,
+        background_color: format("%02X%02X%02X", *identity.color),
+        font: "#{font_family} #{POINTSIZE}",
+        font_path:,
+      )
+    end
 
     def font_path
       macos? ? MACOS_FONT_PATH : DISCOURSE_FONT_PATH

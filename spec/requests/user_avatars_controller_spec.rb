@@ -36,6 +36,93 @@ RSpec.describe UserAvatarsController do
     end
   end
 
+  describe "#show_letter" do
+    let(:username) { "letter_spec_user" }
+    let(:identity) { LetterAvatar::Identity.from_username(username) }
+
+    before { FileUtils.rm_rf(File.dirname(LetterAvatar.cached_path(identity, 45))) }
+    after { FileUtils.rm_rf(File.dirname(LetterAvatar.cached_path(identity, 45))) }
+
+    it "serves a valid PNG with cache headers on a cold request" do
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png"
+
+      expect(response.status).to eq(200)
+      expect(response.media_type).to eq("image/png")
+      expect(FastImage.type(StringIO.new(response.body))).to eq(:png)
+      expect(FastImage.size(StringIO.new(response.body))).to eq([45, 45])
+      expect(response.headers["Last-Modified"]).to be_present
+      expect(response.headers["Content-Length"]).to eq(response.body.bytesize.to_s)
+      expect(response.headers["Cache-Control"]).to eq("max-age=31556952, public, immutable")
+      expect(response.headers["Vary"]).to be_nil
+      expect(response.headers["Set-Cookie"]).to be_nil
+    end
+
+    it "serves a warm cached avatar without invoking rack.hijack or setting Vary or cookies" do
+      user = Fabricate(:user)
+      sign_in(user)
+      user.user_auth_tokens.update_all(rotated_at: 1.year.ago)
+      LetterAvatar.generate(username, 45)
+      hijacked = false
+
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png",
+          env: {
+            "rack.hijack" => -> do
+              hijacked = true
+              StringIO.new
+            end,
+          }
+
+      expect(hijacked).to eq(false)
+      expect(response.status).to eq(200)
+      expect(response.media_type).to eq("image/png")
+      expect(FastImage.type(StringIO.new(response.body))).to eq(:png)
+      expect(response.headers["Last-Modified"]).to be_present
+      expect(response.headers["Content-Length"]).to eq(response.body.bytesize.to_s)
+      expect(response.headers["Cache-Control"]).to eq("max-age=31556952, public, immutable")
+      expect(response.headers["Vary"]).to be_nil
+      expect(response.headers["Set-Cookie"]).to be_nil
+    end
+
+    it "falls back to rack.hijack when the cached file disappears before reading" do
+      missing_path = LetterAvatar.cached_path(identity, 45)
+      allow(LetterAvatar).to receive(:cached_file).and_return(missing_path)
+      hijacked = false
+      io = StringIO.new
+
+      Scheduler::Defer.capture_later do
+        get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png",
+            env: {
+              "rack.hijack" => -> do
+                hijacked = true
+                io
+              end,
+            }
+        expect(response.status).to eq(418)
+      end
+
+      expect(hijacked).to eq(true)
+      raw_headers, body = io.string.b.split("\r\n\r\n".b, 2)
+      expect(raw_headers).to start_with("HTTP/1.1 200")
+      expect(FastImage.type(StringIO.new(body))).to eq(:png)
+    end
+
+    it "renders the blank avatar for a stale version" do
+      get "/letter_avatar/#{username}/45/stale_version.png"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["Last-Modified"]).to eq(Time.new(1990, 01, 01).httpdate)
+      expect(response.body).to eq(File.binread(Rails.public_path.join("images/avatar.png")))
+    end
+
+    it "rejects extra format suffixes on the letter avatar route" do
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png.json"
+      expect(response.status).to eq(404)
+
+      get "/letter_avatar/#{username}/45/#{LetterAvatar.version}.png.html"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#show_proxy_letter" do
     before { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
     after { FileUtils.rm_rf(UserAvatarsController::PROXY_PATH) }
