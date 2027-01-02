@@ -17,7 +17,7 @@
     "@csstools/postcss-light-dark-function": "^3.0.9",
     "@glimmer/syntax": "^0.95.0",
     "@rollup/browser": "^4.68.8",
-    "@rollup/plugin-babel": "^7.0.0",
+    "@rollup/plugin-babel": "^7.2.0",
     "autoprefixer": "^10.7.0",
     "babel-plugin-ember-template-compilation": "^4.0.2",
     "content-tag": "^4.3.0",

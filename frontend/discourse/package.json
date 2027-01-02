@@ -141,7 +141,7 @@
     "@glimmer/component": "^2.2.1",
     "@glimmer/env": "^0.1.7",
     "@rolldown/pluginutils": "1.0.1",
-    "@rollup/plugin-babel": "^7.1.0",
+    "@rollup/plugin-babel": "^7.2.0",
     "@tanstack/virtual-core": "3.19.13",
     "@types/jquery": "^4.0.1",
     "@types/picomatch": "^4.0.3",
