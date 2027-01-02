@@ -198,6 +198,25 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         expect(response.status).to eq 200
       end
 
+      context "with verbose logging enabled" do
+        let(:fake_logger) { FakeLogger.new }
+
+        before do
+          SiteSetting.discourse_subscriptions_enable_verbose_logging = true
+          Rails.logger.broadcast_to(fake_logger)
+        end
+
+        after { Rails.logger.stop_broadcasting_to(fake_logger) }
+
+        it "logs the user by id when processing the session" do
+          post "/s/hooks.json"
+
+          expect(fake_logger.warnings).to include(
+            "Processing checkout session for user id: #{user.id}",
+          )
+        end
+      end
+
       it "accepts a secondary email that belongs to the signed user" do
         secondary_email = "secondary-#{user.id}@example.com"
         ::UserEmail.create!(user: user, email: secondary_email, primary: false)
