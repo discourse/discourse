@@ -34,6 +34,34 @@ RSpec.describe JsonApiKit::Declarations::Attribute do
         expect { attribute }.to raise_error(ArgumentError, /writable.*true or false/)
       end
     end
+
+    context "when nullability is not a boolean" do
+      let(:options) { super().merge(nullable: "true") }
+
+      it "requires a boolean" do
+        expect { attribute }.to raise_error(ArgumentError, /nullable.*true or false/)
+      end
+    end
+
+    context "when type resolution fails" do
+      let(:type) { :string }
+      let(:options) { { writeable: true } }
+
+      it "prefixes the error with the attribute name" do
+        expect { attribute }.to raise_error(ArgumentError, /title:.*writeable/i)
+      end
+    end
+
+    context "when type options are supplied" do
+      let(:type) { :array }
+      let(:options) { super().merge(element_type: :string) }
+
+      it "forwards the type and options to ActiveSupportTypeExtensions.type" do
+        expect(attribute.type).to be_a(ActiveSupportTypeExtensions::Array).and have_attributes(
+                element_type: an_instance_of(ActiveModel::Type::String),
+              )
+      end
+    end
   end
 
   describe "#type" do
@@ -47,6 +75,18 @@ RSpec.describe JsonApiKit::Declarations::Attribute do
   describe "#writable?" do
     it "defaults to read-only" do
       expect(attribute).not_to be_writable
+    end
+  end
+
+  describe "#nullable?" do
+    it "defaults to non-nullable" do
+      expect(attribute).not_to be_nullable
+    end
+
+    context "when declared nullable" do
+      subject(:attribute) { described_class.new(:title, :string, nullable: true) }
+
+      it { is_expected.to be_nullable }
     end
   end
 

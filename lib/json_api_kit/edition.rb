@@ -16,18 +16,32 @@ module JsonApiKit
       @glossary ||= Glossary.new([Glossary::CasingRule, Glossary::VersionRule.new(changes)])
     end
 
-    def default_sorts = @default_sorts ||= DefaultSorts.new(changes)
+    def default_sorts = @default_sorts ||= DefaultSorts.new(changes, removed_sorts:)
 
-    def removed_filters = @removed_filters ||= RemovedFilters.new(changes)
+    def sorts_for(resource) = resource.sorts.with(removed_sorts.for(resource.type))
 
-    def removed_sorts = @removed_sorts ||= RemovedSorts.new(changes)
+    def filters_for(resource) = resource.filters.with(removed_filters.for(resource.type))
 
     def existing_values(resource:, id:)
       ExistingValues.for(changes, current: resource.current_values(id))
     end
 
+    def converts?(name)
+      changes
+        .reverse_each
+        .reduce(name) do |current, change|
+          return true if change.converts?(current)
+          change.previous_names(current).sole
+        end
+      false
+    end
+
     private
 
     attr_reader :changes
+
+    def removed_filters = @removed_filters ||= RemovedFilters.new(changes)
+
+    def removed_sorts = @removed_sorts ||= RemovedSorts.new(changes)
   end
 end

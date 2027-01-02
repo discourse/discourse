@@ -18,6 +18,20 @@ module JsonApiKit
         declared_resource.related_resource(name)
         self.declared_relationship = name
       end
+
+      def relationship_name_for(path_parameters = {})
+        declared_relationship ||
+          path_parameters[:relationship].presence.try { it.to_s.tr("-", "_") } or
+          raise MissingDeclaration,
+                "#{self}: declare the relationship it serves with `relationship :things` or a :relationship route parameter"
+      end
+
+      def endpoints_for(**) = Endpoints::RelationshipResolution.new(controller: self, **).endpoints
+
+      def operation_for_relationship(_relationship, http_method:)
+        raise EndpointController::UnsupportedRoute,
+              "#{self} must implement .operation_for_relationship."
+      end
     end
 
     private
@@ -47,13 +61,7 @@ module JsonApiKit
     end
 
     def relationship_name
-      @relationship_name ||= self.class.declared_relationship || route_relationship_name or
-        raise MissingDeclaration,
-              "#{self.class}: declare the relationship it serves with `relationship :things` or a :relationship route parameter"
-    end
-
-    def route_relationship_name
-      request.path_parameters[:relationship].presence.try { it.to_s.tr("-", "_") }
+      @relationship_name ||= self.class.relationship_name_for(request.path_parameters)
     end
 
     def owner_resource = @owner_resource ||= resource.new(guardian:, edition:)

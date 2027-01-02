@@ -24,12 +24,15 @@ module JsonApiKit
         delegate :resolves?, to: :relationships
 
         def attribute(...)
-          self.declared_attributes = declared_attributes + [Declarations::Attribute.new(...)]
+          self.declared_attributes =
+            (declared_attributes + [Declarations::Attribute.new(...)]).freeze
         end
 
         def has_one(name, **options) = relate(Declarations::Relationship::ToOne, name, **options)
 
         def has_many(name, **options) = relate(Declarations::Relationship::ToMany, name, **options)
+
+        def attribute_declarations = declared_attributes
 
         def attribute_names = declared_attributes.map(&:name)
 
@@ -39,13 +42,13 @@ module JsonApiKit
 
         def relationships = Declarations::Relationships.new(declared_relationships)
 
-        def related_resource(name)
-          relationships
-            .fetch(name.to_s) do
-              raise UnknownRelationship, "There is no relationship named #{name}."
-            end
-            .resource
+        def relationship(name)
+          relationships.fetch(name.to_s) do
+            raise UnknownRelationship, "There is no relationship named #{name}."
+          end
         end
+
+        def related_resource(name) = relationship(name).resource
 
         def fields(names = nil, guardian:)
           Declarations::Fields.for(

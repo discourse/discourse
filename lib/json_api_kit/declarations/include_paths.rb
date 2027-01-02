@@ -3,7 +3,11 @@
 module JsonApiKit
   module Declarations
     class IncludePaths
+      include Enumerable
+
       Unresolved = Class.new(StandardError)
+
+      delegate :each, to: :allowed_paths
 
       def initialize(deep_paths, relationships:)
         @deep_paths = Paths.new(deep_paths)

@@ -4,6 +4,8 @@ module JsonApiKit
   class VersionChange
     Merge =
       Data.define(:from, :to, :up, :down) do
+        def converts? = true
+
         def current_names = [to]
 
         def current_pairs(attributes, existing: ExistingValues::None)

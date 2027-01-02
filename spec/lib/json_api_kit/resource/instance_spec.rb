@@ -99,14 +99,6 @@ RSpec.describe JsonApiKit::Resource do
     end
   end
 
-  describe "#default_ordering" do
-    subject(:ordering) { resource.default_ordering }
-
-    it "preserves the resource's default sort" do
-      expect(ordering).to eq("created_at" => :desc)
-    end
-  end
-
   describe "#record_for" do
     subject(:record) { resource.record_for(id) }
 

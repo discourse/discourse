@@ -26,6 +26,8 @@ module JsonApiKit
         verify!
       end
 
+      def converts? = !callable.equal?(Declaration::NO_CONVERSION)
+
       def call(*values)
         callable.call(*values)
       rescue StandardError

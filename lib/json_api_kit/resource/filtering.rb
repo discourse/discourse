@@ -27,7 +27,7 @@ module JsonApiKit
 
       def apply_filters(rows, filtering = {}) = filters.apply(rows, filtering, adapter:)
 
-      def filters = @filters ||= self.class.filters.with(edition.removed_filters.for(type))
+      def filters = @filters ||= edition.filters_for(self.class)
     end
   end
 end

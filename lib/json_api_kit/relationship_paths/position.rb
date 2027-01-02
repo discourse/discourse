@@ -6,6 +6,8 @@ module JsonApiKit
       Data.define(:resource, :glossary) do
         delegate :declared_relationship, :member_relationship, to: :glossary, private: true
 
+        def advance(declared:) = step(declared)
+
         def advance_to_declared(member:)
           step(declared_relationship(member:, type: resource.type))
         end

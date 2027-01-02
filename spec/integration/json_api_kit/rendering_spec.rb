@@ -89,6 +89,19 @@ RSpec.describe "Rendering supplied JSON:API documents", type: :request do
     end
   end
 
+  context "when the query includes collection parameters" do
+    let(:query) { { page: { size: 1 } } }
+
+    it "rejects the collection parameter as bad request", :aggregate_failures do
+      render_collection
+
+      expect(response).to have_http_status(:bad_request)
+      expect(parsed_body.fetch("errors")).to contain_exactly(
+        a_hash_including("status" => "400", "detail" => "There is no parameter named page."),
+      )
+    end
+  end
+
   context "when the action supplies a created collection" do
     let(:path) { "#{super()}/created" }
 

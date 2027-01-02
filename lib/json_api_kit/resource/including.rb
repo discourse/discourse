@@ -21,8 +21,6 @@ module JsonApiKit
           self.declared_include_paths = declared_include_paths + Paths.new(paths)
         end
 
-        private
-
         def include_paths
           Declarations::IncludePaths.new(declared_include_paths, relationships:)
         end
