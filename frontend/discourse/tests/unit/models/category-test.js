@@ -649,10 +649,12 @@ module("Unit | Model | category", function (hooks) {
     );
   });
 
-  test("asyncFindByIds caches entirely missing categories", async function (assert) {
+  test("asyncFindByIds treats a 404 as every requested category missing", async function (assert) {
     const notFoundStatus = 404;
     const missingId = 12345;
-    this.owner.lookup("service:site").set("lazy_load_categories", true);
+    const site = this.owner.lookup("service:site");
+    site.set("lazy_load_categories", true);
+    site.updateCategory({ id: missingId, name: "Deleted category" });
     const request = sinon.spy(() => response(notFoundStatus, {}));
     pretender.get("/categories/find", request);
 
@@ -667,6 +669,11 @@ module("Unit | Model | category", function (hooks) {
       "single lookup returns undefined"
     );
     assert.true(request.calledOnce, "missing IDs are cached");
+    assert.strictEqual(
+      Category.findById(missingId),
+      undefined,
+      "the site drops a category the server no longer has"
+    );
   });
 
   test("asyncFindByIds propagates server errors", async function (assert) {
@@ -678,6 +685,80 @@ module("Unit | Model | category", function (hooks) {
       Category.asyncFindByIds([12345]),
       "server errors are not treated as missing categories"
     );
+  });
+
+  test("asyncFindByIds keeps a live update when a later lookup adds an unloaded category", async function (assert) {
+    const site = this.owner.lookup("service:site");
+    site.set("lazy_load_categories", true);
+    pretender.get("/categories/find", (request) => {
+      const ids = [request.queryParams.ids].flat().map(Number);
+      return response({
+        categories: ids.map((id) => ({
+          id,
+          name: `Fetched ${id}`,
+          slug: `category-${id}`,
+        })),
+      });
+    });
+
+    await Category.asyncFindByIds([12345]);
+    // The site applies a renamed category the way a `/categories` message does.
+    site.updateCategory({ id: 12345, name: "Renamed", slug: "category-12345" });
+    await Category.asyncFindByIds([12345, 12346]);
+
+    assert.strictEqual(Category.findById(12345).name, "Renamed");
+  });
+
+  test("asyncFindByIds doesn't bring back a deleted category when a later lookup adds an unloaded one", async function (assert) {
+    const site = this.owner.lookup("service:site");
+    site.set("lazy_load_categories", true);
+    let deleted = false;
+    pretender.get("/categories/find", (request) => {
+      const ids = [request.queryParams.ids].flat().map(Number);
+      return response({
+        categories: ids
+          .filter((id) => id !== 12345 || !deleted)
+          .map((id) => ({ id, name: `Fetched ${id}`, slug: `category-${id}` })),
+      });
+    });
+
+    await Category.asyncFindByIds([12345]);
+    // The site drops a deleted category the way a `/categories` message does.
+    deleted = true;
+    site.removeCategory(12345);
+    await Category.asyncFindByIds([12345, 12346]);
+
+    assert.strictEqual(Category.findById(12345), undefined);
+  });
+
+  test("asyncFindByIds keeps a live update made while an overlapping lookup waits for another category", async function (assert) {
+    const site = this.owner.lookup("service:site");
+    site.set("lazy_load_categories", true);
+    let answerFirst, answerSecond;
+    const firstAnswered = new Promise((done) => (answerFirst = done));
+    const secondAnswered = new Promise((done) => (answerSecond = done));
+    pretender.get("/categories/find", async (request) => {
+      const ids = [request.queryParams.ids].flat().map(Number);
+      await (ids.includes(12345) ? firstAnswered : secondAnswered);
+      return response({
+        categories: ids.map((id) => ({
+          id,
+          name: `Fetched ${id}`,
+          slug: `category-${id}`,
+        })),
+      });
+    });
+
+    const first = Category.asyncFindByIds([12345]);
+    const second = Category.asyncFindByIds([12345, 12346]);
+    answerFirst();
+    await first;
+    // The site applies a renamed category the way a `/categories` message does.
+    site.updateCategory({ id: 12345, name: "Renamed", slug: "category-12345" });
+    answerSecond();
+    await second;
+
+    assert.strictEqual(Category.findById(12345).name, "Renamed");
   });
 
   test("registerCategorySaveProperty includes property in save request", async function (assert) {
