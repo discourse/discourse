@@ -8,6 +8,30 @@ RSpec.describe DiscourseEvents::Events::Event do
     SiteSetting.discourse_post_event_enabled = true
   end
 
+  describe "#effective_recurring_topic_mode" do
+    it "follows the current site default when there is no explicit override" do
+      event = described_class.new(recurring_topic_mode: nil)
+
+      SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+      expect(event.effective_recurring_topic_mode).to eq("reuse_topic")
+
+      SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
+      expect(event.effective_recurring_topic_mode).to eq("create_next_topic")
+    end
+
+    it "prefers an explicit override to the site default" do
+      SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
+      event = described_class.new(recurring_topic_mode: "reuse_topic")
+
+      expect(event.effective_recurring_topic_mode).to eq("reuse_topic")
+
+      SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+      event.recurring_topic_mode = "create_next_topic"
+
+      expect(event.effective_recurring_topic_mode).to eq("create_next_topic")
+    end
+  end
+
   describe "#each_recurring_occurrence" do
     def occurrences_from_series_start(event, after, before)
       event

@@ -54,7 +54,22 @@ module DiscourseEvents
           image: raw_event[:image],
           post:,
         )&.id
+        attributes[:recurring_topic_mode_overridden_by_id] = recurring_topic_mode_overridden_by_id(
+          event:,
+          attributes:,
+          post:,
+        )
         event.update_with_params(attributes)
+      end
+
+      def recurring_topic_mode_overridden_by_id(event:, attributes:, post:)
+        previous_mode = event.recurring_topic_mode
+        proposed_mode = attributes[:recurring_topic_mode]
+
+        return event.recurring_topic_mode_overridden_by_id if proposed_mode == previous_mode
+        return nil if proposed_mode.nil?
+
+        post.last_editor_id.presence || post.user_id
       end
 
       def schedule_topic_bump(event:)

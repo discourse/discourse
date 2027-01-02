@@ -16,6 +16,11 @@ module DiscourseEvents
           description: raw_event[:description],
           location: raw_event[:location],
           recurrence: raw_event[:recurrence],
+          recurring_topic_mode: raw_event[:"recurring-topic-mode"],
+          recurring_topic_mode_reset_on_successor:
+            raw_event[:"recurring-topic-mode-reset-on-successor"] == "true",
+          recurring_topic_mode_notify_on_site_default_change:
+            raw_event[:"recurring-topic-mode-notify-on-site-default-change"] != "false",
           recurrence_until:,
           timezone: raw_event[:timezone],
           show_local_time: raw_event[:"show-local-time"] == "true",

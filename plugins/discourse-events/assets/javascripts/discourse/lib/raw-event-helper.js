@@ -286,6 +286,18 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
     params.recurrence = event.recurrence;
   }
 
+  if (event.recurringTopicMode) {
+    params.recurringTopicMode = event.recurringTopicMode;
+  }
+
+  if (event.recurringTopicModeResetOnSuccessor) {
+    params.recurringTopicModeResetOnSuccessor = true;
+  }
+
+  if (event.recurringTopicModeNotifyOnSiteDefaultChange === false) {
+    params.recurringTopicModeNotifyOnSiteDefaultChange = false;
+  }
+
   if (event.recurrenceUntil) {
     params.recurrenceUntil = eventDateInTimezone(
       event.recurrenceUntil,
@@ -410,6 +422,10 @@ export function buildEventBlock(params, description) {
         key !== "description" && value != null && String(value).trim() !== ""
     )
   );
+  if (attrs.recurringTopicModeNotifyOnSiteDefaultChange === false) {
+    attrs.recurringTopicModeNotifyOnSiteDefaultChange = "false";
+  }
+
   const desc = description ? `${description}\n` : "";
   return `[event ${buildBBCodeAttrs(attrs)}]\n${desc}[/event]`;
 }
@@ -458,6 +474,9 @@ export function defaultEventState() {
     endsAt: null,
     reminders: [],
     recurrence: null,
+    recurringTopicMode: null,
+    recurringTopicModeResetOnSuccessor: false,
+    recurringTopicModeNotifyOnSiteDefaultChange: true,
     recurrenceUntil: null,
     showLocalTime: false,
     chatEnabled: false,
@@ -499,6 +518,11 @@ export function parseEventAttrs(
     endsAt: attrs.end ? moment.tz(attrs.end, tz) : null,
     reminders: parseReminders(attrs.reminders),
     recurrence: attrs.recurrence || null,
+    recurringTopicMode: attrs.recurringTopicMode || null,
+    recurringTopicModeResetOnSuccessor:
+      attrs.recurringTopicModeResetOnSuccessor === "true",
+    recurringTopicModeNotifyOnSiteDefaultChange:
+      attrs.recurringTopicModeNotifyOnSiteDefaultChange !== "false",
     recurrenceUntil: attrs.recurrenceUntil || null,
     showLocalTime: attrs.showLocalTime === "true",
     chatEnabled: attrs.chatEnabled === "true",
@@ -527,6 +551,11 @@ export function stateToEventInput(state) {
     url: state.url,
     recordingUrl: state.recording,
     recurrence: state.recurrence,
+    recurringTopicMode: state.recurringTopicMode,
+    recurringTopicModeResetOnSuccessor:
+      state.recurringTopicModeResetOnSuccessor,
+    recurringTopicModeNotifyOnSiteDefaultChange:
+      state.recurringTopicModeNotifyOnSiteDefaultChange,
     recurrenceUntil: state.recurrenceUntil,
     showLocalTime: state.showLocalTime,
     minimal: state.minimal,

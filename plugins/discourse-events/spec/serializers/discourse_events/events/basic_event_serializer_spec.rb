@@ -25,6 +25,20 @@ describe DiscourseEvents::Events::BasicEventSerializer do
     expect(json[:basic_event][:category_id]).to eq(category.id)
   end
 
+  it "includes the recurring topic mode reset-on-successor state" do
+    event.update!(
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+    )
+
+    json = described_class.new(event, scope: Guardian.new, root: false).as_json
+
+    expect(json).to include(
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+    )
+  end
+
   it "serializes without raising when the associated post is gone" do
     event.stubs(:post).returns(nil)
 

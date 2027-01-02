@@ -13,6 +13,13 @@ describe DiscourseEvents::Events::EventSerializer do
   fab!(:topic) { Fabricate(:topic, category: category) }
   fab!(:post) { Fabricate(:post, topic: topic) }
 
+  it "serializes recurring_topic_mode" do
+    event = Fabricate(:event, post:, recurring_topic_mode: "reuse_topic")
+    json = described_class.new(event, scope: Guardian.new).as_json
+
+    expect(json[:event][:recurring_topic_mode]).to eq("reuse_topic")
+  end
+
   context "with a location" do
     fab!(:event) { Fabricate(:event, post: post, location: "[RSVP](https://zoom.example.com)") }
 
