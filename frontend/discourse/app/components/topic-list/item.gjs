@@ -47,8 +47,13 @@ export default class Item extends Component {
       next(() => this.historyStore.delete("lastTopicIdViewed"));
 
       if (this.shouldFocusLastVisited) {
-        // Using next() so it always runs after clean-dom
-        next(() => element.querySelector(".main-link .title")?.focus());
+        // Using next() so it always runs after clean-dom. The row itself, as
+        // j leaves it, so it is read whole and j and k carry on from it.
+        next(() => {
+          element.classList.add("selected");
+          element.setAttribute("tabindex", "0");
+          element.focus();
+        });
       }
     } else if (this.args.topic.get("highlight")) {
       // highlight new topics that have been loaded from the server or the one we just created
