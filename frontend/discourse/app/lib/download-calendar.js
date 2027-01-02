@@ -12,7 +12,9 @@ export function downloadCalendar(title, dates, options = {}) {
 
   const defaultCalendar = currentUser?.user_option.default_calendar;
 
-  if (["ics", "google", "outlook", "apple"].includes(defaultCalendar)) {
+  if (
+    ["ics", "google", "outlook", "office365", "apple"].includes(defaultCalendar)
+  ) {
     addToCalendar(defaultCalendar, title, formattedDates, options);
   } else {
     _displayModal(title, formattedDates, options);
@@ -26,6 +28,9 @@ export function addToCalendar(calendar, title, dates, options = {}) {
       break;
     case "outlook":
       downloadOutlook(title, dates, options);
+      break;
+    case "office365":
+      downloadOutlook(title, dates, options, "outlook.office.com");
       break;
     case "apple":
     case "ics":
@@ -86,7 +91,12 @@ export function downloadGoogle(title, dates, options = {}) {
   });
 }
 
-export function downloadOutlook(title, dates, options = {}) {
+export function downloadOutlook(
+  title,
+  dates,
+  options = {},
+  host = "outlook.live.com"
+) {
   const parsedRrule = _parseRRule(options.rrule);
 
   if (parsedRrule && _hasFreq(parsedRrule)) {
@@ -95,9 +105,7 @@ export function downloadOutlook(title, dates, options = {}) {
   }
 
   dates.forEach((date) => {
-    const link = new URL(
-      "https://outlook.live.com/calendar/0/deeplink/compose"
-    );
+    const link = new URL(`https://${host}/calendar/0/deeplink/compose`);
     link.searchParams.append("path", "/calendar/action/compose");
     link.searchParams.append("rru", "addevent");
     link.searchParams.append("subject", title);
